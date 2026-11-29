@@ -16,7 +16,6 @@ import {
   getRow,
   initialCubeCount,
   isConfigured,
-  linesText,
   lineWithStat,
   parseCubeCount,
   pityCap,
@@ -25,7 +24,6 @@ import {
   pityHint,
   potentialExplainer,
   rankRows,
-  rarityLabel,
   rollValueOptions,
   rowsToCalculate,
   setLine,
@@ -270,12 +268,11 @@ export function CubeResults({
   if (!rows.length) return null;
   return (
     <div className="table-wrap">
-      <table className="sens-table" aria-label="Cube recommendations">
+      <table className="sens-table cube-results" aria-label="Cube recommendations">
         <thead>
           <tr>
             <th scope="col">#</th>
             <th scope="col">Slot</th>
-            <th scope="col">Current</th>
             <th scope="col" className="num" title="Now: what the lines you entered are worth now, in % of Total DPS">
               Worth now (% of Total DPS)
             </th>
@@ -299,7 +296,7 @@ export function CubeResults({
         {groups.map((g) => (
           <tbody key={g.type} data-potential-type={g.type}>
             <tr className="group-row">
-              <th colSpan={9} scope="colgroup">
+              <th colSpan={8} scope="colgroup">
                 {g.type}{" "}
                 <span className="sub">
                   {g.rows.length} {g.rows.length === 1 ? "slot" : "slots"}
@@ -317,12 +314,6 @@ export function CubeResults({
                   <td>
                     <span className="label-main">{slotLabel(meta, r.slot)}</span>
                     <span className="sub">{r.potential_type}</span>
-                  </td>
-                  <td>
-                    {rarityLabel(meta, r.rarity)}{" "}
-                    <span className="sub">
-                      pity {Math.round(r.pity)} | {linesText(r)}
-                    </span>
                   </td>
                   <td className="num">{formatEvPct(r.current_value_pct)}</td>
                   <td className="num">{formatUntilPositive(r.smallest_n)}</td>

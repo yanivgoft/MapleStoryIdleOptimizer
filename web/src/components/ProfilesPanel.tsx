@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ClassInfo, FormState, Profile } from "../types";
 import { ImportXlsx } from "./ImportXlsx";
-import { deleteProfile, exportJson, importProfiles, listProfiles, parseImport, saveProfile, subscribeProfiles } from "../lib/profiles";
+import { deleteProfile, exportJson, importProfiles, listProfiles, overwriteProfile, parseImport, saveProfile, subscribeProfiles } from "../lib/profiles";
 import { useCloudBridge } from "../lib/cloud/bridge";
 import { CloudStatusIcon } from "./CloudStatusIcon";
 import { AboutTab } from "./TabNotes";
@@ -92,6 +92,23 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
               </div>
               <div className="actions">
                 <button onClick={() => onLoad(p)}>Load</button>
+                <button
+                  title="Replace this profile with the inputs currently in the Calculator"
+                  onClick={() => {
+                    const other = p.state.classId !== state.classId;
+                    const ask = `Overwrite profile "${p.name}" with your current inputs?${other ? ` It is a ${className(p.state.classId)} profile and the current inputs are ${className(state.classId)}.` : ""}`;
+                    if (!window.confirm(ask)) return;
+                    try {
+                      overwriteProfile(p.id, state);
+                      setMsg({ kind: "ok", text: `Overwrote "${p.name}" with the current inputs` });
+                      refresh();
+                    } catch (err) {
+                      setMsg({ kind: "err", text: (err as Error).message });
+                    }
+                  }}
+                >
+                  Overwrite
+                </button>
                 <button onClick={() => download([p], `${p.name.replace(/[^\w-]+/g, "_")}.json`)}>Export</button>
                 <button
                   className="danger"

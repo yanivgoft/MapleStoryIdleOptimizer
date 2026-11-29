@@ -53,3 +53,9 @@ button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
 /* Recommendations: one block per roll track (Potential, then Bonus Potential), ranked separately. */
 .sens-table tr.group-row th { text-transform: none; font-size: 0.85rem; letter-spacing: 0; color: var(--text, inherit); background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 6px 8px; }
 .sens-table tr.group-row .sub { margin-left: 0.5em; font-weight: 400; }
+
+/* recommendations table: compact, headers wrap so the numeric columns stay narrow and the table fits the screen */
+.cube-results th { white-space: normal; vertical-align: bottom; line-height: 1.2; padding: 4px 6px; }
+.cube-results td { padding: 4px 6px; vertical-align: middle; }
+.cube-results th.num { max-width: 8.5em; }
+.cube-results tr.group-row th { white-space: nowrap; padding: 4px 6px; }

@@ -110,6 +110,16 @@ export function saveProfile(name: string, state: FormState): Profile {
   return profile;
 }
 
+/** Replace the saved profile ``id`` with the current inputs (same id and name, new savedAt); returns null when it no longer exists. */
+export function overwriteProfile(id: string, state: FormState): Profile | null {
+  const list = read();
+  const existing = list.find((p) => p.id === id);
+  if (!existing) return null;
+  const profile: Profile = { id, name: existing.name, savedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify({ ...state, artifacts: state.artifacts ?? {} })) };
+  write([...list.filter((p) => p.id !== id), profile]);
+  return profile;
+}
+
 export function deleteProfile(id: string) {
   write(read().filter((p) => p.id !== id));
 }
