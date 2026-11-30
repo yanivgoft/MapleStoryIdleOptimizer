@@ -1,0 +1,174 @@
+{
+ "request": {
+  "current": {
+   "attack": 1500,
+   "lines": [
+    {
+     "stat": "Damage %",
+     "value": 14
+    },
+    {
+     "stat": "Critical Rate %",
+     "value": 3
+    }
+   ]
+  },
+  "new": {
+   "attack": 2200,
+   "lines": [
+    {
+     "stat": "Final Damage %",
+     "value": 6
+    },
+    {
+     "stat": "Min Damage %",
+     "value": 15
+    },
+    {
+     "stat": "Damage %",
+     "value": 5
+    }
+   ]
+  }
+ },
+ "result": {
+  "current": {
+   "rows": [
+    {
+     "stat": "Attack (flat)",
+     "value": 1500.0,
+     "gain": 46632257.65053313,
+     "first": true,
+     "group": 46632257.65053313,
+     "factor": 1.0060000000001725
+    },
+    {
+     "stat": "Damage %",
+     "value": 14.0,
+     "gain": 809774825.8336583,
+     "first": true,
+     "group": 809774825.8336583,
+     "factor": 1.10419072976378
+    },
+    {
+     "stat": "Critical Rate %",
+     "value": 3.0,
+     "gain": 216351691.05827707,
+     "first": true,
+     "group": 216351691.05827707,
+     "factor": 1.0278371713442476
+    },
+    {
+     "stat": "(none)",
+     "value": 0.0,
+     "gain": 0,
+     "first": false,
+     "group": 0,
+     "factor": 1
+    },
+    {
+     "stat": "(none)",
+     "value": 0.0,
+     "gain": 0,
+     "first": false,
+     "group": 0,
+     "factor": 1
+    },
+    {
+     "stat": "(none)",
+     "value": 0.0,
+     "gain": 0,
+     "first": false,
+     "group": 0,
+     "factor": 1
+    }
+   ],
+   "total_gain": 1101592625.264453,
+   "pct": 14.173784596296969
+  },
+  "new": {
+   "rows": [
+    {
+     "stat": "Attack (flat)",
+     "value": 2200.0,
+     "gain": 68393977.8874486,
+     "first": true,
+     "group": 68393977.8874486,
+     "factor": 1.008800000000253
+    },
+    {
+     "stat": "Final Damage %",
+     "value": 6.0,
+     "gain": 466322576.49193263,
+     "first": true,
+     "group": 466322576.49193263,
+     "factor": 1.0600000000000014
+    },
+    {
+     "stat": "Min Damage %",
+     "value": 15.0,
+     "gain": 555145924.3951432,
+     "first": true,
+     "group": 555145924.3951432,
+     "factor": 1.0714285714285712
+    },
+    {
+     "stat": "Damage %",
+     "value": 5.0,
+     "gain": 289205294.9405923,
+     "first": true,
+     "group": 289205294.9405923,
+     "factor": 1.0372109749156357
+    },
+    {
+     "stat": "(none)",
+     "value": 0.0,
+     "gain": 0,
+     "first": false,
+     "group": 0,
+     "factor": 1
+    },
+    {
+     "stat": "(none)",
+     "value": 0.0,
+     "gain": 0,
+     "first": false,
+     "group": 0,
+     "factor": 1
+    }
+   ],
+   "total_gain": 1463798259.4104357,
+   "pct": 18.834150434092823
+  },
+  "delta_pct": 4.660365837795855,
+  "delta_dps": 362205634.14598274,
+  "better": "new",
+  "class_id": "wind_archer",
+  "baseline_total": 7772042941.532032,
+  "crit_rate_total": 60.0,
+  "crit_priced_as_crit_damage": false,
+  "rate_by_stat": {
+   "Main Stat (flat)": 676135.1294806349,
+   "Main Stat %": 24152075.303773448,
+   "Attack (flat)": 31088.17176702209,
+   "Min Damage %": 37009728.29300954,
+   "Max Damage %": 37009728.29300954,
+   "Damage %": 57841058.988118455,
+   "Critical Rate %": 72117230.35275902,
+   "Critical Damage %": 20670054.722197674,
+   "Boss Monster Damage %": 43476938.42048657,
+   "Normal Monster Damage %": 0.0,
+   "Defense Penetration %": 20058875.965837203,
+   "Defense (flat)": 0.0,
+   "Skill Level Bonus \u2014 1st Job": 3774140.311196578,
+   "Skill Level Bonus \u2014 2nd Job": 6043331.8092795545,
+   "Skill Level Bonus \u2014 3rd Job": 13302727.95807493,
+   "Skill Level Bonus \u2014 4th Job": 22896415.5518581,
+   "Skill Level Bonus \u2014 All Skills": 46100717.38379317,
+   "Final Damage %": 77720429.41532211,
+   "Basic Attack Damage %": 34617239.15703528,
+   "Skill Damage %": 30048616.789320555,
+   "Attack Speed %": 34083971.12033222
+  }
+ }
+}

@@ -2136,16 +2136,21 @@ extra: level sweep 1..200 over all 10 content types x 3 stat sets x with / witho
 blocks (block-only terms by design) and Final Damage (bumps the whole bucket by design) with Bottle of Emotion + Reindeer's Spear at star 5 in World Boss, Chapter Hunt and Breakthrough; `engine.sensitivity.run` (stats / artifacts / companions / summon_time / cdr), the cube / equipment pricing (`snapshot_common.run_cubes`) and the API through TestClient with `MSI_INCLUDE_UNPUBLISHED=1`
 (`/api/classes` lists it, schema, defaults, compute, sensitivity, sensitivity/meta, cubes/meta answer 200) answer; without the variable the API lists 13 classes and every route 404s.
 
-## Wind Archer (engine-native, no workbook, ALL curves PROVISIONAL, UNPUBLISHED)
+## Wind Archer (engine-native, no workbook, PUBLISHED 2026-11-30 with ESTIMATED scaling)
 
-Wind Archer (Cygnus Knight bowman) is the third Cygnus class built without Excel and the second whose scaling is unknown: the user supplied LEVEL-1 pop-ups only (`data/cygnus/wind_archer_ingame.md`, screenshots outside the repo in
-`/Users/yaniv/private/wind_archer`).  A level-1 reading fixes each base exactly but not the growth curve, and the site's tables have no Wind Archer rows, so **every factor index / job step is a convention** (burst 12, basic attack / procs / active
-buffs 21, passives 22, Call of Cygnus 23; `CURVES` + `PROVISIONAL` in `engine/data/wind_archer.py`, one triple per skill to edit).  Files: `engine/data/wind_archer.py`, `engine/classes/wind_archer.py` (model, modelled on Blaze Wizard; `PUBLISHED = False`),
-`engine/sens_specs/wind_archer.py`, `tests/golden/test_wind_archer_displayed.py` (161 level-1 checks).  No snapshot yet (optional while unpublished), no web fixtures.  **Before publishing:** one higher-level reading per skill (the Blaze `Skills_With_levels`
-method), then `CONFIRMED_BY_READINGS`, a snapshot (`update_goldens.py --create --class wind_archer`), fixtures and `PUBLISHED = True`.
+**PUBLISHED 2026-11-30 on the user's decision, without higher-level in-game readings** (they have none yet).  The growth curves are an ESTIMATE, in two tiers (`engine/data/wind_archer.py`):
+* `GAME_TABLE_BACKED` (36 of 40 curves): factor index, job step, base ratio and the unlock levels equal the game table of `maplestoryidle.info` (`data/ref_maplestoryidle_info/site_job_skill_impact_all.json`, job `wind-archer`;
+  checked by `check_game_table` in `tests/golden/test_wind_archer_displayed.py`).  The table resolved the old icon-order flags: Spiraling Vortex unlocks at 35, Storm Elemental at 15.  The same table is what held for the other
+  classes against the user's in-game readings.
+* `PROVISIONAL` (4): Trifling Wind I / II (the Spirit Arrow damage), Storm Bringer (the giant arrow) and Second Wind's Attack Speed: the table lists no factor index for them; convention 21 (proc damage) / 22.  Night Walker's
+  Mark of Darkness was 12, not 21, so a proc can surprise; the size of such an error is bounded (factor 12 vs 21 is 1.50 vs 1.40 at total level 100, 2.0 vs 1.8 at 200: <= ~10 % on that skill, Storm Bringer ~17 % of the Chapter Hunt DPS).
+* **Non-scaling**: Emerald Flower's +15 % boss damage taken and Emerald Dust's +8 % damage taken / +3 % Final Damage have NO factor index in the table, so they are fixed numbers (like Paladin's Noble Demand weaken 12 %).
+The user's level-1 pop-ups give the exact bases (`data/cygnus/wind_archer_ingame.md`, screenshots outside the repo in `/Users/yaniv/private/wind_archer`).  Files: `engine/data/wind_archer.py`, `engine/classes/wind_archer.py` (model,
+modelled on Blaze Wizard), `engine/sens_specs/wind_archer.py`, `tests/golden/test_wind_archer_displayed.py` (210 checks), `tests/golden/wind_archer_snapshot.json` (pins the engine, no independent source).  The Help page's
+limitations list says the class is estimated.  **To confirm:** one higher-level reading per PROVISIONAL skill (ideally one per skill, the Blaze `Skills_With_levels` method), then `CONFIRMED_BY_READINGS` and a snapshot refresh.
 
 Flagged assumptions (also `ROW_NOTES` / `FLAGS` in the data module):
-1. **Unlock levels** by icon order (Spiraling Vortex 30 vs 35, Pinpoint Pierce 63, Emerald Flower 69, Song of Heaven 103, Trifling Wind 40 ...); the test only checks that each level occurs in the transcribed grids.
+1. **Unlock levels**: from the game table (checked in the test).
 2. **Stat identity DEX main / STR sub** assumed.
 3. **Trifling Wind** ("a skill is activated"): every cooldown cast (damage skills and buffs), at most once per 2 s; 3 Spirit Arrows (+2 at 104, +2 at 130) each on a random target; masteries +50 (44) and +80 (73) are summed then multiply;
    Trifling Wind II (100 %) REPLACES Trifling Wind I (36 %) from level 66; the x2 chance (25 %, +15 pp at 90) enters as its expectation 1+p; Trifling Wind III's +100 % (+35 at 113 added raw) is a Final Damage on the arrows.

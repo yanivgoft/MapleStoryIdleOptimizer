@@ -224,6 +224,21 @@
     "artifacts": true,
     "stat_values": true
    }
+  },
+  {
+   "id": "wind_archer",
+   "name": "Wind Archer",
+   "family": "Archer",
+   "stat_identity": {
+    "main": "DEX",
+    "sub": "STR"
+   },
+   "artifacts_modelled": true,
+   "status": {
+    "companions": true,
+    "artifacts": true,
+    "stat_values": true
+   }
   }
  ]
 }

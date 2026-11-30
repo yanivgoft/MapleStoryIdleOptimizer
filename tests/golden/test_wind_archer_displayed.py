@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Displayed-value test of the Wind Archer data (the only real-game check of this engine-native, PROVISIONAL, unpublished class; no workbook exists).
 
-SOURCE: ``data/cygnus/wind_archer_ingame.md`` = the user's LEVEL-1 pop-ups (fresh character, "Lv. 1" everywhere: the displayed value IS the base, factor 1.0).  There is NO site cross-check
-for this class and no higher-level reading yet, so every factor index (the growth curve) is a convention (Dawn Warrior / Night Walker / Blaze Wizard: damage 12, basic attack / active buffs
-21, passives 22, Call of Cygnus 23) and every curve is PROVISIONAL (``engine/data/wind_archer.py`` ``CURVES`` / ``PROVISIONAL``).  What this test pins is therefore only what a level-1 reading can
-pin: every transcribed damage / buff / passive / mastery value, hit and target count, cooldown, duration, interval and unlock level is reproduced by the engine at total skill level 1 (all
+SOURCE: ``data/cygnus/wind_archer_ingame.md`` = the user's LEVEL-1 pop-ups (fresh character, "Lv. 1" everywhere: the displayed value IS the base, factor 1.0).  There is no higher-level reading yet:
+the growth curves come from the game table snapshot (``check_game_table``: factor index, job step, base and required level of every ``GAME_TABLE_BACKED`` curve equal the table's) and, for the four
+``PROVISIONAL`` ones (Trifling Wind I / II, Storm Bringer, Second Wind's Attack Speed), from the convention (damage 12, basic attack / procs / active buffs 21, passives 22, Call of Cygnus 23).
+What the level-1 pop-ups pin is every transcribed damage / buff / passive / mastery value, hit and target count, cooldown, duration, interval and unlock level is reproduced by the engine at total skill level 1 (all
 skill-level bonuses set to -1000 so every job tier clamps to level 1, factor 1.0), through the engine's own coefficient function (``factors.SkillLevels.coeff_pct`` with the game's truncation to one
 decimal) AND through the model's resolved values (``m.skills``, buff values, uptimes).  Once the user supplies a higher-level reading per skill (data/cygnus/README.md, the Blaze Wizard test is the
 template), rows move out of ``PROVISIONAL`` and get a second reading here.
@@ -79,8 +79,8 @@ MASTERY_VALUES = [
 ]
 FS_CHAIN = {102: 10, 106: 11, 116: 12, 120: 13, 128: 14, 132: 15}
 FS_BOSS_CHAIN = {111: 10, 124: 10}
-# the two skill-window icon grids (badges): every unlock level of the data must occur in them (the icon -> skill assignment itself is FLAGGED, the user to confirm)
-UNLOCK_GRID_ACTIVES = {0, 30, 35, 50, 60, 63, 69, 100, 103, 115}
+# the two skill-window icon grids (badges): every unlock level of the data must occur in them (the unlock levels themselves are checked against the game table in check_game_table)
+UNLOCK_GRID_ACTIVES = {0, 15, 30, 35, 50, 60, 63, 69, 100, 103, 115}
 UNLOCK_GRID_PASSIVES = {0, 33, 38, 40, 43, 45, 60, 66, 72, 74, 75, 100, 105, 107, 110, 117, 120, 125}
 
 
@@ -94,19 +94,68 @@ def check_coefficients():
     bad = []
     for name, shown, key in TABLE:
         c = D.CURVES[key]
-        if not D.is_provisional(key):
-            bad.append(f"{name}: {key} is not marked PROVISIONAL (no higher-level reading exists yet)")
+        if D.is_provisional(key) == (key in D.GAME_TABLE_BACKED):
+            bad.append(f"{name}: {key} must be exactly one of PROVISIONAL / GAME_TABLE_BACKED")
         if SL1.input_level(c.step) > 1:
             bad.append(f"{name}: total level {SL1.input_level(c.step)} > 1")
-        if factors.get_factor(1, c.fidx) != 1000:
+        if c.fidx is not None and factors.get_factor(1, c.fidx) != 1000:
             bad.append(f"{name}: factor index {c.fidx} at level 1 is {factors.get_factor(1, c.fidx)}, not 1000")
-        got = trunc1(SL1.coeff_pct(c.base, c.fidx, True, c.step))
+        got = trunc1(SL1.coeff_pct(c.base, c.fidx, c.fidx is not None, c.step))
         if got != shown:
-            bad.append(f"{name}: engine {got} (raw {SL1.coeff_pct(c.base, c.fidx, True, c.step)!r}) != shown {shown}")
+            bad.append(f"{name}: engine {got} (raw {SL1.coeff_pct(c.base, c.fidx, c.fidx is not None, c.step)!r}) != shown {shown}")
     missing = sorted(set(D.CURVES) - {k for _n, _s, k in TABLE})
     if missing:
         bad.append(f"curves with no displayed value in this test: {missing}")
     return bad
+
+
+# curve -> (game table skill, op list, op index): the table's factor index (None = does not scale) and job step must equal the curve's, a damage ratio must equal the base
+TABLE_OPS = {
+    "SPIRALING_VORTEX": ("Spiraling Vortex", "directOps", 0), "PINPOINT_PIERCE_ARROW1": ("Pinpoint Pierce", "directOps", 0), "PINPOINT_PIERCE_ARROW2": ("Pinpoint Pierce", "directOps", 1),
+    "SONG_OF_HEAVEN": ("Song of Heaven", "directOps", 0), "FAIRY_SPIRAL": ("Fairy Spiral", "directOps", 0), "TRIFLING_WIND_III_FD": ("Trifling Wind III", "otherOps", 0),
+    "STORM_ELEMENTAL_ATTACK": ("Storm Elemental", "statOps", 0), "STORM_ELEMENTAL_DAMAGE": ("Storm Elemental", "statOps", 1), "SHARP_EYES_CRIT_DAMAGE": ("Sharp Eyes", "statOps", 2),
+    "EMERALD_FLOWER_BOSS_TAKEN": ("Emerald Flower", "otherOps", 0), "EMERALD_DUST_TAKEN": ("Emerald Dust", "otherOps", 0), "EMERALD_DUST_FD": ("Emerald Dust", "otherOps", 1),
+    "SECOND_WIND_ATTACK": ("Second Wind", "statOps", 0), "WHISPERS_ATTACK": ("Whispers of the Wind", "statOps", 0), "WHISPERS_AS": ("Whispers of the Wind", "statOps", 1),
+    "AGILE_BOWS_AS": ("Agile Bows", "statOps", 0), "PHYSICAL_TRAINING_BASIC": ("Physical Training", "statOps", 0), "BOW_MASTERY_MIN": ("Bow Mastery", "statOps", 0),
+    "SYLVAN_AID_ATTACK": ("Sylvan Aid", "statOps", 0), "SYLVAN_AID_CRIT_RATE": ("Sylvan Aid", "statOps", 1), "FEATHERWEIGHT_DAMAGE": ("Featherweight", "statOps", 0),
+    "FEATHERWEIGHT_NORMAL": ("Featherweight", "statOps", 1), "EAGLE_EYE_FD": ("Eagle Eye", "statOps", 0), "TOUCH_OF_THE_WIND_ATTACK": ("Touch of the Wind", "statOps", 0),
+    "BOW_EXPERT_SKILL": ("Bow Expert", "statOps", 0), "BOW_EXPERT_MAX": ("Bow Expert", "statOps", 1), "ALBATROSS_FD": ("Albatross Max", "statOps", 0), "ALBATROSS_DEF_PEN": ("Albatross Max", "statOps", 1),
+    "CYGNUS_PINPOINT_PIERCE": ("Call of Cygnus", "otherOps", 0), "CYGNUS_SPIRALING_VORTEX": ("Call of Cygnus", "otherOps", 1),
+}
+SNAPSHOT = HERE.parents[1] / "data" / "ref_maplestoryidle_info" / "site_job_skill_impact_all.json"
+
+
+def check_game_table():
+    """Every GAME_TABLE_BACKED curve (factor index, job step, base) and every unlock level equals the game table snapshot; the PROVISIONAL ones are exactly the curves without a table row."""
+    import json
+    job = next(j for j in json.load(open(SNAPSHOT))["jobs"] if j["id"] == "wind-archer")
+    skills = {s["displayName"]: s for s in job["skills"]}
+    bad = []
+    for key, c in D.CURVES.items():
+        if key in D.PROVISIONAL:
+            if key in TABLE_OPS:
+                bad.append(f"{key}: has a table row, so it must not be PROVISIONAL")
+            continue
+        if key not in TABLE_OPS:
+            bad.append(f"{key}: GAME_TABLE_BACKED but no table mapping in TABLE_OPS")
+            continue
+        name, kind, i = TABLE_OPS[key]
+        s = skills[name]
+        op = s[kind][i]
+        if op.get("factorIndex") != c.fidx:
+            bad.append(f"{key}: factor index {c.fidx} != table {op.get('factorIndex')} ({name} {kind}[{i}])")
+        if s["jobStep"] != c.step:
+            bad.append(f"{key}: job step {c.step} != table {s['jobStep']}")
+        if op.get("ratioE3") is not None and op["ratioE3"] != c.base:
+            bad.append(f"{key}: base {c.base} != table ratioE3 {op['ratioE3']}")
+    unlock = {"SPIRALING_VORTEX": "Spiraling Vortex", "PINPOINT_PIERCE_ARROW1": "Pinpoint Pierce", "PINPOINT_PIERCE_ARROW2": "Pinpoint Pierce", "SONG_OF_HEAVEN": "Song of Heaven",
+              "STORM_ELEMENTAL": "Storm Elemental", "EMERALD_FLOWER": "Emerald Flower", "SHARP_EYES": "Sharp Eyes", "TRIFLING_WIND_I": "Trifling Wind I", "TRIFLING_WIND_II": "Trifling Wind II",
+              "TRIFLING_WIND_III": "Trifling Wind III", "SECOND_WIND": "Second Wind", "CALL_OF_CYGNUS": "Call of Cygnus", "EMERALD_DUST": "Emerald Dust", "STORM_BRINGER": "Storm Bringer",
+              "FAIRY_SPIRAL": "Fairy Spiral"}
+    for key, name in unlock.items():
+        if D.UNLOCK_LEVEL[key] != skills[name]["requiredLevel"]:
+            bad.append(f"{key}: unlock {D.UNLOCK_LEVEL[key]} != table requiredLevel {skills[name]['requiredLevel']}")
+    return len(D.CURVES) + len(unlock), bad
 
 
 def model(**over):
@@ -221,8 +270,9 @@ def run(verbose=True):
     n2, bad2 = check_model_values()
     n3, bad3 = check_cooldowns_and_uptimes()
     n4, bad4 = check_mastery_values_and_unlocks()
-    bad += bad2 + bad3 + bad4
-    n += n2 + n3 + n4
+    n5, bad5 = check_game_table()
+    bad += bad2 + bad3 + bad4 + bad5
+    n += n2 + n3 + n4 + n5
     if verbose:
         if bad:
             print("FAIL:")

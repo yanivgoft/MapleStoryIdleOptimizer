@@ -111,7 +111,8 @@ def test_published_class_is_unaffected_by_the_gate(fake_dir, monkeypatch):
     for with_var in (False, True):
         ids = served(monkeypatch, with_variable=with_var)
         assert set(shipped_published()) <= set(ids)                                     # every published shipped class is served either way
-        assert (set(shipped_unpublished()) <= set(ids)) is with_var                     # classes under development only with the variable
+        if shipped_unpublished():                                                       # (none while every shipped class is published)
+            assert (set(shipped_unpublished()) <= set(ids)) is with_var                 # classes under development only with the variable
     assert set(engine.published_classes()) >= set(shipped_published())
     assert not set(shipped_unpublished()) & set(engine.published_classes())
 

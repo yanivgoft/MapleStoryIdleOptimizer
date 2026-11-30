@@ -1,11 +1,11 @@
-"""Wind Archer (Cygnus Knight, DEX main / STR sub bowman): an ENGINE-NATIVE, PROVISIONAL, UNPUBLISHED class - there is no workbook, builder or verify script for it.
+"""Wind Archer (Cygnus Knight, DEX main / STR sub bowman): an ENGINE-NATIVE, PUBLISHED class with ESTIMATED scaling (game table + convention, no higher-level in-game reading yet) - there is no workbook, builder or verify script for it.
 
     from engine.classes import wind_archer
     result = wind_archer.compute(wind_archer.defaults("World Boss"))
 
-``PUBLISHED = False``: the API hides the class (and the live site never serves it) until the user has supplied the skill SCALING data (one higher-level reading per skill) and the provisional
-curves of ``engine/data/wind_archer.py`` (``CURVES`` / ``PROVISIONAL``: every factor index is a convention, the bases are the user's level-1 values) are resolved.  The independent check is the
-user's level-1 text: ``tests/golden/test_wind_archer_displayed.py``.
+Published (no ``PUBLISHED`` flag) on the user's decision of 2026-11-30 although the scaling is only ESTIMATED: most growth curves come from the game table (``GAME_TABLE_BACKED`` in
+``engine/data/wind_archer.py``, checked against the snapshot), four are convention (``PROVISIONAL``); the bases are the user's level-1 values.  The independent check is the user's level-1 text and
+the game table: ``tests/golden/test_wind_archer_displayed.py``.  KNOWN_GAPS "Wind Archer" lists every assumption.
 
 Built on Blaze Wizard's model (same input dict, artifacts / companion / Status Effect Damage + KO timeline plumbing, Sensitivity hooks).  Wind Archer specifics:
 
@@ -38,7 +38,6 @@ import status_timeline as stl  # noqa: E402  (src/status_timeline.py through the
 CLASS_ID = "wind_archer"
 CLASS_NAME = "Wind Archer"
 STAT_IDENTITY = {"main": "DEX", "sub": "STR"}
-PUBLISHED = False          # publish gate: flip only after the user confirmed the skill scaling in game (CLAUDE.md "Adding an engine-native class" step 6)
 
 _MAIN_STAT_FIELDS = [
     schema_mod.field("flat_dex", "Flat DEX", "Main stats", "float", "flat", 0),
@@ -122,7 +121,10 @@ class _Model(model_mod.ModelBase):
         normal_weight = self.normal_weight
         fight_duration = self.fight_duration
         fixed_duration_active = self.fixed_duration_active
-        coeff_pct = self.coeff_pct
+        base_coeff_pct = self.coeff_pct
+
+        def coeff_pct(base, fidx, scales, step):           # a curve without a factor index (Emerald Flower / Dust) does not scale
+            return base_coeff_pct(base, fidx, scales and fidx is not None, step)
         gated = self.gated
         unlocked = self.unlocked
         CV = D.CURVES

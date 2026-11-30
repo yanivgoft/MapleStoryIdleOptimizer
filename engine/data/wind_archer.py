@@ -1,10 +1,11 @@
 """Wind Archer (Cygnus Knight, DEX main / STR sub bowman) static game data - ENGINE-NATIVE and PROVISIONAL: there is no workbook, builder or verify script for this class, and the user has so
 far supplied only LEVEL-1 pop-ups (fresh character, "Lv. 1" everywhere = the BASE value, factor 1.0; /Users/yaniv/private/wind_archer, transcribed in ``data/cygnus/wind_archer_ingame.md``).
 
-A level-1 reading gives each base EXACTLY but says nothing about the growth curve, and the live site data (maplestoryidle.info) has NO Wind Archer rows with masteries, so EVERY factor index below is a
-CONVENTION (the one that held for Dawn Warrior, Night Walker and 38 of Blaze Wizard's 40 curves: burst damage 12; basic attack, additional-damage procs and active buffs / debuffs 21; passives 22;
-per-skill Final Damage "Call of Cygnus" 23) and is marked PROVISIONAL in ``CURVES`` / ``PROVISIONAL`` (ONE place to edit per skill: change the triple in ``CURVES`` and nothing else).  The class
-module stays ``PUBLISHED = False`` until the user supplies one higher-level reading per skill (data/cygnus/README.md, the Blaze Wizard readings of 2026-11-27 are the template).
+A level-1 reading gives each base EXACTLY but says nothing about the growth curve.  The game table of maplestoryidle.info (``data/ref_maplestoryidle_info/site_job_skill_impact_all.json``, job
+"wind-archer": factor index, job step, required level, damage ratios) covers most skills: those curves are ``GAME_TABLE_BACKED``.  The few it does not cover (``PROVISIONAL``: Trifling Wind I / II,
+Storm Bringer, Second Wind's Attack Speed) follow the CONVENTION that held for Dawn Warrior, Night Walker and 38 of Blaze Wizard's 40 curves (burst damage 12; basic attack, additional-damage procs and
+active buffs / debuffs 21; passives 22; per-skill Final Damage "Call of Cygnus" 23).  ONE place to edit per skill: the triple in ``CURVES``.  The class was published on the game table plus the
+convention (the user has no higher-level in-game readings yet); the Blaze Wizard readings of 2026-11-27 (data/cygnus/README.md) are the template for confirming the rest.
 
 Conventions follow ``engine/data/blaze_wizard.py``: base damage in TENTHS of a percent (``base``), ``fidx`` the FactorTable column, ``step`` the job tier (1-4) whose skill level scales the skill
 (1st job 60 + bonus, 2nd 90 +, 3rd 120 +, 4th (character level - 100) x 3 + bonus); ``{level: tier value}`` chains are resolved by the model in ``engine/classes/wind_archer.py``.  Mastery percentages are
@@ -35,10 +36,10 @@ CURVES = {
     "STORM_ELEMENTAL_ATTACK": Curve(120, 21, 1),             # Attack +12 % for 12 s
     "STORM_ELEMENTAL_DAMAGE": Curve(40, 21, 1),              # Damage +4 % for 12 s
     "SHARP_EYES_CRIT_DAMAGE": Curve(400, 21, 4),             # YOUR Critical Damage +40 % for 18 s (allied players get 20 % of it: not modelled)
-    "EMERALD_FLOWER_BOSS_TAKEN": Curve(150, 21, 3),          # boss damage taken +15 % while the flower lasts (20 s)
+    "EMERALD_FLOWER_BOSS_TAKEN": Curve(150, None, 3),        # boss damage taken +15 % while the flower lasts (20 s); game table: no factor index = does not scale
     # passives (idx 22): live (conditional) ones
-    "EMERALD_DUST_TAKEN": Curve(80, 22, 4),                  # Emerald Flower: damage taken +8 % in range
-    "EMERALD_DUST_FD": Curve(30, 22, 4),                     # YOUR Final Damage +3 % for 20 s after Emerald Flower (patch 2026-11-26: standalone buff)
+    "EMERALD_DUST_TAKEN": Curve(80, None, 4),                # Emerald Flower: damage taken +8 % in range (game table: does not scale)
+    "EMERALD_DUST_FD": Curve(30, None, 4),                   # (game table: does not scale) YOUR Final Damage +3 % for 20 s after Emerald Flower (patch 2026-11-26: standalone buff)
     "SECOND_WIND_AS": Curve(150, 22, 3),                     # Attack Speed +15 % for 8 s
     # passives (idx 22): always-on, "already in the stat screen" (Sensitivity level deltas only)
     "WHISPERS_ATTACK": Curve(30, 22, 1),                     # Attack +3 %
@@ -61,8 +62,12 @@ CURVES = {
     "CYGNUS_PINPOINT_PIERCE": Curve(400, 23, 4),
     "CYGNUS_SPIRALING_VORTEX": Curve(1000, 23, 4),
 }
-# Every curve is a convention (no site table row, no higher-level reading yet): the flag the user's later scaling data flips one skill at a time (move a name out of this set once resolved).
-PROVISIONAL = set(CURVES)
+# The game table (data/ref_maplestoryidle_info/site_job_skill_impact_all.json, job "wind-archer") gives the factor index and job step of most skills; those curves are GAME_TABLE_BACKED
+# (checked against the snapshot by tests/golden/test_wind_archer_displayed.py).  No higher-level in-game reading exists yet, so the rest stay PROVISIONAL (convention only): the table lists no
+# factor index for Trifling Wind I / II (the proc's damage) and Storm Bringer (the giant arrow) - 21 follows Blaze Wizard's / Night Walker's proc damage, but Night Walker's Mark of Darkness turned out
+# to be 12 - and Second Wind's Attack Speed (only its Attack row is listed).  A wrong index moves such a skill by at most ~10 % (factor 12 vs 21 at total level 100: 1.50 vs 1.40).
+PROVISIONAL = {"TRIFLING_WIND_I", "TRIFLING_WIND_II", "STORM_BRINGER", "SECOND_WIND_AS"}
+GAME_TABLE_BACKED = set(CURVES) - PROVISIONAL
 CONFIRMED_BY_READINGS = {}
 
 
@@ -92,11 +97,11 @@ DPS_ROW_ORDER = ["FAIRY_SPIRAL", "TRIFLING_WIND", "SONG_SPIRIT_ARROWS", "STORM_B
 # The basic attack (Fairy Spiral) is the 4th-job one: unlocked at 100 and ABSENT below it, like every class (no pre-100 / 3rd-job basic attack is modelled).
 UNLOCK_LEVEL = {
     "FAIRY_SPIRAL": 100,
-    "SPIRALING_VORTEX": 30,
+    "SPIRALING_VORTEX": 35,                       # game table requiredLevel 35 (the icon grid alone said 30 or 35)
     "PINPOINT_PIERCE_ARROW1": 63,
     "PINPOINT_PIERCE_ARROW2": 63,
     "SONG_OF_HEAVEN": 103,
-    "STORM_ELEMENTAL": 0,
+    "STORM_ELEMENTAL": 15,                        # game table requiredLevel 15
     "ELEMENTAL_HARMONY": 0,
     "EMERALD_FLOWER": 69,
     "SHARP_EYES": 115,

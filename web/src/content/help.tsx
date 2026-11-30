@@ -232,7 +232,7 @@ export const LIMITATIONS: ReactNode[] = [
   </>,
   <>
     <strong>Some skill curves are assumptions.</strong>  Where the game tables give only a level-1 value, the growth shape is assumed.  Bishop's Divine Protection has only its level-1 value (25% Defense) and an assumed
-    curve; a few Paladin, Buccaneer and Corsair skills (for example Greater Sea Serpent I's 430% line) also use assumed curve shapes.  Cooldowns, hit counts and ratios mostly come from the game's own tables.
+    curve; a few Paladin, Buccaneer and Corsair skills (for example Greater Sea Serpent I's 430% line) also use assumed curve shapes.  Wind Archer's skill growth is an estimate (taken from the game's tables where they list it, otherwise assumed from the other classes) until it is checked in game.  Cooldowns, hit counts and ratios mostly come from the game's own tables.
   </>,
   <>
     <strong>Proc rules.</strong>  A chance proc rolls once per attack per enemy hit, not per damage line.  "When attacking, X% chance, 1 s cooldown" masteries use a steady-state rate with the combined cast rate of
