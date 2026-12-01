@@ -108,8 +108,9 @@ FLAT_AS_BONUS = (134, 15)
 
 NIMBLE_FEET = dict(job_step=1, base=150, fidx=0, scales=False, cooldown=60, duration=15)       # Attack Speed % (non-scaling)
 
-# Triumph Feather: bespoke two-stage chance proc (stage 1 starts the angel-power window, stage 2 fires inside it), uniformly spread
-TRIUMPH_FEATHER = dict(base=1500, fidx=21, job_step=3, mastery={73: 50}, p1=(15, (78, 25)), d1=10, cooldown=18, p2=35, icd2=1,
+# Triumph Feather: bespoke two-stage chance proc (stage 1 starts the angel-power window, stage 2 fires inside it), uniformly spread.
+# icd2 = the feathers' 1 s activation limit; the Lv94 mastery "Harnessing" ('... 7 random nearby target(s). Removes activation time limit') removes it, so from Lv94 stage 2 has no limit
+TRIUMPH_FEATHER = dict(base=1500, fidx=21, job_step=3, mastery={73: 50}, p1=(15, (78, 25)), d1=10, cooldown=18, p2=35, icd2=(1, (94, 0)),
                        targets=(1, (94, 7)), hits=(2, (104, 3)))
 
 # Normal-monster targets of Big Bang: 6 + Basic Attack Target Increase (handled by the model); every other row: its template's `targets`.

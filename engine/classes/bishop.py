@@ -33,6 +33,7 @@ Bishop specifics (all in the verify script):
   the Final Damage artifacts multiply on top of the Final Damage input; Soul Contract's cooldown decrease reaches every cooldown through
   ``Fight.cd_extra_pct``; Horn Flute's uptime comes from the stub-host run (candidate-0 timing, which already carries Angel Ray's stun).
 """
+import math
 from .. import _src  # noqa: F401
 from ..common import blend as blend_mod
 from ..common import classapi
@@ -459,10 +460,10 @@ class _Model(model_mod.ModelBase):
             tf_mastery = gated(tf["mastery"])
             tf_hd = self.hit_damage(self.coeff_pct(tf["base"], tf["fidx"], True, tf["job_step"]), False, dict(mastery=tf_mastery), "TRIUMPH_FEATHER")
             p1 = self.tier(tf["p1"])
-            d1 = tf["d1"]
+            d1 = fight.eff_duration(tf["d1"])       # the angel-power window is a timed effect: Buff Duration Increase applies (precedent: Hero / Night Lord proc windows)
             tf_cd = eff_cooldown(tf["cooldown"], True)
             p2 = tf["p2"]
-            icd2 = tf["icd2"]
+            icd2 = self.tier(tf["icd2"])        # the feathers' 1 s activation limit; removed from Lv94 (mastery "Harnessing")
 
             # Both stages roll "When attacking, X% chance" once per ATTACK per ENEMY HIT: an action that hits N enemies triggers a stage with
             # q = 1-(1-c)^N.  Action stream = Big Bang (6+bti targets) + every action-slot cast; only Angel Ray / Genesis casts hit a known enemy count,
@@ -472,10 +473,12 @@ class _Model(model_mod.ModelBase):
                     return 0.0
                 return self.cast_rate_py(k)
 
-            def tf_x(chance, normal_branch):
+            def tf_x(chance, normal_branch, linear=False):
                 def q(targets):
                     n = fight.cap_targets(targets) if (normal_branch and monster_type != "pvp") else 1
-                    return dmg.q_roll(chance, n)
+                    # with an activation limit only "at least one of the N rolls succeeds" matters; without one (stage 2 from Lv94) every successful roll activates the feathers:
+                    # N x chance (the rule of the other no-limit procs, Toxic Venom / Bolt Surplus)
+                    return n * chance if linear else dmg.q_roll(chance, n)
                 hit_rates = {k: tf_hit_rate(k) for k in ("ANGEL_RAY", "GENESIS")}
                 x = big_bang_per_second * q(6 + self.basic_attack_target_increase)
                 x += (cast_rate - sum(hit_rates.values())) * chance
@@ -483,8 +486,14 @@ class _Model(model_mod.ModelBase):
                 return x
 
             def tf_branch_rate(normal_branch):
-                x1, x2 = tf_x(p1 / 100, normal_branch), tf_x(p2 / 100, normal_branch)
-                return (x1 * d1) / (1 + x1 * tf_cd) * x2 / (1 + icd2 * x2)
+                x1, x2 = tf_x(p1 / 100, normal_branch), tf_x(p2 / 100, normal_branch, linear=(icd2 == 0))
+                # window uptime: windows start x1-triggered, at least tf_cd apart; a window covers min(d1, gap to the next one).  cooldown >= window: x1 d1 / (1 + x1 cd);
+                # a shorter cooldown (Skill Cooldown Decrease) lets the next window start inside the running one, so the uptime saturates below 100 % instead of exceeding it
+                if tf_cd >= d1:
+                    on = (x1 * d1) / (1 + x1 * tf_cd)
+                else:
+                    on = (x1 * tf_cd + 1 - math.exp(-x1 * (d1 - tf_cd))) / (1 + x1 * tf_cd)
+                return on * x2 / (1 + icd2 * x2)
 
             tf_targets = self.tier(tf["targets"])
             tf_hits = self.tier(tf["hits"])

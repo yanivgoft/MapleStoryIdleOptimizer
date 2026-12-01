@@ -1,5 +1,5 @@
 {
- "total_dps": 6.298822452446342e+16,
+ "total_dps": 6.800916482408763e+16,
  "artifacts": {
   "equipped": [],
   "buckets": {
@@ -78,17 +78,17 @@
    "phase_factor_normal": 1.0
   }
  },
- "player_dps": 4.70798681187056e+16,
- "boss_dps": 6.298822452446342e+16,
+ "player_dps": 5.192875572205275e+16,
+ "boss_dps": 6.800916482408763e+16,
  "normal_dps": 1.2699444309322166e+16,
- "player_boss_dps": 4.70798681187056e+16,
+ "player_boss_dps": 5.192875572205275e+16,
  "player_normal_dps": 0.0,
  "skills": [
   {
    "key": "BIG_BANG",
    "name": "Big Bang",
    "dps": 2.1705814008960628e+16,
-   "share": 0.3446011404961971,
+   "share": 0.3191601318014247,
    "boss_dps": 2.1705814008960628e+16,
    "normal_dps": 0.0,
    "unlocked": true
@@ -97,7 +97,7 @@
    "key": "ANGEL_RAY",
    "name": "Angel Ray",
    "dps": 5804931455816137.0,
-   "share": 0.09215899479055188,
+   "share": 0.0853551351620206,
    "boss_dps": 5804931455816137.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -106,7 +106,7 @@
    "key": "ANGEL_RAY_BOSS_PROC",
    "name": "Angel Ray - Boss Monster Damage (Mastery Lv.122)",
    "dps": 644992383979570.6,
-   "share": 0.010239888310061318,
+   "share": 0.009483903906891175,
    "boss_dps": 644992383979570.6,
    "normal_dps": 0.0,
    "unlocked": true
@@ -115,7 +115,7 @@
    "key": "GENESIS",
    "name": "Genesis",
    "dps": 5975664733928372.0,
-   "share": 0.09486955346086216,
+   "share": 0.08786558031384467,
    "boss_dps": 5975664733928372.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -124,7 +124,7 @@
    "key": "BAHAMUT",
    "name": "Bahamut",
    "dps": 7911760827605273.0,
-   "share": 0.1256069826913838,
+   "share": 0.11633374484262257,
    "boss_dps": 7911760827605273.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -132,9 +132,9 @@
   {
    "key": "TRIUMPH_FEATHER",
    "name": "Triumph Feather",
-   "dps": 5036704708415620.0,
-   "share": 0.07996263978609938,
-   "boss_dps": 5036704708415620.0,
+   "dps": 9885592311762774.0,
+   "share": 0.14535676680242768,
+   "boss_dps": 9885592311762774.0,
    "normal_dps": 0.0,
    "unlocked": true
   }
@@ -142,25 +142,25 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 1.590835640575782e+16,
-  "boss_dps": 1.590835640575782e+16,
+  "dps": 1.6080409102034876e+16,
+  "boss_dps": 1.6080409102034876e+16,
   "normal_dps": 1.2699444309322166e+16,
-  "share": 0.2525608004648443,
+  "share": 0.23644473717076853,
   "damage": 9.966477611764348e+17,
-  "uplift": 1.1693718722661256e+17,
+  "uplift": 1.2898087596600651e+17,
   "own_dps": 1.4237825159663354e+16,
   "own_boss_dps": 1.4237825159663354e+16,
   "own_normal_dps": 1.2699444309322166e+16,
-  "effects_dps": 1670531246094466.0,
-  "effects_boss_dps": 1670531246094466.0,
+  "effects_dps": 1842583942371522.0,
+  "effects_boss_dps": 1842583942371522.0,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 1.590835640575782e+16,
+   "comp_boss_dps": 1.6080409102034876e+16,
    "comp_norm_dps": 1.2699444309322166e+16,
-   "comp_blend_dps": 1.590835640575782e+16,
+   "comp_blend_dps": 1.6080409102034876e+16,
    "own_boss_dps": 1.4237825159663354e+16,
    "own_norm_dps": 1.2699444309322166e+16,
    "best": 1,
@@ -176,7 +176,7 @@
    "hasstun": 1,
    "dmg_b": 9.966477611764348e+17,
    "dmg_n": 8.889611016525517e+17,
-   "upl_b": 1.1693718722661256e+17,
+   "upl_b": 1.2898087596600651e+17,
    "upl_n": 0.0
   }
  },
@@ -226,8 +226,8 @@
   "invincible_conversion_rate": 14.2,
   "invincible_int_bonus": 10536.94883,
   "triumph_feather": {
-   "boss_rate": 0.18581861511949146,
-   "normal_rate": 0.04192498360957431,
+   "boss_rate": 0.3647081136081704,
+   "normal_rate": 0.058148694516971286,
    "hits": 3,
    "targets": 7,
    "stage1_chance_pct": 25

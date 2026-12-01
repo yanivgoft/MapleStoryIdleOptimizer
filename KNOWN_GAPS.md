@@ -2167,6 +2167,23 @@ Flagged assumptions (also `ROW_NOTES` / `FLAGS` in the data module):
 11. Not modelled: Sentient Arrow (3rd-job basic attack, below level 100 no basic attack in any class), Wind Walk, Evasion Boost, MP costs.
 12. One engine-native level-sweep decrease is allowlisted (level 69, Breakthrough, no companion: Emerald Flower startup delay / Pinpoint Pierce exact-cast loss; `tests/golden/native_level_allowlist.json`).
 
+## Bishop Triumph Feather: window uptime, Buff Duration, Lv94 "Harnessing" (2026-11-30, engine only; user comment + audit)
+
+A user comment said Triumph Feather did far more than its ~8 % share once its cooldown is "effectively removed" and that it did not scale with Cooldown Decrease / Buff Duration.  Three fixes in `engine/classes/bishop.py` (the frozen workbook keeps the old formula;
+the Bishop class / artifacts / sensitivity goldens were refreshed from the engine and now PIN IT, see `golden_refresh_log.md`):
+1. **The 10 s angel-power window now scales with Buff Duration Increase** (precedent: the proc windows of Hero / Night Lord / ILM); before it was fixed at 10 s.
+2. **Window uptime saturates**.  The old `x1 d / (1 + x1 cd)` is only valid for a cooldown >= the window; with Soul Contract / CDR bringing the 18 s cooldown below the window it exceeded 100 % (up to ~3x).  Now, for `cd < d`:
+   `(x1 cd + 1 - exp(-x1 (d - cd))) / (1 + x1 cd)` (renewal process: a window covers `min(d, gap to the next trigger)`; a trigger inside a running window restarts it).
+3. **The feathers' 1 s activation limit is removed from Lv94** (mastery "Triumph Feather - Harnessing": "... 7 random nearby target(s). Removes activation time limit").  The workbook's builder called this "effectively a no-op" under its global-limit treatment; it is not
+   (with the limit removed every enemy's successful 35 % roll activates the feathers: stage 2's trigger rate is N x 35 % per attack, the rule of the other no-limit procs Toxic Venom / Bolt Surplus; stage 1, the window start,
+   keeps "at least one of N rolls" because windows do not stack.  Decided by the user 2026-11-30 "go by how it should behave": nothing could be measured in game.)  At the default level 200 the Triumph Feather share goes from 7 % to 10 %
+   in Chapter Boss (one enemy: no change from the roll rule) and from 14 % to ~44 % in Chapter Hunt (~39 % in Breakthrough).
+
+## Artifact potential: Status Effect Damage % lines are priced (2026-12-01, engine only)
+
+The workbooks priced an artifact's "Status Effect Damage %" potential line at 0 (no such Sensitivity sweep, `ARTIFACT_POTENTIAL_STAT_TO_SWEEP_KEY` = None).  The engine models the stat (Status / KO timeline) and sweeps it, so `engine/potentials.py::line_gain` now prices the line at the class's
+`status_effect_damage` rate (0 when the class / content has no such rate: the stat only matters where the model has stun / KO windows).  `tests/golden/test_potentials.py` compares the workbook formulas without that rate (`workbook_rates`) and has its own check of the new pricing.
+
 ## Typed stats include the equipped artifacts + equip toggles in blended content (2026-11-25, engine / API only; the workbooks keep their convention)
 
 **Convention change (user decision, 2026-11-25).**  The values on the in-game PRESET page - what the Calculator asks for - already contain every equipped artifact's bonus ("the 40% came from the glass shoes").  The workbooks

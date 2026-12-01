@@ -39,13 +39,19 @@ def engine_state(case):
     return {art: {"star": case["stars"][art], "lines": [tuple(x) for x in case["lines"][art]]} for art in case["stars"]}
 
 
+def workbook_rates(H):
+    """The frozen workbooks price a Status Effect Damage % line at 0 (no such sweep); the engine prices it (``test_status_effect_damage_line``): compare without that rate."""
+    return {k: v for k, v in H.items() if k != potentials.STATUS_KEY}
+
+
 def run(rtol=1e-9, verbose=False):
     t = json.loads(TINY.read_text())
     n, bad = 0, []
     for cid, case in t["cases"].items():
         state = engine_state(case)
-        table = {r["key"]: r for r in potentials.potential_table(state, case["H"], case["total"], case["slots"])}
-        hook = potentials.potential_gains(state, case["H"], case["total"])
+        H = workbook_rates(case["H"])
+        table = {r["key"]: r for r in potentials.potential_table(state, H, case["total"], case["slots"])}
+        hook = potentials.potential_gains(state, H, case["total"])
         for art, g in t["results"][cid]["artifacts"].items():
             e = table[art]
             for i, (gg, el) in enumerate(zip(g["gains"], e["lines"])):
@@ -132,6 +138,14 @@ def test_semantics():
     assert potentials.resolve_equipped([None, "Book of Ancient"], "book_of_ancient") and not potentials.resolve_equipped(["(none)"], "book_of_ancient")
     # defaults: an artifact missing from the state uses the rank's default star and Rare / (none) lines -> no gain
     assert all(v == 0 for v in potentials.potential_gains({}, H, T).values())
+
+
+def test_status_effect_damage_line():
+    """A Status Effect Damage % line is priced at the character's Status Effect Damage rate (the engine models the stat; the workbooks priced it 0), and worth 0 when the class has no such rate."""
+    H = {"status_effect_damage": 2_000.0, "damage": 10_000.0}
+    assert potentials.line_gain("Legendary", "Status Effect Damage %", 5, 0, H) == 14 * 2_000.0
+    assert potentials.line_gain("Legendary", "Status Effect Damage %", 5, 0, {"damage": 10_000.0}) == 0.0
+    assert potentials.line_gain("Legendary", "Status Effect Damage %", 5, 0, H, {"Status Effect Damage %": None}) == 14 * 2_000.0     # a class map that still says "no bucket" does not hide it
 
 
 def test_sensitivity_hook():

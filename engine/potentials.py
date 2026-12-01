@@ -13,7 +13,7 @@ equip-toggle row adds it unsigned in both directions.
 
 Rules (ported from ``build_artifacts_input_sheet`` / ``artifact_potential_gain_expr``):
 * Epic / Unique artifacts have 2 lines, Legendary 3; line n is active from Star Level 1 / 2 / 5 (``LINE_MIN_STAR``); an inactive line is worth 0.
-* line gain = value(stat, rarity) x rate(stat's sweep key); stats without a DPS bucket (Damage Taken Decrease, Defense %, Accuracy, Status Effect Damage)
+* line gain = value(stat, rarity) x rate(stat's sweep key); stats without a DPS bucket (Damage Taken Decrease, Defense %, Accuracy)
   and "(none)" are worth 0.  The Critical Rate line uses the LITERAL ``crit_rate`` rate (no cap substitution here, unlike cube lines).
 * Total: lines on the SAME stat add, different stats' groups multiply: ``Total x (prod(1 + group / Total) - 1)`` over the distinct stats.
 * ``Equipped?`` = the artifact's name is one of the equip-slot pickers (the workbook has 4, the engine up to 5); ``Star Level, resolved`` = 0 for "Not Unlocked".
@@ -24,6 +24,7 @@ from .data import artifacts as AD
 RARITIES = list(AD.ARTIFACT_POTENTIAL_RARITIES)
 VALUES = AD.ARTIFACT_POTENTIAL_VALUES
 STAT_TO_KEY = AD.ARTIFACT_POTENTIAL_STAT_TO_SWEEP_KEY
+STATUS_STAT, STATUS_KEY = "Status Effect Damage %", "status_effect_damage"
 POTENTIAL_STATS = list(VALUES)                      # the ArtifactsInput stat dropdown (after "(none)")
 NONE_STAT = "(none)"
 LINE_MIN_STAR = (1, 2, 5)                           # Star Level at which line 1 / 2 / 3 become active
@@ -61,6 +62,8 @@ def line_gain(rarity, stat, star, line_index, rates, stat_to_key=None):
     if stat is None or stat == NONE_STAT or stat not in VALUES:
         return 0.0
     key = (stat_to_key or STAT_TO_KEY).get(stat)
+    if stat == STATUS_STAT:
+        key = STATUS_KEY                               # the workbooks had no Status Effect Damage sweep (0); the engine models it (Status / KO timeline), so the line is priced
     if key is None:
         return 0.0                                     # no DPS bucket: 0 whatever the rarity
     if rarity not in VALUES[stat]:
