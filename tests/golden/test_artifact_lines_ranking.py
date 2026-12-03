@@ -105,14 +105,14 @@ def test_removal_never_goes_below_zero_total():
 
 
 def test_lines_follow_the_resolved_star():
-    """Lines unlock with the artifact's star (line 1 from star 1, line 2 from star 2): an equipped star-0 Arwen's has no active line -> 0 from the lines."""
+    """Lines unlock with the artifact's star and rank (Unique: line 1 from star 1, line 2 from star 3): an equipped star-0 Arwen's has no active line -> 0 from the lines."""
     d = inputs(60, True, artifact_lines=LINES)
     d["artifacts"] = [{"key": ARWEN, "star": 0}]
     d["artifact_stars"] = {ARWEN: 0}
     assert arwen_row(d)["potential_gain"] == 0.0
     d["artifacts"] = [{"key": ARWEN, "star": 1}]
     one = arwen_row(d)["potential_gain"]
-    d["artifacts"] = [{"key": ARWEN, "star": 2}]
+    d["artifacts"] = [{"key": ARWEN, "star": 3}]
     two = arwen_row(d)["potential_gain"]
     assert 0 < one < two
 

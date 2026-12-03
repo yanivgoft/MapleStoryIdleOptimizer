@@ -12,7 +12,7 @@ workbook default: star by rank, every line Rare / "(none)").  ``rates`` = {sweep
 equip-toggle row adds it unsigned in both directions.
 
 Rules (ported from ``build_artifacts_input_sheet`` / ``artifact_potential_gain_expr``):
-* Epic / Unique artifacts have 2 lines, Legendary 3; line n is active from Star Level 1 / 2 / 5 (``LINE_MIN_STAR``); an inactive line is worth 0.
+* Epic / Unique artifacts have 2 lines, Legendary 3; line n is active from the Star Level of its rank (``LINE_MIN_STAR_BY_RANK``: Epic 2 / 4, Unique 1 / 3, Legendary 1 / 3 / 5; user, 2026-12-01 - the workbooks had 1 / 2 / 5 for every rank); an inactive line is worth 0.
 * line gain = value(stat, rarity) x rate(stat's sweep key); stats without a DPS bucket (Damage Taken Decrease, Defense %, Accuracy)
   and "(none)" are worth 0.  The Critical Rate line uses the LITERAL ``crit_rate`` rate (no cap substitution here, unlike cube lines).
 * Total: lines on the SAME stat add, different stats' groups multiply: ``Total x (prod(1 + group / Total) - 1)`` over the distinct stats.
@@ -27,7 +27,14 @@ STAT_TO_KEY = AD.ARTIFACT_POTENTIAL_STAT_TO_SWEEP_KEY
 STATUS_STAT, STATUS_KEY = "Status Effect Damage %", "status_effect_damage"
 POTENTIAL_STATS = list(VALUES)                      # the ArtifactsInput stat dropdown (after "(none)")
 NONE_STAT = "(none)"
-LINE_MIN_STAR = (1, 2, 5)                           # Star Level at which line 1 / 2 / 3 become active
+LINE_MIN_STAR_BY_RANK = {"Epic": (2, 4), "Unique": (1, 3), "Legendary": (1, 3, 5)}      # Star Level at which line 1 / 2 / 3 become active, per artifact rank
+
+
+def line_min_star(art):
+    """The unlock stars of ``art``'s lines (by its rank)."""
+    return LINE_MIN_STAR_BY_RANK[AD.ARTIFACT_RANK[art]]
+
+
 DEFAULT_RARITY = "Rare"
 
 
@@ -55,9 +62,9 @@ def _same(a, b):
     return str(a).casefold() == str(b).casefold()      # Excel's = on text is case-insensitive
 
 
-def line_gain(rarity, stat, star, line_index, rates, stat_to_key=None):
-    """One line's DPS Gain (ArtifactsInput E / H / K).  ``star`` = the resolved Star Level, ``line_index`` 0..2."""
-    if resolve_star(star) < LINE_MIN_STAR[line_index]:
+def line_gain(rarity, stat, star, line_index, rates, stat_to_key=None, min_star=1):
+    """One line's DPS Gain (ArtifactsInput E / H / K).  ``star`` = the resolved Star Level, ``line_index`` 0..2, ``min_star`` = the Star Level this line unlocks at."""
+    if resolve_star(star) < min_star:
         return 0.0
     if stat is None or stat == NONE_STAT or stat not in VALUES:
         return 0.0
@@ -78,7 +85,8 @@ def artifact_potential(art, star, lines, rates, total_dps, stat_to_key=None):
     lines = [tuple(x) for x in (lines or [])][:n]
     while len(lines) < n:
         lines.append((DEFAULT_RARITY, NONE_STAT))
-    gains = [line_gain(r, s, star_r, i, rates, stat_to_key) for i, (r, s) in enumerate(lines)]
+    unlock = line_min_star(art)
+    gains = [line_gain(r, s, star_r, i, rates, stat_to_key, unlock[i]) for i, (r, s) in enumerate(lines)]
     stats = [s for _r, s in lines]
     # ArtifactsInput L: group by stat first (same-stat lines add), then multiply the distinct stats' factors - factor_i is 1 for "(none)" and for a line whose
     # stat already appeared in an earlier line (its gain went into that line's group).  Line 3 absent (Epic / Unique) = blank.
@@ -89,7 +97,7 @@ def artifact_potential(art, star, lines, rates, total_dps, stat_to_key=None):
         grouped = gains[i] + sum(gains[j] for j in range(i + 1, n) if _same(stats[j], stats[i]))
         factor *= 1 + grouped / total_dps
     total = total_dps * (factor - 1)
-    return dict(star=star_r, lines=[dict(rarity=r, stat=s, active=star_r >= LINE_MIN_STAR[i], gain=g) for i, ((r, s), g) in enumerate(zip(lines, gains))],
+    return dict(star=star_r, lines=[dict(rarity=r, stat=s, active=star_r >= unlock[i], gain=g) for i, ((r, s), g) in enumerate(zip(lines, gains))],
                 total=total)
 
 

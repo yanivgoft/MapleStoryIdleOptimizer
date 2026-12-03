@@ -83,8 +83,8 @@ export function potentialsRequest(art: ArtifactSchema, state: ArtifactsState | u
 /** Is this stored line something the potential tables can value?  (false = a stat / rarity that is not in the tables: flagged, worth 0, sent as "(none)") */
 export const lineKnown = (t: PotentialTables, l: ArtifactLine): boolean => l.stat === NONE_STAT || (t.stats.includes(l.stat) && t.rarities.includes(l.rarity));
 
-/** Star Level at which line `i` (0-based) starts to count. */
-export const lineUnlockStar = (meta: Pick<ArtifactPotentialMeta, "line_min_star">, i: number) => meta.line_min_star[i] ?? 0;
+/** Star Level at which line `i` (0-based) of an artifact of `rank` starts to count. */
+export const lineUnlockStar = (meta: Pick<ArtifactPotentialMeta, "line_min_star">, rank: string, i: number) => meta.line_min_star[rank]?.[i] ?? 0;
 
 export const resolveStar = (star: number | string | null | undefined) => (star === null || star === undefined || star === "Not Unlocked" ? 0 : Number(star));
 
@@ -102,7 +102,7 @@ export function computePotentials(meta: ArtifactPotentialMeta, state: Potentials
     const e = state[a.key];
     const star = resolveStar(e && "star" in e ? e.star : slot ? slot.star : a.default_star);
     const lines: PotentialLine[] = Array.from({ length: a.lines }, (_v, i) => e?.lines[i] ?? { rarity: meta.default_rarity, stat: NONE_STAT });
-    const gains = lines.map((l, i) => (star < lineUnlockStar(meta, i) || l.stat === NONE_STAT ? 0 : lineValue(meta, l.stat, l.rarity) * (rate[l.stat] ?? 0)));
+    const gains = lines.map((l, i) => (star < lineUnlockStar(meta, a.rank, i) || l.stat === NONE_STAT ? 0 : lineValue(meta, l.stat, l.rarity) * (rate[l.stat] ?? 0)));
     let factor = 1;
     lines.forEach((l, i) => {
       if (l.stat === NONE_STAT || lines.slice(0, i).some((o) => same(o.stat, l.stat))) return;
@@ -115,7 +115,7 @@ export function computePotentials(meta: ArtifactPotentialMeta, state: Potentials
       rank: a.rank,
       equipped: !!slot,
       star,
-      lines: lines.map((l, i) => ({ rarity: l.rarity, stat: l.stat, active: star >= lineUnlockStar(meta, i), gain: gains[i] })),
+      lines: lines.map((l, i) => ({ rarity: l.rarity, stat: l.stat, active: star >= lineUnlockStar(meta, a.rank, i), gain: gains[i] })),
       total: total * (factor - 1),
     };
   });

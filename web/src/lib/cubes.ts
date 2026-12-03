@@ -31,7 +31,7 @@ export interface ArtifactPotentialMeta {
   rarities: string[];
   stats: string[];
   values: Record<string, Record<string, number>>; // stat -> rarity -> value of one line
-  line_min_star: number[]; // star at which line 1 / 2 / 3 become active
+  line_min_star: Record<string, number[]>; // artifact rank -> the star at which line 1 / 2 / 3 become active
   default_rarity: string;
   none_stat: string;
   star_options: (number | string)[];

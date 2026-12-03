@@ -172,7 +172,7 @@ describe("the table view: filter, potential lines, gains", () => {
     expect(statSelect).not.toContain('optgroup label="Other"');                                         // grouped by kind of stat (lib/statGroups.ts), nothing left over
     expect(statSelect.match(/<optgroup label="([^"]+)"/g)!.map((g) => g.slice(17, -1))).toEqual(["Main stat %", "Critical", "Damage", "Attack and accuracy", "Defense and health"]);
     expect(row).toContain("+14");                                               // Damage % at Legendary (the engine's value table)
-    expect(row).toContain("(locked: star 2)");                                  // line 2 needs star 2, the artifact is at star 1
+    expect(row).toContain("(locked: star 3)");                                  // a Legendary's line 2 needs star 3, the artifact is at star 1
     expect(row).not.toContain("(locked: star 1)");
   });
   it("a stored stat the artifacts cannot roll stays selectable as ONE flagged option and is marked as not valued", () => {

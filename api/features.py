@@ -249,7 +249,7 @@ def cubes_meta():
                 "rarities": list(potentials.RARITIES),
                 "stats": list(potentials.POTENTIAL_STATS),
                 "values": {s: dict(v) for s, v in potentials.VALUES.items()},
-                "line_min_star": list(potentials.LINE_MIN_STAR),
+                "line_min_star": {rank: list(v) for rank, v in potentials.LINE_MIN_STAR_BY_RANK.items()},
                 "default_rarity": potentials.DEFAULT_RARITY,
                 "none_stat": potentials.NONE_STAT,
                 "star_options": list(STAR_OPTIONS),

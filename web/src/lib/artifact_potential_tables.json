@@ -119,11 +119,21 @@
    "Mystic (Prime)": 12
   }
  },
- "line_min_star": [
-  1,
-  2,
-  5
- ],
+ "line_min_star": {
+  "Epic": [
+   2,
+   4
+  ],
+  "Unique": [
+   1,
+   3
+  ],
+  "Legendary": [
+   1,
+   3,
+   5
+  ]
+ },
  "default_rarity": "Rare",
  "none_stat": "(none)"
 }

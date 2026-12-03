@@ -92,7 +92,7 @@ def test_meta_matches_engine_tables(client):
     assert "Skill Cooldown Decrease (seconds)" in m["stats_by_slot"]["head"]
     assert m["equipment"]["stats"] == equipment.DROPDOWN_STATS and len(m["equipment"]["stats"]) == 21 and m["equipment"]["lines"] == 5
     ap = m["artifact_potentials"]
-    assert ap["rarities"] == potentials.RARITIES and ap["line_min_star"] == [1, 2, 5] and len(ap["artifacts"]) == len(artifact_data.ARTIFACT_LABELS)
+    assert ap["rarities"] == potentials.RARITIES and ap["line_min_star"] == {"Epic": [2, 4], "Unique": [1, 3], "Legendary": [1, 3, 5]} and len(ap["artifacts"]) == len(artifact_data.ARTIFACT_LABELS)
     assert {a["lines"] for a in ap["artifacts"]} == {2, 3} and ap["values"]["Damage %"]["Legendary"] == 14
     assert m["class_id"] == "fp_mage"
 

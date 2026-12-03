@@ -206,6 +206,7 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
+        self._block_ref = {}
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -246,6 +247,20 @@ class _Base:
         m = self.module.model(d)
         res = m.result()
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
+
+    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False):
+        """``block`` expressed against the MAIN model: a block that pins the companion's summon time (or reuses the strip) is not exactly the main model even with nothing changed
+        (e.g. a Horn Flute window read from the pinned timing: +1.3 % in a real Shadower + Blaze Wizard + Horn Flute profile, which buried every small step - "units per +1% DPS"
+        all under 1).  Every totals of the block are scaled by main / (the same block with nothing changed), so only the CHANGE the block makes is measured; 1.0 where the two agree."""
+        total, boss, normal = self.block(overrides, sens, rebuild, full_search)
+        if self.naive:
+            return total, boss, normal
+        key = (bool(rebuild), bool(full_search))
+        ref = self._block_ref.get(key)
+        if ref is None:
+            ref = self._block_ref[key] = self.block({}, {}, rebuild, full_search)
+        f = [(m / r if r else 1.0) for m, r in zip((self.total, self.boss_only, self.normal_only), ref)]
+        return total * f[0], boss * f[1], normal * f[2]
 
     def weighted_ratio(self, new_boss, new_normal):
         w = self.w
@@ -339,7 +354,7 @@ def stat_table(base):
         extra = _num(getattr(base.model, dict(spec.mult_extra)[key])) if (kind == "mult" and key in dict(spec.mult_extra)) else 0.0
         new = _new_value(kind, cur, extra)
         sens = _stat_sens(base, key, cur, new)
-        total, boss, normal = base.block({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
+        total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
         d = pct - 100
         # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
@@ -448,7 +463,7 @@ def artifact_row(base, art, pot=0.0):
     else:
         _eq, sens = _toggle_sens(base, art, equipped, star)
         key = f"{art}_equipped"
-        total, boss, normal = base.block(None, sens, rebuild=key in base.spec.status_rebuild_keys, full_search=key in base.spec.companion_full_search_keys)
+        total, boss, normal = base.block_rel(None, sens, rebuild=key in base.spec.status_rebuild_keys, full_search=key in base.spec.companion_full_search_keys)
         ratio = base.weighted_ratio(boss, normal)
         if equipped and 0.0 < base.w < 1.0:
             # Blended content (Breakthrough / Hero Dungeon): the row measures REMOVAL, whose per-branch ratios r' = without / with are not invertible by the

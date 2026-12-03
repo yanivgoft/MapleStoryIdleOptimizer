@@ -231,7 +231,7 @@ describe("Artifacts table: potential lines (the old 'Artifact potentials' sectio
   it("locked lines are marked with their unlock star", () => {
     const lockedRows = fx.potentials.result.rows.map((r) => (r.key === "pigs_ribbon" ? { ...r, star: 0, lines: r.lines.map((l) => ({ ...l, active: false })) } : r));
     const html = view({ result: { ...fx.potentials.result, rows: lockedRows } });
-    expect(rowHtml(html, "pigs_ribbon")).toContain("locked: star 1");
+    expect(rowHtml(html, "pigs_ribbon")).toContain("locked: star 2");
     expect(rowHtml(html, "pigs_ribbon")).toContain("line-cell inactive");
   });
   it("states: loading, error, 501, no stat values", () => {

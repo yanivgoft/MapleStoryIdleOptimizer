@@ -44,7 +44,19 @@ def workbook_rates(H):
     return {k: v for k, v in H.items() if k != potentials.STATUS_KEY}
 
 
+WORKBOOK_LINE_MIN_STAR = {rank: (1, 2, 5) for rank in ("Epic", "Unique", "Legendary")}     # the workbooks' unlock stars; the engine's are per rank (user, 2026-12-01)
+
+
 def run(rtol=1e-9, verbose=False):
+    saved = potentials.LINE_MIN_STAR_BY_RANK
+    potentials.LINE_MIN_STAR_BY_RANK = WORKBOOK_LINE_MIN_STAR                # the golden cases are the workbook formulas' values
+    try:
+        return _run(rtol, verbose)
+    finally:
+        potentials.LINE_MIN_STAR_BY_RANK = saved
+
+
+def _run(rtol, verbose):
     t = json.loads(TINY.read_text())
     n, bad = 0, []
     for cid, case in t["cases"].items():
@@ -138,6 +150,21 @@ def test_semantics():
     assert potentials.resolve_equipped([None, "Book of Ancient"], "book_of_ancient") and not potentials.resolve_equipped(["(none)"], "book_of_ancient")
     # defaults: an artifact missing from the state uses the rank's default star and Rare / (none) lines -> no gain
     assert all(v == 0 for v in potentials.potential_gains({}, H, T).values())
+
+
+def test_line_unlock_stars_by_rank():
+    """User, 2026-12-01: Epic lines unlock at stars 2 / 4, Unique at 1 / 3, Legendary at 1 / 3 / 5 (the workbooks had 1 / 2 / 5 for every rank)."""
+    assert potentials.LINE_MIN_STAR_BY_RANK == {"Epic": (2, 4), "Unique": (1, 3), "Legendary": (1, 3, 5)}
+    H = {"damage": 10_000.0}
+    for rank, stars in potentials.LINE_MIN_STAR_BY_RANK.items():
+        art = next(a for a in AD.ARTIFACT_LABELS if AD.ARTIFACT_RANK[a] == rank)
+        lines = [("Rare", "Damage %")] * len(stars)
+        assert potentials.line_min_star(art) == stars
+        for star in range(0, 6):
+            active = [x["active"] for x in potentials.artifact_potential(art, star, lines, H, 1e6)["lines"]]
+            assert active == [star >= m for m in stars], (rank, star)
+            gains = [x["gain"] > 0 for x in potentials.artifact_potential(art, star, lines, H, 1e6)["lines"]]
+            assert gains == active, (rank, star)
 
 
 def test_status_effect_damage_line():

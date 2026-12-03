@@ -67,7 +67,7 @@
      {
       "rarity": "Rare",
       "stat": "(none)",
-      "active": true,
+      "active": false,
       "gain": 0.0
      }
     ],

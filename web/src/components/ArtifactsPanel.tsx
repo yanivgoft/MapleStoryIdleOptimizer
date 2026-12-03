@@ -59,7 +59,7 @@ export function ArtifactsAbout({ art, meta, contentType }: { art: ArtifactSchema
         </li>
         <li>
           Potential lines are a reference calculator: they do not change your Total DPS (type a roll you keep into the Calculator yourself), but the artifact ranking counts them. Epic / Unique artifacts have 2 lines, Legendary 3; lines unlock at star{" "}
-          {tables.line_min_star.join(" / ")}, locked lines count 0. Same-stat lines add, different stats multiply. A stat marked with a warning is not rollable on artifacts: it is kept from an old profile or an import,
+          {Object.entries(tables.line_min_star).map(([rank, stars]) => `${stars.join(" / ")} (${rank})`).join(", ")}, locked lines count 0. Same-stat lines add, different stats multiply. A stat marked with a warning is not rollable on artifacts: it is kept from an old profile or an import,
           valued at 0 and sent as empty.
         </li>
         <li>Artifacts marked baked in already have their bonus inside the stats you typed, so they add nothing to Total DPS here; their gain in the ranking is a what-if. The &quot;No DPS effect&quot; tag marks artifacts whose effect does not change damage in this calculator (for example raid-only or accuracy bonuses).</li>

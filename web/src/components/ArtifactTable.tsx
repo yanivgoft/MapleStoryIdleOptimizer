@@ -195,7 +195,7 @@ export function ArtifactTableView(p: ViewProps) {
                         }
                         const l = e.lines[i];
                         const res = row?.lines[i];
-                        const unlock = tables.line_min_star[i] ?? 0;
+                        const unlock = tables.line_min_star[info.rank]?.[i] ?? 0;
                         const active = res ? res.active : starNum >= unlock;
                         const known = lineKnown(tables, l);
                         const v = lineValue(tables, l.stat, l.rarity);

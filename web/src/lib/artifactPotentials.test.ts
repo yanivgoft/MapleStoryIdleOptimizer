@@ -37,9 +37,11 @@ describe("potential port == the real engine (fixture)", () => {
     expect(base("Not Unlocked").total).toBe(0);
     expect(base(0).lines.map((l) => l.active)).toEqual([false, false, false]);
     expect(base(1).lines.map((l) => l.active)).toEqual([true, false, false]);
-    expect(base(2).lines.map((l) => l.active)).toEqual([true, true, false]);
+    expect(base(2).lines.map((l) => l.active)).toEqual([true, false, false]);
+    expect(base(3).lines.map((l) => l.active)).toEqual([true, true, false]);
+    expect(base(4).lines.map((l) => l.active)).toEqual([true, true, false]);
     expect(base(5).lines.map((l) => l.active)).toEqual([true, true, true]);
-    expect(base(2).total).toBeGreaterThan(base(1).total);
+    expect(base(3).total).toBeGreaterThan(base(1).total);
     expect(base(5).star).toBe(5);
   });
 });
@@ -50,8 +52,11 @@ describe("potential state", () => {
     expect(resolveStar(null)).toBe(0);
     expect(resolveStar(undefined)).toBe(0);
     expect(resolveStar(4)).toBe(4);
-    expect(pm.line_min_star).toEqual([1, 2, 5]);
-    expect(lineUnlockStar(pm, 2)).toBe(5);
+    expect(pm.line_min_star).toEqual({ Epic: [2, 4], Unique: [1, 3], Legendary: [1, 3, 5] });      // user, 2026-12-01
+    expect(lineUnlockStar(pm, "Legendary", 2)).toBe(5);
+    expect(lineUnlockStar(pm, "Legendary", 1)).toBe(3);
+    expect(lineUnlockStar(pm, "Epic", 0)).toBe(2);
+    expect(lineUnlockStar(pm, "Nope", 0)).toBe(0);
     expect(lineValue(pm, "Damage %", "Legendary")).toBe(14);
     expect(lineValue(pm, "Nope", "Legendary")).toBe(0);
     expect(new Set(pm.artifacts.map((a) => a.lines))).toEqual(new Set([2, 3]));

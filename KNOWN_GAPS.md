@@ -2179,6 +2179,18 @@ the Bishop class / artifacts / sensitivity goldens were refreshed from the engin
    keeps "at least one of N rolls" because windows do not stack.  Decided by the user 2026-11-30 "go by how it should behave": nothing could be measured in game.)  At the default level 200 the Triumph Feather share goes from 7 % to 10 %
    in Chapter Boss (one enemy: no change from the roll rule) and from 14 % to ~44 % in Chapter Hunt (~39 % in Breakthrough).
 
+## Sensitivity blocks are measured against the unchanged block (2026-12-03, engine only; user report with a shared Shadower profile)
+
+Every Sensitivity block pins the companion's summon time to the main model's choice (and may reuse the timeline strip).  With a companion AND Horn Flute equipped the pinned block is not exactly the main model even with NOTHING changed (the Horn Flute window reads the
+pinned timing, the main model the natural candidate-0 timing): +1.3 % on a Shadower + Blaze Wizard + Horn Flute profile.  That offset sat in every row, so "+1 Flat ATTACK" (1 of 1.1 million) showed +1.3 % DPS and every "units per +1% DPS" was under 1.  The frozen workbooks
+have the same quirk.  `engine.sensitivity._Base.block_rel` now scales a block by main / (the same block with nothing changed; cached per rebuild / full-search flavour), used by the stat rows and the artifact equip rows; the blocks that re-search the summon time already
+agree with the main model (factor 1.0), so every golden is unchanged.  Test: `tests/golden/test_shadower_sensitivity_block_offset.py` (the profile's numbers).
+
+## Artifact potential lines unlock per rank (2026-12-01, engine / API / web; user)
+
+The workbooks unlocked line 1 / 2 / 3 at Star Level 1 / 2 / 5 for every rank.  In the game (user): **Epic 2 / 4, Unique 1 / 3, Legendary 1 / 3 / 5**.  `engine/potentials.py::LINE_MIN_STAR_BY_RANK` (the API sends `line_min_star` as a dict by rank, the web reads it per artifact rank);
+`tests/golden/test_potentials.py` compares the workbook formulas with the old 1 / 2 / 5 patched in (`WORKBOOK_LINE_MIN_STAR`) and has its own check of the real table.  The four native snapshots were refreshed (2 leaves each: a line's `active` flag).
+
 ## Artifact potential: Status Effect Damage % lines are priced (2026-12-01, engine only)
 
 The workbooks priced an artifact's "Status Effect Damage %" potential line at 0 (no such Sensitivity sweep, `ARTIFACT_POTENTIAL_STAT_TO_SWEEP_KEY` = None).  The engine models the stat (Status / KO timeline) and sweeps it, so `engine/potentials.py::line_gain` now prices the line at the class's
