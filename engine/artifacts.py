@@ -112,7 +112,7 @@ class Ctx:
     """The numbers the artifact effects read from the rest of the model."""
 
     __slots__ = ("content_type", "monster_type", "fight_duration", "pvp_len", "fixed_duration_active", "aps", "startup",
-                 "crit_rate", "attack_speed", "horn_uptime")
+                 "crit_rate", "attack_speed", "horn_uptime", "bdi")
 
     def __init__(self, content_type, monster_type, fight_duration, pvp_len, fixed_duration_active, aps=0.0, startup=0.0, crit_rate=0.0,
                  attack_speed=0.0, horn_uptime=0.0):
@@ -126,6 +126,7 @@ class Ctx:
         self.crit_rate = crit_rate                      # Inputs Crit Rate (raw, before artifact sources)
         self.attack_speed = attack_speed                # Inputs Attack Speed (base)
         self.horn_uptime = horn_uptime
+        self.bdi = 0.0                                  # Buff Duration Increase % (set by the class): Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
 
     @property
     def pvp(self):
@@ -211,9 +212,10 @@ def chalice_uptimes(c):
     t = c.fight_duration
     appear = boss_appear_time(c.content_type)
     normal_phase_end = appear if c.monster_type == "breakthrough" else t
-    activation_start = max(0, t - 30)
+    window = 30 * (1 + c.bdi / 100)                  # the 30 s Final Damage buff scales with Buff Duration Increase (user, 2026-12-08)
+    activation_start = max(0, t - window)
     if c.monster_type == "normal" and t == 0:
-        normal_uptime = 1 - (1 - AD.CHALICE_PROC_CHANCE) ** (AD.CHALICE_KILLS_PER_MINUTE * 30 / 60)
+        normal_uptime = 1 - (1 - AD.CHALICE_PROC_CHANCE) ** (AD.CHALICE_KILLS_PER_MINUTE * window / 60)
     elif t == 0 or normal_phase_end == 0:
         normal_uptime = 0
     else:
@@ -224,7 +226,7 @@ def chalice_uptimes(c):
 
 
 def peach_uptime(aps):
-    """Poisson-refreshed fixed 5 s window: 1 - exp(-lambda * 5), lambda = 0.2 x actions per second."""
+    """Poisson-refreshed fixed 5 s window: 1 - exp(-lambda * 5), lambda = 0.2 x actions per second.  A debuff on the TARGET: Buff Duration Increase does not apply (user, 2026-12-08)."""
     lam = 0.2 * aps
     return 1 - math.exp(-lam * 5)
 
@@ -247,7 +249,7 @@ def sealed_bottle_stacks(c):
 
 
 def silver_avg_stacks(aps):
-    """M/M/5/5 Erlang-loss mean stack count, offered load rho = 0.15 x aps x 5."""
+    """M/M/5/5 Erlang-loss mean stack count, offered load rho = 0.15 x aps x 5.  Debuff stacks on the TARGET: Buff Duration Increase does not apply (user, 2026-12-08)."""
     rho = 0.15 * aps * 5
     weights = [rho ** n / f for n, f in enumerate([1, 1, 2, 6, 24, 120])]
     wsum = weights[0] + weights[1] + weights[2] + weights[3] + weights[4] + weights[5]
@@ -342,7 +344,18 @@ class Pre:
                                + self.shiny_watch_attack + self.mummydog_attack)
         self.hex_v = val("hexagon_necklace", "hexagon_necklace_damage") if on("hexagon_necklace") else 0                       # per stack
         self.hex_avg = self.hex_v * hexagon_avg_stacks(c) if on("hexagon_necklace") else 0
+        self.hex_v_raw, self.hex_avg_raw = self.hex_v, self.hex_avg                          # the Hexagon's +x % of the Damage % VALUE (per stack / fight average)
         self.a0 = self.agg_attack_pct - self.charm_avg                                    # strip A0: the Attack% bucket without Charm
+
+
+    def scale_hexagon(self, damage_pct):
+        """Hexagon Necklace's +x % per stack multiplies the VALUE of the Damage % stat (user, 2026-12-06): ``1 + D (1 + x s) / 100`` instead of ``(1 + D / 100)(1 + x s / 100)``.
+        Relative to the stat without the necklace that is ``1 + h_eff / 100`` with ``h_eff = x s D / (100 + D)``, so the per-stack value ``hex_v`` and the fight average ``hex_avg``
+        are rescaled by ``D / (100 + D)`` once the class knows its Damage % bucket; everything downstream (Damage bucket factor, timeline strip, Horn Flute weights, companion
+        snapshot) keeps reading ``hex_v`` / ``hex_avg``.  A character without Damage % gets nothing from the necklace.  Idempotent (always rescales the raw values)."""
+        d = max(0.0, float(damage_pct or 0.0))
+        k = d / (100.0 + d)
+        self.hex_v, self.hex_avg = self.hex_v_raw * k, self.hex_avg_raw * k
 
 
 # ----------------------------------------------------------------------------------------------------------------------

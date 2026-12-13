@@ -183,7 +183,9 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)

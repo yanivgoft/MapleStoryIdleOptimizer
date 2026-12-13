@@ -62,10 +62,10 @@ def pre_patch_base(class_id, hook, base):
 
 # the engine's spec carries these toggle keys on top of the frozen builders' lists (engine/sens_specs/__init__.py): the workbook checks compare without them
 EXTRA_STATUS_KEYS = frozenset({"shiny_watch_equipped", "mummydogs_bandages_equipped"})
-EXTRA_SEARCH_KEYS = frozenset({"shiny_watch_equipped", "athena_gloves_equipped"})
+EXTRA_SEARCH_KEYS = frozenset({"shiny_watch_equipped", "athena_gloves_equipped", "charm_of_the_undead_equipped"})
 
 
-def workbook_keys(keys, search=False):
-    """A spec's ``status_rebuild_keys`` (default) / ``companion_full_search_keys`` (``search=True``) as the frozen builder lists them."""
-    drop = EXTRA_SEARCH_KEYS if search else EXTRA_STATUS_KEYS
+def workbook_keys(keys, search=False, extra=()):
+    """A spec's ``status_rebuild_keys`` (default) / ``companion_full_search_keys`` (``search=True``) as the frozen builder lists them (``extra``: a class's own additions)."""
+    drop = (EXTRA_SEARCH_KEYS if search else EXTRA_STATUS_KEYS) | frozenset(extra)
     return type(keys)(k for k in keys if k not in drop)

@@ -70,6 +70,7 @@ FINAL_ATTACK_RAGING_BLOW_SHARE = 25                    # Final Attack's share fo
 ENHANCED_RB_COMBO_FD = dict(level=138, per_stack=50, free_stacks=5)   # Enhanced Raging Blow: +50% FD per combo stack beyond 5 (level >= 138)
 
 # ---- Combo Attack / Combo Synergy (steady-state max stacks) ----
+COMBO_CHANCE = (30, 10)                                  # % per attack per enemy hit to gain a stack (10 s, the stacks refresh together); Combo Synergy adds 10 points
 COMBO_STACKS = ((118, 8), (110, 7), 5)                  # 8 stacks from Lv118, 7 from Lv110, else 5
 COMBO_ATTACK = dict(base=40, fidx=22, step=2, gated={49: 1.5})                # Attack% per stack
 COMBO_SYNERGY = dict(base=50, fidx=22, step=3, gated={82: 1})                 # Final Damage% per stack

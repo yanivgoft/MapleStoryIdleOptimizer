@@ -67,6 +67,56 @@ def ramp_avg_gain_pct(duration, per_stack_pct, max_stacks, interval=1.0):
     return (total / duration - 1) * 100
 
 
+def stack_ramp_avg(duration, rate, max_stacks, per_stack_pct=None, stochastic=True, step=0.5, g=None):
+    """Time average over a fight of ``duration`` s of a buff that gains stacks at ``rate`` per second from t = 0 up to ``max_stacks`` and never loses one inside the fight (the stacks
+    refresh together, they arrive faster than they expire: Arcane Aim, Concentration; user 2026-12-06).  ``stochastic``: stacks arrive as a Poisson process (a chance per attack:
+    Arcane Aim), else regularly (skill activations: Concentration).  The value averaged: the compounded factor ``(1 + p/100)^n`` when ``per_stack_pct`` is given, else the stack
+    count n itself; ``g`` (a function of the stack count) overrides both.  ``duration`` <= 0: the value at ``max_stacks`` (continuous hunting); no ``rate``: at 0 stacks."""
+    if g is None:
+        g = (lambda n: (1 + per_stack_pct / 100) ** n) if per_stack_pct is not None else (lambda n: float(n))
+    if duration <= 0 or rate <= 0:
+        return g(max_stacks) if duration <= 0 else g(0)
+    steps = max(1, int(round(duration / step)))
+    dt = duration / steps
+    total = 0.0
+    for i in range(steps):
+        t = (i + 0.5) * dt
+        if stochastic:
+            mu = rate * t
+            p, cum, val = math.exp(-mu), 0.0, 0.0
+            for k in range(max_stacks):          # P(N = k) for k < max_stacks, the rest sits at max_stacks
+                val += p * g(k)
+                cum += p
+                p *= mu / (k + 1)
+            val += (1.0 - cum) * g(max_stacks)
+        else:
+            val = g(min(max_stacks, rate * t))
+        total += val
+    return total / steps
+
+
+def refresh_stack_avg(rate, duration, max_stacks, g=None):
+    """Long-run time average of g(n) for stacks that REFRESH TOGETHER: every event (rate per second, Poisson) adds a stack (up to ``max_stacks``) and restarts the single timer
+    of the whole pile; when ``duration`` s pass without an event the pile is gone.  A pile reaches state j with probability p^(j-1), p = 1 - exp(-rate x duration) (the next event comes
+    in time), and spends p/rate seconds per visit in state j (the mean of min(gap, duration)); between piles it waits 1/rate at 0 stacks.  p -> 1 (events much faster than the
+    duration): always the maximum.  Used for short stacks (Frost 5 s, Shadow Momentum 2 s) where a gap can drop the pile; ``g`` defaults to the stack count."""
+    if g is None:
+        g = float
+    if rate <= 0:
+        return g(0)
+    p = 1.0 - math.exp(-rate * duration)
+    num, den = g(0) / rate, 1.0 / rate
+    w = p / rate                                   # p^0 x p / rate: state 1
+    for j in range(1, max_stacks):
+        num += g(j) * w
+        den += w
+        w *= p
+    if 1.0 - p < 1e-12:
+        return g(max_stacks)
+    tail = w / (1.0 - p)                           # states max_stacks, max_stacks + 1, ...: p^(M-1) p / rate summed over the geometric tail
+    return (num + g(max_stacks) * tail) / (den + tail)
+
+
 class Fight:
     """Bound view of one fight: content timing + the two modifiers that scale cooldowns and buff durations."""
 
@@ -127,6 +177,17 @@ class Fight:
         if self.monster_type == "pvp":
             return ramp_avg_gain_pct(self.pvp_len, per_stack_pct, max_stacks, interval)
         return ((1 + per_stack_pct / 100) ** max_stacks - 1) * 100
+
+    def stack_ramp_avg(self, rate, max_stacks, per_stack_pct=None, stochastic=True, g=None):
+        """Average of a stacking buff's compounded factor (``per_stack_pct``) or stack count over this fight, starting from zero stacks at the start of a TIMED fight / PvP (see the module
+        function); continuous hunting (no fixed fight): the maximum."""
+        if self.fixed_duration_active:
+            d = self.fight_duration
+        elif self.monster_type == "pvp":
+            d = self.pvp_len
+        else:
+            d = 0.0
+        return stack_ramp_avg(d, rate, max_stacks, per_stack_pct, stochastic, g=g)
 
     # ---- damage skills under the buff-casting startup delay ----
     def non_buff_casts(self, cooldown):

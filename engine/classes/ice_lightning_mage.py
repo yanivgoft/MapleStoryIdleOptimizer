@@ -148,7 +148,9 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -245,6 +247,12 @@ class _Model(model_mod.ModelBase):
         # direct Attack Speed joins the typed value; the two combine differently through the diminishing-returns formula)
         self.as_bonus = as_bonus = ((mp_eater_as_pct + sens.get("as_bonus_extra", 0.0)) if unlocked("MP_EATER_MP_BOOST") else 0.0) + nimble_feet_avg
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)
+        # Arcane Aim starts from 0 stacks in a timed fight / PvP (the rows assume 5): average ramp factor per branch (KNOWN_GAPS "Stacking buffs that refresh together")
+        # Frost stacks on the target (Freezing Effect: 40 % per attack, 5 s, up to 5, the pile refreshes together and a gap longer than 5 s drops it): Frozen Break / Frost Clutch's flat
+        # Damage % is the maximum (5 stacks) x the average stack share
+        self.frost_stacks_avg = fight_mod.refresh_stack_avg(self.actions_per_second * 0.4, 5, 5)
+        self.damage_bonus = self.damage_bonus * self.frost_stacks_avg / 5
+        self.ramp_b, self.ramp_n = self.arcane_aim_ramp(self.arcane_aim_pct if self.unlocked("ARCANE_AIM") else 0.0, self.actions_per_second, self.enemies_hit("CHAIN_LIGHTNING"))
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----
         choice, c_level = comp_mod.read_choice(inp)

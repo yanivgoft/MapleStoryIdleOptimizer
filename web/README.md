@@ -9,7 +9,7 @@ content types.  Any change triggers a debounced (350 ms) `POST .../compute`; 422
 ```
 src/
   main.tsx, App.tsx          shell: class picker, a real tablist (Calculator, Companions, Artifacts, Stat values, Cubes, Equipment compare, Profiles, Help; `lib/tabs.ts`), one <main>, theme toggle, debounced compute, silent draft autosave (`lib/draft.ts`, `msi.draft.v1`), friendly server messages (cold start after 3 s, unreachable + Retry)
-  api.ts                     fetch client (VITE_API_URL, default http://localhost:8000) + mock mode (VITE_MOCK=1, serves src/fixtures/)
+  api.ts                     fetch client (VITE_API_URL, default http://localhost:9000) + mock mode (VITE_MOCK=1, serves src/fixtures/)
   types.ts                   TypeScript types of schema / result / form state (derived from the engine's real JSON)
   lib/schemaForm.ts          pure form logic: grouping, applicability, defaults, per-content state, request building, parsing, error mapping
   lib/format.ts              number formatter (1.23e12 -> "1.23T")
@@ -56,7 +56,7 @@ src/
 
 ```bash
 npm install
-npm run dev            # http://localhost:5173, talks to VITE_API_URL (default http://localhost:8000)
+npm run dev            # http://localhost:5173, talks to VITE_API_URL (default http://localhost:9000)
 npm run dev:mock       # same UI, no backend: VITE_MOCK=1 serves the fixtures (result numbers scale with Flat ATTACK)
 npm run build          # tsc --noEmit + vite build -> dist/
 npm test               # vitest: formatter, schema->form logic (iterates every class fixture; a class without a map entry in xlsx_map.json is an engine-native one with no Excel calculator), class picker, profiles, render smoke tests, mock API

@@ -37,25 +37,25 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 29720252342053.707,
+     "gain": 27466100238073.59,
      "first": true,
-     "group": 29720252342053.707,
-     "factor": 1.0012404906059027
+     "group": 27466100238073.59,
+     "factor": 1.0012404906055696
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 310975827744979.4,
+     "gain": 287389661448769.5,
      "first": true,
-     "group": 310975827744979.4,
+     "group": 287389661448769.5,
      "factor": 1.0129797886148704
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 146268016961390.88,
+     "gain": 135174222961757.72,
      "first": true,
-     "group": 146268016961390.88,
+     "group": 135174222961757.72,
      "factor": 1.006105065962979
     },
     {
@@ -83,41 +83,41 @@
      "factor": 1
     }
    ],
-   "total_gain": 489432186789739.2,
-   "pct": 2.042836053178454
+   "total_gain": 452310880499196.1,
+   "pct": 2.0428360531445255
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 43589703435012.1,
+     "gain": 40283613682507.94,
      "first": true,
-     "group": 43589703435012.1,
-     "factor": 1.0018193862219906
+     "group": 40283613682507.94,
+     "factor": 1.0018193862215021
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 1437507976310377.2,
+     "gain": 1328479237880006.5,
      "first": true,
-     "group": 1437507976310377.2,
-     "factor": 1.06
+     "group": 1328479237880006.5,
+     "factor": 1.0600000000000014
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 606441096992265.0,
+     "gain": 560445172915988.0,
      "first": true,
-     "group": 606441096992265.0,
+     "group": 560445172915988.0,
      "factor": 1.0253121835977066
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 111062795623206.9,
+     "gain": 102639164803131.97,
      "first": true,
-     "group": 111062795623206.9,
+     "group": 102639164803131.97,
      "factor": 1.0046356387910251
     },
     {
@@ -137,38 +137,38 @@
      "factor": 1
     }
    ],
-   "total_gain": 2248636267827055.8,
-   "pct": 9.385560170310514
+   "total_gain": 2078086970343348.2,
+   "pct": 9.385560170257312
   },
-  "delta_pct": 7.34272411713206,
-  "delta_dps": 1759204081037316.5,
+  "delta_pct": 7.342724117112787,
+  "delta_dps": 1625776089844152.0,
   "better": "new",
   "class_id": "hero",
-  "baseline_total": 2.39584662718396e+16,
+  "baseline_total": 2.214132063133293e+16,
   "crit_rate_total": 152.5,
   "crit_priced_as_crit_damage": true,
   "rate_by_stat": {
-   "Main Stat (flat)": 429060231895.1487,
-   "Main Stat %": 65661236577934.55,
-   "Attack (flat)": 19813501561.369137,
-   "Min Damage %": 40429406466151.0,
-   "Max Damage %": 40429406466151.0,
-   "Damage %": 22212559124641.383,
-   "Critical Rate %": 48756005653796.95,
-   "Critical Damage %": 48756005653796.95,
-   "Boss Monster Damage %": 51241567265447.65,
+   "Main Stat (flat)": 396517876259.49365,
+   "Main Stat %": 60681116880618.484,
+   "Attack (flat)": 18310733492.04906,
+   "Min Damage %": 37363011527732.53,
+   "Max Damage %": 37363011527732.53,
+   "Damage %": 20527832960626.395,
+   "Critical Rate %": 45058074320585.91,
+   "Critical Damage %": 45058074320585.91,
+   "Boss Monster Damage %": 47483716768833.82,
    "Normal Monster Damage %": 0.0,
-   "Defense Penetration %": 52499559357444.97,
+   "Defense Penetration %": 48850274673487.97,
    "Defense (flat)": 0.0,
    "Skill Level Bonus \u2014 1st Job": 0.0,
-   "Skill Level Bonus \u2014 2nd Job": 29838991907069.812,
-   "Skill Level Bonus \u2014 3rd Job": 16036801446802.168,
-   "Skill Level Bonus \u2014 4th Job": 49731376683335.84,
-   "Skill Level Bonus \u2014 All Skills": 95713117370225.62,
-   "Final Damage %": 239584662718396.22,
-   "Basic Attack Damage %": 76176670016989.6,
-   "Skill Damage %": 59179574767822.11,
-   "Attack Speed %": 58725271399736.02
+   "Skill Level Bonus \u2014 2nd Job": 27225874740710.906,
+   "Skill Level Bonus \u2014 3rd Job": 14231730434020.559,
+   "Skill Level Bonus \u2014 4th Job": 45795473948238.02,
+   "Skill Level Bonus \u2014 All Skills": 87348015601650.36,
+   "Final Damage %": 221413206313334.4,
+   "Basic Attack Damage %": 71754672521074.56,
+   "Skill Damage %": 53829392682504.68,
+   "Attack Speed %": 62017040144362.78
   }
  }
 }

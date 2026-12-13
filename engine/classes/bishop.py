@@ -175,6 +175,7 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -261,6 +262,7 @@ class _Model(model_mod.ModelBase):
 
         # Holy Symbol's Mastery Lv.90 "Damage Boost" - solo-always-true
         self.damage_bonus = holy_symbol_mastery_pct
+        pre.scale_hexagon(self.damage + self.damage_bonus)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %'): Bishop adds it inside the Damage bracket
         # Blood of the Divine: assumed 100% HP -> +20% Crit Damage (4x its own Final-Damage value)
         self.crit_damage_bonus = D.BLOOD_OF_THE_DIVINE_CRIT_FACTOR * self.blood_divine_pct
 
@@ -274,6 +276,8 @@ class _Model(model_mod.ModelBase):
         self.as_bonus = as_bonus = (((mp_eater_as_pct + sens.get("as_bonus_extra", 0.0)) if unlocked("MP_EATER_MP_BOOST") else 0.0)    # (+ Magic Acceleration's level delta, Sensitivity only: counted while MP Eater is unlocked)
                                     + (as_value if level >= as_level else 0) + nimble_feet_avg)
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)   # (+ Athena's Gloves what-if, Sensitivity only)
+        # Arcane Aim starts from 0 stacks in a timed fight / PvP (the rows assume 5): average ramp factor per branch (KNOWN_GAPS "Stacking buffs that refresh together")
+        self.ramp_b, self.ramp_n = self.arcane_aim_ramp(self.arcane_aim_pct if self.unlocked("ARCANE_AIM") else 0.0, self.actions_per_second, self.enemies_hit("BIG_BANG"))
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----
         choice, c_level = comp_mod.read_choice(inp)
@@ -370,7 +374,7 @@ class _Model(model_mod.ModelBase):
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
         self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)   # (Sensitivity: baked-in Final Damage what-ifs are a factor on the product)
         # Hexagon Damage% and Peach Tree / Silver Pendant (enemy damage taken) sit in the ONE additive Damage% bucket (Calc!K, Summary DAMAGE_BONUS)
-        self.art_damage, self.art_enemy_taken = eff.agg_damage, eff.agg_enemy_dmg_taken
+        self.art_damage, self.art_enemy_taken = pre.hex_avg_raw * (self.damage + self.damage_bonus) / 100, eff.agg_enemy_dmg_taken     # Hexagon: x avg value of the Damage bracket
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen, self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                                                       self.crit_damage + self.crit_damage_bonus + self.art_crit_damage)

@@ -254,7 +254,9 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
         self.art_final_damage = self.art_joint_damage = self.art_skill_damage = self.art_basic_attack_damage = 0.0
@@ -310,9 +312,9 @@ class _Model(model_mod.ModelBase):
         sm = D.SHADOW_MOMENTUM
         sm_mean = sm_any = 0.0
         if unlocked("SHADOW_MOMENTUM"):
-            M_sm = sm["duration"] * activation_rate
-            sm_mean = _emin(M_sm, sm["max_stacks"])
-            sm_any = 1 - math.exp(-M_sm)
+            # the stacks refresh together (like Arcane Aim; user 2026-12-06): every skill activation adds one and restarts the 2 s timer of the whole pile, a gap > 2 s drops it
+            sm_mean = fight_mod.refresh_stack_avg(activation_rate, sm["duration"], sm["max_stacks"])
+            sm_any = fight_mod.refresh_stack_avg(activation_rate, sm["duration"], sm["max_stacks"], g=lambda n: 1.0 if n >= 1 else 0.0)
         self.momentum_stacks = sm_mean
         self.momentum_up = sm_any
         mom_as_avg = self.curve_pct("SHADOW_MOMENTUM_AS") * sm_mean if unlocked("SHADOW_MOMENTUM") else 0.0

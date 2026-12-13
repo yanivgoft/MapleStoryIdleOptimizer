@@ -156,6 +156,7 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -228,6 +229,7 @@ class _Model(model_mod.ModelBase):
         self.gfe_basic_avg = self.gfe_basic_full * fe_up
         self.gfe_skill_avg = self.gfe_skill_full * fe_up
         self.damage = self.damage_input + self.gfe_damage_avg          # Greater Flame Elemental's "damage" is the Damage % bucket
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         fe_attack_avg, ff_attack_avg = fe_attack_full * fe_up, ff_attack_full * ff_up
         self.attack_bucket_sum = attack_bucket_sum = fe_attack_avg + ff_attack_avg
         self.attack_bucket_avg = attack_bucket_sum + pre.agg_attack_pct

@@ -61,7 +61,7 @@
    "buckets": {
     "attack_pct": 18,
     "final_damage": 0.0,
-    "damage": 0,
+    "damage": 0.0,
     "skill_damage": 0.0,
     "basic_attack_damage": 0,
     "crit_rate": 0.0,
@@ -90,7 +90,7 @@
     "peach_enemy_dmg_taken": 0,
     "silver_enemy_dmg_taken": 0,
     "hexagon_avg_stacks": 1.2857142857142858,
-    "hexagon_damage": 0,
+    "hexagon_damage": 0.0,
     "charm_of_the_undead": 0,
     "old_music_box_attack_pct": 0,
     "secret_map_attack_pct": 0,
@@ -146,8 +146,8 @@
    "extra_boss_multiplier": 1.0,
    "extra_normal_multiplier": 1.0,
    "hexagon_charm": {
-    "hex_per_stack": 0,
-    "hex_average": 0,
+    "hex_per_stack": 0.0,
+    "hex_average": 0.0,
     "charm_full": 0,
     "charm_average": 0,
     "phase_factor_boss": 1.0,

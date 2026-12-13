@@ -142,7 +142,9 @@ class _Model(model_mod.ModelBase):
         self.crit_rate_input, self.attack_speed_input = self.crit_rate + sens.get("crit_rate_threshold_extra", 0.0), attack_speed_base
         actx = self.art_ctx = art_mod.Ctx(self.content_type, self.monster_type, self.fight_duration, self.pvp_len, self.fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -279,6 +281,8 @@ class _Model(model_mod.ModelBase):
                 attack_bucket_sum += self.coeff_pct(b["base"], b["fidx"], b["scales"], b["job_step"]) * up
 
         self.actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)   # (+ Athena's Gloves what-if)
+        # Arcane Aim starts from 0 stacks in a timed fight / PvP (the rows assume 5): average ramp factor per branch (KNOWN_GAPS "Stacking buffs that refresh together")
+        self.ramp_b, self.ramp_n = self.arcane_aim_ramp(self.arcane_aim_pct if self.unlocked("ARCANE_AIM") else 0.0, self.actions_per_second, self.enemies_hit("BASIC_ATTACK"))
 
         # Buff-Casting Startup Delay: in fixed-duration fights the character casts every unlocked, actively cast buff sequentially at
         # fight start (1/APS s each) before the first damage-skill cast.
@@ -319,6 +323,15 @@ class _Model(model_mod.ModelBase):
         # adding the artifact, 1/(1 + x/100) when removing it, (1 + new)/(1 + old) for the Attack-Speed-dependent Bottle of Emotion value
         self.art_final_damage = sens_mod.final_damage_bucket(self.art_final_damage, sens)
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
+        # Poison stacks on the BOSS (Elemental Drain: 50 % per attack, 20 s, up to 5, the pile refreshes together; Burning Magic +x % Damage and Fervent Drain +y % skill damage per stack, the
+        # Elemental Drain row itself ticks once per stack): a timed fight / PvP starts with 0 stacks.  Packs keep the maximum (every pack monster lives too briefly to say).
+        pois_n = fight.stack_ramp_avg(self.actions_per_second * 0.5, 5)
+        bm_unit = self.coeff_pct(50, 0, False, 3)
+        skill_part = self.skill_damage + self.art_skill_damage
+        r_bm = (1 + bm_unit * pois_n / 100) / (1 + bm_unit * 5 / 100)
+        r_fv = (1 + (skill_part + self.fervent_drain_pct * pois_n) / 100) / (1 + (skill_part + self.fervent_drain_pct * 5) / 100)
+        self.poison_stacks_avg = pois_n
+        self.ramp_rows = {k: ((r_bm if k == "BASIC_ATTACK" else r_bm * r_fv * (pois_n / 5 if k == "ELEMENTAL_DRAIN" else 1.0)), 1.0) for k in D.DPS_ROW_ORDER}
         self.elemental_decrease_mult = 1 + (self.ed_pct + eff.agg_enemy_dmg_taken) / 100
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
                                                       self.crit_rate, self.crit_damage)

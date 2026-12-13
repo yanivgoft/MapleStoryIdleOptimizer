@@ -5,7 +5,7 @@ import { ALL, fixtureFor } from "../test/fixtures";
 import { initialState, setValue } from "../lib/schemaForm";
 import { setCompanionLevel } from "../lib/companions";
 import { IDLE } from "../lib/sensitivityLoader";
-import type { SensitivityResult } from "../lib/sensitivity";
+import { gainPct, type SensitivityResult } from "../lib/sensitivity";
 import type { FormState } from "../types";
 import { CompanionsView, companionRequestInputs, GAIN_UNAVAILABLE } from "./CompanionsPanel";
 
@@ -61,7 +61,7 @@ describe("Companions tab render", () => {
     expect(row(best.name)).toMatch(/class="rank">1</);
     expect(row("Blaze Wizard")).toContain(">chosen<");
     expect(row("Blaze Wizard")).toMatch(/class="rank">8</);
-    expect(row("Blaze Wizard")).toContain("+25.7%");
+    expect(row("Blaze Wizard")).toContain(gainPct(sens.companions!.rows.find((r) => r.name === "Blaze Wizard")!.pct_gain));      // (the fixture's own number: not pinned by hand)
     expect(html).toContain(`Best companion for World Boss: <strong>${best.name}</strong>`);
     expect(html).toContain("rank 8 of 16");
     expect((html.match(/chip warn">best for/g) ?? []).length).toBe(1);

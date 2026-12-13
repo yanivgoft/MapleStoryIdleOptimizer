@@ -120,7 +120,7 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r api/requirements-dev.txt
-.venv/bin/uvicorn api.main:app --reload --port 8000          # from the REPOSITORY ROOT
+.venv/bin/uvicorn api.main:app --reload --port 9000          # from the REPOSITORY ROOT
 .venv/bin/python -m pytest api/tests -q                      # FP-Mage golden + validation/limits/CORS (test_api.py); every class the API lists: list, schema, defaults x10 content types,
                                                              # compute, companions, artifacts 422, golden totals (test_all_classes.py); stat values (test_sensitivity.py): golden vs the engine,
                                                              # which / options, 501, meta, cache hit + expiry, own rate limit, validation, 500 / 504;

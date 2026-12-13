@@ -319,7 +319,7 @@ export const EFFECTS: Record<string, EffectSpec> = {
     rows: ["rainbow_crit_rate", "rainbow_crit_damage"], bucket: "Crit Rate / Crit Damage",
   },
   hexagon_necklace: {
-    live: ["+{hexagon_necklace_damage}% Damage per stack"],
+    live: ["+{hexagon_necklace_damage}% of your Damage % per stack"],
     note: "A stack every 20 s from second 20, up to 3 (steady state = 3); counted in the status-effect timeline.",
     rows: ["hexagon_damage"], bucket: "Damage %", companion: "status",
   },
@@ -342,7 +342,7 @@ export const EFFECTS: Record<string, EffectSpec> = {
   pink_beans_giant_rib: { live: [] },
   chalice: {
     live: ["+{chalice_final_damage}% Final Damage"],
-    note: "A 30 s window at the end of a fixed fight (a kill-rate proc in steady-state normal content); normal / breakthrough content only.",
+    note: "A 30 s window at the end of a fixed fight (a kill-rate proc in steady-state normal content), longer with Buff Duration; normal / breakthrough content only.",
     rows: ["chalice_normal", "chalice_boss"], bucket: "Final Damage (normal-only / boss-only branch)",
   },
   old_music_box: {

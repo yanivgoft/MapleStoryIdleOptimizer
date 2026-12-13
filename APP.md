@@ -2,13 +2,13 @@
 
 Two processes: the stateless API (`api/`, FastAPI over `engine/`) and the static front end (`web/`, React + Vite).
 
-## 1. API (port 8000)
+## 1. API (port 9000)
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r api/requirements-dev.txt
-.venv/bin/uvicorn api.main:app --reload --port 8000      # run from the repository root
-# http://localhost:8000/api/health   http://localhost:8000/api/docs
+.venv/bin/uvicorn api.main:app --reload --port 9000      # run from the repository root
+# http://localhost:9000/api/health   http://localhost:9000/api/docs
 ```
 
 Every class listed by `/api/classes` is served (engine/__init__.py `CLASSES` = all known ids; a class whose module exports `PUBLISHED = False` is under development and hidden - not listed, 404 on every route - unless `MSI_INCLUDE_UNPUBLISHED=1`, see CLAUDE.md "Publish gate"; the first 12 are workbook-verified, the Cygnus classes are engine-native: no workbook, validated against the user's in-game numbers).  Classes appear automatically: every `engine/classes/<id>.py` exposing `compute` / `defaults` / `schema` is served.  Config via `MSI_*`
@@ -34,7 +34,7 @@ table of all 36 artifacts (star level, potential lines + gains; see `web/README.
 ```bash
 cd web
 npm install
-npm run dev            # http://localhost:5173, uses VITE_API_URL (default http://localhost:8000)
+npm run dev            # http://localhost:5173, uses VITE_API_URL (default http://localhost:9000)
 # or, without the API:   npm run dev:mock   (every class of src/fixtures; numbers only scale with Flat ATTACK / companion choice;
 #                         the Stat values tab shows each stat-values class's fixed fixture, the cube tabs serve real-engine fixtures, equipment / potential edits are recomputed)
 ```

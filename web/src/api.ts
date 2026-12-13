@@ -15,7 +15,7 @@ async function fixture<T>(name: string): Promise<T> {
   return (await load()) as T;
 }
 
-export const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+export const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:9000").replace(/\/$/, "");
 export const MOCK: boolean = import.meta.env.VITE_MOCK === "1";
 
 /** Text of a request that never got an answer (status 0). */

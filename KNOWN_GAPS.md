@@ -221,6 +221,12 @@ real proc timing, companions — doesn't exist anywhere in this project), confir
 - **Hexagon Necklace**: models a one-time, monotonic battle-start stack ramp (0→3 over 60s, never
   decreasing within a fight) — confirmed directly from the user's own worked examples, not the
   wiki's own (less precise) text.
+- **Hexagon Necklace multiplies the VALUE of Damage % (2026-12-06, engine only; user)**: each stack's +x % scales the Damage % stat itself, so the bracket is `1 + D (1 + x s) / 100`, not the separate factor
+  `(1 + D / 100)(1 + x s / 100)` the workbooks use.  Relative to the stat without the necklace that is `1 + h_eff / 100` with `h_eff = x s D / (100 + D)`; `Pre.scale_hexagon(D)` (engine/artifacts.py) rescales the per-stack
+  value `hex_v` and the fight average `hex_avg` by `D / (100 + D)` once a class knows its Damage % bucket (typed Damage % + the class's own live Damage % buffs; Bishop: inside its additive Damage bracket, `D + Holy Symbol's
+  Damage Boost`), so the Damage factor, the timeline strip, the Horn Flute weights, the phase ratios and the companion snapshot all see the corrected value.  A character with 0 Damage % gets nothing from the necklace;
+  at the preset page's typical Damage % of several hundred the value drops by ~3-5 % vs before, at low Damage % by much more.  Stacks add (1 + x s), as before (not compounding: the user stated the formula for one
+  stack only).  All class / artifacts / sensitivity goldens and the native snapshots were refreshed and now PIN THE ENGINE (the workbooks keep the old formula).  Test: `tests/golden/test_hexagon_damage_value.py`.
 - **Cursed Doll / Lit Lamp / Star Rock**: extend the "baked into Inputs" convention further —
   Cursed Doll's Final Damage (accuracy/evasion behavior not modeled at all — always assumes the
   "give Final Damage" branch, never the evade-triggered loss), Lit Lamp's Final Damage (World Boss
@@ -2185,6 +2191,42 @@ Every Sensitivity block pins the companion's summon time to the main model's cho
 pinned timing, the main model the natural candidate-0 timing): +1.3 % on a Shadower + Blaze Wizard + Horn Flute profile.  That offset sat in every row, so "+1 Flat ATTACK" (1 of 1.1 million) showed +1.3 % DPS and every "units per +1% DPS" was under 1.  The frozen workbooks
 have the same quirk.  `engine.sensitivity._Base.block_rel` now scales a block by main / (the same block with nothing changed; cached per rebuild / full-search flavour), used by the stat rows and the artifact equip rows; the blocks that re-search the summon time already
 agree with the main model (factor 1.0), so every golden is unchanged.  Test: `tests/golden/test_shadower_sensitivity_block_offset.py` (the profile's numbers).
+
+## Sensitivity scan of 2026-12-03 (all 16 classes x Chapter Boss / Chapter Hunt / Breakthrough / World Boss x companions x artifact sets)
+
+Looked for blocks that disagree with a full model run.  Results: (1) the unchanged-block offset appeared in all 16 classes, ONLY with Horn Flute equipped (up to 3.5 %), fixed by `block_rel` (above); (2) the Charm of the Undead equip row with a companion in Chapter Boss was ~10 %
+low (the summon-time choice flips when Charm is equipped): Charm now searches the summon time again (`EXTRA_COMPANION_FULL_SEARCH_KEYS`); (3) every other stat row and every live artifact row matches a full recompute (<= 5e-5 relative with Horn Flute, a second-order
+residual of the scaling).  Known, by design and NOT bugs: Final Damage / main-stat rows (the model steps the typed stat, the row's New value includes the live buckets), Reindeer's Spear (baked-in Def Pen what-if).  Open, small: Paladin's Skill Cooldown Decrease (0.12 %) and Buff Duration
+(0.015 %) rows differ from a full run (its Combat Orders skill-level uptime is time-averaged inside the block).
+
+## Stacking buffs that refresh together: Arcane Aim, Concentration (2026-12-06, engine only; user)
+
+Arcane Aim (FP / IL Mage, Bishop: +3 % Final Damage per stack x level factor, 10 s, 25 % per attack, up to 5) and Bowmaster's Concentration (+3 % Crit Damage per stack x level factor, 6 s, +1 on every skill activation, up to 10) are modelled as the user describes the game: the
+stacks do NOT time out one by one - a new stack keeps the whole pile alive, they arrive faster than they expire, so the character reaches the maximum and stays there (not the per-stack expiry used for Silver Pendant style effects).  Concentration's maximum is **10** (user and the wiki; the
+site text said 7).  **Ramp-up (same day)**: a TIMED fight / PvP starts at 0 stacks, continuous hunting (Chapter Hunt) is at the maximum.  `engine.common.fight.stack_ramp_avg` = the time average over the fight of the compounded factor / the stack count (Poisson arrivals for Arcane Aim's chance,
+regular for Concentration's activations; checked against a simulation, `tests/golden/test_stack_ramp.py`).  Arcane Aim: every attack rolls 25 % once per ENEMY HIT (one enemy on a boss / PvP, the basic attack's target count on a pack), rate = the character's action rate; the average / maximum ratio
+is a per-branch factor applied through `timing_factors` (`ModelBase.ramp_b / ramp_n`, `arcane_aim_ramp`): ~-3 % DPS in a 70 s boss fight, ~-5 % on the boss branch of a 40 s Breakthrough, < 1 % on its pack branch.  Concentration: rate = the action rate (every attack / cast is a skill use), average stacks feed the
+Crit Damage (~-3 points over a 70 s fight).  NOT modelled: the pile dropping when a gap between stacks exceeds the duration (Arcane Aim: 10 s gap, ~4 % per gap on one boss), and the companion's snapshot (it keeps the maximum).  The FP / IL / Bishop / Bowmaster class goldens were refreshed and now pin the
+engine (the workbook has no ramp); the ILM and Bishop golden tests compare the stored boss / normal DPS pairs directly.
+
+**All the other stacking effects (same day, "do all of them")**, same convention (the pile refreshes together, never loses a stack inside a fight except where a gap can outlast the timer):
+* **Hero - Combo Attack / Combo Synergy / Advanced Combo / Enhanced Raging Blow** (30 % + 10 points with Synergy per attack per enemy hit, 10 s, 5 / 7 / 8 stacks): a timed fight starts at 0 stacks; Attack %, Synergy's Final Damage and Advanced Combo's Defense Penetration use the AVERAGE stack
+  count, Enhanced Raging Blow's bonus beyond 5 stacks the average of `max(0, n - 5)`; boss and pack rates are time-weighted (the effects are global, not per branch).  The effects feed the Attack % bucket and so the timeline strip: Hero's `attack_speed` and Athena's Gloves rows re-run the
+  strip (`CLASS_EXTRA_STATUS_REBUILD_KEYS`).  Flash Slash's "+50 % at 3+ stacks" and Enhanced Raging Blow's "needs 5 stacks" gates are still not modelled (the first seconds only).
+* **FP Mage - Poison stacks** (Elemental Drain 50 % per attack, 20 s, up to 5; Burning Magic +x % Damage and Fervent Drain +y % skill damage per stack; the Elemental Drain row itself ticks once per stack): a timed fight / PvP ramps on the BOSS branch only (`ramp_rows`); packs keep the
+  maximum (a pack monster lives too briefly to say; also true for the continuous Chapter Hunt, where every fresh monster would really start at 0).
+* **Ice/Lightning Mage - Frost stacks** (40 % per attack, 5 s, up to 5): the 5 s timer is short, so the pile is the stationary refresh-together average (`fight.refresh_stack_avg`, checked against a simulation): ~3.6 of 5 stacks, which scales the flat Damage % of Frozen Break / Frost Clutch
+  (`damage_bonus`).  Same fresh-monster caveat as above.
+* **Night Walker - Shadow Momentum** (+4 % Attack Speed per stack, 2 s, up to 5, +1 per skill activation): was per-stack expiry (`min(2 x rate, 5)`), now the refresh-together stationary average (mean stacks 0.70 at the default rate).  An ASSUMPTION by analogy with Arcane Aim (the user
+  confirmed refresh-together for Arcane Aim and Concentration only): if the stacks really expire one by one the old number returns.
+The Hero / FP / ILM class goldens and the Night Walker snapshot were refreshed (pin the engine).
+
+## Chalice's window is a buff: Buff Duration Increase applies (2026-12-08, engine only; user)
+
+**Chalice**'s 30 s Final Damage window is a buff on the player and scales with Buff Duration Increase `b`: `30 (1 + b)` (the end-of-fight window of fixed fights and the Chapter Hunt kill-renewal `1 - 0.98^(kills in the window)` both use it).  `Ctx.bdi` carries `b` (set by every class from its Fight).
+**Peach Tree Herb Pouch and Silver Pendant are NOT affected** (user: they are debuffs on the target, not buffs on you; a first version of this change scaled them and was reverted the same day).  **Old Music Box is unchanged on purpose**: its model is a content-type uptime
+assumption (60/70 in Chapter Boss, 100 % World Boss / PvP, 0 elsewhere) because the real proc (a debuff on you, 25 s, 20 s cooldown) cannot be modelled - the window is longer than the cooldown, so once it procs it is continuous and a longer window adds nothing.  **Not touched (user to decide)**: Charm of the Undead
+(5 s on / 10 s cycle), Rainbow Snail Shell (first 15 s), Candle (fixed windows): timed effects on you, but not procs.  Test: `tests/golden/test_artifact_buff_duration.py`.
 
 ## Artifact potential lines unlock per rank (2026-12-01, engine / API / web; user)
 

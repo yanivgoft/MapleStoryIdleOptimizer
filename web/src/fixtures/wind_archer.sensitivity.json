@@ -593,7 +593,7 @@
     "ratio": 1.0902928017111964,
     "dps_gain": 701759532.210655,
     "pct_gain": 109.02928017111964,
-    "rank_position": 5
+    "rank_position": 4
    },
    {
     "key": "pigs_ribbon",
@@ -647,7 +647,7 @@
     "ratio": 1.1484649138359881,
     "dps_gain": 1153875685.6441529,
     "pct_gain": 114.84649138359882,
-    "rank_position": 2
+    "rank_position": 1
    },
    {
     "key": "rainbow_snail_shell",
@@ -679,11 +679,11 @@
     "unlocked": true,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 10402518666.279211,
-    "ratio": 1.3384535757890006,
-    "dps_gain": 2630475724.7471786,
-    "pct_gain": 133.84535757890006,
-    "rank_position": 1
+    "new_total": 8440853474.892476,
+    "ratio": 1.0860533759774376,
+    "dps_gain": 668810533.3604457,
+    "pct_gain": 108.60533759774376,
+    "rank_position": 5
    },
    {
     "key": "arwens_glass_shoes",
@@ -701,7 +701,7 @@
     "ratio": 1.0975298063619503,
     "dps_gain": 758005843.1243817,
     "pct_gain": 109.75298063619503,
-    "rank_position": 4
+    "rank_position": 3
    },
    {
     "key": "mushmoms_cap",
@@ -755,7 +755,7 @@
     "ratio": 1.1311492080148349,
     "dps_gain": 1019297276.4392135,
     "pct_gain": 113.11492080148349,
-    "rank_position": 3
+    "rank_position": 2
    },
    {
     "key": "zakums_stone_piece",
@@ -1281,11 +1281,11 @@
    }
   ],
   "ranking": [
-   "hexagon_necklace",
    "contract_of_darkness",
    "athena_gloves",
    "arwens_glass_shoes",
    "charm_of_the_undead",
+   "hexagon_necklace",
    "rainbow_snail_shell",
    "shamaness_marble",
    "pigs_ribbon",

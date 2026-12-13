@@ -235,7 +235,7 @@ deploy/smoke_test.sh https://msi-api-xxxx-uc.a.run.app          # SMOKE_ORIGIN=.
 ```
 
 ~35 requests (health, class list, per class `defaults` -> `compute` and `sensitivity` where modelled, the `{}` minimal body, a 422, a 404).  Exit code 0 only if everything passed.
-It retries the first requests, so a cold start does not fail it.  Also usable locally: `API_URL=http://localhost:8000 deploy/smoke_test.sh`.
+It retries the first requests, so a cold start does not fail it.  Also usable locally: `API_URL=http://localhost:9000 deploy/smoke_test.sh`.
 
 ## 10. Cost-control checklist
 

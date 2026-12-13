@@ -79,7 +79,7 @@ ILLUSION_STEP = dict(base=150, fidx=22, step=4, boost=(118, 0.375), duration=(15
 
 # ---- Sharp Eyes / Concentration / Mortal Blow / Nimble Feet ----
 SHARP_EYES = dict(base=400, fidx=21, step=4, duration=(18, 126, 27), cooldown=35)    # Crit Damage; 18 s, 27 s from Lv126
-CONCENTRATION = dict(base=30, fidx=22, step=3, stacks=7)                             # 7 stacks of Crit Damage at steady state
+CONCENTRATION = dict(base=30, fidx=22, step=3, stacks=10, duration=6)                          # 10 stacks of Crit Damage at steady state (user 2026-12-06 + the wiki; the site text says 7)
 MORTAL_BLOW = dict(base=120, fidx=22, step=3)                                        # Final Damage, always on
 NIMBLE_FEET = dict(base=150, fidx=0, step=1, duration=15, cooldown=60)               # Attack Speed % (non-scaling)
 

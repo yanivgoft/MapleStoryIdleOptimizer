@@ -29,6 +29,11 @@ class ModelBase:
     # (Bishop); only read by ``typed_artifacts`` (the typed-includes-artifacts convention)
     TYPED_DAMAGE_COMPOSITION = "factor"
 
+    # ramp-up of a stacking buff the damage rows assume at its maximum (Arcane Aim): average factor over the fight / that maximum, per branch (1.0 = already at the maximum)
+    ramp_b = 1.0
+    ramp_n = 1.0
+    ramp_rows = None      # optional {row key: (boss, normal) ramp factor} on top of ramp_b / ramp_n (stack buffs that touch some rows only)
+
     def __init__(self, inputs):
         # ``typed_includes_artifacts`` (engine default False = the workbooks' convention): the typed stats already contain the equipped artifacts' effects, so derive
         # the character without them first; the pipeline below then adds the effects back live (engine/typed_artifacts.py)
@@ -91,14 +96,29 @@ class ModelBase:
     def timing_factors(self, key):
         """(boss-branch, normal-branch) timing factor of a damage row: the engine's phi (rows it casts), phi_unif (uniformly spread rows)
         or, with the engine off, the uniform 1 + Status Effect Damage x stunned share.  Normal branch: always the uniform stun factor."""
-        fn = (1 + self.status_effect_damage / 100 * self.stf_n) * self.ph_n
+        rb, rn = self.ramp_b, self.ramp_n
+        if self.ramp_rows and key in self.ramp_rows:
+            rb, rn = rb * self.ramp_rows[key][0], rn * self.ramp_rows[key][1]
+        fn = (1 + self.status_effect_damage / 100 * self.stf_n) * self.ph_n * rn
         if self.status_on:
             if key in self.DATA.STATUS_PHI_ROWS:
-                return self.phi_rows.get(key, 1.0), fn
+                return self.phi_rows.get(key, 1.0) * rb, fn
             if key in self.DATA.STATUS_UNIFORM_ROWS:
-                return self.phi_unif, fn
-            return 1.0, fn
-        return (1 + self.status_effect_damage / 100 * self.stf_b) * self.ph_b, fn
+                return self.phi_unif * rb, fn
+            return rb, fn
+        return (1 + self.status_effect_damage / 100 * self.stf_b) * self.ph_b * rb, fn
+
+    def arcane_aim_ramp(self, per_stack_pct, aps, normal_targets, max_stacks=5, chance=0.25):
+        """(boss, normal) average of Arcane Aim's compounded Final Damage over the fight / its value at ``max_stacks`` (the damage rows assume the maximum all the time).  Every attack rolls
+        ``chance`` once per enemy hit (boss / PvP: one enemy; normal monsters: ``normal_targets``), the stacks refresh together and are never lost inside the fight (user, 2026-12-06),
+        so the buff starts from 0 stacks at the beginning of a timed fight / PvP and reaches the maximum after a few seconds on a pack, ~15 s on one boss.  Continuous hunting: 1.0."""
+        if per_stack_pct <= 0 or aps <= 0:
+            return 1.0, 1.0
+        top = (1 + per_stack_pct / 100) ** max_stacks
+        pvp = self.monster_type == "pvp"
+        rb = self.fight.stack_ramp_avg(aps * chance, max_stacks, per_stack_pct) / top
+        rn = self.fight.stack_ramp_avg(aps * chance * (1 if pvp else max(1, normal_targets)), max_stacks, per_stack_pct) / top
+        return rb, rn
 
     # ---- the result dict ----
     def row_dps(self, key):

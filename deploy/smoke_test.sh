@@ -2,7 +2,7 @@
 # Black-box smoke test of a deployed (or local) API.  Exit code 0 = every check passed, 1 = at least one failed.
 #
 #   deploy/smoke_test.sh https://msi-api-xxxx-uc.a.run.app
-#   API_URL=http://localhost:8000 SMOKE_ORIGIN=http://localhost:5173 deploy/smoke_test.sh
+#   API_URL=http://localhost:9000 SMOKE_ORIGIN=http://localhost:5173 deploy/smoke_test.sh
 #
 # Needs: bash, curl, python3 (only to read JSON).  Makes ~35 requests (well under the default 120/min rate limit; a 429 is reported as a failure).
 # Checks: /api/health; /api/classes (count = EXPECT_CLASSES when set, else at least 12: the classes the API serves are discovered, not listed here); per class: GET defaults -> POST compute with that body (200, finite

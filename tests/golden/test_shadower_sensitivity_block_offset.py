@@ -53,6 +53,19 @@ def test_without_the_horn_flute_nothing_changes():
     assert 0 <= a["flat_attack"] < 1e-5
 
 
+def test_charm_equip_row_matches_the_full_model_with_a_companion():
+    """Found by the 2026-12-03 scan: in Chapter Boss with a companion the Charm of the Undead equip row (pinned summon time) came out ~10 % below the real gain; it now searches the
+    summon time again (``EXTRA_COMPANION_FULL_SEARCH_KEYS``).  Pure boss content: the row's dollar gain is exactly the difference of two full runs."""
+    from engine.classes import corsair
+    inp = dict(corsair.defaults("Chapter Boss"), level=150, companion_choice="Blaze Wizard", companion_level=3, flat_attack=200000, attack_pct=300, crit_rate=80, crit_damage=150,
+               attack_speed=70, boss_damage=100, normal_damage=100, final_damage=30, status_effect_damage=40, companion_summon_time_increase_pct=10, typed_includes_artifacts=False,
+               artifacts=[{"key": "horn_flute", "star": 3}, {"key": "hexagon_necklace", "star": 3}])
+    row = next(r for r in sensitivity.run(corsair, inp, which=["artifacts"])["artifacts"]["rows"] if r["key"] == "charm_of_the_undead")
+    base = corsair.compute(inp)["total_dps"]
+    on = corsair.compute(dict(inp, artifacts=inp["artifacts"] + [{"key": "charm_of_the_undead", "star": row["star"]}]))["total_dps"]
+    assert abs(row["dps_gain"] - (on - base)) < 1e-9 * base, (row["dps_gain"] / base, (on - base) / base)
+
+
 def main():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

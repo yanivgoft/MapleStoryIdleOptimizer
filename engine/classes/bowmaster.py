@@ -16,7 +16,7 @@ Bowmaster specifics (all in the verify script): DEX main / STR sub; Arrow Stream
 stuns for 1 s (cooldown 19 s) from the Lv49 mastery on - that stun feeds the Status Effect Damage / KO timeline and, in Breakthrough / Hero
 Dungeon, lengthens the boss phase, so a "companion" result exists from Lv49 even with no companion chosen (choice "None": only the stun
 uplift, reported under ``companion`` with ``choice == "None"``); Illusion Step is the only engine-timed buff (Attack%); Marksmanship (Attack%,
-conditional part boss-only), Sharp Eyes (Crit Damage, uptime), Concentration (Crit Damage, 7 steady stacks), Mortal Blow (Final Damage) and
+conditional part boss-only), Sharp Eyes (Crit Damage, uptime), Concentration (Crit Damage, 10 steady stacks), Mortal Blow (Final Damage) and
 Nimble Feet (Attack Speed) are averaged; Quiver Cartridge / Enchanted Quiver tick at an attack-speed-scaled interval; Final Attack: Bow and Flash
 Mirage are chance procs (one roll per attack per enemy hit, Flash Mirage with its real internal cooldown).  Unlike Hero there is no live
 Defense Penetration, no global damage-taken source and the boss / normal blend is ``(1-w) * (rate*hit*b*fb) + w * (rate*hit*n*fn)`` per row.
@@ -149,7 +149,9 @@ class _Model(model_mod.ModelBase):
         self.eq = art_eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (not `eq`: that name is Enchanted Quiver below; Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(art_eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(art_eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(art_eq, self.content_type)
@@ -214,7 +216,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- Concentration (steady-state max stacks) ----
         cn = D.CONCENTRATION
-        concentration_crit_damage = (cn["stacks"] * coeff_pct(cn["base"], cn["fidx"], True, cn["step"])) if unlocked("CONCENTRATION") else 0.0
+        concentration_crit_damage = (cn["stacks"] * coeff_pct(cn["base"], cn["fidx"], True, cn["step"])) if unlocked("CONCENTRATION") else 0.0     # (the maximum; ramped below)
         self.crit_damage_bonus = sharp_eyes_crit_damage_avg + concentration_crit_damage
 
         self.monster_dmg_bonus = 0.0      # no global monster-damage-taken source exists in this kit
@@ -230,6 +232,13 @@ class _Model(model_mod.ModelBase):
         nimble_avg = buff_avg(nimble_feet_pct, nf["duration"], nf["cooldown"], True) if unlocked("NIMBLE_FEET") else 0.0
         self.as_bonus = nimble_avg
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), nimble_avg)   # (+ Archer Mastery's / Bow Acceleration's level delta / Athena's Gloves what-if, Sensitivity only)
+
+        # Concentration: +1 stack per skill activation (every attack / cast is a skill use: the character's action rate), 6 s, the stacks refresh together (user, 2026-12-06: they arrive
+        # faster than they expire and the pile stays at the maximum); a timed fight / PvP starts at 0 stacks and reaches the maximum after that many activations (average over the fight)
+        if unlocked("CONCENTRATION"):
+            cn_avg_stacks = fight.stack_ramp_avg(actions_per_second, cn["stacks"], None, stochastic=False)
+            concentration_crit_damage = cn_avg_stacks * coeff_pct(cn["base"], cn["fidx"], True, cn["step"])
+            self.crit_damage_bonus = sharp_eyes_crit_damage_avg + concentration_crit_damage
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----
         choice, c_level = comp_mod.read_choice(inp)

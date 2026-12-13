@@ -72,7 +72,7 @@ class _Model(model_mod.ModelBase):
         """Expected damage of one hit of a damage skill (before the boss/normal branch multipliers)."""
         # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03); fold-ins stay additive
         pct = self.coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s.get("mastery", 0) / 100) + s.get("fold", 0)
-        combo_excess_fd = (D.ENHANCED_RB_COMBO_FD["per_stack"] * max(0, self.combo_stacks - D.ENHANCED_RB_COMBO_FD["free_stacks"])
+        combo_excess_fd = (D.ENHANCED_RB_COMBO_FD["per_stack"] * self.combo_excess
                            if (key == "ENHANCED_RAGING_BLOW" and self.level >= D.ENHANCED_RB_COMBO_FD["level"]) else 0.0)
         return self.hit_damage(pct, False, s.get("mastery_boss", 0), s.get("mastery_normal", 0),
                                maple_ratio=s.get("maple_ratio", 0.0), extra_fd_pct=combo_excess_fd)
@@ -138,7 +138,9 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -176,6 +178,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- Attack% bucket: Combo Attack (steady-state max stacks) + Spirit Blade (duty-cycle) ----
         self.combo_stacks = combo_stacks = 8 if level >= 118 else (7 if level >= 110 else 5)
+        self.combo_excess = max(0, combo_stacks - D.ENHANCED_RB_COMBO_FD["free_stacks"])       # (the maximum; both are ramped below once the action rate is known)
         ca = D.COMBO_ATTACK
         combo_attack_pct = (coeff_pct(ca["base"], ca["fidx"], True, ca["step"]) + gated(ca["gated"])) if unlocked("COMBO_ATTACK") else 0.0
         combo_attack_avg = combo_attack_pct * combo_stacks if unlocked("COMBO_ATTACK") else 0.0
@@ -229,6 +232,27 @@ class _Model(model_mod.ModelBase):
         nimble_avg = fight.buff_uptime(nf["cooldown"], nf["duration"], True) * nimble_feet_pct if unlocked("NIMBLE_FEET") else 0.0
         self.as_bonus = as_bonus = nimble_avg
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)   # (+ Weapon Acceleration's level delta / Athena's Gloves what-if, Sensitivity only)
+
+        # ---- Combo ramp-up: a timed fight / PvP starts with 0 stacks (KNOWN_GAPS "Stacking buffs that refresh together"); the effects below were first set at the maximum ----
+        # every attack rolls the chance once per enemy hit (the stacks refresh together, 10 s, never lost inside a fight); the attack / Synergy FD / Advanced Combo Def Pen are linear in the
+        # stack count (average stacks), Enhanced Raging Blow's bonus beyond the free stacks is the average of max(0, n - free); boss / normal branches differ in rate: time-weighted
+        combo_chance = (D.COMBO_CHANCE[0] + (D.COMBO_CHANCE[1] if unlocked("COMBO_SYNERGY") else 0)) / 100
+        combo_rate_b = actions_per_second * combo_chance
+        combo_rate_n = combo_rate_b * (1 if self.monster_type == "pvp" else max(1, fight.cap_targets(6 + inp("basic_attack_target_increase"))))
+        w_n = self.normal_weight
+
+        def combo_avg(g):
+            return ((1 - w_n) * fight.stack_ramp_avg(combo_rate_b, combo_stacks, g=g) + w_n * fight.stack_ramp_avg(combo_rate_n, combo_stacks, g=g))
+        avg_stacks = combo_avg(float)
+        self.combo_excess = combo_avg(lambda n: max(0.0, n - D.ENHANCED_RB_COMBO_FD["free_stacks"]))
+        self.combo_stacks = avg_stacks
+        combo_attack_avg = combo_attack_pct * avg_stacks if unlocked("COMBO_ATTACK") else 0.0
+        self.attack_bucket_mult = 1 + (combo_attack_avg + spirit_blade_avg + pre.agg_attack_pct) / 100
+        combo_synergy_avg = combo_synergy_pct * avg_stacks if unlocked("COMBO_SYNERGY") else 0.0
+        self.final_damage_extra = (enrage_fd_avg + combo_synergy_avg + (D.FLAT_FINAL_DAMAGE[1] if level >= D.FLAT_FINAL_DAMAGE[0] else 0)
+                                   + sens.get("final_damage_delta", 0.0))
+        live_defpen = avg_stacks if level >= D.LIVE_DEFPEN[0] else 0.0
+        self.def_pen_eff = 100 - (100 - def_pen) * (1 - live_defpen / 100)
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----
         choice, c_level = comp_mod.read_choice(inp)
