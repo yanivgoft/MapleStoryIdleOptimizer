@@ -32,17 +32,11 @@ through ``inputs["_sens"]``, see ``fp_mage._build``):
 * **Equip toggles of the baked-in artifacts** (Book of Ancient, Athena's Gloves, Clear Spring Water, Soul Pouch, Lit Lamp, Star Rock, Cursed Doll, Shamaness
   Marble, Bottle of Emotion's Final Damage, Reindeer's base Def Pen) - equipping changes nothing in ``compute()`` (the user types the stat in), but the Equip row
   computes the what-if gain exactly as the blocks do (signed: adding when unequipped, removing when equipped).
-* **Timeline strip**: every stat whose swept value changes something the Status/KO strip CONSUMES (``STATUS_REBUILD_KEYS``: cooldowns / buff durations / buff values -
-  Skill Level Bonus, the per-cast weights' RELATIVE sizes - Skill / Basic Attack / Boss Damage, Crit Rate through Ring of Cycles, the artifacts that feed those) re-solves
-  the strip; the others scale every damage row alike (or only the normal branch) and REUSE the main strip's timing factors and cast counts, which is exact
-  (``tests/golden`` + /tmp checks: reuse == re-solve to ~1e-12 for every stat outside the set).
-* **Baked-in Final Damage artifacts** (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion's Attack-Speed-dependent FD): their value is typed
-  into Inputs!final_damage, so the what-if is a FACTOR on the whole product - 1 + x/100 when adding, 1/(1 + x/100) when removing (exact inverses), (1 + new)/(1 + old)
-  for the Bottle's value when Attack Speed is swept (``sens["final_damage_factor"]``, applied to the live artifact bucket in ``fp_mage``).
-* **Companion summon time**: blocks pin candidate 0 to the summon time the main sheet chose, except ``COMPANION_FULL_SEARCH_KEYS`` (they search the three
-  candidates again).
+* **Timeline strip and companion summon time**: since 2026-12-14 EVERY block re-solves the strip and re-searches the three summon candidates (the workbook reused the
+  main strip for stats outside ``STATUS_REBUILD_KEYS`` and pinned candidate 0 outside ``COMPANION_FULL_SEARCH_KEYS``; the engine has the compute to be exact, and the
+  pins were the source of the last equip-row residuals, e.g. ~5e-5 with Horn Flute).  The two key sets stay in the specs as documentation of which stats move timing.
 
-Consequences of those semantics (reproduced on purpose, golden-checked; flagged per stat row as ``strip_reused`` / ``summon_time_pinned``):
+Consequences of those semantics (reproduced on purpose, golden-checked; the rows still carry ``strip_reused`` / ``summon_time_pinned``, now always False):
 (1) in Breakthrough / Hero Dungeon the blended RELATIVE gain is not the dollar delta of the two real states (bug 9, by design); (2) the workbook's companion chain
 computes a permanent effect's uptime at a FRACTIONAL window (summoning time not a whole number of seconds) with a ~1.6e-9 relative precision loss ((a+b-|a-b|)/2 with
 the 1e9 NEVER sentinel) - the engine is exact there.  (Until 2026-11-19 two more were listed here, both fixed: the level stats reused the main strip in KO contents,
@@ -206,7 +200,6 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
-        self._block_ref = {}
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -233,10 +226,9 @@ class _Base:
             d["_sens"] = {k: v for k, v in (sens or {}).items() if k == "eq"}
         else:
             s = dict(sens or {})
-            if self.strip is not None and not rebuild:
-                s["strip"] = self.strip
-            if self.pin is not None and not full_search:
-                s["comp_pin"] = self.pin
+            # Every block re-solves the timeline strip and searches the companion's summon time again (2026-12-14): a block is then exactly what a full model run of the changed
+            # inputs gives.  The workbook blocks reused the main sheet's strip and pinned its summon choice unless the stat moved them (``rebuild`` / ``full_search``, kept as
+            # arguments and as the ``naive`` semantics; the reuse left offsets - Horn Flute +1.3 %, Charm's row -10 % - and was an Excel limitation, not game behaviour)
             if self.spec.pin_monster_defense:
                 s["monster_defense"] = self.model.monster_defense
             if not self.spec.reindeer_dose_in_rows:
@@ -249,18 +241,8 @@ class _Base:
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
     def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False):
-        """``block`` expressed against the MAIN model: a block that pins the companion's summon time (or reuses the strip) is not exactly the main model even with nothing changed
-        (e.g. a Horn Flute window read from the pinned timing: +1.3 % in a real Shadower + Blaze Wizard + Horn Flute profile, which buried every small step - "units per +1% DPS"
-        all under 1).  Every totals of the block are scaled by main / (the same block with nothing changed), so only the CHANGE the block makes is measured; 1.0 where the two agree."""
-        total, boss, normal = self.block(overrides, sens, rebuild, full_search)
-        if self.naive:
-            return total, boss, normal
-        key = (bool(rebuild), bool(full_search))
-        ref = self._block_ref.get(key)
-        if ref is None:
-            ref = self._block_ref[key] = self.block({}, {}, rebuild, full_search)
-        f = [(m / r if r else 1.0) for m, r in zip((self.total, self.boss_only, self.normal_only), ref)]
-        return total * f[0], boss * f[1], normal * f[2]
+        """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
+        return self.block(overrides, sens, rebuild, full_search)
 
     def weighted_ratio(self, new_boss, new_normal):
         w = self.w
@@ -300,9 +282,14 @@ def _stat_sens(base, key, cur, new):
         for p in spec.passive_levels:
             if p.unlock is not None and level < p.unlock:
                 continue
-            delta = sl_new.coeff_pct(p.base, p.fidx, True, p.step) - sl_old.coeff_pct(p.base, p.fidx, True, p.step)
+            new_v, old_v = sl_new.coeff_pct(p.base, p.fidx, True, p.step), sl_old.coeff_pct(p.base, p.fidx, True, p.step)
+            delta = new_v - old_v
             if delta:
-                _add(sens, p.hook, delta)
+                if p.hook == "final_damage_delta":
+                    # a Final Damage passive multiplies the whole product: the ratio of its new / old value (the typed stat already contains the old one)
+                    sens["final_damage_passive_ratio"] = sens.get("final_damage_passive_ratio", 1.0) * (1 + new_v / 100) / (1 + old_v / 100)
+                else:
+                    _add(sens, p.hook, delta)
     if key == "crit_rate" and "book_of_ancient" in eq:
         sens["crit_damage_delta"] = (sens.get("crit_damage_delta", 0.0)
                                      + art_mod.sv("book_of_ancient_crit_damage_pct_of_crit_rate", stars["book_of_ancient"]) / 100 * (new - cur))
@@ -366,8 +353,7 @@ def stat_table(base):
                          semantics=spec.semantics.get(key),
                          # the workbook's block reuses the main sheet's Status/KO strip unless the stat moves timing (so e.g. a buff's level bonus does not
                          # change the strip's buff values in KO / stun contents) and pins the main sheet's summon-time choice unless it searches again
-                         strip_reused=(base.strip is not None and key not in spec.status_rebuild_keys and not base.naive),
-                         summon_time_pinned=(base.pin is not None and key not in spec.companion_full_search_keys and not base.naive)))
+                         strip_reused=False, summon_time_pinned=False))
     return dict(baseline_total=base.total, baseline_boss_total=base.boss_only, baseline_normal_total=base.normal_only, normal_weight=base.w, rows=rows)
 
 
@@ -421,6 +407,11 @@ def _toggle_sens(base, art, equipped, star):
     return eq, sens
 
 
+def _line_entry(entry):
+    """``{"star"?, "lines": [...]}`` of one ``artifact_lines`` entry, lines as given."""
+    return {k: v for k, v in entry.items() if k in ("star", "lines")}
+
+
 def lines_potential_gains(base, lines, stats=None):
     """``{artifact id: Total Potential DPS Gain}`` of the potential lines in ``lines`` (``inputs["artifact_lines"]``: ``{artifact id: {"star"?, "lines": [(rarity, stat) |
     {rarity, stat}, ...]}}``): each line is priced at the character's own stat rates (this class's stats part at the current inputs, ``stats`` = that part when the caller
@@ -446,8 +437,136 @@ def lines_potential_gains(base, lines, stats=None):
     return {art: g for art, g in potentials.potential_gains(state, rates, base.total, s2k).items() if art in state}
 
 
-def artifact_row(base, art, pot=0.0):
-    """One row of the artifact table: the equip toggle of ``art`` (adding when unequipped, removing when equipped) with ``pot`` = the DPS of its potential lines."""
+class _EqView:
+    """``base`` seen with another equipped set: the stat-sweep terms of a potential line depend on which artifacts are equipped (Book of Ancient's dependent Crit Damage)."""
+
+    def __init__(self, base, eq):
+        self._base = base
+        self.eq = eq
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+
+def _apply_step(kind, cur, value, sign):
+    """The typed stat after adding (sign +1) / removing (sign -1) ``value`` points of a potential line: plain addition, diminishing-returns stats combine / un-combine."""
+    if kind in ("dr100", "dr150"):
+        d = 100.0 if kind == "dr100" else 150.0
+        return (1 - (1 - cur / d) * (1 - value / d)) * d if sign > 0 else (1 - (1 - cur / d) / (1 - value / d)) * d
+    return cur + sign * value
+
+
+def line_steps(base, art, entry):
+    """``[(sweep key, kind, points)]`` the ACTIVE potential lines of ``art`` add to the character's typed stats (``entry`` = ``{"star"?, "lines": [(rarity, stat) | {rarity, stat}]}``):
+    a line counts from its rank's Star Level (``potentials.line_min_star``), same-stat lines add, stats without a DPS bucket are skipped."""
+    s2k = (base.spec.stat_to_key or {}).get("potentials")
+    star = potentials.resolve_star(entry["star"] if "star" in entry else base.stars[art])
+    mins = potentials.line_min_star(art)
+    kinds = {k: kind for k, _label, kind in base.spec.stat_list}
+    points = {}
+    for i, ln in enumerate(entry.get("lines") or []):
+        rarity, stat = ((ln.get("rarity") or potentials.DEFAULT_RARITY, ln.get("stat") or potentials.NONE_STAT) if isinstance(ln, dict) else tuple(ln))
+        if i >= len(mins) or star < mins[i] or stat == potentials.NONE_STAT or stat not in potentials.VALUES or rarity not in potentials.VALUES[stat]:
+            continue
+        key = potentials.stat_key(stat, s2k)
+        if key is None or key not in kinds:
+            continue
+        points[key] = points.get(key, 0.0) + potentials.VALUES[stat][rarity]
+    return [(k, kinds[k], v) for k, v in points.items()]
+
+
+def _steps_block(base, steps):
+    """(total, boss, normal) of the character with ``steps`` (potential-line points) ADDED to its typed stats and nothing else changed: the reference value of lines on the Artifacts tab."""
+    overrides, sens = {}, {}
+    for skey, kind, value in steps:
+        cur = _num(base.inputs.get(skey))
+        new = _apply_step(kind, cur, value, 1)
+        overrides[skey] = new
+        for k, v in _stat_sens(base, skey, cur, new).items():
+            sens[k] = sens[k] + v if (isinstance(v, (int, float)) and isinstance(sens.get(k), (int, float))) else v
+    return base.block(overrides or None, sens)
+
+
+def potential_rows(class_module, inputs, state, equipped_slots=None):
+    """The Artifacts tab's potential table, exact: per artifact ``lines`` (each line's DPS gain when it alone is added to the character's typed stats, ``active`` by the rank's unlock
+    stars) and ``total`` (all active lines together).  Same-stat lines add, different stats multiply because the MODEL combines them; Defense Penetration combines multiplicatively;
+    the class's own stat map applies (2026-12-14: replaces the rate x points estimate, which was off wherever a stat has diminishing returns, a cap or a shared bucket)."""
+    base = _Base(inputs, class_module=class_module)
+    state = state or {}
+    rows = []
+    for art, label in AD.ARTIFACT_LABELS.items():
+        s = state.get(art) or {}
+        star = s["star"] if "star" in s else potentials.default_star(art)
+        n = potentials.num_lines(art)
+        lines = [tuple(x) if not isinstance(x, dict) else (x.get("rarity") or potentials.DEFAULT_RARITY, x.get("stat") or potentials.NONE_STAT) for x in (s.get("lines") or [])][:n]
+        while len(lines) < n:
+            lines.append((potentials.DEFAULT_RARITY, potentials.NONE_STAT))
+        star_r = potentials.resolve_star(star)
+        unlock = potentials.line_min_star(art)
+        out_lines = []
+        for i, (rarity, stat) in enumerate(lines):
+            active = star_r >= unlock[i]
+            gain = 0.0
+            if active:
+                one = line_steps(base, art, {"star": star, "lines": [lines[i] if j == i else (potentials.DEFAULT_RARITY, potentials.NONE_STAT) for j in range(n)]})
+                if one:
+                    gain = _steps_block(base, one)[0] - base.total
+            out_lines.append(dict(rarity=rarity, stat=stat, active=active, gain=gain))
+        all_steps = line_steps(base, art, {"star": star, "lines": lines})
+        total = (_steps_block(base, all_steps)[0] - base.total) if all_steps else 0.0
+        rows.append(dict(key=art, label=label, rank=AD.ARTIFACT_RANK[art], equipped=potentials.resolve_equipped(equipped_slots, art), star=star_r, lines=out_lines, total=total))
+    return rows
+
+
+def _toggle_block(base, art, equipped, star, steps=()):
+    """(total, boss, normal) of the equip toggle of ``art`` WITH its potential lines applied to the typed stats: adding the artifact adds the lines, removing it removes them (the
+    preset page contains the lines of what is equipped).  Exact: the lines are real stat changes of the same block, not a rate x points estimate (a line on a stat the artifact's
+    own effect shares - Boss Damage next to Star Rock, Crit Rate next to Ring of Cycles, Damage % next to the Hexagon Necklace - or a diminishing-returns stat is worth different
+    amounts with and without the artifact; 2026-12-14)."""
+    _eq, sens = _toggle_sens(base, art, equipped, star)
+    key = f"{art}_equipped"
+    rebuild = key in base.spec.status_rebuild_keys
+    full = key in base.spec.companion_full_search_keys
+    overrides = {}
+    if steps:
+        view_eq = {k: v for k, v in _eq.items() if not (art == "book_of_ancient" and not equipped and k == art)}    # (adding Book: its dependent Crit Damage already follows the total crit rate)
+        view = _EqView(base, view_eq)
+        sign = -1 if equipped else 1
+        for skey, kind, value in steps:
+            cur = _num(base.inputs.get(skey))
+            new = _apply_step(kind, cur, value, sign)
+            overrides[skey] = new
+            for k, v in _stat_sens(view, skey, cur, new).items():
+                sens[k] = sens[k] + v if (isinstance(v, (int, float)) and isinstance(sens.get(k), (int, float))) else v
+            rebuild = rebuild or skey in base.spec.status_rebuild_keys
+            full = full or skey in base.spec.companion_full_search_keys
+    return base.block_rel(overrides or None, sens, rebuild=rebuild, full_search=full)
+
+
+def _compose(base, equipped, total, boss, normal, pot=0.0):
+    """(dollar gain, % gain, ratio, ratio_adding or None, hyp or None) of one equip toggle from its block; ``pot`` = a flat potential-line amount (explicit constants only)."""
+    ratio = base.weighted_ratio(boss, normal)
+    hyp = ratio_add = None
+    if equipped and 0.0 < base.w < 1.0:
+        # Blended content (Breakthrough / Hero Dungeon): the row measures REMOVAL, whose per-branch ratios r' = without / with are not invertible by the
+        # time-weighted blend (bug 9: (1-w) r'_boss + w r'_normal is not 1 / the adding blend).  Invert each branch first, then blend: exactly the adding view
+        # of the same real pair, so both directions report the SAME gain and % gain (2026-11-25).  Pure boss / pure normal content (w = 0 / 1) is unchanged
+        # bit for bit (the two forms are algebraically equal there).
+        ratio_add = base.inverse_weighted_ratio(boss, normal)
+        hyp = total                                      # the hypothetical-UNEQUIPPED blended total (the block without the artifact)
+        dollar = hyp * (ratio_add - 1) + pot
+        h = hyp - pot                                    # without the artifact its flat potential amount is gone too
+        pct = (h + dollar) / h * 100
+    else:
+        dollar = (-1 if equipped else 1) * base.total * (ratio - 1) + pot
+        # direction-invariant % (CLAUDE.md item 15): divide by the HYPOTHETICAL-UNEQUIPPED total in both directions
+        pct = base.total / (base.total - dollar) * 100 if equipped else (base.total + dollar) / base.total * 100
+    return dollar, pct, ratio, ratio_add, hyp
+
+
+def artifact_row(base, art, pot=0.0, steps=None):
+    """One row of the artifact table: the equip toggle of ``art`` (adding when unequipped, removing when equipped).  ``steps`` = ``line_steps`` of its potential lines (exact: applied to
+    the block's stats); ``pot`` = an explicit flat DPS amount of lines (``artifact_potential_gain`` constants: scaled by the effect ratio, they multiply with the effect)."""
     label = AD.ARTIFACT_LABELS[art]
     equipped = art in base.eq
     star = base.stars[art]
@@ -455,41 +574,32 @@ def artifact_row(base, art, pot=0.0):
     row = dict(key=art, label=label, rank=AD.ARTIFACT_RANK[art], effect=art_mod.effect_kind(art), no_dps_effect=no_effect,
                reason=AD.ARTIFACT_NO_DPS_EFFECT.get(art), equipped=equipped, star=star, unlocked=base.unlocked[art], potential_gain=pot,
                baked_into_inputs=art in art_mod.REFERENCE_ONLY or art == "reindeer_spear")
-    hyp = None
     if no_effect:
         # the stat is not used by the model: the block is bit-for-bit the baseline; skip the evaluation
-        ratio, new_total, dollar = 1.0, base.total, 0.0 + pot
-        row.update(new_total=base.total, ratio=1.0)
+        row.update(new_total=base.total, ratio=1.0, dps_gain=0.0 + pot, pct_gain=(base.total / (base.total - pot) if equipped else (base.total + pot) / base.total) * 100)
+        return row
+    total0, boss0, normal0 = _toggle_block(base, art, equipped, star)
+    if steps:
+        total, boss, normal = _toggle_block(base, art, equipped, star, steps)
+        dollar0 = _compose(base, equipped, total0, boss0, normal0)[0]
+        dollar, pct, ratio, ratio_add, hyp = _compose(base, equipped, total, boss, normal)
+        row["potential_gain"] = dollar - dollar0                 # the DPS the lines add on top of the artifact's own effect (their value in THIS state)
     else:
-        _eq, sens = _toggle_sens(base, art, equipped, star)
-        key = f"{art}_equipped"
-        total, boss, normal = base.block_rel(None, sens, rebuild=key in base.spec.status_rebuild_keys, full_search=key in base.spec.companion_full_search_keys)
-        ratio = base.weighted_ratio(boss, normal)
-        if equipped and 0.0 < base.w < 1.0:
-            # Blended content (Breakthrough / Hero Dungeon): the row measures REMOVAL, whose per-branch ratios r' = without / with are not invertible by the
-            # time-weighted blend (bug 9: (1-w) r'_boss + w r'_normal is not 1 / the adding blend).  Invert each branch first, then blend: exactly the adding view
-            # of the same real pair, so both directions report the SAME gain and % gain (2026-11-25).  Pure boss / pure normal content (w = 0 / 1) is unchanged
-            # bit for bit (the two forms are algebraically equal there).
-            ratio_add = base.inverse_weighted_ratio(boss, normal)
-            hyp = total                                  # the hypothetical-UNEQUIPPED blended total (the block without the artifact)
-            dollar = hyp * (ratio_add - 1) + pot
-            row.update(new_total=total, ratio=ratio, ratio_adding=ratio_add)
-        else:
-            dollar = (-1 if equipped else 1) * base.total * (ratio - 1) + pot
-            row.update(new_total=total, ratio=ratio)
-    # direction-invariant % (CLAUDE.md item 15): divide by the HYPOTHETICAL-UNEQUIPPED total in both directions
-    if equipped and hyp is not None:
-        h = hyp - pot                                    # without the artifact its potential lines are gone too (pot = 0 when none are entered)
-        pct = (h + dollar) / h * 100
-    else:
-        pct = base.total / (base.total - dollar) * 100 if equipped else (base.total + dollar) / base.total * 100
+        total, boss, normal = total0, boss0, normal0
+        pot_eff = pot * (total / base.total) if base.total else pot      # a flat constant multiplies with the effect (2026-12-14)
+        dollar, pct, ratio, ratio_add, hyp = _compose(base, equipped, total, boss, normal, pot_eff)
+        row["potential_gain"] = pot_eff
+    row.update(new_total=total, ratio=ratio)
+    if ratio_add is not None:
+        row["ratio_adding"] = ratio_add
     row.update(dps_gain=dollar, pct_gain=pct)
     return row
 
 
 def artifact_table(base):
     potential = base.inputs.get("artifact_potential_gain") or {}
-    rows = [artifact_row(base, art, potential.get(art, 0.0)) for art in AD.ARTIFACT_LABELS]
+    steps = getattr(base, "line_steps", None) or {}
+    rows = [artifact_row(base, art, potential.get(art, 0.0), steps.get(art)) for art in AD.ARTIFACT_LABELS]
     # ranking: unlocked artifacts only, best % gain first, ties by table position (the sheet's SUMPRODUCT + COUNTIFS rank)
     order = sorted((i for i, r in enumerate(rows) if r["unlocked"]), key=lambda i: (-rows[i]["pct_gain"], i))
     for pos, i in enumerate(order, 1):
@@ -615,8 +725,8 @@ def run(class_module, inputs, which=None, naive=False, companion_level=None):
     if "artifacts" in which:
         lines = base.inputs.get("artifact_lines")
         if lines:
-            gains = lines_potential_gains(base, lines, out.get("stats"))
-            base.inputs["artifact_potential_gain"] = dict(base.inputs.get("artifact_potential_gain") or {}, **gains)
+            # the potential lines are applied to the equip block's stats (exact), not priced by a rate x points estimate
+            base.line_steps = {art: st for art, entry in lines.items() if art in AD.ARTIFACT_LABELS and isinstance(entry, dict) for st in [line_steps(base, art, _line_entry(entry))] if st}
         out["artifacts"] = artifact_table(base)
     if "companions" in which:
         out["companions"] = companion_table(base, companion_level)

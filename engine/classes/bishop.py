@@ -151,7 +151,7 @@ class _Model(model_mod.ModelBase):
         self.boss_damage = inp("boss_damage")
         self.normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
-        self.final_damage = inp("final_damage") + sens.get("final_damage_delta", 0.0)     # (+ a passive's level delta, Sensitivity only; none in this kit)
+        self.final_damage = inp("final_damage")
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Spell Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Athena's Gloves' dependent Max Damage, Sensitivity only)
         # Ring of Cycles' threshold reads the Inputs crit rate (+ Book of Ancient's direct what-if) WITHOUT the Magic Critical / High Wisdom level delta (the block's
@@ -321,7 +321,7 @@ class _Model(model_mod.ModelBase):
                 elif kind == "ramp":
                     bd.update(D.INFINITY_RAMP)
                 buffs.append(bd)
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             engine_bbuff_mean = e1["Bbuff_mean"]

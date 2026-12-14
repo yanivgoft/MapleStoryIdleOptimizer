@@ -68,9 +68,9 @@ def test_static():
     assert SPEC.passive_deltas_in_model                                                                                           # the class module computes the (Combat-Orders-averaged) passive deltas
     assert "*(5000/(6000+{ib(\"monster_defense\")}*(1-{def_pen_total_block}/100)))" in src                                        # the rows' K formula reads def_pen_total_block
     assert "fd_typed_formula = " in src and "{ib(\"final_damage\")}+{delta[\"final_damage\"]}+{fd_bonus_ref}" in src              # baked FD retypes the typed value in the additive bucket
-    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_ALL}"} and SPEC.mult_extra == (("final_damage", "final_damage_all"),)
+    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_ALL}"} and SPEC.mult_extra == ()
     assert "roc_threshold_cr_block = f'({ib(\"crit_rate\")}+{delta[\"crit_rate\"]}+{crit_rate_bonus_ref}+{boa_direct_delta}+{rainbow_crit_rate_block})'" in src   # (no passive crit delta in this kit: 0)
-    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "typed"
+    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "factor"
 
 
 def test_baked_values():

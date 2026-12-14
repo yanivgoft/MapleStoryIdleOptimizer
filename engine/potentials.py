@@ -62,6 +62,13 @@ def _same(a, b):
     return str(a).casefold() == str(b).casefold()      # Excel's = on text is case-insensitive
 
 
+def stat_key(stat, stat_to_key=None):
+    """The Sensitivity sweep key of a potential-line stat (None = no DPS bucket): the class's own map, Status Effect Damage always priced (see ``line_gain``)."""
+    if stat == STATUS_STAT:
+        return STATUS_KEY
+    return (stat_to_key or STAT_TO_KEY).get(stat)
+
+
 def line_gain(rarity, stat, star, line_index, rates, stat_to_key=None, min_star=1):
     """One line's DPS Gain (ArtifactsInput E / H / K).  ``star`` = the resolved Star Level, ``line_index`` 0..2, ``min_star`` = the Star Level this line unlocks at."""
     if resolve_star(star) < min_star:

@@ -24,7 +24,7 @@ dependent terms: Athena's Max Damage under an Attack Speed sweep, ...).  Every o
 the 29 artifacts with a DPS effect have a toggle read (Soul Pouch is PvP only: not covered).
 """
 from bowmaster_cases import make_inputs
-from sens_cases import COMPANION_NAMES, STARS, case_builder
+from sens_cases import COMPANION_NAMES, STARS, case_builder, fd_typed
 
 STATS_S = dict(
     flat_attack=250000, attack_pct=1800, defense=12000, crit_rate=60, crit_damage=150, attack_speed=70, flat_dex=5000, dex_pct=40, str=800,
@@ -45,7 +45,7 @@ CURSED_DOLL_FD = 14.0           # star 5
 ATHENA_AS, ATHENA_MAX_PCT = 14.4, 45.0      # star 4: direct Attack Speed, Max Damage % of the total Attack Speed
 SHAMANESS_BDI = 12.0            # star 5
 REINDEER_DEF_PEN = 8.0          # star 3
-# Mortal Blow's live Final Damage at Lv140 (Lv118: the same) with STATS_S: it shares the Final Damage bracket (1 + (typed + Mortal Blow)/100) with the typed Inputs value
+# Mortal Blow's live Final Damage at Lv140 (Lv118: the same) with STATS_S: its own multiplicative factor next to the typed Inputs value
 # (checked against the engine by sens_extras/bowmaster.py::test_constants)
 MORTAL_BLOW = 17.4
 
@@ -56,15 +56,6 @@ def slots(keys):
 
 
 case = case_builder(make_inputs, slots)
-
-
-def fd_typed(base, *xs):
-    """Inputs!final_damage after baked-in Final Damage artifacts of x % each were typed in: the bracket ``1 + (typed + Mortal Blow)/100`` grows by the factor
-    ``1 + x/100`` of each artifact (what the workbook's block does to the whole product)."""
-    m = 1 + (base + MORTAL_BLOW) / 100
-    for x in xs:
-        m *= 1 + x / 100
-    return (m - 1) * 100 - MORTAL_BLOW
 
 
 def sens_cases():

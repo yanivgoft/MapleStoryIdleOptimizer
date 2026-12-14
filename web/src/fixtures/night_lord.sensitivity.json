@@ -19,18 +19,18 @@
     "current": 67948.0,
     "new": 67949.0,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.870178490948036e+16,
-    "dps_gain": 1230323992668.1404,
-    "pct_gain": 100.00179085016138,
-    "dps_per_1": 1230323992668.1404,
-    "units_per_1pct": 558.3940083668738,
-    "new_boss_total": 6.870178490948036e+16,
+    "new_total": 6.8701784909480376e+16,
+    "dps_gain": 1230323992683.395,
+    "pct_gain": 100.00179085016141,
+    "dps_per_1": 1230323992683.395,
+    "units_per_1pct": 558.3940083580118,
+    "new_boss_total": 6.8701784909480376e+16,
     "new_normal_total": 2738942045570076.0,
-    "boss_ratio": 1.0000179085016139,
+    "boss_ratio": 1.000017908501614,
     "normal_ratio": 1.000017908501614,
     "semantics": "adds the main stat's flat-Attack channel (1 LUK = 1 Attack, 1 DEX = 0.25 Attack, before ATTACK%) next to STAT_DAMAGE",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "luk_pct",
@@ -39,18 +39,18 @@
     "current": 344.2,
     "new": 345.2,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.888883722914654e+16,
-    "dps_gain": 188282643658851.16,
-    "pct_gain": 100.27406277110116,
-    "dps_per_1": 188282643658851.16,
-    "units_per_1pct": 3.648799127229501,
-    "new_boss_total": 6.888883722914654e+16,
+    "new_total": 6.8888837229146536e+16,
+    "dps_gain": 188282643658835.88,
+    "pct_gain": 100.27406277110114,
+    "dps_per_1": 188282643658835.88,
+    "units_per_1pct": 3.6487991272296902,
+    "new_boss_total": 6.8888837229146536e+16,
     "new_normal_total": 2746399282143043.5,
-    "boss_ratio": 1.0027406277110116,
+    "boss_ratio": 1.0027406277110114,
     "normal_ratio": 1.0027406277110118,
     "semantics": "adds the main stat's flat-Attack channel (1 LUK = 1 Attack, 1 DEX = 0.25 Attack, before ATTACK%) next to STAT_DAMAGE",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "dex",
@@ -59,18 +59,18 @@
     "current": 896.0,
     "new": 897.0,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.870062382910558e+16,
-    "dps_gain": 69243617894.87386,
-    "pct_gain": 100.00010079047878,
-    "dps_per_1": 69243617894.87386,
-    "units_per_1pct": 9921.572077820307,
-    "new_boss_total": 6.870062382910558e+16,
+    "new_total": 6.8700623829105576e+16,
+    "dps_gain": 69243617879.61926,
+    "pct_gain": 100.00010079047877,
+    "dps_per_1": 69243617879.61926,
+    "units_per_1pct": 9921.572079219188,
+    "new_boss_total": 6.8700623829105576e+16,
     "new_normal_total": 2738895756643799.0,
-    "boss_ratio": 1.0000010079047879,
+    "boss_ratio": 1.0000010079047876,
     "normal_ratio": 1.000001007904788,
     "semantics": "adds the main stat's flat-Attack channel (1 LUK = 1 Attack, 1 DEX = 0.25 Attack, before ATTACK%) next to STAT_DAMAGE",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "damage",
@@ -89,8 +89,8 @@
     "boss_ratio": 1.0009271277582052,
     "normal_ratio": 1.0009271277582055,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "damage_amp",
@@ -109,8 +109,8 @@
     "boss_ratio": 1.0049382716049386,
     "normal_ratio": 1.0049382716049389,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "boss_damage",
@@ -130,7 +130,7 @@
     "normal_ratio": 0.9999514418985578,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "normal_damage",
@@ -149,8 +149,8 @@
     "boss_ratio": 1.0,
     "normal_ratio": 1.0024830705521095,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "status_effect_damage",
@@ -170,7 +170,7 @@
     "normal_ratio": 1.001237964236589,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "final_damage",
@@ -179,18 +179,18 @@
     "current": 108.1,
     "new": 110.181,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.938756013134259e+16,
+    "new_total": 6.9387560131342584e+16,
     "dps_gain": 687005545854892.9,
     "pct_gain": 101.00000000000003,
     "dps_per_1": 687005545854892.9,
     "units_per_1pct": 0.9999999999999716,
-    "new_boss_total": 6.938756013134259e+16,
+    "new_boss_total": 6.9387560131342584e+16,
     "new_normal_total": 2766281926061439.5,
     "boss_ratio": 1.0100000000000002,
     "normal_ratio": 1.0100000000000002,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "min_damage",
@@ -209,8 +209,8 @@
     "boss_ratio": 1.001687478906514,
     "normal_ratio": 1.0016874789065138,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "max_damage",
@@ -229,8 +229,8 @@
     "boss_ratio": 1.001687478906514,
     "normal_ratio": 1.0016874789065138,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "crit_rate",
@@ -250,7 +250,7 @@
     "normal_ratio": 1.0,
     "semantics": "Book of Ancient (if equipped): Crit Damage follows the crit-rate change",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "crit_damage",
@@ -269,8 +269,8 @@
     "boss_ratio": 1.0021258503401365,
     "normal_ratio": 1.002125850340136,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "attack_speed",
@@ -289,8 +289,8 @@
     "boss_ratio": 1.0017087933126505,
     "normal_ratio": 1.0020812789600193,
     "semantics": "Athena's Gloves (if equipped): Max Damage follows; Bottle of Emotion (if equipped): Final Damage follows",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "def_pen",
@@ -309,8 +309,8 @@
     "boss_ratio": 1.0023377205623338,
     "normal_ratio": 1.002337720562334,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "basic_attack_damage",
@@ -330,7 +330,7 @@
     "normal_ratio": 1.0031537337938723,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_damage",
@@ -350,7 +350,7 @@
     "normal_ratio": 1.0022773578082487,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_1st",
@@ -370,7 +370,7 @@
     "normal_ratio": 1.0002964719833984,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_2nd",
@@ -389,8 +389,8 @@
     "boss_ratio": 1.0006620625704996,
     "normal_ratio": 1.0002839265786532,
     "semantics": "adds Agile Claws' (Attack Speed), Physical Training's (Basic Attack Damage), Claw Mastery's (Min Damage) and Critical Throw's (Crit Rate, Crit Damage) level deltas",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_3rd",
@@ -410,7 +410,7 @@
     "normal_ratio": 1.0007489138636998,
     "semantics": "adds Enveloping Darkness' (Boss Damage) and Expert Throwing Star Handling's (Attack%) level deltas",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_4th",
@@ -419,18 +419,18 @@
     "current": 120.0,
     "new": 121.0,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.891984331941485e+16,
-    "dps_gain": 219288733927148.03,
-    "pct_gain": 100.31919499813394,
-    "dps_per_1": 219288733927148.03,
-    "units_per_1pct": 3.1328811724687147,
-    "new_boss_total": 6.891984331941485e+16,
-    "new_normal_total": 2741677200016988.5,
-    "boss_ratio": 1.0031919499813393,
-    "normal_ratio": 1.0010165435161278,
+    "new_total": 6.893553352107268e+16,
+    "dps_gain": 234978935584990.72,
+    "pct_gain": 100.34203353524984,
+    "dps_per_1": 234978935584990.72,
+    "units_per_1pct": 2.9236899220117287,
+    "new_boss_total": 6.893553352107268e+16,
+    "new_normal_total": 2742301366673166.0,
+    "boss_ratio": 1.0034203353524984,
+    "normal_ratio": 1.0012444336370878,
     "semantics": "adds Claw Expert's (Skill Damage), Dark Harmony's and Shadow Shifter's (Final Damage) level deltas; Night Lord's Mark feeds Assassin's Mark's Final Damage",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_all",
@@ -439,18 +439,18 @@
     "current": 63.0,
     "new": 64.0,
     "baseline_total": 6.87005545854877e+16,
-    "new_total": 6.917563343902439e+16,
-    "dps_gain": 475078853536693.94,
-    "pct_gain": 100.69152113313078,
-    "dps_per_1": 475078853536693.94,
-    "units_per_1pct": 1.4460874036815365,
-    "new_boss_total": 6.917563343902439e+16,
-    "new_normal_total": 2745322760784092.5,
-    "boss_ratio": 1.0069152113313078,
-    "normal_ratio": 1.0023475779056767,
+    "new_total": 6.919138187352732e+16,
+    "dps_gain": 490827288039625.5,
+    "pct_gain": 100.71444443352908,
+    "dps_per_1": 490827288039625.5,
+    "units_per_1pct": 1.3996889793939378,
+    "new_boss_total": 6.919138187352732e+16,
+    "new_normal_total": 2745947757383880.0,
+    "boss_ratio": 1.0071444443352908,
+    "normal_ratio": 1.00257577104819,
     "semantics": "adds every passive's level delta (Agile Claws, Physical Training, Claw Mastery, Critical Throw, Enveloping Darkness, Expert Throwing Star Handling, Claw Expert, Dark Harmony, Shadow Shifter)",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "flat_attack",
@@ -469,8 +469,8 @@
     "boss_ratio": 1.0000008269937373,
     "normal_ratio": 1.0000008269937373,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "attack_pct",
@@ -489,8 +489,8 @@
     "boss_ratio": 1.0000290086300676,
     "normal_ratio": 1.0000290086300678,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "skill_cooldown_decrease",
@@ -529,8 +529,8 @@
     "boss_ratio": 1.0,
     "normal_ratio": 1.0,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "buff_duration_increase_pct",
@@ -550,7 +550,7 @@
     "normal_ratio": 1.0009440265909686,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "companion_summon_time_increase_pct",
@@ -589,8 +589,8 @@
     "boss_ratio": 1.0585823229107922,
     "normal_ratio": 1.0,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    }
   ]
  },
@@ -771,9 +771,9 @@
     "unlocked": true,
     "potential_gain": 0.0,
     "baked_into_inputs": true,
-    "new_total": 7.43548169895994e+16,
-    "ratio": 1.0823030096078161,
-    "dps_gain": 5654262404111689.0,
+    "new_total": 7.435481698959941e+16,
+    "ratio": 1.0823030096078163,
+    "dps_gain": 5654262404111704.0,
     "pct_gain": 108.2303009607816,
     "rank_position": 2
    },
@@ -1041,10 +1041,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 7.308196750548054e+16,
-    "ratio": 1.0637755102040818,
-    "dps_gain": 4381412919992848.5,
-    "pct_gain": 106.37755102040818,
+    "new_total": 7.308196750548056e+16,
+    "ratio": 1.063775510204082,
+    "dps_gain": 4381412919992863.5,
+    "pct_gain": 106.3775510204082,
     "rank_position": null
    },
    {
@@ -1059,10 +1059,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 7.419659895232672e+16,
-    "ratio": 1.08,
-    "dps_gain": 5496044366839021.0,
-    "pct_gain": 108.0,
+    "new_total": 7.41965989523267e+16,
+    "ratio": 1.0799999999999998,
+    "dps_gain": 5496044366839005.0,
+    "pct_gain": 107.99999999999999,
     "rank_position": null
    },
    {
@@ -1167,10 +1167,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 7.500183358272154e+16,
-    "ratio": 1.091720933480862,
-    "dps_gain": 6301278997233843.0,
-    "pct_gain": 109.1720933480862,
+    "new_total": 7.500183358272155e+16,
+    "ratio": 1.0917209334808622,
+    "dps_gain": 6301278997233859.0,
+    "pct_gain": 109.17209334808622,
     "rank_position": null
    },
    {

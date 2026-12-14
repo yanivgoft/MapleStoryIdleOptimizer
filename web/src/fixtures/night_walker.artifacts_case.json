@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 14716305487.562592,
+  "total_dps": 15027440600.50296,
   "artifacts": {
    "equipped": [
     {
@@ -154,81 +154,81 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 10867262896.062393,
-  "boss_dps": 14716305487.562592,
-  "normal_dps": 2943474799.014229,
-  "player_boss_dps": 10867262896.062393,
+  "player_dps": 11097020770.5083,
+  "boss_dps": 15027440600.50296,
+  "normal_dps": 3005706339.722759,
+  "player_boss_dps": 11097020770.5083,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "QUINTUPLE_STAR",
     "name": "Quintuple Star (basic attack)",
-    "dps": 3475101195.723695,
+    "dps": 3548572489.447822,
     "share": 0.23613951196247307,
-    "boss_dps": 3475101195.723695,
+    "boss_dps": 3548572489.447822,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_DOUBLE",
     "name": "Shadow Double (clone's extra damage)",
-    "dps": 830948771.0056666,
-    "share": 0.056464495909516056,
-    "boss_dps": 830948771.0056666,
+    "dps": 848516858.3175945,
+    "share": 0.05646449590951603,
+    "boss_dps": 848516858.3175945,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_SPARK",
     "name": "Shadow Spark",
-    "dps": 332095932.7046296,
-    "share": 0.02256652887406413,
-    "boss_dps": 332095932.7046296,
+    "dps": 339117172.2145335,
+    "share": 0.02256652887406412,
+    "boss_dps": 339117172.2145335,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_SPARK_EXPLOSION",
     "name": "Shadow Spark (explosion)",
-    "dps": 498143899.0569447,
-    "share": 0.033849793311096214,
-    "boss_dps": 498143899.0569447,
+    "dps": 508675758.3218005,
+    "share": 0.033849793311096193,
+    "boss_dps": 508675758.3218005,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_STITCH",
     "name": "Shadow Stitch",
-    "dps": 1007995187.7369149,
-    "share": 0.06849512526012841,
-    "boss_dps": 1007995187.7369149,
+    "dps": 1029306426.2705889,
+    "share": 0.06849512526012837,
+    "boss_dps": 1029306426.2705889,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_BAT",
     "name": "Shadow Bat (attacks)",
-    "dps": 2415435026.1917243,
-    "share": 0.1641332485407507,
-    "boss_dps": 2415435026.1917243,
+    "dps": 2466502643.013719,
+    "share": 0.16413324854075062,
+    "boss_dps": 2466502643.013719,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "BAT_EXPLOSION",
     "name": "Bat Affinity II (first-attack explosion)",
-    "dps": 1391214859.4531777,
-    "share": 0.09453560614306054,
-    "boss_dps": 1391214859.4531777,
+    "dps": 1420628205.9473853,
+    "share": 0.09453560614306056,
+    "boss_dps": 1420628205.9473853,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "MARK_OF_DARKNESS",
     "name": "Mark of Darkness (Dark Elemental)",
-    "dps": 916328024.1896404,
-    "share": 0.06226617305301729,
-    "boss_dps": 916328024.1896404,
+    "dps": 935701216.9748551,
+    "share": 0.06226617305301727,
+    "boss_dps": 935701216.9748551,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,27 +236,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 3849042591.5001993,
-   "boss_dps": 3849042591.5001993,
-   "normal_dps": 2943474799.014229,
+   "dps": 3930419829.9946585,
+   "boss_dps": 3930419829.9946585,
+   "normal_dps": 3005706339.722759,
    "share": 0.2615495169458936,
-   "damage": 213540282289.22476,
-   "uplift": 55892699115.789185,
-   "own_dps": 3050575461.2746396,
-   "own_boss_dps": 3050575461.2746396,
-   "own_normal_dps": 2943474799.014229,
-   "effects_dps": 798467130.2255597,
-   "effects_boss_dps": 798467130.2255597,
+   "damage": 218054994212.23608,
+   "uplift": 57074393887.38999,
+   "own_dps": 3115071345.8890867,
+   "own_boss_dps": 3115071345.8890867,
+   "own_normal_dps": 3005706339.722759,
+   "effects_dps": 815348484.1055717,
+   "effects_boss_dps": 815348484.1055717,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 3849042591.5001993,
-    "comp_norm_dps": 2943474799.014229,
-    "comp_blend_dps": 3849042591.5001993,
-    "own_boss_dps": 3050575461.2746396,
-    "own_norm_dps": 2943474799.014229,
+    "comp_boss_dps": 3930419829.9946585,
+    "comp_norm_dps": 3005706339.722759,
+    "comp_blend_dps": 3930419829.9946585,
+    "own_boss_dps": 3115071345.8890867,
+    "own_norm_dps": 3005706339.722759,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -268,9 +268,9 @@
     "stunfracB": 0.12142857142857141,
     "stunfracN": 0.12142857142857141,
     "hasstun": 1,
-    "dmg_b": 213540282289.22476,
-    "dmg_n": 206043235930.996,
-    "upl_b": 55892699115.789185,
+    "dmg_b": 218054994212.23608,
+    "dmg_n": 210399443780.5931,
+    "upl_b": 57074393887.38999,
     "upl_n": 0.0
    }
   },
@@ -284,7 +284,7 @@
    "phi_unif": 1.0364285714285717,
    "phi_rows": {
     "SHADOW_SPARK": 1.3000000000000014,
-    "SHADOW_SPARK_EXPLOSION": 1.3000000000000014,
+    "SHADOW_SPARK_EXPLOSION": 1.3000000000000012,
     "SHADOW_STITCH": 1.3000000000000012
    }
   },

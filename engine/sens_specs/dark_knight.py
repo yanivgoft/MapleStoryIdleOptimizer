@@ -76,5 +76,5 @@ SPEC = SensSpec(
     class_id="dark_knight", stat_list=STAT_LIST, mainstat=MainStat("flat_str", "str_pct", subs=(("dex", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
     passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=True, reindeer_dose_in_rows=True,
-    athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, baked_fd_form="typed", mult_extra=(("final_damage", "final_damage_extra"),),      # Final Pact's live ramp shares the typed bracket (patch 2026-11-26)
+    athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, baked_fd_form="factor", mult_extra=(),      # Final Pact's live ramp shares the typed bracket (patch 2026-11-26)
 )

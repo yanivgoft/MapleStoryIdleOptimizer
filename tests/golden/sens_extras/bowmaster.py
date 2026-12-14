@@ -68,7 +68,7 @@ def test_static():
     assert "*(5000/(6000+{ib(\"monster_defense\")}*(1-{def_pen_total_block}/100)))" in src                                        # the rows' K formula reads def_pen_total_block
     assert "(1+({ib(\"final_damage\")}+{delta[\"final_damage\"]}+{mortal_blow_bonus_ref})/100)*(1+{agg_final_damage_block}/100)" in src      # baked FD = a factor on the artifact bucket (the whole product)
     assert "def fd_baked_factor(" in src and "final_damage_typed_block" not in src
-    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_MORTAL_BLOW_BONUS}"} and SPEC.mult_extra == (("final_damage", "mortal_blow_bonus"),)
+    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_MORTAL_BLOW_BONUS}"} and SPEC.mult_extra == ()
     assert ("roc_threshold_cr_block = f'({ib(\"crit_rate\")}+{delta[\"crit_rate\"]}+{crit_rate_bonus_ref}+{boa_direct_delta}+{rainbow_crit_rate_block})'" in src)   # the passive crit delta IS in the Ring's threshold
     assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "factor"
 
@@ -115,10 +115,9 @@ def toggle_pairs():
     pairs.append(("reindeer_spear", dict(def_pen=35.0), dict(def_pen=100 * (1 - (1 - 35.0 / 100) * (1 - mag / 100)))))
     # Star Rock: typed Boss Damage
     pairs.append(("star_rock", dict(boss_damage=40.0), dict(boss_damage=40.0 + art.sv("star_rock_boss_damage", STARS["star_rock"]))))
-    mb = bowmaster.model(_inputs("World Boss", [])).mortal_blow_bonus       # Mortal Blow shares the Final Damage bracket (1 + (typed + Mortal Blow)/100) with the typed value
 
-    def fd_typed(x):                                                           # the typed value that bumps that bracket by the artifact's factor 1 + x/100
-        return ((1 + (12.0 + mb) / 100) * (1 + x / 100) - 1) * 100 - mb
+    def fd_typed(x):                                                           # the typed value that bumps the Final Damage product by the artifact's factor 1 + x/100 (sources multiply)
+        return ((1 + 12.0 / 100) * (1 + x / 100) - 1) * 100
     for key in ("cursed_doll", "lit_lamp"):
         fd = art.sv(f"{key}_final_damage", STARS[key])
         pairs.append((key, dict(final_damage=12.0), dict(final_damage=fd_typed(fd))))
@@ -144,6 +143,8 @@ def test_baked_pairs_golden():
         # (a potential-line constant is added unsigned in both directions; only the doll case carries one)
         pot_add, pot_rem = g[u]["potential"].get(art, 0.0), g[e]["potential"].get(art, 0.0)
         true = g[e]["workbook"]["summary"]["total"] - g[u]["workbook"]["summary"]["total"]
+        pot_add *= add["total"] / g[u]["workbook"]["summary"]["total"]       # (2026-12-14: the potential lines multiply with the artifact's effect ratio = block total / current total)
+        pot_rem *= rem["total"] / g[e]["workbook"]["summary"]["total"]
         assert math.isclose(add["dps_gain"] - pot_add, true, rel_tol=1e-12), (art, add["dps_gain"], true)
         assert math.isclose(rem["dps_gain"] - pot_rem, true, rel_tol=1e-12), (art, rem["dps_gain"], pot_rem, true)
 

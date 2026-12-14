@@ -10,7 +10,7 @@ Hero specifics (all reproduced from ``build_stat_block``):
   delta: a pre-existing approximation of the builder, reproduced - the class module keeps ``crit_rate_input`` for the Ring and ``crit_rate`` for the rows).
 * Hero retypes ``Inputs!final_damage`` INSIDE the additive Final Damage bucket ``(1 + (final_damage + passive + Enrage / Combo Synergy / Lv98 +5) / 100)``: the baked-in Final
   Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value, not on the artifact bucket
-  (``baked_fd_form="typed"``), and the Final Damage sweep (+1% multiplicative) bumps the FULL bucket including the live Enrage / Combo Synergy share
+  (``baked_fd_form="factor"``), and the Final Damage sweep (+1% multiplicative) bumps the FULL bucket including the live Enrage / Combo Synergy share
   (``MULT_KIND_EXTRA_REF``; ``mult_extra`` -> ``model.final_damage_extra``; the table's Current / New value include it).
 * Reindeer's Spear: the block's rows read ``def_pen_total_block`` (the dose reaches the rows' defense reduction, the boss-branch correction and the companion): flag True.
   Shamaness Marble: wired (``bdi_block``; it also moves Puncture's window).  Athena's Gloves: the block's Actions Per Second now includes the gloves' direct Attack Speed
@@ -72,6 +72,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Str", "flat_str", "str_pct", sub=("
 SPEC = SensSpec(
     class_id="hero", stat_list=STAT_LIST, mainstat=MainStat("flat_str", "str_pct", subs=(("dex", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_extra"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

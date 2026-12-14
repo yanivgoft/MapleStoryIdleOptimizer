@@ -15,7 +15,7 @@ Paladin specifics (all reproduced from ``build_stat_block``):
   does not scale); the 2nd / 3rd / 4th job levels and ``skill_lvl_all`` re-solve the strip.
 * Paladin retypes ``Inputs!final_damage`` INSIDE the additive Final Damage bucket ``(1 + (final_damage + R_FD_BONUS) / 100)`` (R_FD_BONUS = Divine Shield + Guardian + Divine
   Blessing + Greater Vessel of Light [Guardian / Divine Blessing sit in the engine's own buff bucket while the strip is on]): the baked-in Final Damage artifacts (Cursed Doll,
-  Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value, not on the artifact bucket (``baked_fd_form="typed"``), and the Final Damage sweep
+  Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value, not on the artifact bucket (``baked_fd_form="factor"``), and the Final Damage sweep
   (+1% multiplicative) bumps the FULL bucket including the buffs' live share (``MULT_KIND_EXTRA_REF`` = Summary R_FD_ALL = all four buffs at the current cast counts;
   ``mult_extra`` -> ``model.final_damage_all``; the table's Current / New include it).
 * Reindeer's Spear / Shamaness Marble / Athena's Gloves: three workbook gaps found by the Dark Knight port were fixed in this builder on 2026-11-22 (the rows' K formula now
@@ -86,7 +86,7 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Str", "flat_str", "str_pct", sub=("
 SPEC = SensSpec(
     class_id="paladin", stat_list=STAT_LIST, mainstat=MainStat("flat_str", "str_pct", subs=(("dex", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_all"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
     passive_deltas_in_model=True,
 )

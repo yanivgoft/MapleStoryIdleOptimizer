@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 2.6063932018967216e+16,
+  "total_dps": 3.718049155909608e+16,
   "artifacts": {
    "equipped": [
     {
@@ -154,81 +154,81 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 1.9458426846876216e+16,
-  "boss_dps": 2.6063932018967216e+16,
-  "normal_dps": 5357130121522896.0,
-  "player_boss_dps": 1.9458426846876212e+16,
+  "player_dps": 2.7757664292827496e+16,
+  "boss_dps": 3.718049155909608e+16,
+  "normal_dps": 7642006245232447.0,
+  "player_boss_dps": 2.7757664292827496e+16,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "RAGING_BLOW",
     "name": "Raging Blow",
-    "dps": 8776491198530686.0,
-    "share": 0.3367293619452302,
-    "boss_dps": 8776491198530686.0,
+    "dps": 1.2519763199504438e+16,
+    "share": 0.3367293619452301,
+    "boss_dps": 1.2519763199504438e+16,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PUNCTURE",
     "name": "Puncture",
-    "dps": 1183790283886393.5,
-    "share": 0.04541871437605527,
-    "boss_dps": 1183790283886393.5,
+    "dps": 1688690126483919.0,
+    "share": 0.045418714376055276,
+    "boss_dps": 1688690126483919.0,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PUNCTURE_WOUND",
     "name": "Puncture (wound DoT)",
-    "dps": 330706410859734.56,
-    "share": 0.012688277832334479,
-    "boss_dps": 330706410859734.56,
+    "dps": 471756406844578.25,
+    "share": 0.012688277832334486,
+    "boss_dps": 471756406844578.25,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "ENHANCED_RAGING_BLOW",
     "name": "Enhanced Raging Blow",
-    "dps": 4463899335305829.5,
-    "share": 0.17126730272536644,
-    "boss_dps": 4463899335305829.5,
+    "dps": 6367802503329639.0,
+    "share": 0.17126730272536642,
+    "boss_dps": 6367802503329639.0,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "MAGIC_CRASH",
     "name": "Magic Crash",
-    "dps": 1316101295814752.2,
-    "share": 0.05049511696305072,
-    "boss_dps": 1316101295814752.2,
+    "dps": 1877433270020277.2,
+    "share": 0.050495116963050736,
+    "boss_dps": 1877433270020277.2,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "BEAM_BLADE",
     "name": "Beam Blade",
-    "dps": 1467020057755664.2,
-    "share": 0.05628544675024805,
-    "boss_dps": 1467020057755664.2,
+    "dps": 2092720577797550.2,
+    "share": 0.05628544675024807,
+    "boss_dps": 2092720577797550.2,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "RUSH",
     "name": "Rush",
-    "dps": 927042035900207.6,
-    "share": 0.03556800390768291,
-    "boss_dps": 927042035900207.6,
+    "dps": 1322435869063501.0,
+    "share": 0.035568003907682916,
+    "boss_dps": 1322435869063501.0,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "FLASH_SLASH",
     "name": "Flash Slash",
-    "dps": 993376228822945.5,
-    "share": 0.03811306091882249,
-    "boss_dps": 993376228822945.5,
+    "dps": 1417062339783595.0,
+    "share": 0.03811306091882251,
+    "boss_dps": 1417062339783595.0,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,27 +236,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 6605505172091002.0,
-   "boss_dps": 6605505172091002.0,
-   "normal_dps": 5357130121522896.0,
+   "dps": 9422827266268582.0,
+   "boss_dps": 9422827266268582.0,
+   "normal_dps": 7642006245232447.0,
    "share": 0.2534347145812094,
-   "damage": 3.990160207968571e+17,
-   "uplift": 6.336934124951303e+16,
-   "own_dps": 5700228868526530.0,
-   "own_boss_dps": 5700228868526530.0,
-   "own_normal_dps": 5357130121522896.0,
-   "effects_dps": 905276303564472.0,
-   "effects_boss_dps": 905276303564472.0,
+   "damage": 5.6920083210720083e+17,
+   "uplift": 9.039707653159997e+16,
+   "own_dps": 8131440458674298.0,
+   "own_boss_dps": 8131440458674298.0,
+   "own_normal_dps": 7642006245232447.0,
+   "effects_dps": 1291386807594284.0,
+   "effects_boss_dps": 1291386807594284.0,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 6605505172091002.0,
-    "comp_norm_dps": 5357130121522896.0,
-    "comp_blend_dps": 6605505172091002.0,
-    "own_boss_dps": 5700228868526530.0,
-    "own_norm_dps": 5357130121522896.0,
+    "comp_boss_dps": 9422827266268582.0,
+    "comp_norm_dps": 7642006245232447.0,
+    "comp_blend_dps": 9422827266268582.0,
+    "own_boss_dps": 8131440458674298.0,
+    "own_norm_dps": 7642006245232447.0,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -268,9 +268,9 @@
     "stunfracB": 0.24285714285714285,
     "stunfracN": 0.24285714285714285,
     "hasstun": 1,
-    "dmg_b": 3.990160207968571e+17,
-    "dmg_n": 3.749991085066027e+17,
-    "upl_b": 6.336934124951303e+16,
+    "dmg_b": 5.6920083210720083e+17,
+    "dmg_n": 5.349404371662713e+17,
+    "upl_b": 9.039707653159997e+16,
     "upl_n": 0.0
    }
   },
@@ -288,13 +288,13 @@
    },
    "phi_unif": 1.0702640175030014,
    "phi_rows": {
-    "PUNCTURE": 1.1473767551684828,
-    "PUNCTURE_WOUND": 1.030287351428809,
+    "PUNCTURE": 1.147376755168483,
+    "PUNCTURE_WOUND": 1.0302873514288091,
     "ENHANCED_RAGING_BLOW": 1.147376755168483,
     "MAGIC_CRASH": 1.3246800903366143,
     "BEAM_BLADE": 1.1664946372576224,
-    "RUSH": 1.1640809901646474,
-    "FLASH_SLASH": 1.3124522741181222
+    "RUSH": 1.1640809901646476,
+    "FLASH_SLASH": 1.3124522741181226
    }
   },
   "derived": {
@@ -310,7 +310,7 @@
    "skill_coefficient_base": 641.48,
    "buff_cast_startup_time": 0.0,
    "crit_damage_bonus": 20.995182000000003,
-   "final_damage_extra": 86.4262991389692,
+   "final_damage_extra": 101.89575752032192,
    "monster_dmg_bonus": 34.609867563025205,
    "def_pen_effective": 53.59655834941398,
    "combo_stacks": 7.193116698827957,

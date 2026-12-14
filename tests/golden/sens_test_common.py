@@ -139,7 +139,7 @@ class SensTest:
             out = sensitivity.run(self.module, self.inputs("World Boss", [{"key": "bottle_of_emotion", "star": 5}]), which="stats")["stats"]["rows"]
             r = next(x for x in out if x["key"] == "final_damage")
             assert math.isclose(r["pct_gain"], 101.0, rel_tol=1e-12), r["pct_gain"]
-            assert r["current"] > 12.0 and r["new"] > r["current"]
+            assert r["current"] >= 12.0 and r["new"] > r["current"]
             return
         assert kind == "strip_under", kind
         inp = self.inputs("Chapter Hunt", [{"key": "bottle_of_emotion", "star": 5}], status_effect_damage=0)
@@ -147,9 +147,9 @@ class SensTest:
         out = sensitivity.run(self.module, inp, which="stats")["stats"]["rows"]
         r = next(x for x in out if x["key"] == "final_damage")
         assert math.isclose(r["pct_gain"], 101.0, rel_tol=1e-12), r["pct_gain"]
-        assert r["current"] > 12.0 and r["new"] > r["current"]          # Current / New include the live Final Damage share (like the workbook's table)
+        assert r["current"] >= 12.0 and r["new"] > r["current"]          # Current / New include the live Final Damage share (like the workbook's table)
         wb = sensitivity.run(self.module, self.inputs("World Boss", [{"key": "bottle_of_emotion", "star": 5}]), which="stats")["stats"]["rows"]
-        assert 100.9 < next(x for x in wb if x["key"] == "final_damage")["pct_gain"] < 101.0
+        assert math.isclose(next(x for x in wb if x["key"] == "final_damage")["pct_gain"], 101.0, rel_tol=1e-12)      # (Final Damage sources multiply: with the strip on the step is exactly 1.01 too)
 
     def baked_values(self, full=True):
         """The constants of the case matrix (plain data) are the artifact tables' values at the case stars (``full``: also Cursed Doll's FD and Bottle of Emotion)."""

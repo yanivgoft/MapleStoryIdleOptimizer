@@ -79,7 +79,7 @@ class _Model(model_mod.ModelBase):
         maple_mult = (1 + maple_ratio * self.maple_hero_pct / 100) if maple_ratio else 1.0
         if extra_fd_pct:
             maple_mult *= (1 + extra_fd_pct / 100)
-        final_mult = (1 + (self.final_damage + self.final_damage_extra) / 100) * (1 + self.art_final_damage / 100) * maple_mult
+        final_mult = (1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100) * maple_mult
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -140,11 +140,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: Buccaneer's workbook block retypes Inputs!final_damage INSIDE the additive Final Damage bucket - a baked-in Final Damage artifact what-if is a
-            # factor on the TYPED value ((1 + F/100) x factor - 1), not on the live artifact bucket (``baked_fd_form="typed"`` in engine/sens_specs/buccaneer.py)
-            final_damage = ((1 + final_damage / 100) * sens["final_damage_factor"] - 1) * 100
-        final_damage += sens.get("final_damage_delta", 0.0)      # (+ Groggy Mastery's level delta, Sensitivity only; the block adds it next to the typed value)
         self.final_damage = final_damage
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Knuckle Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (Athena's Gloves' dependent Max Damage, Sensitivity only)
@@ -290,10 +285,10 @@ class _Model(model_mod.ModelBase):
         self.speed_infusion_full = speed_infusion_full = (si["fd_share"] * (self.aps_with_extra_as(self.nimble_feet_as_avg() + speed_infusion_pct) - 1)
                                                           if unlocked("SPEED_INFUSION") else 0.0)
         speed_infusion_avg = speed_infusion_full * duty_cycle_uptime(si["cooldown"], si["duration"]) if unlocked("SPEED_INFUSION") else 0.0
-        self.final_damage_rest = final_damage_rest = serpent_scale_avg + speed_infusion_avg     # the Final Damage the engine does not time
+        self.final_damage_rest = final_damage_rest = sens_mod.combine_pct(serpent_scale_avg, speed_infusion_avg)     # the Final Damage the engine does not time (sources multiply)
         crossbones_pct = crossbones_full * duty_cycle_uptime(cb["cooldown"], cb["duration"]) if unlocked("CROSSBONES_FD") else 0.0
         time_leap_pct = time_leap_full * duty_cycle_uptime(tl["cooldown"], tl["duration"]) if unlocked("TIME_LEAP_FD") else 0.0
-        self.final_damage_extra = final_damage_rest + crossbones_pct + time_leap_pct            # averaged model (engine off)
+        self.final_damage_extra = sens_mod.combine_pct(serpent_scale_avg, speed_infusion_avg, crossbones_pct, time_leap_pct)            # averaged model (engine off)
 
         # ---- Attack% bucket: Roll of the Dice's dice component only (real 5s/7s duty cycle) ----
         rd = D.ROLL_OF_THE_DICE
@@ -319,7 +314,7 @@ class _Model(model_mod.ModelBase):
         E_FS = {}
         self.phi_rows = {}
         self.phi_unif = 1.0
-        eng_base = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+        eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                         hex_avg=pre.hex_avg, charm_v=pre.charm_val, c_slot=0.0, stun=stun_vec, groups=[])
 
         def engine_buff(bid, F):
@@ -329,8 +324,7 @@ class _Model(model_mod.ModelBase):
 
         eng_host = None
         if status_on:
-            fd_scale = 100 / (100 + final_damage + final_damage_rest)
-            buffs = [engine_buff("CB", crossbones_full * fd_scale), engine_buff("TL", time_leap_full * fd_scale)]
+            buffs = [engine_buff("CB", crossbones_full), engine_buff("TL", time_leap_full)]      # (Final Damage sources multiply: the strip multiplies them, ``fd_product``)
             eng_host = dict(eng_base, A0=roll_of_dice_pct + pre.a0, buffs=buffs)
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # Sensitivity may reuse the main strip
             self.attack_bucket_mult = e1["Bbuff_mean"]
@@ -341,10 +335,10 @@ class _Model(model_mod.ModelBase):
         self.e1 = e1
         # Final Damage of all four buffs at the CURRENT cast counts (Summary R_FD_ALL: the engine's counts for Crossbones / Time Leap when it is on): the bucket the
         # Sensitivity sheet's "mult"-kind Final Damage sweep bumps by 1% (``SensSpec.mult_extra``)
-        self.final_damage_all = (serpent_scale_avg
-                                 + (crossbones_full * fight.buff_uptime(cb["cooldown"], cb["duration"], True, casts=ENGINE_N.get("CROSSBONES_FD")) if unlocked("CROSSBONES_FD") else 0.0)
-                                 + (time_leap_full * fight.buff_uptime(tl["cooldown"], tl["duration"], True, casts=ENGINE_N.get("TIME_LEAP_FD")) if unlocked("TIME_LEAP_FD") else 0.0)
-                                 + speed_infusion_avg)
+        self.final_damage_all = sens_mod.combine_pct(serpent_scale_avg,
+                                                     (crossbones_full * fight.buff_uptime(cb["cooldown"], cb["duration"], True, casts=ENGINE_N.get("CROSSBONES_FD")) if unlocked("CROSSBONES_FD") else 0.0),
+                                                     (time_leap_full * fight.buff_uptime(tl["cooldown"], tl["duration"], True, casts=ENGINE_N.get("TIME_LEAP_FD")) if unlocked("TIME_LEAP_FD") else 0.0),
+                                                     speed_infusion_avg)
 
         # ---- artifact effects (full): everything that needs the action rate / startup delay / the timeline's status multiplier ----
         actx.aps, actx.startup = actions_per_second, self.buff_cast_startup_time
@@ -364,7 +358,7 @@ class _Model(model_mod.ModelBase):
         # the FULL live crit-rate total (Inputs + artifact bucket; CLAUDE.md item 13): what the cube / equipment tables test against the 100% cap
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
-        self.art_final_damage = eff.agg_final_damage
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)      # (Sensitivity: baked-in Final Damage what-ifs / passive level ratios multiply the whole product)
         self.art_joint_damage = eff.agg_damage                                     # Hexagon Damage%; enemy damage taken sits in monster_dmg_bonus (below)
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
@@ -511,12 +505,12 @@ class _Model(model_mod.ModelBase):
         self.begin_companion(summon_time_inc)          # (effective Summoning Time Increase % = Inputs + Arwen's Glass Shoes)
         if (choice != "None" and c_level >= 1) or pl_on or sens.get("want_comp_host"):   # (Sensitivity: the comparison tables need the host with no companion / stun too)
             basic_b, basic_n = self.ledger.pairs.get("HOOK_BOMBER", (0.0, 0.0))[:2]
-            fdpart = 1 + (final_damage + serpent_scale_avg + crossbones_full + time_leap_full + speed_infusion_full) / 100
+            fdpart = (1 + final_damage / 100) * (1 + serpent_scale_avg / 100) * (1 + crossbones_full / 100) * (1 + time_leap_full / 100) * (1 + speed_infusion_full / 100)
             boss_pct = self.boss_damage + self.art_boss_damage + self.monster_dmg_bonus
             norm_pct = self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
                 unit=self.hit_damage(100.0, True) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
-                avgbuff=attack_bucket_mult * (1 + (final_damage + self.final_damage_extra) / 100), attack_bucket_avg=self.attack_bucket_avg,
+                avgbuff=attack_bucket_mult * (1 + final_damage / 100) * (1 + self.final_damage_extra / 100), attack_bucket_avg=self.attack_bucket_avg,
                 agg_damage_avg=self.art_joint_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (roll_of_dice_pct + pre.agg_attack_pct - pre.charm_avg + charm + extra) / 100) * fdpart,
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,

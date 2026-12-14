@@ -1,5 +1,5 @@
 {
- "total_dps": 2.900274092070135e+16,
+ "total_dps": 3.1646490118513904e+16,
  "artifacts": {
   "equipped": [],
   "buckets": {
@@ -78,90 +78,90 @@
    "phase_factor_normal": 1.0
   }
  },
- "player_dps": 2.468299622763363e+16,
- "boss_dps": 2.900274092070135e+16,
- "normal_dps": 2972120508620673.5,
- "player_boss_dps": 2.468299622763363e+16,
+ "player_dps": 2.6932978450170364e+16,
+ "boss_dps": 3.1646490118513904e+16,
+ "normal_dps": 3243044599276519.5,
+ "player_boss_dps": 2.6932978450170364e+16,
  "player_normal_dps": 0.0,
  "skills": [
   {
    "key": "ARROW_STREAM",
    "name": "Arrow Stream",
-   "dps": 7005274038767170.0,
-   "share": 0.24153834487301853,
-   "boss_dps": 7005274038767170.0,
+   "dps": 7643840844266184.0,
+   "share": 0.2415383448730185,
+   "boss_dps": 7643840844266184.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "COVERING_FIRE",
    "name": "Covering Fire",
-   "dps": 1498224541820999.8,
-   "share": 0.05165803280170698,
-   "boss_dps": 1498224541820999.8,
+   "dps": 1634795424601087.2,
+   "share": 0.051658032801706985,
+   "boss_dps": 1634795424601087.2,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "QUIVER_CARTRIDGE",
    "name": "Quiver Cartridge",
-   "dps": 1433248843550073.5,
+   "dps": 1563896856810664.5,
    "share": 0.04941770322566514,
-   "boss_dps": 1433248843550073.5,
+   "boss_dps": 1563896856810664.5,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "ENCHANTED_QUIVER_DRAIN",
    "name": "Enchanted Quiver (Drain)",
-   "dps": 970920701503429.0,
-   "share": 0.033476860140843195,
-   "boss_dps": 970920701503429.0,
+   "dps": 1059425123646066.0,
+   "share": 0.03347686014084319,
+   "boss_dps": 1059425123646066.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "PHOENIX",
    "name": "Phoenix",
-   "dps": 2028215773846589.8,
-   "share": 0.0699318653844508,
-   "boss_dps": 2028215773846589.8,
+   "dps": 2213098086858266.0,
+   "share": 0.06993186538445077,
+   "boss_dps": 2213098086858266.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "ARROW_PLATTER",
    "name": "Arrow Platter",
-   "dps": 2401638395743066.0,
-   "share": 0.08280729060434572,
-   "boss_dps": 2401638395743066.0,
+   "dps": 2620560103851335.0,
+   "share": 0.08280729060434569,
+   "boss_dps": 2620560103851335.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "FLASH_MIRAGE",
    "name": "Flash Mirage",
-   "dps": 4114964005571309.0,
-   "share": 0.14188190063905862,
-   "boss_dps": 4114964005571309.0,
+   "dps": 4490064166569939.5,
+   "share": 0.1418819006390586,
+   "boss_dps": 4490064166569939.5,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "HURRICANE",
    "name": "Hurricane",
-   "dps": 4430529412186104.5,
-   "share": 0.15276243801577097,
-   "boss_dps": 4430529412186104.5,
+   "dps": 4834394985146188.0,
+   "share": 0.15276243801577094,
+   "boss_dps": 4834394985146188.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "FINAL_ATTACK_BOW",
    "name": "Final Attack: Bow",
-   "dps": 799980514644892.8,
+   "dps": 872902858420632.9,
    "share": 0.02758292800091487,
-   "boss_dps": 799980514644892.8,
+   "boss_dps": 872902858420632.9,
    "normal_dps": 0.0,
    "unlocked": true
   }
@@ -169,27 +169,27 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 4319744693067720.0,
-  "boss_dps": 4319744693067720.0,
-  "normal_dps": 2972120508620673.5,
+  "dps": 4713511668343539.0,
+  "boss_dps": 4713511668343539.0,
+  "normal_dps": 3243044599276519.5,
   "share": 0.14894263631422525,
-  "damage": 2.3479539304514685e+17,
-  "uplift": 6.7586735469593576e+16,
-  "own_dps": 3354219900644955.0,
-  "own_boss_dps": 3354219900644955.0,
-  "own_normal_dps": 2972120508620673.5,
-  "effects_dps": 965524792422765.0,
-  "effects_boss_dps": 965524792422765.0,
+  "damage": 2.5619820230756803e+17,
+  "uplift": 7.374761447647974e+16,
+  "own_dps": 3659974318679543.5,
+  "own_boss_dps": 3659974318679543.5,
+  "own_normal_dps": 3243044599276519.5,
+  "effects_dps": 1053537349663995.5,
+  "effects_boss_dps": 1053537349663995.5,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 4319744693067720.0,
-   "comp_norm_dps": 2972120508620673.5,
-   "comp_blend_dps": 4319744693067720.0,
-   "own_boss_dps": 3354219900644955.0,
-   "own_norm_dps": 2972120508620673.5,
+   "comp_boss_dps": 4713511668343539.0,
+   "comp_norm_dps": 3243044599276519.5,
+   "comp_blend_dps": 4713511668343539.0,
+   "own_boss_dps": 3659974318679543.5,
+   "own_norm_dps": 3243044599276519.5,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -201,9 +201,9 @@
    "stunfracB": 0.1,
    "stunfracN": 0.1,
    "hasstun": 1,
-   "dmg_b": 2.3479539304514685e+17,
-   "dmg_n": 2.0804843560344714e+17,
-   "upl_b": 6.7586735469593576e+16,
+   "dmg_b": 2.5619820230756803e+17,
+   "dmg_n": 2.2701312194935635e+17,
+   "upl_b": 7.374761447647974e+16,
    "upl_n": 0.0
   }
  },
@@ -219,9 +219,9 @@
   "phi_unif": 1.028285714285714,
   "phi_rows": {
    "COVERING_FIRE": 1.2999999999999983,
-   "PHOENIX": 1.0279999999999994,
-   "ARROW_PLATTER": 1.0339999999999996,
-   "HURRICANE": 1.299999999999998
+   "PHOENIX": 1.0279999999999991,
+   "ARROW_PLATTER": 1.0339999999999994,
+   "HURRICANE": 1.2999999999999983
   }
  },
  "derived": {

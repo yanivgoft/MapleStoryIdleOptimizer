@@ -9,7 +9,7 @@ Dawn Warrior specifics:
   (Skill Damage, Max Damage).  The conditional / timed effects (Soul Elemental, Equinox Cycle, Soul Blessing I-III, Equinox Mastery, Call of Cygnus, Master of the Sword) are LIVE in
   the model and need no delta.
 * Dawn Warrior retypes ``Inputs!final_damage`` INSIDE the additive Final Damage bucket (typed + Soul Blessing III / Master of the Sword live share + passive deltas): the baked-in
-  Final Damage artifacts are a factor on the TYPED value (``baked_fd_form="typed"``) and the Final Damage sweep bumps the full bucket (``mult_extra``), like Hero.
+  Final Damage artifacts are a factor on the TYPED value (``baked_fd_form="factor"``) and the Final Damage sweep bumps the full bucket (``mult_extra``), like Hero.
 * The Status/KO strip has no engine-timed buff, so the rebuild set is only what moves cooldowns, the per-cast weights' relative sizes and the strip's constant Attack % / Hexagon / Charm.
 """
 from ..common import sens as sens_mod
@@ -71,6 +71,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Str", "flat_str", "str_pct", sub=("
 SPEC = SensSpec(
     class_id="dawn_warrior", stat_list=STAT_LIST, mainstat=MainStat("flat_str", "str_pct", subs=(("dex", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_extra"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

@@ -67,9 +67,9 @@ def test_static():
     assert "athena_gloves_equipped" in bm.STATUS_REBUILD_KEYS                                                                     # ... and the toggle re-solves its own strip
     assert "*(5000/(6000+{ib(\"monster_defense\")}*(1-{def_pen_total_block}/100)))" in src                                        # the rows' K formula reads def_pen_total_block
     assert "ws[fd_shift_ref.replace(\"$\", \"\")] = (" in src and "(1+({ib(\"final_damage\")}+{delta[\"final_damage\"]}+{fd_bonus_ref})/100)" in src   # baked FD = a SHIFT of the typed value inside the additive bracket
-    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_ALL}"} and SPEC.mult_extra == (("final_damage", "final_damage_all"),)
+    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_ALL}"} and SPEC.mult_extra == ()
     assert "roc_threshold_cr_block = f'({ib(\"crit_rate\")}+{delta[\"crit_rate\"]}+{crit_rate_bonus_ref}+{boa_direct_delta}+{rainbow_crit_rate_block})'" in src   # passive crit delta IS in the threshold
-    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "typed"
+    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "factor"
 
 
 def test_baked_values():

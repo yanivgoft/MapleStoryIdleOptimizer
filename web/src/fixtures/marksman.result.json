@@ -1,5 +1,5 @@
 {
- "total_dps": 2.9921484202023064e+16,
+ "total_dps": 3.4323742959718884e+16,
  "artifacts": {
   "equipped": [],
   "buckets": {
@@ -78,72 +78,72 @@
    "phase_factor_normal": 1.0
   }
  },
- "player_dps": 2.503924372849893e+16,
- "boss_dps": 2.992148420202306e+16,
- "normal_dps": 3601394176000984.0,
- "player_boss_dps": 2.5039243728498924e+16,
+ "player_dps": 2.8723193002058416e+16,
+ "boss_dps": 3.432374295971888e+16,
+ "normal_dps": 4131256563313411.5,
+ "player_boss_dps": 2.8723193002058412e+16,
  "player_normal_dps": 0.0,
  "skills": [
   {
    "key": "EMPOWERED_PIERCING_ARROW",
    "name": "Empowered Piercing Arrow",
-   "dps": 9812893375356698.0,
-   "share": 0.3279547668525489,
-   "boss_dps": 9812893375356698.0,
+   "dps": 1.1256635119861424e+16,
+   "share": 0.32795476685254893,
+   "boss_dps": 1.1256635119861424e+16,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "COVERING_FIRE",
    "name": "Covering Fire",
-   "dps": 1778047959428298.0,
-   "share": 0.05942378885430021,
-   "boss_dps": 1778047959428298.0,
+   "dps": 2039646854327608.8,
+   "share": 0.05942378885430022,
+   "boss_dps": 2039646854327608.8,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "BOLT_BURST",
    "name": "Bolt Burst",
-   "dps": 1290029069289359.8,
-   "share": 0.043113806139407275,
-   "boss_dps": 1290029069289359.8,
+   "dps": 1479827199944165.0,
+   "share": 0.04311380613940727,
+   "boss_dps": 1479827199944165.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "FROSTPREY",
    "name": "Frostprey",
-   "dps": 2690175636168473.5,
+   "dps": 3085973156575628.5,
    "share": 0.08990782736594946,
-   "boss_dps": 2690175636168473.5,
+   "boss_dps": 3085973156575628.5,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "SNIPE",
    "name": "Snipe",
-   "dps": 3880822816721987.5,
+   "dps": 4451796706808128.5,
    "share": 0.1297002110764143,
-   "boss_dps": 3880822816721987.5,
+   "boss_dps": 4451796706808128.5,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "ARROW_ILLUSION",
    "name": "Arrow Illusion",
-   "dps": 3435023660016308.0,
-   "share": 0.11480124571441071,
-   "boss_dps": 3435023660016308.0,
+   "dps": 3940408449356964.0,
+   "share": 0.11480124571441076,
+   "boss_dps": 3940408449356964.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
   {
    "key": "BOLT_SURPLUS",
    "name": "Bolt Surplus",
-   "dps": 2152251211517800.8,
-   "share": 0.0719299616618711,
-   "boss_dps": 2152251211517800.8,
+   "dps": 2468905515184496.5,
+   "share": 0.07192996166187107,
+   "boss_dps": 2468905515184496.5,
    "normal_dps": 0.0,
    "unlocked": true
   }
@@ -151,27 +151,27 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 4882240473524135.0,
-  "boss_dps": 4882240473524135.0,
-  "normal_dps": 3601394176000984.0,
-  "share": 0.16316839233509797,
-  "damage": 2.833369179264356e+17,
-  "uplift": 5.841991522025389e+16,
-  "own_dps": 4047670256091937.0,
-  "own_boss_dps": 4047670256091937.0,
-  "own_normal_dps": 3601394176000984.0,
-  "effects_dps": 834570217432198.0,
-  "effects_boss_dps": 834570217432198.0,
+  "dps": 5600549957660469.0,
+  "boss_dps": 5600549957660469.0,
+  "normal_dps": 4131256563313411.5,
+  "share": 0.163168392335098,
+  "damage": 3.250234338725884e+17,
+  "uplift": 6.70150631636444e+16,
+  "own_dps": 4643191912465549.0,
+  "own_boss_dps": 4643191912465549.0,
+  "own_normal_dps": 4131256563313411.5,
+  "effects_dps": 957358045194920.0,
+  "effects_boss_dps": 957358045194920.0,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 4882240473524135.0,
-   "comp_norm_dps": 3601394176000984.0,
-   "comp_blend_dps": 4882240473524135.0,
-   "own_boss_dps": 4047670256091937.0,
-   "own_norm_dps": 3601394176000984.0,
+   "comp_boss_dps": 5600549957660469.0,
+   "comp_norm_dps": 4131256563313411.5,
+   "comp_blend_dps": 5600549957660469.0,
+   "own_boss_dps": 4643191912465549.0,
+   "own_norm_dps": 4131256563313411.5,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -183,9 +183,9 @@
    "stunfracB": 0.24285714285714283,
    "stunfracN": 0.24285714285714283,
    "hasstun": 1,
-   "dmg_b": 2.833369179264356e+17,
-   "dmg_n": 2.5209759232006886e+17,
-   "upl_b": 5.841991522025389e+16,
+   "dmg_b": 3.250234338725884e+17,
+   "dmg_n": 2.891879594319388e+17,
+   "upl_b": 6.70150631636444e+16,
    "upl_n": 0.0
   }
  },
@@ -202,10 +202,10 @@
   "phi_unif": 1.0620000000000003,
   "phi_rows": {
    "COVERING_FIRE": 1.3000000000000007,
-   "BOLT_BURST": 1.300000000000001,
+   "BOLT_BURST": 1.3000000000000005,
    "FROSTPREY": 1.0723333333333338,
-   "SNIPE": 1.1783333333333341,
-   "ARROW_ILLUSION": 1.0616000000000003
+   "SNIPE": 1.178333333333334,
+   "ARROW_ILLUSION": 1.0616000000000005
   }
  },
  "derived": {
@@ -222,7 +222,7 @@
   "buff_cast_startup_time": 0.0,
   "crit_damage_bonus": 83.408832,
   "crit_rate_bonus": 0.0,
-  "mortal_blow_bonus": 28.709000000000003,
+  "mortal_blow_bonus": 30.53820380000001,
   "monster_dmg_bonus": 0,
   "maple_hero_pct": 220.75,
   "blink_bolt_pct": 39.925,

@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 9729703105.828802,
+  "total_dps": 9810542162.500652,
   "artifacts": {
    "equipped": [
     {
@@ -154,81 +154,81 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 6342862150.691047,
-  "boss_dps": 9729703105.828804,
-  "normal_dps": 2463477181.561004,
-  "player_boss_dps": 6342862150.691048,
+  "player_dps": 6395561702.49487,
+  "boss_dps": 9810542162.500652,
+  "normal_dps": 2483944935.748767,
+  "player_boss_dps": 6395561702.49487,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "FAIRY_SPIRAL",
     "name": "Fairy Spiral (basic attack)",
-    "dps": 3386175787.771399,
+    "dps": 3414309766.108776,
     "share": 0.34802457494749583,
-    "boss_dps": 3386175787.771399,
+    "boss_dps": 3414309766.108776,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "TRIFLING_WIND",
     "name": "Trifling Wind (Spirit Arrows from skills)",
-    "dps": 619271207.8423985,
-    "share": 0.06364749274532436,
-    "boss_dps": 619271207.8423985,
+    "dps": 624416411.1154591,
+    "share": 0.06364749274532437,
+    "boss_dps": 624416411.1154591,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SONG_SPIRIT_ARROWS",
     "name": "Song of Heaven (Spirit Arrows)",
-    "dps": 416316778.3814437,
-    "share": 0.0427882304170247,
-    "boss_dps": 416316778.3814437,
+    "dps": 419775738.56501377,
+    "share": 0.04278823041702471,
+    "boss_dps": 419775738.56501377,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "STORM_BRINGER",
     "name": "Storm Bringer (giant arrow)",
-    "dps": 410574664.8664622,
-    "share": 0.0421980671353166,
-    "boss_dps": 410574664.8664622,
+    "dps": 413985916.80705655,
+    "share": 0.04219806713531659,
+    "boss_dps": 413985916.80705655,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SPIRALING_VORTEX",
     "name": "Spiraling Vortex",
-    "dps": 445128812.04361224,
+    "dps": 448827156.4711529,
     "share": 0.045749475313069686,
-    "boss_dps": 445128812.04361224,
+    "boss_dps": 448827156.4711529,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PINPOINT_PIERCE_ARROW1",
     "name": "Pinpoint Pierce (first arrow)",
-    "dps": 140697747.41495198,
-    "share": 0.014460641386956994,
-    "boss_dps": 140697747.41495198,
+    "dps": 141866732.02354354,
+    "share": 0.014460641386956997,
+    "boss_dps": 141866732.02354354,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PINPOINT_PIERCE_ARROW2",
     "name": "Pinpoint Pierce (second arrow)",
-    "dps": 315504039.65777117,
-    "share": 0.03242689280711569,
-    "boss_dps": 315504039.65777117,
+    "dps": 318125399.0830977,
+    "share": 0.0324268928071157,
+    "boss_dps": 318125399.0830977,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SONG_OF_HEAVEN",
     "name": "Song of Heaven",
-    "dps": 609193112.7130086,
+    "dps": 614254582.3207715,
     "share": 0.06261168568936677,
-    "boss_dps": 609193112.7130086,
+    "boss_dps": 614254582.3207715,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,27 +236,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 3386840955.137756,
-   "boss_dps": 3386840955.137756,
-   "normal_dps": 2463477181.561004,
+   "dps": 3414980460.0057826,
+   "boss_dps": 3414980460.0057826,
+   "normal_dps": 2483944935.748767,
    "share": 0.3480929395583295,
-   "damage": 201986845893.8801,
-   "uplift": 35092020965.762825,
-   "own_dps": 2885526369.912573,
-   "own_boss_dps": 2885526369.912573,
-   "own_normal_dps": 2463477181.561004,
-   "effects_dps": 501314585.225183,
-   "effects_boss_dps": 501314585.225183,
+   "damage": 203665049833.3612,
+   "uplift": 35383582367.043564,
+   "own_dps": 2909500711.90516,
+   "own_boss_dps": 2909500711.90516,
+   "own_normal_dps": 2483944935.748767,
+   "effects_dps": 505479748.10062265,
+   "effects_boss_dps": 505479748.10062265,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 3386840955.137756,
-    "comp_norm_dps": 2463477181.561004,
-    "comp_blend_dps": 3386840955.137756,
-    "own_boss_dps": 2885526369.912573,
-    "own_norm_dps": 2463477181.561004,
+    "comp_boss_dps": 3414980460.0057826,
+    "comp_norm_dps": 2483944935.748767,
+    "comp_blend_dps": 3414980460.0057826,
+    "own_boss_dps": 2909500711.90516,
+    "own_norm_dps": 2483944935.748767,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -268,9 +268,9 @@
     "stunfracB": 0.15,
     "stunfracN": 0.15,
     "hasstun": 1,
-    "dmg_b": 201986845893.8801,
-    "dmg_n": 172443402709.2703,
-    "upl_b": 35092020965.762825,
+    "dmg_b": 203665049833.3612,
+    "dmg_n": 173876145502.4137,
+    "upl_b": 35383582367.043564,
     "upl_n": 0.0
    }
   },
@@ -284,7 +284,7 @@
    },
    "phi_unif": 1.045,
    "phi_rows": {
-    "SPIRALING_VORTEX": 1.2999999999999992,
+    "SPIRALING_VORTEX": 1.2999999999999994,
     "PINPOINT_PIERCE_ARROW1": 1.1874999999999993,
     "PINPOINT_PIERCE_ARROW2": 1.1874999999999996,
     "SONG_OF_HEAVEN": 1.2999999999999994

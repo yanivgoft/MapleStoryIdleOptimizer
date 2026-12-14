@@ -561,11 +561,9 @@ def test_potentials_match_engine_directly(client):
     assert r.status_code == 200, r.text
     out = r.json()
     inputs = engine_inputs({k: v for k, v in POT_BODY.items() if k != "potentials"})
-    sens = sensitivity.run(fp_mage, dict(inputs), which=["stats"])
-    rates, total = cubes.sweep_rates(sens), sens["baseline_total"]
     state = {"book_of_ancient": {"star": 5, "lines": [("Legendary", "Damage %"), ("Epic", "Critical Rate %"), ("Unique", "Damage %")]},
              "pigs_ribbon": {"star": 3, "lines": [("Mystic (Prime)", "Defense Penetration %")]}}
-    direct = potentials.potential_table(state, rates, total, ["book_of_ancient"])
+    direct = sensitivity.potential_rows(fp_mage, dict(inputs), state, ["book_of_ancient"])          # exact since 2026-12-14: the lines are applied to the character's stats
     _same(direct, out["rows"])
     rows = {x["key"]: x for x in out["rows"]}
     assert len(out["rows"]) == len(artifact_data.ARTIFACT_LABELS) and rows["book_of_ancient"]["equipped"] is True and rows["pigs_ribbon"]["equipped"] is False

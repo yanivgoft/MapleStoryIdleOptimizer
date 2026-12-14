@@ -12,7 +12,7 @@ Buccaneer specifics (all reproduced from ``build_stat_block``):
   companion snapshot's.  1st / 2nd job levels therefore re-solve the strip (``skill_lvl_1st`` / ``_2nd`` in ``STATUS_REBUILD_KEYS``).
 * Buccaneer retypes ``Inputs!final_damage`` INSIDE the additive Final Damage bucket ``(1 + (final_damage + Groggy delta + R_FD_BONUS) / 100)`` (R_FD_BONUS = Serpent Scale +
   Speed Infusion [+ Crossbones + Time Leap while the strip is off]): the baked-in Final Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of
-  Emotion) are a factor on the TYPED value, not on the artifact bucket (``baked_fd_form="typed"``), and the Final Damage sweep (+1% multiplicative) bumps the FULL bucket
+  Emotion) are a factor on the TYPED value, not on the artifact bucket (``baked_fd_form="factor"``), and the Final Damage sweep (+1% multiplicative) bumps the FULL bucket
   including the buffs' live share (``MULT_KIND_EXTRA_REF`` = Summary R_FD_ALL = all four buffs at the current cast counts, the strip's counts for Crossbones / Time Leap when it
   is on; ``mult_extra`` -> ``model.final_damage_all``; the table's Current / New include it).
 * Reindeer's Spear: the block's K formula reads ``def_pen_total_block`` (the dose reaches the rows' defense reduction, the boss-branch correction and the companion): flag True.
@@ -83,6 +83,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Str", "flat_str", "str_pct", sub=("
 SPEC = SensSpec(
     class_id="buccaneer", stat_list=STAT_LIST, mainstat=MainStat("flat_str", "str_pct", subs=(("dex", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_all"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

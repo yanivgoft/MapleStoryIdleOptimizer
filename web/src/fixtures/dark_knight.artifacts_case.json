@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 6.9399554936619784e+16,
+  "total_dps": 8.419897097809165e+16,
   "artifacts": {
    "equipped": [
     {
@@ -154,72 +154,72 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 5.337383023165834e+16,
-  "boss_dps": 6.939955493661979e+16,
-  "normal_dps": 1.3144841014924562e+16,
-  "player_boss_dps": 5.3373830231658344e+16,
+  "player_dps": 6.4755769496925816e+16,
+  "boss_dps": 8.419897097809165e+16,
+  "normal_dps": 1.594797096520356e+16,
+  "player_boss_dps": 6.4755769496925816e+16,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "DARK_IMPALE",
     "name": "Dark Impale",
-    "dps": 2.2192079655992948e+16,
+    "dps": 2.692452815590721e+16,
     "share": 0.3197726509378945,
-    "boss_dps": 2.2192079655992948e+16,
+    "boss_dps": 2.692452815590721e+16,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "MAGIC_CRASH",
     "name": "Magic Crash",
-    "dps": 3510006053723655.5,
-    "share": 0.05057678045528134,
-    "boss_dps": 3510006053723655.5,
+    "dps": 4258512869719548.0,
+    "share": 0.050576780455281356,
+    "boss_dps": 4258512869719548.0,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "GUNGNIRS_DESCENT",
     "name": "Gungnir's Descent",
-    "dps": 7290012573118363.0,
-    "share": 0.1050440824840459,
-    "boss_dps": 7290012573118363.0,
+    "dps": 8844603652494447.0,
+    "share": 0.10504408248404591,
+    "boss_dps": 8844603652494447.0,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "EVIL_EYE_SHOCK",
     "name": "Evil Eye Shock",
-    "dps": 1772736084675392.8,
+    "dps": 2150771057274294.2,
     "share": 0.025543911431339456,
-    "boss_dps": 1772736084675392.8,
+    "boss_dps": 2150771057274294.2,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "EVIL_EYE_OF_DOMINANT",
     "name": "Evil Eye of Dominant",
-    "dps": 2529643671365212.5,
+    "dps": 3069088760939637.5,
     "share": 0.03645043075096733,
-    "boss_dps": 2529643671365212.5,
+    "boss_dps": 3069088760939637.5,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "REVENGE_OF_THE_EVIL_EYE",
     "name": "Revenge of the Evil Eye",
-    "dps": 1.3525566538891502e+16,
-    "share": 0.19489413946881842,
-    "boss_dps": 1.3525566538891502e+16,
+    "dps": 1.6409885992935182e+16,
+    "share": 0.19489413946881834,
+    "boss_dps": 1.6409885992935182e+16,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "RUSH",
     "name": "Rush",
-    "dps": 2553785653891262.5,
+    "dps": 3098379007655497.5,
     "share": 0.03679830016523228,
-    "boss_dps": 2553785653891262.5,
+    "boss_dps": 3098379007655497.5,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -227,27 +227,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 1.6025724704961448e+16,
-   "boss_dps": 1.6025724704961448e+16,
-   "normal_dps": 1.3144841014924562e+16,
-   "share": 0.23091970430642084,
-   "damage": 1.0235944387758596e+18,
-   "uplift": 9.820629057144184e+16,
-   "own_dps": 1.4622777696797994e+16,
-   "own_boss_dps": 1.4622777696797994e+16,
-   "own_normal_dps": 1.3144841014924562e+16,
-   "effects_dps": 1402947008163454.0,
-   "effects_boss_dps": 1402947008163454.0,
+   "dps": 1.9443201481165824e+16,
+   "boss_dps": 1.9443201481165824e+16,
+   "normal_dps": 1.594797096520356e+16,
+   "share": 0.23091970430642073,
+   "damage": 1.2418753769031357e+18,
+   "uplift": 1.1914872677847195e+17,
+   "own_dps": 1.774107681290194e+16,
+   "own_boss_dps": 1.774107681290194e+16,
+   "own_normal_dps": 1.594797096520356e+16,
+   "effects_dps": 1702124668263884.0,
+   "effects_boss_dps": 1702124668263884.0,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 1.6025724704961448e+16,
-    "comp_norm_dps": 1.3144841014924562e+16,
-    "comp_blend_dps": 1.6025724704961448e+16,
-    "own_boss_dps": 1.4622777696797994e+16,
-    "own_norm_dps": 1.3144841014924562e+16,
+    "comp_boss_dps": 1.9443201481165824e+16,
+    "comp_norm_dps": 1.594797096520356e+16,
+    "comp_blend_dps": 1.9443201481165824e+16,
+    "own_boss_dps": 1.774107681290194e+16,
+    "own_norm_dps": 1.594797096520356e+16,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -259,9 +259,9 @@
     "stunfracB": 0.32857142857142857,
     "stunfracN": 0.32857142857142857,
     "hasstun": 1,
-    "dmg_b": 1.0235944387758596e+18,
-    "dmg_n": 9.201388710447194e+17,
-    "upl_b": 9.820629057144184e+16,
+    "dmg_b": 1.2418753769031357e+18,
+    "dmg_n": 1.1163579675642492e+18,
+    "upl_b": 1.1914872677847195e+17,
     "upl_n": 0.0
    }
   },
@@ -280,11 +280,11 @@
    },
    "phi_unif": 1.0946073682122752,
    "phi_rows": {
-    "MAGIC_CRASH": 1.5186308559767492,
+    "MAGIC_CRASH": 1.5186308559767494,
     "GUNGNIRS_DESCENT": 1.5186308559767494,
     "EVIL_EYE_SHOCK": 1.2448739251318275,
-    "EVIL_EYE_OF_DOMINANT": 1.0936107222293283,
-    "RUSH": 1.3784495461942812
+    "EVIL_EYE_OF_DOMINANT": 1.093610722229328,
+    "RUSH": 1.378449546194281
    }
   },
   "derived": {

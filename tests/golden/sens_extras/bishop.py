@@ -121,6 +121,7 @@ def test_baked_fd_both_directions_golden():
     pot = g[e]["potential"].get("cursed_doll", 0.0)
     true = g[e]["workbook"]["summary"]["total"] - g[u]["workbook"]["summary"]["total"]
     assert math.isclose(add["dps_gain"], true, rel_tol=1e-12), (add["dps_gain"], true)
+    pot *= rem["total"] / g[e]["workbook"]["summary"]["total"]           # (2026-12-14: the potential lines multiply with the artifact's effect ratio = block total / current total)
     assert math.isclose(rem["dps_gain"] - pot, add["dps_gain"], rel_tol=1e-9), (rem["dps_gain"] - pot, add["dps_gain"])
 
 

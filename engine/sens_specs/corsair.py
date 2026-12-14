@@ -11,7 +11,7 @@ Corsair specifics (all reproduced from ``build_stat_block``):
   (``roc_threshold_cr_block`` includes ``delta["crit_rate"]``).  The Attack Speed deltas move the block's Actions Per Second, the Quickdraw divisor and the companion snapshot's,
   so 1st / 2nd job levels re-solve the strip (``skill_lvl_1st`` / ``_2nd`` in ``STATUS_REBUILD_KEYS``, Sensitivity fix 2026-11-20).
 * Corsair shifts ``Inputs!final_damage`` INSIDE the additive Final Damage bracket ``(1 + (Inputs + Jolly Roger + Ahoy Mateys + Cross Cut delta) / 100)``: the baked-in Final
-  Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value (``baked_fd_form="typed"``; the workbook writes it as a
+  Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value (``baked_fd_form="factor"``; the workbook writes it as a
   block-local SHIFT cell in column U that ``ib("final_damage")`` adds everywhere, incl. the strip's Jolly Roger scale 100/(100 + F0 + rest)), not on the artifact bucket, and the
   Final Damage sweep (+1% multiplicative) bumps the FULL bracket including the live Jolly Roger / Ahoy Mateys share (``MULT_KIND_EXTRA_REF`` = Summary R_FD_ALL = Jolly Roger at the
   current cast counts - the strip's count when it is on - plus Ahoy Mateys; ``mult_extra`` -> ``model.final_damage_all``; the table's Current / New include it).
@@ -87,6 +87,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Dex", "flat_dex", "dex_pct", sub=("
 SPEC = SensSpec(
     class_id="corsair", stat_list=STAT_LIST, mainstat=MainStat("flat_dex", "dex_pct", subs=(("str", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_all"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

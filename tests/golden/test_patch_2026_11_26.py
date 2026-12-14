@@ -94,7 +94,7 @@ def test_majestic_presence_buff():
     locked = CO.model(dict(CO.defaults("World Boss"), level=119))
     on = CO.model(dict(CO.defaults("World Boss"), level=120))
     assert locked.majestic_fd_pct == 0.0 and 0.0 < on.majestic_fd_pct < COD.MAJESTIC_FD["pct"]       # a Poisson uptime of an 8 % buff
-    assert on.final_damage_all >= on.majestic_fd_pct and on.final_damage_rest >= on.majestic_fd_pct
+    assert on.final_damage_all >= on.majestic_fd_pct - 1e-9 and on.final_damage_rest >= on.majestic_fd_pct - 1e-9      # (the sources multiply: a product, up to rounding)
 
 
 def test_artifact_stars_6_and_7():

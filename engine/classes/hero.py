@@ -56,7 +56,7 @@ class _Model(model_mod.ModelBase):
         base_damage = self.attack * (coeff_pct_val / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen_eff)
         maple_mult = (1 + maple_ratio * self.maple_hero_pct / 100) if maple_ratio else 1.0
-        final_mult = ((1 + (self.final_damage + self.final_damage_extra) / 100) * (1 + self.art_final_damage / 100)
+        final_mult = ((1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100)
                       * maple_mult * (1 + extra_fd_pct / 100))
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
@@ -108,10 +108,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         self.final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: Hero's workbook block retypes Inputs!final_damage INSIDE the additive Final Damage bucket - a baked-in Final Damage artifact what-if is a factor on the
-            # TYPED value ((1 + F/100) x factor - 1), not on the live artifact bucket (``baked_fd_form="typed"`` in engine/sens_specs/hero.py)
-            self.final_damage = ((1 + self.final_damage / 100) * sens["final_damage_factor"] - 1) * 100
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Weapon Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Combat Mastery's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         # Book of Ancient's direct Crit Rate what-if feeds Ring of Cycles' threshold AND the live crit rate; Chance Attack's level delta only the live one: the workbook's block
@@ -205,8 +201,7 @@ class _Model(model_mod.ModelBase):
 
         self.crit_rate_bonus = 0.0       # no live Crit-Rate-buff source exists in this kit (the artifact crit-rate bucket is ``art_crit_rate``)
         self.crit_damage_bonus = enrage_critdmg_avg
-        self.final_damage_extra = (enrage_fd_avg + combo_synergy_avg + (D.FLAT_FINAL_DAMAGE[1] if level >= D.FLAT_FINAL_DAMAGE[0] else 0)
-                                   + sens.get("final_damage_delta", 0.0))      # (+ Power Stance's level delta, Sensitivity only)
+        self.final_damage_extra = sens_mod.combine_pct(enrage_fd_avg, combo_synergy_avg, D.FLAT_FINAL_DAMAGE[1] if level >= D.FLAT_FINAL_DAMAGE[0] else 0)      # (Final Damage sources multiply)
 
         # ---- Scaring Sword (proc-chance x duty-cycle) + the weakens: the Global Monster Damage-Taken Bonus% ----
         ss = D.SCARING_SWORD
@@ -249,8 +244,7 @@ class _Model(model_mod.ModelBase):
         combo_attack_avg = combo_attack_pct * avg_stacks if unlocked("COMBO_ATTACK") else 0.0
         self.attack_bucket_mult = 1 + (combo_attack_avg + spirit_blade_avg + pre.agg_attack_pct) / 100
         combo_synergy_avg = combo_synergy_pct * avg_stacks if unlocked("COMBO_SYNERGY") else 0.0
-        self.final_damage_extra = (enrage_fd_avg + combo_synergy_avg + (D.FLAT_FINAL_DAMAGE[1] if level >= D.FLAT_FINAL_DAMAGE[0] else 0)
-                                   + sens.get("final_damage_delta", 0.0))
+        self.final_damage_extra = sens_mod.combine_pct(enrage_fd_avg, combo_synergy_avg, D.FLAT_FINAL_DAMAGE[1] if level >= D.FLAT_FINAL_DAMAGE[0] else 0)      # (Final Damage sources multiply)
         live_defpen = avg_stacks if level >= D.LIVE_DEFPEN[0] else 0.0
         self.def_pen_eff = 100 - (100 - def_pen) * (1 - live_defpen / 100)
 
@@ -285,7 +279,7 @@ class _Model(model_mod.ModelBase):
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
             buffs = [dict(id="SB", kind="atk", F=spirit_blade_pct, dur=eff_duration(sb["duration"]), cd=eff_cooldown(spirit_blade_cd, True),
                           on=unlocked("SPIRIT_BLADE"))]
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=combo_attack_avg + pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs,
                             groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
@@ -324,7 +318,7 @@ class _Model(model_mod.ModelBase):
         # the FULL live crit-rate total (Inputs + artifact bucket; CLAUDE.md item 13): what the cube / equipment tables test against the 100% cap
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
-        self.art_final_damage = eff.agg_final_damage
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)   # (Sensitivity: baked-in Final Damage what-ifs / Power Stance's level ratio multiply the whole product)
         self.art_joint_damage = eff.agg_damage + eff.agg_enemy_dmg_taken            # Hexagon Damage% + Peach Tree / Silver Pendant: one K-column bucket
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen_eff,

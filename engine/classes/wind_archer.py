@@ -69,8 +69,7 @@ class _Model(model_mod.ModelBase):
         base_damage = self.attack * (coeff_pct_val / 100)
         dp = self.def_pen_n if branch == "normal" else (self.def_pen_c if branch == "comp" else self.def_pen_b)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, dp)
-        fd_bucket = self.final_damage + self.final_damage_extra
-        final_mult = (1 + fd_bucket / 100) * (1 + self.art_final_damage / 100) * (1 + skill_fd_pct / 100)
+        final_mult = (1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100) * (1 + skill_fd_pct / 100)
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -140,9 +139,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = inp("normal_damage") + sens.get("normal_damage_delta", 0.0)      # (+ Featherweight's level delta, Sensitivity only)
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         self.final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: a baked-in Final Damage artifact what-if is a factor on the TYPED value inside the additive bucket (``baked_fd_form="typed"``, as Hero / Dawn Warrior)
-            self.final_damage = ((1 + self.final_damage / 100) * sens["final_damage_factor"] - 1) * 100
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Bow Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Bow Expert's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         self.crit_rate_input = inp("crit_rate") + sens.get("crit_rate_threshold_extra", 0.0)
@@ -224,7 +220,7 @@ class _Model(model_mod.ModelBase):
         self.crit_rate_bonus = 0.0                                      # (no live Crit Rate source: Sylvan Aid is a stat-screen passive)
         crit_damage_bonus_live = sye_crit_full * sye_up                 # Sharp Eyes: YOUR Critical Damage +40 % while it lasts
         self.crit_damage_bonus = crit_damage_bonus_live
-        self.final_damage_extra = self.ed_fd_full * ed_up + sens.get("final_damage_delta", 0.0)      # (+ Eagle Eye's / Albatross Max's level delta, Sensitivity only)
+        self.final_damage_extra = self.ed_fd_full * ed_up      # (Eagle Eye's / Albatross Max's level ratio multiplies the whole product: ``sens_mod.final_damage_bucket``)
 
         self.def_pen_n = def_pen_n = def_pen_typed
         self.def_pen_b = def_pen_typed
@@ -278,7 +274,7 @@ class _Model(model_mod.ModelBase):
         if status_on:
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=attack_bucket_sum + pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=[],
                             groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1 (no engine-timed buff: only the constant Attack% term and the windows)
@@ -304,7 +300,7 @@ class _Model(model_mod.ModelBase):
             sens, self.crit_rate + self.crit_rate_bonus + self.art_crit_rate)
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage
-        self.art_final_damage = eff.agg_final_damage
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)      # (Sensitivity: baked-in Final Damage what-ifs / passive level ratios multiply the whole product)
         self.art_joint_damage = eff.agg_damage + eff.agg_enemy_dmg_taken
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen_b,

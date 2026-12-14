@@ -34,10 +34,11 @@ def inputs(artifacts):
 
 
 def test_unchanged_block_equals_the_main_model():
+    """Every block re-solves the timeline strip and re-searches the summon time (2026-12-14): with nothing changed it is the main model to the last bit (the pinned blocks of the
+    workbooks were 1.3 % above it with a Horn Flute and a companion)."""
     base = sensitivity._Base(inputs(ARTS), class_module=shadower)
-    raw = base.block({}, {}, rebuild=False, full_search=False)[0] / base.total - 1
-    assert abs(raw) > 1e-3, "the scenario no longer reproduces the pinned-block offset: pick another profile"        # (the raw block IS off; block_rel removes it)
-    assert abs(base.block_rel({}, {}, rebuild=False, full_search=False)[0] / base.total - 1) < 1e-12
+    for flags in ((False, False), (True, False), (False, True), (True, True)):
+        assert abs(base.block({}, {}, rebuild=flags[0], full_search=flags[1])[0] / base.total - 1) < 1e-12
 
 
 def test_small_steps_give_small_gains():

@@ -88,7 +88,7 @@ class _Model(model_mod.ModelBase):
         base_damage = self.attack * (coeff_pct_val / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
         maple_mult = (1 + maple_ratio * self.maple_hero_pct / 100) if maple_ratio else 1.0
-        final_mult = (1 + (self.final_damage + self.final_damage_extra) / 100) * (1 + self.art_final_damage / 100) * maple_mult
+        final_mult = (1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100) * maple_mult
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -156,11 +156,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         self.final_damage = final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: Paladin's workbook block retypes Inputs!final_damage INSIDE the additive Final Damage bucket (with Divine Shield / Guardian / Divine Blessing /
-            # Greater Vessel) - a baked-in Final Damage artifact what-if is a factor on the TYPED value ((1 + F/100) x factor - 1), not on the live artifact bucket
-            # (``baked_fd_form="typed"`` in engine/sens_specs/paladin.py); every later read (fd_scale, the companion's snapshot) sees the retyped value too
-            self.final_damage = final_damage = ((1 + final_damage / 100) * sens["final_damage_factor"] - 1) * 100
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Weapon Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Paladin Expert's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         # Book of Ancient's direct Crit Rate what-if feeds Ring of Cycles' threshold AND the live crit rate (this kit has no passive Crit Rate delta)
@@ -274,7 +269,7 @@ class _Model(model_mod.ModelBase):
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
             co_engine = unlocked("COMBAT_ORDERS") and level >= D.STATUS_ROW_MIN_LEVEL["COMBAT_ORDERS"]
-        eng_base = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+        eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                         hex_avg=pre.hex_avg, charm_v=pre.charm_val, c_slot=0.0, stun=stun_vec, groups=[])
 
         # ---- Combat Orders' uptime (feeds the +skill-level factor averaging of every row): the engine's cast count when it times Combat Orders ----
@@ -409,17 +404,16 @@ class _Model(model_mod.ModelBase):
         # ---- Engine pass 1: the buff schedule (independent of the skill weights) ----
         # artifact Attack% (Old Music Box, Secret Map, Reindeer's Spear, Alliance Badge, Bottle of Emotion, Charm's average) joins the same additive bucket
         self.attack_bucket_mult = 1 + (vessel_of_light_avg + hp_recovery_avg + combat_orders_attack_avg + pre.agg_attack_pct) / 100
-        self.final_damage_extra = divine_shield_avg + guardian_avg + divine_blessing_avg + greater_vessel_avg
-        final_damage_rest = divine_shield_avg + greater_vessel_avg
+        self.final_damage_extra = sens_mod.combine_pct(divine_shield_avg, guardian_avg, divine_blessing_avg, greater_vessel_avg)      # (Final Damage sources multiply)
+        final_damage_rest = sens_mod.combine_pct(divine_shield_avg, greater_vessel_avg)
         eng_host = None
         e1 = None
         if status_on:
-            fd_scale = 100 / (100 + final_damage + final_damage_rest)
             buffs = [
                 self.engine_buff("HPR", hp_recovery_pct),
                 self.engine_buff("CO", D.COMBAT_ORDERS_ATTACK_PCT),
-                self.engine_buff("GU", guardian_pct * fd_scale),
-                self.engine_buff("DB", divine_blessing_pct * fd_scale),
+                self.engine_buff("GU", guardian_pct),
+                self.engine_buff("DB", divine_blessing_pct),
             ]
             eng_host = dict(eng_base, A0=vessel_of_light_avg + pre.a0, buffs=buffs)
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule; Sensitivity may reuse the main strip
@@ -435,11 +429,11 @@ class _Model(model_mod.ModelBase):
         self.e1 = e1
         # Final Damage of all four buffs at the CURRENT cast counts (Summary R_FD_ALL: the engine's counts for Guardian / Divine Blessing when it is on): the bucket the
         # Sensitivity sheet's "mult"-kind Final Damage sweep bumps by 1% (``SensSpec.mult_extra``)
-        self.final_damage_all = (divine_shield_avg
-                                 + (guardian_pct * fight.buff_uptime(gu["cooldown"], gu["duration"], True, casts=ENGINE_N.get("GUARDIAN")) if unlocked("GUARDIAN") else 0.0)
-                                 + (divine_blessing_pct * fight.buff_uptime(db["cooldown"], db["duration"], True, casts=ENGINE_N.get("DIVINE_BLESSING"))
-                                    if unlocked("DIVINE_BLESSING") else 0.0)
-                                 + greater_vessel_avg)
+        self.final_damage_all = sens_mod.combine_pct(divine_shield_avg,
+                                                     (guardian_pct * fight.buff_uptime(gu["cooldown"], gu["duration"], True, casts=ENGINE_N.get("GUARDIAN")) if unlocked("GUARDIAN") else 0.0),
+                                                     (divine_blessing_pct * fight.buff_uptime(db["cooldown"], db["duration"], True, casts=ENGINE_N.get("DIVINE_BLESSING"))
+                                                      if unlocked("DIVINE_BLESSING") else 0.0),
+                                                     greater_vessel_avg)
 
         # HP Recovery's average at the engine's cast count (what the workbook's host cells read): exact-uptime formula at the engine's n
         if not unlocked("HP_RECOVERY_ATK"):
@@ -471,7 +465,7 @@ class _Model(model_mod.ModelBase):
         # the FULL live crit-rate total (Inputs + artifact bucket; CLAUDE.md item 13): what the cube / equipment tables test against the 100% cap
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
-        self.art_final_damage = eff.agg_final_damage
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)      # (Sensitivity: baked-in Final Damage what-ifs / passive level ratios multiply the whole product)
         self.art_joint_damage = eff.agg_damage                                     # Hexagon Damage%; enemy damage taken sits in monster_dmg_bonus (below)
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
@@ -549,13 +543,13 @@ class _Model(model_mod.ModelBase):
             basic_b, basic_n = self.ledger.pairs.get("BLAST", (0.0, 0.0))[:2]
             hpr_full = hp_recovery_pct
             co_full = D.COMBAT_ORDERS_ATTACK_PCT if (unlocked("COMBAT_ORDERS") and level >= co["attack_min_level"]) else 0.0
-            fdpart = 1 + (final_damage + divine_shield_avg + (guardian_pct if unlocked("GUARDIAN") else 0.0)
-                          + (divine_blessing_pct if unlocked("DIVINE_BLESSING") else 0.0) + greater_vessel_avg) / 100
+            fdpart = ((1 + final_damage / 100) * (1 + divine_shield_avg / 100) * (1 + (guardian_pct if unlocked("GUARDIAN") else 0.0) / 100)
+                      * (1 + (divine_blessing_pct if unlocked("DIVINE_BLESSING") else 0.0) / 100) * (1 + greater_vessel_avg / 100))
             boss_pct = self.boss_damage + self.art_boss_damage + self.monster_dmg_bonus
             norm_pct = self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
                 unit=self.hit_damage(100.0, True, 0, 0) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
-                avgbuff=attack_bucket_mult * (1 + (final_damage + self.final_damage_extra) / 100), attack_bucket_avg=self.attack_bucket_avg,
+                avgbuff=attack_bucket_mult * (1 + final_damage / 100) * (1 + self.final_damage_extra / 100), attack_bucket_avg=self.attack_bucket_avg,
                 agg_damage_avg=self.art_joint_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (vessel_of_light_avg + hpr_full + co_full + pre.agg_attack_pct - pre.charm_avg + charm + extra) / 100) * fdpart,
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,

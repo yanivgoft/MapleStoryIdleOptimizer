@@ -529,7 +529,8 @@ def run_potentials(service, entry, clean, state):
             state[art]["star"] = s.get("star")
         elif art and art not in state:
             state[art] = {"star": s.get("star"), "lines": []}
-    rows = potentials.potential_table(state, ctx["rates"], total, slots, stat_to_key=_map(entry.id, "potentials"))
+    from engine import sensitivity as _sens
+    rows = _sens.potential_rows(entry.module, dict(clean), state, slots)           # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
     return {"class_id": entry.id, "baseline_total": total, "rows": rows}
 
 

@@ -77,7 +77,7 @@ class _Model(model_mod.ModelBase):
         base_damage = self.attack * (coeff_pct_val / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
         maple_mult = (1 + maple_ratio * self.maple_hero_pct / 100) if maple_ratio else 1.0
-        final_mult = (1 + (self.final_damage + self.final_damage_extra) / 100) * (1 + self.art_final_damage / 100) * maple_mult
+        final_mult = (1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100) * maple_mult
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -153,10 +153,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         self.final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: with Final Pact's live ramp sharing the additive Final Damage bracket, a baked-in Final Damage artifact what-if is a factor on the TYPED value
-            # ((1 + F/100) x factor - 1), not on the live artifact bucket (``baked_fd_form="typed"`` in engine/sens_specs/dark_knight.py), as in Hero
-            self.final_damage = ((1 + self.final_damage / 100) * sens["final_damage_factor"] - 1) * 100
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Weapon Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Barricade Mastery's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         self.crit_rate = inp("crit_rate") + sens.get("crit_rate_threshold_extra", 0.0) + sens.get("crit_rate_delta", 0.0)   # (+ Book of Ancient's direct Crit Rate what-if / a passive's level delta, Sensitivity only)
@@ -281,7 +277,7 @@ class _Model(model_mod.ModelBase):
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
             buffs = [dict(id=bid, kind="atk", F=pct, dur=eff_duration(dur), cd=eff_cooldown(cd, True), on=unlocked(key))
                      for bid, key, pct, dur, cd in attack_buffs]
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             for bid, key, _pct, _dur, _cd in attack_buffs:
@@ -323,7 +319,7 @@ class _Model(model_mod.ModelBase):
         fp_stack_pct = (coeff_pct(fp["base"], fp["fidx"], True, fp["step"]) * (fp["boost"][1] if level >= fp["boost"][0] else 1.0)
                         + sens.get("final_pact_stack_delta", 0.0))      # (+ its level delta, Sensitivity only)
         self.final_pact_avg = fight.ramp_avg_gain_pct(fp_stack_pct, fp["max_stacks"], fp["interval"]) if unlocked("FINAL_PACT") else 0.0
-        self.final_damage_extra = self.final_pact_avg + sens.get("final_damage_delta", 0.0)      # (+ Power Stance's level delta, Sensitivity only)
+        self.final_damage_extra = self.final_pact_avg      # (Power Stance's level ratio multiplies the whole product: ``sens_mod.final_damage_bucket``)
 
         # Buff-Casting Startup Delay: in fixed-duration fights the character casts every unlocked, actively cast buff sequentially at fight start
         # (1/APS s each) before the first damage-skill cast (0 when the engine is on: buffs are cast when they pay).
@@ -351,7 +347,7 @@ class _Model(model_mod.ModelBase):
         # the FULL live crit-rate total (Inputs + Lord of Darkness + artifact bucket; CLAUDE.md item 13): what the cube / equipment tables test against the 100% cap
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
-        self.art_final_damage = eff.agg_final_damage      # (Sensitivity: baked-in Final Damage what-ifs are a factor on the typed value, above)
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)      # (Sensitivity: baked-in Final Damage what-ifs / passive level ratios multiply the whole product)
         self.art_joint_damage = eff.agg_damage                                     # Hexagon Damage%; enemy damage taken sits in monster_dmg_bonus (below)
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
         self.extra_boss, self.extra_norm = eff.extras(

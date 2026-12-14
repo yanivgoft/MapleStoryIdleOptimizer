@@ -62,7 +62,7 @@
       "rarity": "Unique",
       "stat": "Defense Penetration %",
       "active": true,
-      "gain": 529576308511915.44
+      "gain": 533945058712104.0
      },
      {
       "rarity": "Rare",
@@ -71,7 +71,7 @@
       "gain": 0.0
      }
     ],
-    "total": 529576308511921.06
+    "total": 533945058712104.0
    },
    {
     "key": "shamaness_marble",
@@ -438,7 +438,7 @@
       "rarity": "Legendary",
       "stat": "Damage %",
       "active": true,
-      "gain": 653417944403008.5
+      "gain": 653417944402904.0
      },
      {
       "rarity": "Epic",
@@ -453,7 +453,7 @@
       "gain": 0.0
      }
     ],
-    "total": 653417944403008.5
+    "total": 653417944402904.0
    },
    {
     "key": "lunar_dew",
@@ -1048,8 +1048,8 @@
  "rate_by_stat": {
   "Main Stat %": 137966447562244.73,
   "Critical Rate %": 0.0,
-  "Min Damage Multiplier %": 84949688398933.08,
-  "Max Damage Multiplier %": 84949688398933.08,
+  "Min Damage Multiplier %": 84949688398944.25,
+  "Max Damage Multiplier %": 84949688398944.25,
   "Boss Monster Damage %": 122296259180203.73,
   "Normal Monster Damage %": 0.0,
   "Damage %": 46672710314500.61,

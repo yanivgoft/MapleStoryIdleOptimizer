@@ -10,7 +10,7 @@ Marksman specifics (all reproduced from ``build_stat_block``):
   block (``PASSIVE_DELTA_SLOT``).  Critical Shot's Crit Rate delta feeds the live crit rate AND Ring of Cycles' threshold (the block's ``roc_threshold_cr_block`` includes
   ``delta["crit_rate"]``, unlike Hero's).
 * Marksman adds Mortal Blow / Last Man Standing's live Final Damage to the typed ``Inputs!final_damage`` INSIDE one additive bucket ``(1 + (typed + passive deltas + Mortal Blow) / 100)``:
-  the baked-in Final Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value (``baked_fd_form="typed"``; a plain
+  the baked-in Final Damage artifacts (Cursed Doll, Lit Lamp, Clear Spring Water, Soul Pouch, Bottle of Emotion) are a factor on the TYPED value (``baked_fd_form="factor"``; a plain
   factor on the whole product overstated the gain by ~2.5%) and the Final Damage sweep (+1% multiplicative) bumps the FULL bucket including Mortal Blow
   (``MULT_KIND_EXTRA_REF``; ``mult_extra`` -> ``model.mortal_blow_bonus``; the table's Current / New value include it).
 * Reindeer's Spear: the block's rows read ``def_pen_total_block`` (the dose reaches the rows' defense reduction, the boss-branch correction and the companion): flag True.
@@ -74,6 +74,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Dex", "flat_dex", "dex_pct", sub=("
 SPEC = SensSpec(
     class_id="marksman", stat_list=STAT_LIST, mainstat=MainStat("flat_dex", "dex_pct", subs=(("str", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "mortal_blow_bonus"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

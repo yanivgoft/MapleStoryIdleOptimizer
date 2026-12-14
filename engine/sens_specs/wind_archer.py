@@ -10,7 +10,7 @@ Wind Archer specifics:
   (Storm Elemental, Sharp Eyes, Elemental Harmony, Second Wind's Attack Speed, Emerald Flower / Dust, Pinpoint Pierce's weaken, Trifling Wind, Storm Bringer, Call of Cygnus) are LIVE in the model
   and need no delta.
 * Wind Archer retypes ``Inputs!final_damage`` INSIDE the additive Final Damage bucket (typed + the live Emerald Dust share + passive deltas): the baked-in Final Damage artifacts are a factor on
-  the TYPED value (``baked_fd_form="typed"``) and the Final Damage sweep bumps the full bucket (``mult_extra``), like Hero / Blaze Wizard.
+  the TYPED value (``baked_fd_form="factor"``) and the Final Damage sweep bumps the full bucket (``mult_extra``), like Hero / Blaze Wizard.
 * The Status/KO strip has no engine-timed buff, so the rebuild set is only what moves cooldowns, the per-cast weights' relative sizes and the strip's constant Attack % / Hexagon / Charm.
 """
 from ..common import sens as sens_mod
@@ -80,6 +80,6 @@ STAT_TO_KEY = sens_mod.standard_stat_to_key("Dex", "flat_dex", "dex_pct", sub=("
 SPEC = SensSpec(
     class_id="wind_archer", stat_list=STAT_LIST, mainstat=MainStat("flat_dex", "dex_pct", subs=(("str", 0.25),)),
     status_rebuild_keys=STATUS_REBUILD_KEYS, companion_full_search_keys=COMPANION_FULL_SEARCH_KEYS, summon_time_keys=SUMMON_TIME_KEYS,
-    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="typed",
-    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(("final_damage", "final_damage_extra"),),
+    passive_levels=PASSIVE_LEVELS, semantics=SEMANTICS, bdi_toggle_wired=True, pin_monster_defense=False, baked_fd_form="factor",
+    reindeer_dose_in_rows=True, athena_as_in_aps=True, stat_to_key=STAT_TO_KEY, mult_extra=(),
 )

@@ -66,9 +66,9 @@ def test_static():
     assert "{attack_speed_total_block}/150" in src and "{attack_speed_with_delta}" not in src                                     # Actions Per Second includes Athena's direct AS (fixed 2026-11-22)
     assert "*(5000/(6000+{ib(\"monster_defense\")}*(1-{def_pen_total_block}/100)))" in src                                        # the rows' K formula reads def_pen_total_block
     assert "final_damage_typed_block = " in src and "{final_damage_typed_block}+{delta[\"final_damage\"]}+{fd_bonus_ref}" in src   # baked FD retypes the typed value in the additive bucket
-    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_BONUS}"} and SPEC.mult_extra == (("final_damage", "final_damage_extra"),)
+    assert bm.MULT_KIND_EXTRA_REF == {"final_damage": f"Summary!$B${bm.R_FD_BONUS}"} and SPEC.mult_extra == ()
     assert "roc_threshold_cr_block = f'({ib(\"crit_rate\")}+{boa_direct_delta}+{rainbow_crit_rate_block})'" in src                # no passive crit delta in the Ring's threshold
-    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "typed"
+    assert SPEC.bdi_toggle_wired and SPEC.reindeer_dose_in_rows and SPEC.athena_as_in_aps and not SPEC.pin_monster_defense and SPEC.baked_fd_form == "factor"
 
 
 def test_cursed_doll_value():
@@ -126,6 +126,7 @@ def test_baked_fd_both_directions_golden():
     pot = g[e]["potential"].get("cursed_doll", 0.0)
     true = g[e]["workbook"]["summary"]["total"] - g[u]["workbook"]["summary"]["total"]
     assert math.isclose(add["dps_gain"], true, rel_tol=1e-12), (add["dps_gain"], true)
+    pot *= rem["total"] / g[e]["workbook"]["summary"]["total"]           # (2026-12-14: the potential lines multiply with the artifact's effect ratio = block total / current total)
     assert math.isclose(rem["dps_gain"] - pot, true, rel_tol=1e-12), (rem["dps_gain"], pot, true)
 
 

@@ -64,7 +64,7 @@ class _Model(model_mod.ModelBase):
         if ahoy_ratio:
             helper_mult *= (1 + ahoy_ratio * self.ahoy_mateys_pct / 100)
         # Final Damage: the additive bracket (Inputs + Jolly Roger + Ahoy Mateys) x the multiplicative artifact bucket (Candle / Flaming Lava / Horn Flute)
-        final_mult = (1 + (self.final_damage + self.final_damage_extra) / 100) * (1 + self.art_final_damage / 100) * helper_mult
+        final_mult = (1 + self.final_damage / 100) * (1 + self.final_damage_extra / 100) * (1 + self.art_final_damage / 100) * helper_mult
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -126,12 +126,6 @@ class _Model(model_mod.ModelBase):
         self.normal_damage = normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
         final_damage = inp("final_damage")
-        if sens.get("final_damage_factor") is not None:
-            # Sensitivity: Corsair's workbook block shifts Inputs!final_damage INSIDE the additive Final Damage bracket (Inputs + Jolly Roger + Ahoy Mateys) - a baked-in
-            # Final Damage artifact what-if is a factor on the TYPED value ((1 + F/100) x factor - 1), not on the live artifact bucket (``baked_fd_form="typed"``
-            # in engine/sens_specs/corsair.py); every reader of the Input (K, the companion's Final Damage part, the strip's Jolly Roger scale) sees the shifted value
-            final_damage = ((1 + final_damage / 100) * sens["final_damage_factor"] - 1) * 100
-        final_damage += sens.get("final_damage_delta", 0.0)      # (+ Cross Cut Blast's level delta, Sensitivity only; the block adds it next to the typed value)
         self.final_damage = final_damage
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Gun Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (Athena's Gloves' dependent Max Damage, Sensitivity only)
@@ -274,7 +268,7 @@ class _Model(model_mod.ModelBase):
         self.final_damage_rest = final_damage_rest = ahoy_mateys_proc_fd             # the Final Damage the engine does not time
         jolly_roger_pct = jolly_roger_full * duty_cycle_uptime(jr["cooldown"], jr["duration"], True) if unlocked("JOLLY_ROGER_FD") else 0.0
         self.jolly_roger_pct = jolly_roger_pct
-        self.final_damage_extra = final_damage_extra = jolly_roger_pct + ahoy_mateys_proc_fd      # averaged model (engine off)
+        self.final_damage_extra = final_damage_extra = sens_mod.combine_pct(jolly_roger_pct, ahoy_mateys_proc_fd)      # averaged model (engine off; Final Damage sources multiply)
 
         # ---- Attack% bucket: Roll of the Dice's dice component only ----
         rd = D.ROLL_OF_THE_DICE
@@ -325,8 +319,8 @@ class _Model(model_mod.ModelBase):
             up_boss = 1 - math.exp(-(x_boss / (1 + mp["icd"] * x_boss)) * mfd["duration"])
             up_norm = 1 - math.exp(-(x_norm / (1 + mp["icd"] * x_norm)) * mfd["duration"])
             self.majestic_fd_pct = mfd["pct"] * ((1 - normal_weight) * up_boss + normal_weight * up_norm)
-            self.final_damage_rest = final_damage_rest = final_damage_rest + self.majestic_fd_pct      # the Final Damage the engine does not time
-            self.final_damage_extra = final_damage_extra = final_damage_extra + self.majestic_fd_pct
+            self.final_damage_rest = final_damage_rest = sens_mod.combine_pct(final_damage_rest, self.majestic_fd_pct)      # the Final Damage the engine does not time
+            self.final_damage_extra = final_damage_extra = sens_mod.combine_pct(final_damage_extra, self.majestic_fd_pct)
 
         # ---- Engine pass 1: the buff schedule (independent of the skill weights) ----
         self.engine_n = ENGINE_N = {}
@@ -340,11 +334,10 @@ class _Model(model_mod.ModelBase):
             # the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun".)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
-            eng_base = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=0.0, hex_period=20, hex_max=3,
+            eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=0.0, hex_period=20, hex_max=3,
                             hex_avg=0.0, charm_v=0.0, c_slot=0.0, stun=stun_vec, groups=[])
             cd_jr, dur_jr = eff_cooldown(jr["cooldown"], True), eff_duration(jr["duration"])
-            fd_scale = 100 / (100 + final_damage + final_damage_rest)
-            buffs = [dict(id="JR", kind="ramp", F=jolly_roger_full * fd_scale, dur=min(dur_jr, cd_jr), cd=cd_jr, on=unlocked("JOLLY_ROGER_FD"),
+            buffs = [dict(id="JR", kind="ramp", F=jolly_roger_full, dur=min(dur_jr, cd_jr), cd=cd_jr, on=unlocked("JOLLY_ROGER_FD"),
                           p0=1, p1=1, ramp_t=1, dur0=1)]
             eng_base.update(hex_v=pre.hex_v, hex_avg=pre.hex_avg, charm_v=pre.charm_val)
             eng_host = dict(eng_base, A0=roll_of_dice_pct + pre.a0, buffs=buffs)
@@ -355,8 +348,8 @@ class _Model(model_mod.ModelBase):
         self.e1 = e1
         # Final Damage of both sources at the CURRENT cast counts (Summary R_FD_ALL: the engine's Jolly Roger count when it is on) + the Ahoy Mateys proc: the bucket
         # the Sensitivity sheet's "mult"-kind Final Damage sweep bumps by 1% (``SensSpec.mult_extra``)
-        self.final_damage_all = ((jolly_roger_full * fight.buff_uptime(jr["cooldown"], jr["duration"], True, casts=ENGINE_N.get("JOLLY_ROGER_FD"))
-                                  if unlocked("JOLLY_ROGER_FD") else 0.0) + ahoy_mateys_proc_fd + self.majestic_fd_pct)
+        self.final_damage_all = sens_mod.combine_pct((jolly_roger_full * fight.buff_uptime(jr["cooldown"], jr["duration"], True, casts=ENGINE_N.get("JOLLY_ROGER_FD"))
+                                                      if unlocked("JOLLY_ROGER_FD") else 0.0), ahoy_mateys_proc_fd, self.majestic_fd_pct)
 
         # ---- artifact effects (full): everything that needs the action rate / startup delay / the timeline's status multiplier ----
         actx.aps, actx.startup = actions_per_second, buff_cast_startup_time
@@ -376,7 +369,7 @@ class _Model(model_mod.ModelBase):
         # the FULL live crit-rate total (Inputs + artifact bucket; CLAUDE.md item 13): what the cube / equipment tables test against the 100% cap
         self.crit_rate_total = self.crit_rate + self.crit_rate_bonus + self.art_crit_rate
         self.art_boss_damage, self.art_normal_damage = eff.agg_boss_damage + sens.get("boss_damage_extra", 0.0), eff.agg_normal_damage   # (+ Star Rock what-if)
-        self.art_final_damage = eff.agg_final_damage
+        self.art_final_damage = sens_mod.final_damage_bucket(eff.agg_final_damage, sens)      # (Sensitivity: baked-in Final Damage what-ifs / passive level ratios multiply the whole product)
         self.art_damage = eff.agg_damage                                           # Hexagon Damage%
         self.monster_dmg_bonus = swift_weaken_bonus + eff.agg_enemy_dmg_taken      # Summary R_MONSTER_DMG_BONUS: Swift Fire's Weaken + Peach Tree / Silver Pendant
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
@@ -528,12 +521,12 @@ class _Model(model_mod.ModelBase):
         self.begin_companion(summon_time_inc)          # (effective Summoning Time Increase % = Inputs + Arwen's Glass Shoes)
         if (choice != "None" and c_level >= 1) or pl_on or sens.get("want_comp_host"):   # (Sensitivity: the comparison tables need the host with no companion / stun too)
             basic_b, basic_n = pairs["EIGHT_LEGS_EASTON"][:2] if "EIGHT_LEGS_EASTON" in pairs else (0.0, 0.0)
-            fdpart = 1 + (final_damage + ahoy_mateys_proc_fd + jolly_roger_full) / 100
+            fdpart = (1 + final_damage / 100) * (1 + ahoy_mateys_proc_fd / 100) * (1 + jolly_roger_full / 100)
             boss_pct_c = boss_damage + self.art_boss_damage + self.monster_dmg_bonus
             norm_pct_c = normal_damage + self.art_normal_damage + self.monster_dmg_bonus
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
                 unit=self.hit_damage(100.0, True) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
-                avgbuff=attack_bucket_mult * (1 + (final_damage + final_damage_extra) / 100), attack_bucket_avg=self.attack_bucket_avg,
+                avgbuff=attack_bucket_mult * (1 + final_damage / 100) * (1 + final_damage_extra / 100), attack_bucket_avg=self.attack_bucket_avg,
                 agg_damage_avg=self.art_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (roll_of_dice_pct + pre.agg_attack_pct - pre.charm_avg + charm + extra) / 100) * fdpart,
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,

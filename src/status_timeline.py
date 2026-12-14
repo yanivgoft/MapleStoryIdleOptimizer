@@ -103,6 +103,7 @@ def solve(h):
     out = dict(nb=nb, act=act, mult=mult, hexf=hexf, buffs={}, groups={}, rows={})
     atk_sum = [0.0] * nb
     inf_sum = [0.0] * nb
+    inf_prod = [1.0] * nb          # (the engine: Final Damage sources ALWAYS multiply, ``fd_product``; the Excel strip adds simultaneous ramping buffs, the workbooks keep that)
     for b in h["buffs"]:
         cdb = _cd_bins(b["cd"])
         if not b["on"]:
@@ -124,10 +125,12 @@ def solve(h):
             out["buffs"][b["id"]]["eff"] = eff
         else:
             inf_sum = [inf_sum[i] + eff[i] for i in range(nb)]
+            inf_prod = [inf_prod[i] * (1 + eff[i] / 100) for i in range(nb)]
             out["buffs"][b["id"]]["eff"] = eff
     # attack buffs overlap-capped through their own cover (F * cover); Infinity multiplicative
     charm = [h.get("charm_v", 0.0) if (i >= 10 and (i - 10) % 10 < 5) else 0.0 for i in range(nb)]
-    Bbuff = [(1 + (h["A0"] + charm[i] + atk_sum[i]) / 100) * (1 + inf_sum[i] / 100) for i in range(nb)]
+    fd_factor = inf_prod if h.get("fd_product") else [1 + inf_sum[i] / 100 for i in range(nb)]
+    Bbuff = [(1 + (h["A0"] + charm[i] + atk_sum[i]) / 100) * fd_factor[i] for i in range(nb)]
     n_act = sum(act)
     Bbuff_mean = sum(Bbuff[i] * act[i] for i in range(nb)) / n_act
     Bmodel = Bbuff_mean * (1 + h["hex_avg"] / 100)

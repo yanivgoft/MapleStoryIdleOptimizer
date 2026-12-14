@@ -2221,6 +2221,33 @@ engine (the workbook has no ramp); the ILM and Bishop golden tests compare the s
   confirmed refresh-together for Arcane Aim and Concentration only): if the stacks really expire one by one the old number returns.
 The Hero / FP / ILM class goldens and the Night Walker snapshot were refreshed (pin the engine).
 
+## Equip rows: potential lines are applied to the block's stats (2026-12-14, engine only; user reports)
+
+First report: a Bottle of Emotion with a Legendary Status Effect Damage line read 22.0 % equipped / 20.1 % unequipped (21.7 % with the line typed in) against a true with / without gain of 20.9 %: the equip row added the lines' DPS (rate x points, measured at the current state) as a flat amount to an effect
+that multiplies everything.  A first fix scaled the amount by the effect ratio (still used for the explicit `artifact_potential_gain` constants).  A scan of every artifact against a line of each stat (FP Mage, World Boss, 168 pairs) then showed the rate x points estimate is wrong whenever the line's stat shares the
+artifact's own bucket or has diminishing returns: Ring of Cycles + Critical Rate +-6.7 pp, Star Rock + Boss Damage +-4.4, Hexagon Necklace + Damage % +-3.3 (it multiplies the Damage value), Book of Ancient + Critical Rate +-1.5-3.0, Sayram's / Candle + Boss Damage +-1.3 / 0.8, Icy Soul Rock / Contract of Darkness + Critical Rate, Defense Penetration -0.4 for every artifact.
+**Now exact**: with `artifact_lines` the row applies the ACTIVE lines (rank-specific unlock stars, same-stat lines add, Defense Penetration combines multiplicatively) to the stats of the same block as the toggle - adding the artifact adds its lines, removing it removes them (the preset page holds the lines of what is equipped) -
+through the ordinary stat-step terms (`_stat_sens` with the toggled equipment, so Book of Ancient's dependent Crit Damage and the main-stat flat-attack channel follow).  `potential_gain` is the DPS the lines add on top of the artifact's effect, in that state.  After the scan every combination is within 0.05 pp of two plain
+compute() runs (Main Stat % +0.15 pp is the flat-attack channel the Sensitivity adds on purpose and compute() ignores; Book of Ancient + Critical Rate includes the dependent Crit Damage the plain pair omits).  Tests: `tests/golden/test_equip_row_potential_lines.py`, `tests/golden/test_artifact_lines_ranking.py` (now compares with full runs).
+Still by design: with the same typed numbers an equipped and an unequipped artifact are different characters (typed stats include what is equipped), so an artifact with a baked Final Damage on a class with live additive Final Damage differs by up to ~0.9 pp between the two views.
+
+## Final Damage sources always multiply; every Sensitivity block re-solves (2026-12-14, engine only; user)
+
+User rule: "Final damage sources are ALWAYS multiplied, regardless of the source. Gaining X% final damage is always X% DPS."  The workbooks (and the engine until now) summed the typed Final Damage and the live FD
+buffs of ten classes (Hero, Paladin, Dark Knight, Buccaneer, Corsair, Marksman, Blaze Wizard, Dawn Warrior, Night Walker, Wind Archer; Bowmaster's Mortal Blow too) inside ONE additive bracket `1 + (typed + live)/100`,
+which understated every live FD buff and made an artifact's baked FD asymmetric between its equipped and unequipped rows.  Now `(1 + typed/100) x prod(1 + source_i/100)` (`sens.combine_pct` for a combined %,
+`sens.final_damage_bucket`); the timeline strip multiplies simultaneous FD buffs (`status_timeline.solve(fd_product=True)`, set in every `eng_host` / `eng_base`; the Excel generator is unchanged); a passive that
+grants FD enters the Sensitivity as a level ratio (`final_damage_passive_ratio`); `mult_extra` / `baked_fd_form="typed"` / `fd_scale` are gone.  Total DPS moves most where several live FD sources stack (largest
+class-golden shifts: Paladin 47 %, Buccaneer 45 %, Corsair 36 %, Hero 33 %, Dark Knight 19 %, Marksman 13 %, Bowmaster 8 %, Bishop 7 %, Shadower 7 %).  The goldens of these classes were refreshed and PIN THE ENGINE (no
+longer independent workbook values); Bowmaster's baked-chain sensitivity cases also had their stored typed Final Damage re-derived multiplicatively (27.68, was 30.116).  Tests: `test_equip_pairs_exact.py`,
+`test_final_damage_*` sweeps in `sens_test_common.py`.
+
+**Every Sensitivity block now fully re-solves** the timeline strip and the companion summon-time search (no `strip_reused` / `summon_time_pinned` shortcut; both flags are always False, `block_rel` is just `block`).
+The pins were where the last equip-row gaps came from: with Horn Flute equipped the pinned summon window left a ~5e-5 relative residual between a block and the real model, and a reused strip missed timing
+changes of stats outside `STATUS_REBUILD_KEYS`.  Result: with the artifact's stats typed in, an artifact's equipped and unequipped rows agree within 0.02 pp for every class (`test_equip_pairs_exact.py`).
+By design and still different: Book of Ancient's dependent Crit Damage with live crit-rate sources (Dark Knight, Dawn Warrior, Night Lord, Shadower), Paladin's Combat Orders knock-on for Buff Duration / Cooldown
+rows, the Main Stat % flat-attack channel, and the fact that identical typed numbers equipped vs unequipped are different characters.
+
 ## Chalice's window is a buff: Buff Duration Increase applies (2026-12-08, engine only; user)
 
 **Chalice**'s 30 s Final Damage window is a buff on the player and scales with Buff Duration Increase `b`: `30 (1 + b)` (the end-of-fight window of fixed fights and the Chapter Hunt kill-renewal `1 - 0.98^(kills in the window)` both use it).  `Ctx.bdi` carries `b` (set by every class from its Fight).

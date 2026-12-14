@@ -49,24 +49,34 @@ def test_saturated_effect_is_zero_without_lines():
         assert r["dps_gain"] == 0.0 and r["pct_gain"] == 100.0 and r["potential_gain"] == 0.0
 
 
+def line_points():
+    return potentials.VALUES["Damage %"]["Legendary"], potentials.VALUES["Boss Monster Damage %"]["Epic"]
+
+
 def test_equipped_row_includes_the_lines():
-    """The reported case: equipped, effect saturated, lines entered -> the row is the lines' value (> 0), not 0%."""
-    d = inputs(60, True, artifact_lines=LINES)
-    gains, _rates, base_total = potentials.hook_for(fp_mage, inputs(60, True), LINES)
-    assert gains[ARWEN] > 0
-    r = arwen_row(d)
-    assert r["potential_gain"] == gains[ARWEN] and math.isclose(r["dps_gain"], gains[ARWEN], rel_tol=1e-12)
+    """The reported case: equipped, effect saturated, lines entered -> the row is the lines' value (> 0), not 0%.  Exact since 2026-12-14: the lines are removed from the typed stats of
+    the block, so the row equals the difference of two plain compute() runs (typed with the lines / typed without them and without the shoes)."""
+    wb = "World Boss"             # pure boss content: the time-weighted ratio blend of Breakthrough is the plain dollar difference
+    d0 = inputs(60, True, wb)
+    dmg, boss = line_points()
+    r = arwen_row(inputs(60, True, wb, artifact_lines=LINES))
+    t_on = total(d0)
+    t_off = total(inputs(60, False, wb, damage=d0["damage"] - dmg, boss_damage=d0["boss_damage"] - boss))
+    assert r["equipped"] is True and t_on > t_off
+    assert r["potential_gain"] > 0 and math.isclose(r["dps_gain"], t_on - t_off, rel_tol=1e-9)
     # % gain divides by the hypothetical-UNEQUIPPED total (item 15): total / (total - gain)
-    assert math.isclose(r["pct_gain"], base_total / (base_total - gains[ARWEN]) * 100, rel_tol=1e-12) and r["pct_gain"] > 100
-    assert r["equipped"] is True
+    assert math.isclose(r["pct_gain"], t_on / t_off * 100, rel_tol=1e-9) and r["pct_gain"] > 100
 
 
 def test_unequipped_row_is_effect_plus_lines():
-    d = inputs(60, False, artifact_lines=LINES)
-    gains, _rates, base_total = potentials.hook_for(fp_mage, inputs(60, False), LINES)
-    r = arwen_row(d)
-    assert r["equipped"] is False and r["potential_gain"] == gains[ARWEN] > 0
-    assert math.isclose(r["pct_gain"], (base_total + gains[ARWEN]) / base_total * 100, rel_tol=1e-12)
+    wb = "World Boss"
+    d0 = inputs(60, False, wb)
+    dmg, boss = line_points()
+    r = arwen_row(inputs(60, False, wb, artifact_lines=LINES))
+    t_off = total(d0)
+    t_on = total(inputs(60, True, wb, damage=d0["damage"] + dmg, boss_damage=d0["boss_damage"] + boss))
+    assert r["equipped"] is False and r["potential_gain"] > 0
+    assert math.isclose(r["dps_gain"], t_on - t_off, rel_tol=1e-9) and math.isclose(r["pct_gain"], t_on / t_off * 100, rel_tol=1e-9)
 
 
 def exact_effect(typed, equipped):

@@ -60,7 +60,7 @@ class _Model(model_mod.ModelBase):
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
         maple_mult = (1 + maple_ratio * self.maple_hero_pct / 100) if maple_ratio else 1.0
         extra_fd_mult = (1 + extra_fd_pct / 100)
-        final_mult = (1 + (self.final_damage + self.mortal_blow_bonus) / 100) * (1 + self.art_final_damage / 100) * maple_mult * extra_fd_mult
+        final_mult = (1 + self.final_damage / 100) * (1 + self.mortal_blow_bonus / 100) * (1 + self.art_final_damage / 100) * maple_mult * extra_fd_mult
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch (its own multiplier x its own target count)
         base_hit = (
@@ -124,7 +124,7 @@ class _Model(model_mod.ModelBase):
         self.boss_damage = boss_damage = inp("boss_damage")
         self.normal_damage = normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
-        self.final_damage = inp("final_damage") + sens.get("final_damage_delta", 0.0)      # (+ Reckless Hunt's / Armor Break's level deltas, Sensitivity only)
+        self.final_damage = inp("final_damage")           # (Reckless Hunt's / Armor Break's level ratio multiplies the whole product: ``sens_mod.final_damage_bucket``)
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Bow Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Bow Expert's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         # (+ Book of Ancient's direct Crit Rate what-if / Critical Shot's level delta, Sensitivity only: the workbook's Ring of Cycles threshold includes both)
@@ -271,7 +271,7 @@ class _Model(model_mod.ModelBase):
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
             is_dur, is_cd = eff_duration(is_duration), eff_cooldown(ist["cooldown"], False)
             buffs = [dict(id="IS", kind="atk", F=illusion_step_pct, dur=is_dur, cd=is_cd, on=unlocked("ILLUSION_STEP"))]
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=marksmanship_base_pct + marksmanship_cond_avg + attack_mult_delta + pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg,
                             c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip

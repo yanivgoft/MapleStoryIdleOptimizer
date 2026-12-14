@@ -156,7 +156,7 @@ class _Model(model_mod.ModelBase):
         self.boss_damage = boss_damage = inp("boss_damage")
         self.normal_damage = normal_damage = inp("normal_damage")
         self.status_effect_damage = status_effect_damage = inp("status_effect_damage")
-        self.final_damage = inp("final_damage") + sens.get("final_damage_delta", 0.0)      # (+ Shadower Instinct's / Shadow Shifter's level deltas, Sensitivity only)
+        self.final_damage = inp("final_damage")           # (Shadower Instinct's / Shadow Shifter's level ratio multiplies the whole product: ``sens_mod.final_damage_bucket``)
         self.min_damage = inp("min_damage") + sens.get("min_damage_delta", 0.0)      # (+ Dagger Mastery's level delta, Sensitivity only)
         self.max_damage = inp("max_damage") + sens.get("max_damage_delta", 0.0)      # (+ Dagger Expert's level delta / Athena's Gloves' dependent Max Damage, Sensitivity only)
         self.crit_rate = crit_rate = inp("crit_rate") + sens.get("crit_rate_threshold_extra", 0.0) + sens.get("crit_rate_delta", 0.0)   # (+ Book of Ancient what-if / Critical Edge's level delta)
@@ -323,13 +323,12 @@ class _Model(model_mod.ModelBase):
             id_cd = eff_cooldown(BUFFS["INTO_DARKNESS"]["cooldown"], True)
             ss_dur = eff_duration(BUFFS["SMOKESCREEN"]["duration"])
             ss_cd = eff_cooldown(BUFFS["SMOKESCREEN"]["cooldown"], True)
-            # Smokescreen's strip effect carries Into Darkness's steady-state average (mean-field cross term, fd_cross_scale in the builder)
-            cross = 1 + (id_pct * min(1.0, id_dur / id_cd) / 100 if unlocked("INTO_DARKNESS") else 0.0)
+            # (Final Damage sources multiply: the strip multiplies Into Darkness and Smokescreen where they overlap - the builder's mean-field ``fd_cross_scale`` is not needed)
             buffs = [dict(id="DS", kind="atk", F=dsa_pct, dur=ds_dur, cd=ds_cd, on=unlocked("DARK_SIGHT_ATK")),
                      dict(id="ID", kind="ramp", F=id_pct, dur=min(id_dur, id_cd), cd=id_cd, on=unlocked("INTO_DARKNESS"), p0=1, p1=1, ramp_t=1, dur0=1),
-                     dict(id="SS", kind="ramp", F=ss_pct * cross, dur=min(ss_dur, ss_cd), cd=ss_cd, on=unlocked("SMOKESCREEN"), p0=1, p1=1, ramp_t=1,
+                     dict(id="SS", kind="ramp", F=ss_pct, dur=min(ss_dur, ss_cd), cd=ss_cd, on=unlocked("SMOKESCREEN"), p0=1, p1=1, ramp_t=1,
                           dur0=1)]
-            eng_host = dict(T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=steal_avg + meso_mastery_avg + art_a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec,
                             buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip

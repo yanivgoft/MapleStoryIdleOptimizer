@@ -176,8 +176,8 @@ def test_status_effect_damage_line():
 
 
 def test_sensitivity_hook():
-    """potential_gains() -> inputs["artifact_potential_gain"] -> engine.sensitivity: the equip row's DPS gain grows by exactly the potential gain (added
-    unsigned, both directions) and the row reports it as ``potential_gain``."""
+    """potential_gains() -> inputs["artifact_potential_gain"] -> engine.sensitivity: the equip row's DPS gain grows by exactly the potential gain (scaled by the artifact's
+    effect ratio, both directions) and the row reports that amount as ``potential_gain``."""
     from engine import cubes, sensitivity
     from engine.classes import fp_mage
     inp = fp_mage.defaults("World Boss")
@@ -190,9 +190,12 @@ def test_sensitivity_hook():
     for equipped in (False, True):
         i = dict(inp, artifacts=[{"key": "ring_of_cycles", "star": 5}] if equipped else [])
         without = {r["key"]: r for r in sensitivity.run(fp_mage, i, which=["artifacts"])["artifacts"]["rows"]}["ring_of_cycles"]
-        with_pot = {r["key"]: r for r in sensitivity.run(fp_mage, dict(i, artifact_potential_gain=gains), which=["artifacts"])["artifacts"]["rows"]}["ring_of_cycles"]
-        assert with_pot["potential_gain"] == gains["ring_of_cycles"]
-        assert close(with_pot["dps_gain"], without["dps_gain"] + gains["ring_of_cycles"], 1e-12, 1e-6)
+        res = sensitivity.run(fp_mage, dict(i, artifact_potential_gain=gains), which=["artifacts"])["artifacts"]
+        with_pot = {r["key"]: r for r in res["rows"]}["ring_of_cycles"]
+        # 2026-12-14: the lines are extra stats that the artifact's effect multiplies, so they enter scaled by the effect ratio (the block total / the current total), in both directions
+        scale = with_pot["new_total"] / res["baseline_total"]
+        assert close(with_pot["potential_gain"], gains["ring_of_cycles"] * scale, 1e-12, 1e-6)
+        assert close(with_pot["dps_gain"], without["dps_gain"] + gains["ring_of_cycles"] * scale, 1e-12, 1e-6)
 
 
 def test_golden():

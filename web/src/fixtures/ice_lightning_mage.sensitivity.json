@@ -29,8 +29,8 @@
     "boss_ratio": 1.000017894450231,
     "normal_ratio": 1.0000178944502311,
     "semantics": "adds the main stat's flat-Attack channel (1 INT = 1 Attack before ATTACK%) next to STAT_DAMAGE",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "int_pct",
@@ -49,8 +49,8 @@
     "boss_ratio": 1.0024870701333441,
     "normal_ratio": 1.0024870701333446,
     "semantics": "adds the main stat's flat-Attack channel (1 INT = 1 Attack before ATTACK%) next to STAT_DAMAGE",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "damage",
@@ -69,8 +69,8 @@
     "boss_ratio": 1.0008938599205695,
     "normal_ratio": 1.00089385992057,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "damage_amp",
@@ -89,8 +89,8 @@
     "boss_ratio": 1.0049382716049384,
     "normal_ratio": 1.0049382716049386,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "boss_damage",
@@ -110,7 +110,7 @@
     "normal_ratio": 0.9999487412909436,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "normal_damage",
@@ -129,8 +129,8 @@
     "boss_ratio": 1.0,
     "normal_ratio": 1.0025600884766577,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "status_effect_damage",
@@ -150,7 +150,7 @@
     "normal_ratio": 1.0017591339648175,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "final_damage",
@@ -169,8 +169,8 @@
     "boss_ratio": 1.0100000000000002,
     "normal_ratio": 1.0100000000000002,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "min_damage",
@@ -189,8 +189,8 @@
     "boss_ratio": 1.0016874789065136,
     "normal_ratio": 1.0016874789065133,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "max_damage",
@@ -209,8 +209,8 @@
     "boss_ratio": 1.0016874789065136,
     "normal_ratio": 1.0016874789065133,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "crit_rate",
@@ -230,7 +230,7 @@
     "normal_ratio": 1.0,
     "semantics": "Book of Ancient (if equipped): Crit Damage follows the crit-rate change",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "crit_damage",
@@ -249,8 +249,8 @@
     "boss_ratio": 1.002125850340136,
     "normal_ratio": 1.002125850340136,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "attack_speed",
@@ -269,8 +269,8 @@
     "boss_ratio": 1.0021272111566755,
     "normal_ratio": 1.0020802735555896,
     "semantics": "Athena's Gloves (if equipped): Max Damage follows; Bottle of Emotion (if equipped): Final Damage follows",
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "def_pen",
@@ -289,8 +289,8 @@
     "boss_ratio": 1.002337720562334,
     "normal_ratio": 1.002337720562334,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "basic_attack_damage",
@@ -310,7 +310,7 @@
     "normal_ratio": 1.003122215097228,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_damage",
@@ -330,7 +330,7 @@
     "normal_ratio": 1.0022948964378329,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_1st",
@@ -350,7 +350,7 @@
     "normal_ratio": 1.0002821139740459,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_2nd",
@@ -370,7 +370,7 @@
     "normal_ratio": 1.0005803713563386,
     "semantics": "adds High Wisdom's (Crit Rate), Spell Mastery's (Min Damage) and Magic Acceleration's (Attack Speed) level deltas",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_3rd",
@@ -390,7 +390,7 @@
     "normal_ratio": 1.0005299466926696,
     "semantics": "adds Magic Critical's Crit Rate / Crit Damage level delta",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_4th",
@@ -410,7 +410,7 @@
     "normal_ratio": 1.0010056959090345,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "skill_lvl_all",
@@ -430,7 +430,7 @@
     "normal_ratio": 1.002400016943032,
     "semantics": "adds High Wisdom, Magic Critical (Crit Rate / Crit Damage), Spell Mastery and Magic Acceleration level deltas",
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "flat_attack",
@@ -449,8 +449,8 @@
     "boss_ratio": 1.0000008269937373,
     "normal_ratio": 1.0000008269937373,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "attack_pct",
@@ -469,8 +469,8 @@
     "boss_ratio": 1.0000290086300676,
     "normal_ratio": 1.0000290086300678,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "skill_cooldown_decrease",
@@ -509,8 +509,8 @@
     "boss_ratio": 1.0,
     "normal_ratio": 1.0,
     "semantics": null,
-    "strip_reused": true,
-    "summon_time_pinned": true
+    "strip_reused": false,
+    "summon_time_pinned": false
    },
    {
     "key": "buff_duration_increase_pct",
@@ -530,7 +530,7 @@
     "normal_ratio": 1.000355515609218,
     "semantics": null,
     "strip_reused": false,
-    "summon_time_pinned": true
+    "summon_time_pinned": false
    },
    {
     "key": "companion_summon_time_increase_pct",
@@ -1019,10 +1019,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 3.98320232832527e+16,
-    "ratio": 1.0800000000000003,
-    "dps_gain": 2950520243203914.0,
-    "pct_gain": 108.00000000000003,
+    "new_total": 3.9832023283252696e+16,
+    "ratio": 1.08,
+    "dps_gain": 2950520243203906.0,
+    "pct_gain": 108.0,
     "rank_position": null
    },
    {
@@ -1145,10 +1145,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": true,
-    "new_total": 3.946320825285222e+16,
-    "ratio": 1.0700000000000005,
-    "dps_gain": 2581705212803434.0,
-    "pct_gain": 107.00000000000006,
+    "new_total": 3.946320825285221e+16,
+    "ratio": 1.07,
+    "dps_gain": 2581705212803417.5,
+    "pct_gain": 107.0,
     "rank_position": null
    },
    {
@@ -1218,9 +1218,9 @@
     "potential_gain": 0.0,
     "baked_into_inputs": false,
     "new_total": 3.909439322245171e+16,
-    "ratio": 1.06,
-    "dps_gain": 2212890182402929.5,
-    "pct_gain": 106.0,
+    "ratio": 1.0599999999999998,
+    "dps_gain": 2212890182402921.2,
+    "pct_gain": 105.99999999999999,
     "rank_position": null
    },
    {

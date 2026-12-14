@@ -264,11 +264,8 @@ def test_artifact_potentials_main_stat(client, cid):
     assert r.status_code == 200, r.text
     out = r.json()
     inputs = engine_inputs(cid, c.case)
-    sens = sensitivity.run(c.module, dict(inputs), which=["stats"])
-    rates = cubes.sweep_rates(sens)
     state = {"hexagon_necklace": {"star": 5, "lines": [("Legendary", "Main Stat %"), ("Epic", "Damage %")]}}
-    kw = {"stat_to_key": features.STAT_TO_KEY_BY_CLASS[cid]["potentials"]} if c.spec_maps else {}
-    direct = potentials.potential_table(state, rates, sens["baseline_total"], [], **kw)
+    direct = sensitivity.potential_rows(c.module, dict(inputs), state, [])          # exact since 2026-12-14: the lines are applied to the character's stats (the class's own stat map)
     row = next(x for x in out["rows"] if x["key"] == "hexagon_necklace")
     dr = next(x for x in direct if x["key"] == "hexagon_necklace")
     _same(dr["total"], row["total"], "total")

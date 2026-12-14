@@ -199,12 +199,24 @@ def def_pen_with_dose(def_pen, sens):
     return def_pen
 
 
+def combine_pct(*pcts):
+    """The single % equivalent of several multiplicative sources (Final Damage sources ALWAYS multiply, user 2026-12-14): ``(prod(1 + p/100) - 1) x 100``."""
+    out = 1.0
+    for p in pcts:
+        out *= 1 + p / 100
+    return (out - 1) * 100
+
+
 def final_damage_bucket(agg_final_damage, sens):
-    """Live artifact Final Damage bucket (in %) with a baked-in Final Damage what-if: a factor (1 + x/100) when adding the artifact, 1/(1 + x/100) when
-    removing it, (1 + new)/(1 + old) for Bottle of Emotion's Attack-Speed-dependent value - on the whole product, so applied to ``1 + bucket/100``."""
+    """Live artifact Final Damage bucket (in %) with the Sensitivity terms that multiply the whole Final Damage product: a baked-in Final Damage what-if (a factor (1 + x/100) when
+    adding the artifact, 1/(1 + x/100) when removing it, (1 + new)/(1 + old) for Bottle of Emotion's Attack-Speed-dependent value) and the level ratio of the passives that give
+    Final Damage (Power Stance, Inner Shout ...: ``(1 + new/100)/(1 + old/100)``) - on the whole product, so applied to ``1 + bucket/100``."""
+    f = 1.0
     if sens.get("final_damage_factor") is not None:
-        return ((1 + agg_final_damage / 100) * sens["final_damage_factor"] - 1) * 100
-    return agg_final_damage
+        f *= sens["final_damage_factor"]
+    if sens.get("final_damage_passive_ratio") is not None:
+        f *= sens["final_damage_passive_ratio"]
+    return ((1 + agg_final_damage / 100) * f - 1) * 100 if f != 1.0 else agg_final_damage
 
 
 def boa_crit_damage_delta(sens, own_total_crit_rate):
