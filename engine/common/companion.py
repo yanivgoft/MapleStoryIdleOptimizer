@@ -6,6 +6,7 @@ import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
+from . import content as content_mod  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
@@ -66,6 +67,7 @@ def normalise_companion(choice, level):
 def stub_host(content, fight, pvp_len):
     """Neutral host (all player-side values zero / one): only enough for the companion model to report its stun windows."""
     return dict(mt=content.monster_type, T=content.fight_duration, content=content.content_type, pvp_len=pvp_len, cap=fight.max_enemies_hit,
+                tb0=content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(content.content_type),
                 w=content.normal_weight, unit=1.0,
                 bad=0.0, sd=0.0, aps=1.5, avgbuff=1.0, attack_bucket_avg=0.0, charm_val=0.0, agg_damage_avg=0.0, hex_avg=0.0,
                 hex_snap=lambda st: 0.0,
@@ -108,6 +110,15 @@ def stun_windows(content, fight, pvp_len, pst, choice, c_level, summon_time_inc,
     return stun_info, stun_pin
 
 
+def player_stun_vector(pst, content_type, fight_duration):
+    """The timeline strip's share of every second the BOSS is stunned by the player's own skills: the stun-vector of ``status_timeline.pl_stun_vector`` times
+    the share of a skill stun that lands on the boss of this content (``content.boss_stun_factor``: 0 in Chapter Boss / Weapon / Enhancement Dungeon / World Boss,
+    where only the content's own KO windows stun it)."""
+    fac = content_mod.boss_stun_factor(content_type)
+    vec = stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX)
+    return vec if fac == 1.0 else [x * fac for x in vec]
+
+
 def horn_window(actx, monster_type, fight_duration, pvp_len, summon_time_inc, stun_pin, choice, c_level):
     """Companion!horn_uptime's timing inputs (s0, w0, d_comp, period, ts_window): the share of the player's boss DAMAGE dealt while the companion
     is out, from the candidate-0 timing of the stub-host run (which already carries the player's own stun in Breakthrough / Hero Dungeon)."""
@@ -132,6 +143,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     strip = m.e_engine
     return dict(
         mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
+        tb0=content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type),
         bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,

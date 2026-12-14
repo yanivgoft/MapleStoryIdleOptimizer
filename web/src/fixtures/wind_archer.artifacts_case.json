@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 9810542162.500652,
+  "total_dps": 9080009356.488678,
   "artifacts": {
    "equipped": [
     {
@@ -142,7 +142,7 @@
      }
     }
    },
-   "horn_flute_uptime": 0.5557074504442925,
+   "horn_flute_uptime": 0.5485714285714285,
    "extra_boss_multiplier": 1.0,
    "extra_normal_multiplier": 1.0,
    "hexagon_charm": {
@@ -154,81 +154,81 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 6395561702.49487,
-  "boss_dps": 9810542162.500652,
+  "player_dps": 5867784760.691022,
+  "boss_dps": 9080009356.488678,
   "normal_dps": 2483944935.748767,
-  "player_boss_dps": 6395561702.49487,
+  "player_boss_dps": 5867784760.691022,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "FAIRY_SPIRAL",
     "name": "Fairy Spiral (basic attack)",
-    "dps": 3414309766.108776,
-    "share": 0.34802457494749583,
-    "boss_dps": 3414309766.108776,
+    "dps": 3267282072.831363,
+    "share": 0.3598324566148741,
+    "boss_dps": 3267282072.831363,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "TRIFLING_WIND",
     "name": "Trifling Wind (Spirit Arrows from skills)",
-    "dps": 624416411.1154591,
-    "share": 0.06364749274532437,
-    "boss_dps": 624416411.1154591,
+    "dps": 597527666.1391951,
+    "share": 0.06580694387855393,
+    "boss_dps": 597527666.1391951,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SONG_SPIRIT_ARROWS",
     "name": "Song of Heaven (Spirit Arrows)",
-    "dps": 419775738.56501377,
-    "share": 0.04278823041702471,
-    "boss_dps": 419775738.56501377,
+    "dps": 401699271.35407996,
+    "share": 0.04423996227129668,
+    "boss_dps": 401699271.35407996,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "STORM_BRINGER",
     "name": "Storm Bringer (giant arrow)",
-    "dps": 413985916.80705655,
-    "share": 0.04219806713531659,
-    "boss_dps": 413985916.80705655,
+    "dps": 396158772.06416875,
+    "share": 0.04362977575359756,
+    "boss_dps": 396158772.06416875,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SPIRALING_VORTEX",
     "name": "Spiraling Vortex",
-    "dps": 448827156.4711529,
-    "share": 0.045749475313069686,
-    "boss_dps": 448827156.4711529,
+    "dps": 345251658.8239637,
+    "share": 0.038023271262076726,
+    "boss_dps": 345251658.8239637,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PINPOINT_PIERCE_ARROW1",
     "name": "Pinpoint Pierce (first arrow)",
-    "dps": 141866732.02354354,
-    "share": 0.014460641386956997,
-    "boss_dps": 141866732.02354354,
+    "dps": 119466721.70403662,
+    "share": 0.0131571143832208,
+    "boss_dps": 119466721.70403662,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "PINPOINT_PIERCE_ARROW2",
     "name": "Pinpoint Pierce (second arrow)",
-    "dps": 318125399.0830977,
-    "share": 0.0324268928071157,
-    "boss_dps": 318125399.0830977,
+    "dps": 267895072.91208214,
+    "share": 0.029503832253283006,
+    "boss_dps": 267895072.91208214,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SONG_OF_HEAVEN",
     "name": "Song of Heaven",
-    "dps": 614254582.3207715,
-    "share": 0.06261168568936677,
-    "boss_dps": 614254582.3207715,
+    "dps": 472503524.8621318,
+    "share": 0.05203777951225076,
+    "boss_dps": 472503524.8621318,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,26 +236,26 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 3414980460.0057826,
-   "boss_dps": 3414980460.0057826,
+   "dps": 3212224595.7976565,
+   "boss_dps": 3212224595.7976565,
    "normal_dps": 2483944935.748767,
-   "share": 0.3480929395583295,
-   "damage": 203665049833.3612,
-   "uplift": 35383582367.043564,
-   "own_dps": 2909500711.90516,
-   "own_boss_dps": 2909500711.90516,
+   "share": 0.3537688640708464,
+   "damage": 192392076595.35236,
+   "uplift": 32463645110.483604,
+   "own_dps": 2748458237.0764623,
+   "own_boss_dps": 2748458237.0764623,
    "own_normal_dps": 2483944935.748767,
-   "effects_dps": 505479748.10062265,
-   "effects_boss_dps": 505479748.10062265,
+   "effects_dps": 463766358.72119427,
+   "effects_boss_dps": 463766358.72119427,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 3414980460.0057826,
+    "comp_boss_dps": 3212224595.7976565,
     "comp_norm_dps": 2483944935.748767,
-    "comp_blend_dps": 3414980460.0057826,
-    "own_boss_dps": 2909500711.90516,
+    "comp_blend_dps": 3212224595.7976565,
+    "own_boss_dps": 2748458237.0764623,
     "own_norm_dps": 2483944935.748767,
     "best": 1,
     "s": 31.6,
@@ -265,43 +265,29 @@
     "horn_uptime": 0.5485714285714286,
     "s0": 31.6,
     "W0": 38.4,
-    "stunfracB": 0.15,
+    "stunfracB": 0.0,
     "stunfracN": 0.15,
-    "hasstun": 1,
-    "dmg_b": 203665049833.3612,
+    "hasstun": 0,
+    "dmg_b": 192392076595.35236,
     "dmg_n": 173876145502.4137,
-    "upl_b": 35383582367.043564,
+    "upl_b": 32463645110.483604,
     "upl_n": 0.0
    }
   },
-  "engine_on": true,
-  "engine": {
-   "casts": {
-    "SPIRALING_VORTEX": 4,
-    "PINPOINT_PIERCE_ARROW1": 4,
-    "PINPOINT_PIERCE_ARROW2": 4,
-    "SONG_OF_HEAVEN": 2
-   },
-   "phi_unif": 1.045,
-   "phi_rows": {
-    "SPIRALING_VORTEX": 1.2999999999999994,
-    "PINPOINT_PIERCE_ARROW1": 1.1874999999999993,
-    "PINPOINT_PIERCE_ARROW2": 1.1874999999999996,
-    "SONG_OF_HEAVEN": 1.2999999999999994
-   }
-  },
+  "engine_on": false,
+  "engine": null,
   "derived": {
    "attack": 4750000.0,
    "stat_damage": 72.0,
    "actions_per_second": 1.3070873132358294,
    "cast_rate": 0.30000000000000004,
    "basic_attacks_per_second": 1.0070873132358293,
-   "avg_buff_mult": 1.3110688000000006,
+   "avg_buff_mult": 1.3110688,
    "as_bonus": 12.356228450288018,
-   "attack_bucket_mult": 1.3110688000000006,
+   "attack_bucket_mult": 1.3110688,
    "attack_bucket_sum": 13.10688,
    "skill_coefficient_base": 469.8,
-   "buff_cast_startup_time": 0.0,
+   "buff_cast_startup_time": 3.0602393271629174,
    "crit_rate_bonus": 0.0,
    "crit_damage_bonus": 59.33828571428572,
    "final_damage_extra": 8.331428571428573,
@@ -327,7 +313,7 @@
    "storm_bringer_rate_boss": 0.24194953541270703,
    "storm_bringer_rate_normal": 0.0,
    "basic_attack_targets": 8,
-   "stunned_share_boss": 0.15,
+   "stunned_share_boss": 0.0,
    "stunned_share_normal": 0.15,
    "monster_type": "boss",
    "chapter": 28.0,

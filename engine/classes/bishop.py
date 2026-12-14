@@ -286,7 +286,7 @@ class _Model(model_mod.ModelBase):
         player_stun = D.PLAYER_STUN
         pl_on = any(unlocked(e["key"]) and level >= e["min_level"] for e in player_stun)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
-        hasstun = bool(stun_info and stun_info.get("hasstun")) or pl_on
+        hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
         ko = content_mod.ko_windows(fight_duration)
         self.status_on = status_on = fixed_duration_active and w == 0 and (content_type in ko or hasstun)
         n_startup = (sum(1 for _k, b in BUFFS.items() if b["costs_action"] and unlocked(_k)) + (1 if unlocked("NIMBLE_FEET") else 0))
@@ -307,7 +307,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion stun exists and Angel Ray is locked, i.e. level < 103 in a KO content:
             # the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun" instead of crashing.)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
             inf_dur, inf_cd = eff_duration(BUFFS["INFINITY"]["duration"]), eff_cooldown(BUFFS["INFINITY"]["cooldown"], True)
             # Advanced Blessing's strip effect carries Infinity's steady-state average (mean-field cross term, see fd_cross_scale in the builder)
             cross = 1 + (self.buff_pct("INFINITY") * min(1.0, inf_dur / inf_cd) / 100 if unlocked("INFINITY") else 0.0)

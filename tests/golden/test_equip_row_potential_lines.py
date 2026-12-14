@@ -46,9 +46,15 @@ def test_both_directions_agree_and_match_the_full_runs():
     x_fd = min(art.sv("bottle_of_emotion_final_damage_cap", 1), art.sv("bottle_of_emotion_final_damage_per_3pct_as", 1) / 3 * (STATS["attack_speed"] - 60))
     # the same character with / without the Bottle: equipped typed values include its Final Damage and its +14 Status Effect Damage line, unequipped typed values do not
     line = 14.0
-    on = fp_mage.compute(inputs(True, status_effect_damage=STATS["status_effect_damage"] + line))["total_dps"]
-    off = fp_mage.compute(inputs(False, final_damage=((1 + STATS["final_damage"] / 100) / (1 + x_fd / 100) - 1) * 100))["total_dps"]
-    true = (on / off - 1) * 100
+    on = fp_mage.compute(inputs(True, status_effect_damage=STATS["status_effect_damage"] + line))
+    off = fp_mage.compute(inputs(False, final_damage=((1 + STATS["final_damage"] / 100) / (1 + x_fd / 100) - 1) * 100))
+
+    def branches(r):
+        c = r["companion"] or {}
+        return r["player_boss_dps"] + c.get("boss_dps", 0.0), r["player_normal_dps"] + c.get("normal_dps", 0.0)
+    (on_b, on_n), (off_b, off_n) = branches(on), branches(off)
+    w = 0.30                                      # "More Boss": the time weight of the normal-monster branch.  Breakthrough blends the two branches' RELATIVE gains by it
+    true = ((1 - w) * on_b / off_b + w * on_n / off_n - 1) * 100        # (not the dollar delta of the two totals: bug 9, by design)
     equipped = row(True, status_effect_damage=STATS["status_effect_damage"] + line)["pct_gain"] - 100
     unequipped = row(False)["pct_gain"] - 100
     assert abs(equipped - unequipped) < 0.1, (equipped, unequipped)           # was 1.6 points apart (21.7 vs 20.1)

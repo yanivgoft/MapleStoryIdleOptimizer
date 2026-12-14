@@ -52,6 +52,7 @@ import math
 
 from .classes import fp_mage as _fp
 from .common import companion as comp_mod
+from .common import content as content_mod
 from .common import factors
 from .data import artifacts as AD
 from . import artifacts as art_mod
@@ -657,7 +658,7 @@ def summon_time_table(base):
     choice, lvl = m.companion_choice, m.companion_level
     pb, pn, w = m.pb_total, m.pn_total, base.w
     teff = m.pvp_len if m.monster_type == "pvp" else m.fight_duration
-    tb0 = 20 if m.content_type == "Breakthrough" else (30 if m.content_type == "Hero Dungeon" else 0)
+    tb0 = content_mod.boss_appear_time(m.content_type, m.fight_duration)
     tbp = max(0.000001, (teff - tb0) if tb0 > 0 else 1)
     results = {x: comp_mod.run(host, choice, lvl, b0 + x) for x in COMPANION_POT_TOTALS}
 

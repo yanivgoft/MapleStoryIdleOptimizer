@@ -232,7 +232,7 @@ class _Model(model_mod.ModelBase):
         pl_on = any(unlocked(e["key"]) for e in player_stun)
         self.pl_on = pl_on
         stun_info0 = comp_mod.stun_probe(ct, fight, self.pvp_len, choice, c_level, summon_time_inc)
-        self.hasstun = bool(stun_info0 and stun_info0.get("hasstun")) or pl_on
+        self.hasstun = bool(stun_info0 and stun_info0.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
         ko = content_mod.ko_windows(self.fight_duration)
         self.status_on = self.fixed_duration_active and self.normal_weight == 0 and (self.content_type in ko or self.hasstun)
         status_on = self.status_on
@@ -254,7 +254,7 @@ class _Model(model_mod.ModelBase):
         if status_on:
             # (without a companion and without a stunning skill the stub run carries no stun_vector: no stun)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], self.fight_duration, stl.NB_MAX))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, self.fight_duration))]
             buffs = []
             for bid, key, kind in D.STATUS_BUFFS:
                 b = BUFFS[key]

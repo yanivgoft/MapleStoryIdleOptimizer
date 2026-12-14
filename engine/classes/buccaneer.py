@@ -209,7 +209,7 @@ class _Model(model_mod.ModelBase):
         player_stun = D.PLAYER_STUN
         pl_on = any(unlocked(e["key"]) for e in player_stun)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
-        hasstun = bool(stun_info and stun_info.get("hasstun")) or pl_on
+        hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
         ko = content_mod.ko_windows(fight_duration)
         self.status_on = status_on = fixed_duration_active and normal_weight == 0 and (content_type in ko or hasstun)
 
@@ -231,7 +231,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion is chosen and Corkscrew Blow is locked, i.e. level < 63 in a KO content: the
             # companion model's early return carries no stun_vector.  The engine reads that as "no companion stun" instead of crashing.)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, stl.pl_stun_vector([dict(e, t0=0.0) for e in pst], fight_duration, stl.NB_MAX))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
 
         # ---- Octopunch's live cooldown (shared by Sea Serpent's Rage / Raging Serpent Assault) and the cast-rate rows ----
         oc_base, oc_level, oc_haste = D.OCTOPUNCH_COOLDOWN

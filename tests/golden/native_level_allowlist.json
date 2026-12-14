@@ -7,6 +7,12 @@
         "content_type": "World Boss",
         "companion": false,
         "reason": "Shadow Spark's Lv49 stun makes it a player stun skill: the Status/KO timeline then casts it on cooldown from t = 0 (fixed schedule, project convention shared with Hero's Rush / Dawn's Sol Rush) instead of letting the optimiser place the casts inside the 24-34 s / 59-69 s KO windows (timing factor 1.8 -> 1.3 on the only damage row below level 100: 4 -> 5 casts, Spark 8.57e6 -> 7.74e6 of 9.48e6 -> 8.89e6 total).  Level 48 has the same skill with free placement."
+      },
+      {
+        "level": 63,
+        "content_type": "Breakthrough",
+        "companion": false,
+        "reason": "Shadow Double (Lv63) is a new actively cast buff: the Buff-Casting Startup Delay grows by one cast, which moves Shadow Spark's on-cooldown stun casts (t0 = startup delay) so one fewer of them lands inside the 19-20 s normal phase (stunned share of the normal monsters 7.0 % -> 5.0 %, Status Effect Damage on that phase) while the boss phase gains one stun (1.0 s x 0.47 tolerance); the per-phase stunned shares make this exact-cast boundary effect visible.  The repo's exact-cast convention, the same kind of boundary effect as Wind Archer's Lv69 entry."
       }
     ],
     "wind_archer": [

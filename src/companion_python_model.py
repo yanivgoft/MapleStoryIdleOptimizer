@@ -59,6 +59,10 @@ def run(host, choice, lvl, inc, grid_inc=None):
     isBT = 1 if h["content"] == "Breakthrough" else 0
     chboss = 1 if h["content"] == "Chapter Boss" else 0
     tb0 = 20 if h["content"] == "Breakthrough" else (30 if h["content"] == "Hero Dungeon" else 0)
+    tb0 = h.get("tb0", tb0)                     # (engine: the boss appears at 19 s in Breakthrough from chapter 39)
+    # engine only (host key set by engine/common/companion.py): the share of a skill stun that lands on the BOSS - 0 where skills cannot stun it (Chapter Boss,
+    # Weapon / Enhancement Dungeon, World Boss, Hero Dungeon), 1 - 0.53 in Breakthrough (debuff tolerance); the workbook / verify scripts leave it at 1
+    fb = h.get("boss_stun_fac", 1.0)
     cap = max(1, h["cap"])
     w = h["w"]
 
@@ -87,7 +91,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
             jmin = max(0, math.ceil(max(0.0, tb0 - t0) / cd - 1e-12))
             jmax = max(0, math.ceil(max(0.0, t_end - t0) / cd - 1e-12))
             per_cast = (e["p"] * e["dur"] / e["tick"] * e["win"]) if e.get("typ", "cast") == "periodic" else e["p"] * e["dur"]
-            total += per_cast * max(0, jmax - jmin)
+            total += per_cast * fb * max(0, jmax - jmin)
         return total
 
     def pl_frac():
@@ -114,7 +118,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
         for r in rows:
             if r["kind"] != "hit" or r["stun"] <= 0 or not ct_ok(r) or r["g_br"] == "nonboss":
                 continue
-            dur = r["stun_bt"] if r["stun_bt"] > 0 else r["stun"]
+            dur = (r["stun_bt"] if r["stun_bt"] > 0 else r["stun"]) * fb
             for j in range(casts_of(r, W)):
                 t = s + r["t0"] + j * r["per"]
                 if j >= r["stun_skip"] and t >= tb0 and t < t_end:
@@ -145,7 +149,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
 
     def stunfrac(branch):
         tot = sum(r["stun_p"] * stun_dur(r) * max(0, _casts(r, W0) - r["stun_skip"]) for r in stunners(branch))
-        return min(1.0, tot / period)
+        return min(1.0, tot * (fb if branch == "b" else 1.0) / period)
 
     def stun_vector(nb):
         out = []
@@ -156,12 +160,40 @@ def run(host, choice, lvl, inc, grid_inc=None):
                 jj = int(max(0.0, u - 1e-9) // r["per"])
                 if u > 1e-9 and jj >= r["stun_skip"] and jj <= _casts(r, W0) - 1:
                     t = s0 + r["t0"] + jj * r["per"]
-                    tot += r["stun_p"] * max(0.0, min(i + 1, t + stun_dur(r)) - max(i, t))
+                    tot += r["stun_p"] * max(0.0, min(i + 1, t + stun_dur(r) * fb) - max(i, t))
             out.append(min(1.0, tot))
         return out
     plf = pl_frac()
-    stf_b = min(1.0, (stunfrac("b") if sel else 0.0) + plf) if pst else (stunfrac("b") if sel else 0.0)
+    stf_b = min(1.0, (stunfrac("b") if sel else 0.0) + plf * fb) if pst else (stunfrac("b") if sel else 0.0)
     stf_n = min(1.0, (stunfrac("n") if sel else 0.0) + plf) if pst else (stunfrac("n") if sel else 0.0)
+    if "boss_stun_fac" in h and tb0 > 0 and not steady:
+        # engine only - PHASE-AWARE stunned shares of Breakthrough / Hero Dungeon (user, 2026-12-14): each branch's share is relative to ITS OWN phase.
+        # Normal phase (fixed length tb0): the seconds the normal monsters are stunned there (a stun that crosses the boss's arrival is clipped).  Boss phase: the fight is
+        # made LONGER by every stun that lands on the boss (E, already reduced by the boss's debuff tolerance) and the player's damage in those seconds takes Status Effect
+        # Damage; relative to the boss phase's own length that is E / (boss phase) - so the extension (valued in `ext`) and the stun windows (this share) both add to the
+        # boss branch (Hero Dungeon's boss cannot be stunned: E = 0).
+        def normal_phase_stun():
+            tot = 0.0
+            if sel:
+                for r in stunners("n"):
+                    dur = stun_dur(r)
+                    for j in range(r["stun_skip"], _casts(r, W0)):
+                        t = s0 + r["t0"] + j * r["per"]
+                        if t < tb0:
+                            tot += r["stun_p"] * min(dur, tb0 - t)
+            for e in pst:
+                cd, t0 = e["cd"], e["t0"]
+                j = 0
+                while t0 + j * cd < tb0 - 1e-9:
+                    t = t0 + j * cd
+                    if e.get("typ", "cast") == "periodic":
+                        tot += e["p"] * e["dur"] / e["tick"] * min(e["win"], tb0 - t)
+                    else:
+                        tot += e["p"] * min(e["dur"], tb0 - t)
+                    j += 1
+            return tot
+        stf_n = min(1.0, normal_phase_stun() / tb0)
+        stf_b = min(1.0, E0 / max(1e-6, Teff - tb0))
     st = h.get("st")
     S_pct = st["S"] if st else 0.0
 
@@ -229,7 +261,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
         own_b, own_n = dmg_b / period, dmg_n / period
     return dict(comp_boss_dps=comp_b, comp_norm_dps=comp_n, comp_blend_dps=(1 - w) * comp_b + w * comp_n, own_boss_dps=own_b, own_norm_dps=own_n,
                 best=idx + 1, s=s, W=W, E=E, ext=ext, horn_uptime=horn_uptime, s0=s0, W0=W0, stunfracB=stf_b, stunfracN=stf_n,
-                hasstun=1 if ((sel and stunners('b')) or pst) else 0, stun_vector=stun_vector,
+                hasstun=1 if (fb > 0 and ((sel and stunners('b')) or pst)) else 0, stun_vector=stun_vector,
                 dmg_b=dmg_b, dmg_n=dmg_n, upl_b=upl_b, upl_n=upl_n)
 
 
@@ -357,7 +389,7 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         events = 0.0
         for r in rows:
             if r["kind"] == "hit" and r["stun"] > 0 and ct_ok(r) and br_ok(r, branch):
-                events += hp_f(r, f) * (casts(r) - r["stun_skip"]) * r["stun_p"] * tg(r)
+                events += hp_f(r, f) * (casts(r) - r["stun_skip"]) * r["stun_p"] * tg(r) * (h.get("boss_stun_fac", 1.0) if branch == "b" else 1.0)
         return hit, dot, ech, stn_hit * events
 
     # proc slots

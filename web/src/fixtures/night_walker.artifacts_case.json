@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 15027440600.50296,
+  "total_dps": 14064020072.760925,
   "artifacts": {
    "equipped": [
     {
@@ -142,7 +142,7 @@
      }
     }
    },
-   "horn_flute_uptime": 0.5561681598897315,
+   "horn_flute_uptime": 0.5485714285714288,
    "extra_boss_multiplier": 1.0,
    "extra_normal_multiplier": 1.0,
    "hexagon_charm": {
@@ -154,81 +154,81 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 11097020770.5083,
-  "boss_dps": 15027440600.50296,
-  "normal_dps": 3005706339.722759,
-  "player_boss_dps": 11097020770.5083,
+  "player_dps": 10339780596.757334,
+  "boss_dps": 14064020072.760925,
+  "normal_dps": 3005706339.7227597,
+  "player_boss_dps": 10339780596.757334,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "QUINTUPLE_STAR",
     "name": "Quintuple Star (basic attack)",
-    "dps": 3548572489.447822,
-    "share": 0.23613951196247307,
-    "boss_dps": 3548572489.447822,
+    "dps": 3423846647.2963142,
+    "share": 0.24344722416370773,
+    "boss_dps": 3423846647.2963142,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_DOUBLE",
     "name": "Shadow Double (clone's extra damage)",
-    "dps": 848516858.3175945,
-    "share": 0.05646449590951603,
-    "boss_dps": 848516858.3175945,
+    "dps": 818693040.416701,
+    "share": 0.05821187940440577,
+    "boss_dps": 818693040.416701,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_SPARK",
     "name": "Shadow Spark",
-    "dps": 339117172.2145335,
-    "share": 0.02256652887406412,
-    "boss_dps": 339117172.2145335,
+    "dps": 260859363.2419488,
+    "share": 0.01854799423581448,
+    "boss_dps": 260859363.2419488,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_SPARK_EXPLOSION",
     "name": "Shadow Spark (explosion)",
-    "dps": 508675758.3218005,
-    "share": 0.033849793311096193,
-    "boss_dps": 508675758.3218005,
+    "dps": 391289044.8629236,
+    "share": 0.02782199135372175,
+    "boss_dps": 391289044.8629236,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_STITCH",
     "name": "Shadow Stitch",
-    "dps": 1029306426.2705889,
-    "share": 0.06849512526012837,
-    "boss_dps": 1029306426.2705889,
+    "dps": 791774174.0542992,
+    "share": 0.05629785580211171,
+    "boss_dps": 791774174.0542992,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "SHADOW_BAT",
     "name": "Shadow Bat (attacks)",
-    "dps": 2466502643.013719,
-    "share": 0.16413324854075062,
-    "boss_dps": 2466502643.013719,
+    "dps": 2379809579.7513504,
+    "share": 0.1692126125701815,
+    "boss_dps": 2379809579.7513504,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "BAT_EXPLOSION",
     "name": "Bat Affinity II (first-attack explosion)",
-    "dps": 1420628205.9473853,
-    "share": 0.09453560614306056,
-    "boss_dps": 1420628205.9473853,
+    "dps": 1370695719.039518,
+    "share": 0.09746116060330928,
+    "boss_dps": 1370695719.039518,
     "normal_dps": 0.0,
     "unlocked": true
    },
    {
     "key": "MARK_OF_DARKNESS",
     "name": "Mark of Darkness (Dark Elemental)",
-    "dps": 935701216.9748551,
-    "share": 0.06226617305301727,
-    "boss_dps": 935701216.9748551,
+    "dps": 902813028.0942785,
+    "share": 0.0641930986605202,
+    "boss_dps": 902813028.0942785,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,27 +236,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 3930419829.9946585,
-   "boss_dps": 3930419829.9946585,
-   "normal_dps": 3005706339.722759,
-   "share": 0.2615495169458936,
-   "damage": 218054994212.23608,
-   "uplift": 57074393887.38999,
-   "own_dps": 3115071345.8890867,
-   "own_boss_dps": 3115071345.8890867,
-   "own_normal_dps": 3005706339.722759,
-   "effects_dps": 815348484.1055717,
-   "effects_boss_dps": 815348484.1055717,
+   "dps": 3724239476.003592,
+   "boss_dps": 3724239476.003592,
+   "normal_dps": 3005706339.7227597,
+   "share": 0.2648061832062276,
+   "damage": 207517020514.247,
+   "uplift": 53179742806.00442,
+   "own_dps": 2964528864.489243,
+   "own_boss_dps": 2964528864.489243,
+   "own_normal_dps": 3005706339.7227597,
+   "effects_dps": 759710611.514349,
+   "effects_boss_dps": 759710611.514349,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 3930419829.9946585,
-    "comp_norm_dps": 3005706339.722759,
-    "comp_blend_dps": 3930419829.9946585,
-    "own_boss_dps": 3115071345.8890867,
-    "own_norm_dps": 3005706339.722759,
+    "comp_boss_dps": 3724239476.003592,
+    "comp_norm_dps": 3005706339.7227597,
+    "comp_blend_dps": 3724239476.003592,
+    "own_boss_dps": 2964528864.489243,
+    "own_norm_dps": 3005706339.7227597,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -265,41 +265,29 @@
     "horn_uptime": 0.5485714285714286,
     "s0": 31.6,
     "W0": 38.4,
-    "stunfracB": 0.12142857142857141,
+    "stunfracB": 0.0,
     "stunfracN": 0.12142857142857141,
-    "hasstun": 1,
-    "dmg_b": 218054994212.23608,
-    "dmg_n": 210399443780.5931,
-    "upl_b": 57074393887.38999,
+    "hasstun": 0,
+    "dmg_b": 207517020514.247,
+    "dmg_n": 210399443780.59317,
+    "upl_b": 53179742806.00442,
     "upl_n": 0.0
    }
   },
-  "engine_on": true,
-  "engine": {
-   "casts": {
-    "SHADOW_SPARK": 4,
-    "SHADOW_SPARK_EXPLOSION": 4,
-    "SHADOW_STITCH": 3
-   },
-   "phi_unif": 1.0364285714285717,
-   "phi_rows": {
-    "SHADOW_SPARK": 1.3000000000000014,
-    "SHADOW_SPARK_EXPLOSION": 1.3000000000000012,
-    "SHADOW_STITCH": 1.3000000000000012
-   }
-  },
+  "engine_on": false,
+  "engine": null,
   "derived": {
    "attack": 4750000.0,
    "stat_damage": 72.0,
    "actions_per_second": 1.2890669784247741,
    "cast_rate": 0.31428571428571433,
    "basic_attacks_per_second": 0.9747812641390599,
-   "avg_buff_mult": 1.6274134161695042,
+   "avg_buff_mult": 1.6274134161695057,
    "as_bonus": 10.276959049012405,
-   "attack_bucket_mult": 1.6274134161695042,
+   "attack_bucket_mult": 1.6274134161695057,
    "attack_bucket_sum": 44.741341616950564,
    "skill_coefficient_base": 469.8,
-   "buff_cast_startup_time": 0.0,
+   "buff_cast_startup_time": 3.878774403258662,
    "crit_rate_bonus": 0.0,
    "crit_damage_bonus": 0.0,
    "final_damage_extra": 23.952857142857145,
@@ -349,7 +337,7 @@
      15
     ]
    ],
-   "stunned_share_boss": 0.12142857142857141,
+   "stunned_share_boss": 0.0,
    "stunned_share_normal": 0.12142857142857141,
    "monster_type": "boss",
    "chapter": 28.0,

@@ -66,12 +66,50 @@ def compute_monster_defense(content_type, chapter, stage, defense):
     return defense  # PvP fallback - manual, opponent-dependent
 
 
-def compute_fight_duration(content_type):
+# Chapter Breakthrough: (normal-monster phase, boss phase) in seconds.  From chapter 39 the battle is shorter: 19 s of normal monsters, 17 s of boss (user, 2026-12-14).
+BREAKTHROUGH_PHASES = (20, 20)
+BREAKTHROUGH_PHASES_LATE = (19, 17)
+BREAKTHROUGH_LATE_CHAPTER = 39
+# The Breakthrough boss has debuff tolerance: stuns on it last 53 % shorter (user, 2026-12-14; a 4.5 s companion stun lands as 2.115 s)
+BREAKTHROUGH_BOSS_STUN_TOLERANCE = 0.53
+# Boss-only contents whose boss cannot be stunned by skills at all (user, 2026-12-14): it is only stunned / knocked out where the content itself does it
+# (World Boss and Enhancement Dungeon: ``ko_windows``).  Hero Dungeon's boss phase is the same; the Breakthrough boss IS stunnable (reduced).
+BOSS_STUN_IMMUNE_CONTENT = ("Chapter Boss", "Weapon Dungeon", "Enhancement Dungeon", "World Boss")
+
+
+def breakthrough_phases(chapter):
+    return BREAKTHROUGH_PHASES_LATE if chapter >= BREAKTHROUGH_LATE_CHAPTER else BREAKTHROUGH_PHASES
+
+
+def compute_fight_duration(content_type, chapter=0):
+    if content_type == "Breakthrough":
+        return sum(breakthrough_phases(chapter))
     return {
         "Chapter Hunt": 0, "Weapon Dungeon": 22, "Equipment Dungeon": 40,
         "Enhancement Dungeon": 25, "Hero Dungeon": 50, "EXP Dungeon": 40,
-        "World Boss": 75, "Chapter Boss": 70, "Breakthrough": 40,
+        "World Boss": 75, "Chapter Boss": 70,
     }.get(content_type, 0)
+
+
+def boss_appear_time(content_type, fight_duration):
+    """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the first number of the phase
+    split whose total is ``fight_duration`` (so it follows the chapter); Hero Dungeon: 30 s."""
+    if content_type == "Breakthrough":
+        for normal, boss in (BREAKTHROUGH_PHASES_LATE, BREAKTHROUGH_PHASES):
+            if normal + boss == fight_duration:
+                return normal
+        return BREAKTHROUGH_PHASES[0]
+    return 30 if content_type == "Hero Dungeon" else 0
+
+
+def boss_stun_factor(content_type):
+    """Share of a skill's stun that lands on the BOSS: 1 where the boss can be stunned normally (or the content is not a boss fight), 1 - 0.53 in
+    Breakthrough (debuff tolerance), 0 where skills cannot stun it (``BOSS_STUN_IMMUNE_CONTENT``, Hero Dungeon)."""
+    if content_type in BOSS_STUN_IMMUNE_CONTENT or content_type == "Hero Dungeon":
+        return 0.0
+    if content_type == "Breakthrough":
+        return 1.0 - BREAKTHROUGH_BOSS_STUN_TOLERANCE
+    return 1.0
 
 
 def parse_chapter_stage(raw):
@@ -117,7 +155,7 @@ class Content:
     """Everything the Inputs sheet derives from the content type (and chapter-stage / defense / emphasis inputs)."""
 
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
-                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index")
+                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear")
 
     def __init__(self, content_type, chapter_stage_raw, defense, weight_choice):
         self.content_type = content_type
@@ -127,6 +165,7 @@ class Content:
         self.normal_weight = compute_normal_weight(self.monster_type, self.breakthrough_normal_weight_pct)
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
-        self.fight_duration = compute_fight_duration(content_type)
+        self.fight_duration = compute_fight_duration(content_type, self.chapter)
+        self.boss_appear = boss_appear_time(content_type, self.fight_duration)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0

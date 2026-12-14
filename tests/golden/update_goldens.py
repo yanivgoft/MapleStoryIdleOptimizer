@@ -331,7 +331,14 @@ def _refresh_one(entry, kind, gdir, only, exact, write, verify, max_cases):
                     if failed[j][0] is g and failed[j][1] is e:
                         pos = j + 1
                         if getattr(g, "path", None) is None:
-                            res.untracked_differ.append((cid, name, g, e))
+                            if name == "engine.casts empty" and kind == "class":
+                                # the timeline engine went OFF for this case (its stored casts / phi rows belong to the old engine-on state): the harness checks
+                                # them against a literal {}, so the stale containers are emptied here (the leaf `status_on` itself is refreshed as usual)
+                                for key in ("engine_n", "phi_rows"):
+                                    res.changes[runner.prefix + (cid, "out", key)] = (plain_case["out"].get(key), {})
+                                res.cases_changed.add(cid)
+                            else:
+                                res.untracked_differ.append((cid, name, g, e))
                         break
                 else:
                     res.unexplained.append((cid, name, g, e))

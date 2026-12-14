@@ -192,6 +192,11 @@ export const CONVENTIONS: HelpSection = {
           Damage) and a single target, the calculator switches to a <strong>second-by-second schedule</strong>: it casts your buffs and cooldown skills at the moments that pay most, and damage inside a stun or KO second is
           multiplied.
         </li>
+        <li>
+          Skill stuns (a companion's and your own) <strong>do not stun a boss</strong> in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and Hero Dungeon: those bosses are only stunned
+          where the content itself does it (World Boss and Enhancement Dungeon knock-out windows).  In Chapter Breakthrough the boss can be stunned but has debuff tolerance, so stuns on it are 53% shorter.
+          From chapter 39 a Breakthrough battle is 19 s of normal monsters plus 17 s of boss (before: 20 s + 20 s).
+        </li>
       </ul>
       <h4>Companions</h4>
       <ul>

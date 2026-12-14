@@ -2248,6 +2248,30 @@ changes of stats outside `STATUS_REBUILD_KEYS`.  Result: with the artifact's sta
 By design and still different: Book of Ancient's dependent Crit Damage with live crit-rate sources (Dark Knight, Dawn Warrior, Night Lord, Shadower), Paladin's Combat Orders knock-on for Buff Duration / Cooldown
 rows, the Main Stat % flat-attack channel, and the fact that identical typed numbers equipped vs unequipped are different characters.
 
+## Where stuns work on a boss, Breakthrough debuff tolerance, Breakthrough from chapter 39 (2026-12-14, engine only; user)
+
+* **Chapter Breakthrough from chapter 39 is shorter**: 19 s of normal monsters + 17 s of boss = **36 s** (chapters 28-38: 20 + 20 = 40 s).  `content.breakthrough_phases(chapter)`; `Content.fight_duration` / `boss_appear`
+  follow the chapter, `content.boss_appear_time(content_type, fight_duration)` is the single place that knows when the boss appears (Hero Dungeon 30 s), used by the artifacts (Chalice / Candle / Sealed Bottle /
+  Hexagon + Charm phase factors), the companion model and the summon-time table.  ASSUMED: the short fight holds for every chapter >= 39 (the user named chapter 39 only).
+* **Skill stuns do not stun a boss outside Breakthrough**: in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and the boss phase of Hero Dungeon neither the companion's nor the player's own stunning
+  skills (and freezes) stun the boss; it is only stunned / knocked out where the CONTENT does it (`ko_windows`: World Boss 24-34 s and 59-69 s, Enhancement Dungeon the last 4.5 s).  `content.boss_stun_factor` = 0
+  there: the boss-branch stunned share, the timeline strip's stun vector, a companion's stun-hit damage (Shadower Lv3 5000 %) and the "has a stun" test that switches the Status / KO timeline on are all 0, so
+  Chapter Boss / Weapon Dungeon run on the averaged model (no timeline) unless something else needs it and Status Effect Damage is worth 0 there.  Normal monsters (Hunt, EXP / Equipment Dungeon, the normal phase
+  of Breakthrough / Hero Dungeon) and PvP are stunned as before.
+* **Breakthrough boss debuff tolerance: stuns are 53 % shorter** (factor 0.47; a 4.5 s companion stun lands as 2.115 s): the boss-phase fight extension `E`, the stunned share of the boss branch (Status Effect
+  Damage weight) and the player's own stuns.  Normal monsters of the same fight are not affected.  The factor reaches the shared companion model through the host keys `boss_stun_fac` / `tb0` that only the
+  engine sets (`engine/common/companion.py`), so the workbook generator and the verify scripts keep their old numbers.
+* **Phase-aware stunned shares in Breakthrough / Hero Dungeon** (same day, user): each branch's Status Effect Damage share is relative to ITS OWN phase (engine only, host key `boss_stun_fac`; the workbook
+  model divided both by the whole fight and counted every cast in both).  Normal branch = the seconds the normal monsters are stunned inside the normal phase (a stun crossing the boss's arrival is clipped
+  there) / the phase length: Blaze Wizard's 3 x 1.5 s = 4.5 s of a 20 s phase = 22.5 %.  Boss branch = `E / boss phase`: a stun that lands on the boss makes the fight LONGER by its (tolerance-reduced) length
+  (`ext`, valued at the player's basic-attack rows) and the player's damage in those seconds takes Status Effect Damage (the share), so both add to the boss branch; the basis is the boss phase's original length
+  because the extension's damage is added on that basis (total boss damage = base x (boss phase + E) + base x S x E).  Hero Dungeon: normal phase only.  Still the old approximation: the Breakthrough `E` is valued
+  at the player's basic-attack rows only (see "Breakthrough / Hero Dungeon boss phase" above).  Side effect: exact-cast boundary effects are now visible per phase (Night Walker Lv63's extra startup cast moves Shadow
+  Spark's second stun from the normal phase into the boss phase: allowlisted in `native_level_allowlist.json`).
+* Effect on Total DPS (late-game sample, companion Blaze Wizard Lv10): Chapter Boss -5 .. -14 %, Weapon Dungeon -5 .. -19 %, Enhancement Dungeon -2 .. -6 %, World Boss -2 .. -6 %, Hero Dungeon < 1 %,
+  Breakthrough 28-38 -0.5 .. -2 %; Chapter Hunt / EXP Dungeon unchanged.  All goldens / snapshots were refreshed (they PIN THE ENGINE; the stale timeline casts of a case whose timeline went off are emptied by
+  `update_goldens.py`).  Tests: `tests/golden/test_boss_stun_rules.py`; `test_equip_row_potential_lines.py` now compares with the time-weighted branch ratios (the by-design bug-9 blend) instead of the dollar delta.
+
 ## Chalice's window is a buff: Buff Duration Increase applies (2026-12-08, engine only; user)
 
 **Chalice**'s 30 s Final Damage window is a buff on the player and scales with Buff Duration Increase `b`: `30 (1 + b)` (the end-of-fight window of fixed fights and the Chapter Hunt kill-renewal `1 - 0.98^(kills in the window)` both use it).  `Ctx.bdi` carries `b` (set by every class from its Fight).

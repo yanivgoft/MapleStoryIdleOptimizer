@@ -22,6 +22,7 @@ Every function takes plain numbers and mirrors the operation order of the Excel 
 """
 import math
 
+from .common import content as content_mod
 from .data import artifacts as AD
 from .data import artifacts_extra as AX
 
@@ -202,15 +203,15 @@ def old_music_box_uptime(content_type):
     return 0
 
 
-def boss_appear_time(content_type):
-    return 20 if content_type == "Breakthrough" else (30 if content_type == "Hero Dungeon" else 0)
+def boss_appear_time(content_type, fight_duration):
+    return content_mod.boss_appear_time(content_type, fight_duration)
 
 
 def chalice_uptimes(c):
     """(normal-branch uptime, boss-branch uptime) of Chalice's 30 s Final Damage window at the END of the fight (steady state: a per-kill
     proc chance at an assumed kill rate)."""
     t = c.fight_duration
-    appear = boss_appear_time(c.content_type)
+    appear = boss_appear_time(c.content_type, c.fight_duration)
     normal_phase_end = appear if c.monster_type == "breakthrough" else t
     window = 30 * (1 + c.bdi / 100)                  # the 30 s Final Damage buff scales with Buff Duration Increase (user, 2026-12-08)
     activation_start = max(0, t - window)
@@ -240,7 +241,7 @@ def sealed_bottle_stacks(c):
         return float(AX.SEALED_BOTTLE_STACKS), float(AX.SEALED_BOTTLE_STACKS)
     if c.monster_type == "breakthrough":
         cap = AX.SEALED_BOTTLE_STACKS_BREAKTHROUGH if c.content_type == "Breakthrough" else AX.SEALED_BOTTLE_STACKS
-        appear = boss_appear_time(c.content_type)
+        appear = boss_appear_time(c.content_type, c.fight_duration)
         k = AD.CHALICE_KILLS_PER_MINUTE / 60
         reach = cap / k                                           # seconds until the stacks are full
         avg = k * appear / 2 if appear <= reach else (cap * reach / 2 + cap * (appear - reach)) / appear
@@ -299,7 +300,7 @@ def phase_state_ratios(content_type, fight_duration, hex_v, hex_avg, bucket_avg,
     30 s).  The averaged model uses the fight-average Hexagon stacks and Charm duty; each phase has its own: Hexagon adds a stack every 20 s,
     Charm is up 5 s of every 10 s from second 10.  factor = (state of that phase)/(fight average), applied to every damage row of that branch;
     both are 1 where there is no phase split or neither artifact is equipped (``phase_state_ratios`` of the builder)."""
-    tb0 = boss_appear_time(content_type)
+    tb0 = boss_appear_time(content_type, fight_duration)
     if tb0 <= 0 or (hex_v == 0 and charm_v == 0):
         return 1.0, 1.0
 
@@ -397,7 +398,7 @@ class Effects:
         # ---- Candle ----
         eff_d = c.eff_d
         eff_active = True if pvp else c.fixed_duration_active
-        appear = boss_appear_time(ct)
+        appear = boss_appear_time(ct, c.fight_duration)
         rows["candle_final_damage"] = val("candle", "candle_final_damage") if (on("candle") and eff_active) else 0
         if on("candle") and eff_active:
             rows["candle_boss_damage"] = max(0, min(40, eff_d) - max(20, appear)) / (eff_d - appear) * val("candle", "candle_boss_damage")
