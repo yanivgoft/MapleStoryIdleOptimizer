@@ -393,6 +393,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- damage rows ----
         skill_dps = {}
+        self.periodic_counts = {}
         branch_unit = {}
         ignite_unit_dps = None
         for key, s in SKILLS.items():
@@ -423,6 +424,9 @@ class _Model(model_mod.ModelBase):
                 fog_eff_cd = fight.eff_cooldown(SKILLS["FLAME_HAZE_FOG"]["cooldown"], False)
                 fog_casts_per_s = (fight.non_buff_casts(fog_eff_cd) / self.fight_duration) if fight.fixed_duration_active else 1 / fog_eff_cd
                 rate += s["hits"] * fog_casts_per_s
+            if self.content.timeline and self.content_type == "World Boss" and s.get("icd"):
+                # Retain the ledger denominator, including fractional final casts.
+                self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
             skill_dps[key] = rate * proc * hd * self.boss_normal_multiplier(key, s)
             if key in ("FLAME_HAZE_DOT", "IFRIT"):
                 # these two get a branch-dependent stack multiplier below (it reads the Meteor Proc rate)

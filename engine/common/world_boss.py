@@ -9,6 +9,15 @@ COOLDOWN = 35000
 WEAKNESS = 5000
 
 
+def periodic_hits(start, interval, duration, end, delay=0):
+    """First tick after a complete interval. Queued damage may outlive its source."""
+    for fire in range(start + interval, start + duration + 1, interval):
+        hit = fire + delay
+        if hit >= end:
+            break
+        yield hit
+
+
 def schedules(hits, end, early=8000, late=10900):
     """Partition possible starts where the first eligible attack changes.
 

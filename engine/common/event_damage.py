@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
-from .world_boss import Golem
+from .world_boss import Golem, periodic_hits
 from .peach import equipped_peach
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
@@ -117,13 +117,22 @@ def project(model, inputs):
                 unmapped.append(key)
                 rows[key] = (bd * funded, nd * funded)
                 continue
+            periodic_count = getattr(model, "periodic_counts", {}).get(key) if golem else None
             expected = rates * model.fight_duration if key == basic else model.engine_n.get(key)
+            if periodic_count is not None:
+                expected = periodic_count
             if expected is None:
                 expected = model.fight.non_buff_casts(a["cd"] / 1000)
             if expected <= 0:
                 rows[key] = (bd * funded, nd * funded)
                 continue
             for event in events[a["id"]]:
+                if periodic_count is not None:
+                    skill = model.skills[key]
+                    ticks = periodic_hits(event, round(skill["icd"] * 1000), round(skill["window"] * 1000),
+                                          end, delay=1000 if key == "IFRIT" else 0)
+                    samples.extend((hit, impact_weight(hit)) for hit in ticks)
+                    continue
                 at = landed_time(key, a["id"], event, split, end)
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)

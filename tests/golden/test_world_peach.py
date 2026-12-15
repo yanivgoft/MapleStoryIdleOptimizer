@@ -50,6 +50,15 @@ class WorldPeachTests(unittest.TestCase):
         short = run_profile(gear, world_boss_stage=1)["timeline"]["peach"]["world"]
         self.assertEqual(len(short["window_gains"]), 33)
 
+    def test_persistent_hits(self):
+        from engine.common.world_boss import periodic_hits
+        self.assertEqual(list(periodic_hits(1000, 4000, 40000, 14000, delay=1000)), [6000, 10000])
+        self.assertEqual(list(periodic_hits(0, 4000, 40000, 75000, delay=1000))[-1], 41000)
+        self.assertEqual(len(list(periodic_hits(0, 400, 20000, 75000))), 50)
+        m = fp_mage._Model(dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first"))
+        self.assertEqual(set(m.periodic_counts), {"IFRIT", "FLAME_HAZE_DOT", "FLAME_HAZE_FOG",
+                                                  "POISON_MIST_DOT", "CREEPING_TOXIN"})
+
     def test_damage_outcomes(self):
         gear = [("peach_tree", 7)]
         result = run_profile(gear)
