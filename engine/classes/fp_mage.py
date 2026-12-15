@@ -489,7 +489,9 @@ class _Model(model_mod.ModelBase):
             if unlocked("METEOR_SHOWER_BURST"):
                 fire_rate += (self.cast_rate_py("METEOR_SHOWER_BURST") * D.METEOR_PROC_TRIGGERS_PER_CAST["METEOR_SHOWER_BURST"]
                               * self.q_roll(D.IGNITE_CHANCE, "METEOR_SHOWER_BURST", branch))
-            if unlocked("METEOR_PROC"):
+            # 54031 deals DamageFlag.Dot. Ignite (52060) lacks CanTriggerOnDot.
+            # Keep the original workbook estimate in Average mode.
+            if self.content.timeline is None and unlocked("METEOR_PROC"):
                 fire_rate += meteor_proc_rate[branch] * self.q_roll(D.IGNITE_CHANCE, "METEOR_PROC", branch)
             if unlocked("IFRIT"):
                 fire_rate += ifrit_attacks_per_cast * self.cast_rate_py("IFRIT") * self.q_roll(D.IGNITE_CHANCE, "IFRIT", branch)

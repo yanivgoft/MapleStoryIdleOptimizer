@@ -7,6 +7,20 @@ from engine.common.timeline import Timeline, PLAYERS
 
 
 class TimelineTests(unittest.TestCase):
+    def test_ignite_excludes_meteor_dot(self):
+        from unittest.mock import patch
+        from engine.classes import fp_mage
+        profile = dict(fp_mage.defaults("World Boss"), level=200)
+        original = fp_mage._Model.q_roll
+        with patch.object(fp_mage._Model, "q_roll", autospec=True, side_effect=original) as roll:
+            fp_mage.compute(profile)
+            self.assertIn("METEOR_PROC", [c.args[2] for c in roll.call_args_list])
+            roll.reset_mock()
+            fp_mage.compute(dict(profile, timeline_mode="Buffs first"))
+            sources = {c.args[2] for c in roll.call_args_list if c.args[1] == .5}
+            self.assertNotIn("METEOR_PROC", sources)
+            self.assertTrue({"METEOR_SHOWER_BURST", "IFRIT"} <= sources)
+
     def test_meteor(self):
         from engine.common.passive import activations
         from engine.classes import fp_mage
