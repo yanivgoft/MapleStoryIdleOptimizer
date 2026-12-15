@@ -571,3 +571,21 @@ Supply resolved percentages, except for the integer skill base in tenths of a pe
 Each entry in `damage_fields` is a separate multiplier. Add contributions to the same ordinary field first. Enter compounding final sources separately in `final`. Use `target` values `boss`, `normal` or `arena`. The arena trace omits both target-specific power and target-specific final damage. The optional `crit_mode` accepts `normal`, `forced` or `blocked`. Omitting `hit_roll` or `crit_roll` gives the expected factor for that stage. Supply integers from 0 to 999 to test individual outcomes.
 
 This diagnostic starts from resolved fields. It does not infer which modifiers a class owns or calculate an encounter score. For a World Boss down with neutral prior fields use `weakness=15`, `defense_power=-70`, and `controlled=true`. See `engine/hit_trace.py` for the other optional parameters and `KNOWN_GAPS.md` for assumptions.
+
+### Optional combat timeline
+
+For a fixed fight, set `timeline_mode` to `Buffs first` or `Table order`. The default `Average` preserves the original interface. PvP and Chapter Hunt use the existing calculations. Set `timeline_summon` in seconds for a manual summon. Zero compares candidates. A positive `timeline_mp` starts the player with a full, limited pool. Set `timeline_recovery` and `timeline_tick` for periodic recovery. Optional `timeline_potion` (1–30), `timeline_step` (0–9) and `timeline_threshold` (percent) enable automatic MP potions. `timeline_skill_level` sets the common base level for costs before job and all-skill bonuses.
+
+```python
+from engine.classes import fp_mage
+
+profile = dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2", level=200,
+               attack_speed=57.3, companion_choice="Blaze Wizard", companion_level=4,
+               companion_summon_time_increase_pct=40, timeline_summon=6,
+               skill_cooldown_decrease=0, resist_ignore=0, timeline_mode="Buffs first")
+trace = fp_mage.compute(profile)["timeline"]
+assert trace["end_ms"] == 42140
+assert len(trace["stun_events"]) == 4
+```
+
+The API returns player activations, companion first events, MP spent, potion uses, stun attempts and rows that retain expected rates. Event times are milliseconds. Knockdown windows use seconds. Equipment comparison replays both complete items. Line gains and cube pricing remain marginal estimates. See KNOWN_GAPS.md for the limits of this calculation.

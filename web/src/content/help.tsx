@@ -188,7 +188,7 @@ export const CONVENTIONS: HelpSection = {
           The Stat values ranking blends the stats' <em>relative</em> gains by that same time weight, so a stat is not favoured just because normal-monster damage numbers are bigger.
         </li>
         <li>
-          Fixed-length contents (World Boss, dungeons, PvP) are simulated for their real length; Chapter Hunt is a steady state.  When the fight has a stun or KO window (a stunning companion, KO phases, Status Effect
+          In Average mode, Chapter Hunt uses sustained damage. When a timed fight has a stun or KO window (a stunning companion, KO phases, Status Effect
           Damage) and a single target, the calculator switches to a <strong>second-by-second schedule</strong>: it casts your buffs and cooldown skills at the moments that pay most, and damage inside a stun or KO second is
           multiplied.
         </li>
@@ -201,12 +201,11 @@ export const CONVENTIONS: HelpSection = {
       <h4>Companions</h4>
       <ul>
         <li>
-          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  It can be summoned from <strong>6 s</strong> into a fight at the earliest, and the best
-          summon time (including waiting for a Hexagon Necklace stack) is chosen for you.
+          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  The calculator compares a few summon times starting at <strong>6 s</strong>. In Combat timeline, set your own summon time for World Boss or another timed fight. Zero leaves the choice to the calculator.
         </li>
         <li>
-          Cast timing: the companion starts attacking after a 0.3 s delay and recasts with a period of cooldown + 0.5 s.  Because of that, breakpoints matter: for example Blaze Wizard's third stun cast needs
-          +13.667% Summoning Time, so +13% gains almost nothing over +12% and +15% gains a lot.
+          We estimate a 0.3 s startup. In Buffs first and Table order the companion keeps the attack speed you had at summon, including active Nimble Feet.
+          Cooldown starts on activation. Animation length and other skills can delay the next cast. Average mode uses fixed intervals for most companions.
         </li>
         <li>
           <strong>Arwen's Glass Shoes</strong> gives +20% (star 0) up to +40% (star 5) Summoning Time while equipped; that is already part of the value you type.
@@ -232,8 +231,10 @@ export const CONVENTIONS: HelpSection = {
 /** Genuinely important assumptions (at most ~12), condensed from KNOWN_GAPS.md. */
 export const LIMITATIONS: ReactNode[] = [
   <>
-    <strong>MP and cast timing.</strong> Open the planner below the calculator to compare demand with available MP.
-    DPS rankings assume sufficient MP. The planner estimates activation and release times separately from projectile impacts.
+    <strong>Combat timeline.</strong> Choose Buffs first or Table order to use individual casts for DPS and equipment comparisons.
+    Set maximum MP to zero for unlimited MP. Otherwise you start full and can add recovery ticks and automatic potions.
+    Scored rotation shows the times used in your result. The separate MP planner lets you try changes without changing your score.
+    Event times may precede projectile impacts. Chapter Hunt and PvP keep their existing calculations.
   </>,
   <>
     <strong>Some skill curves are assumptions.</strong>  Where the game tables give only a level-1 value, the growth shape is assumed.  Bishop's Divine Protection has only its level-1 value (25% Defense) and an assumed
