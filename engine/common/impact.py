@@ -24,3 +24,15 @@ DELAY_MS.update({
     ("NAUTILUS_STRIKE", 124030): 2000,
     ("PINPOINT_PIERCE_ARROW2", 143020): 600,
 })
+
+
+# Single-target queues retain the selected enemy. Ground and self-centered
+# areas may find a new target when they fire.
+TARGET_BOUND = {34020, 143020, 44031, 54031, 114031, 124031}
+
+
+def landed_time(key, skill, event, split, end):
+    at = impact_time(key, skill, event)
+    if at >= end or (skill in TARGET_BOUND and event < split <= at):
+        return None
+    return at

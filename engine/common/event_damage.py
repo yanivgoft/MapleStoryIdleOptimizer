@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .passive import final_attack, meteor
-from .impact import impact_time, DELAY_MS
+from .impact import landed_time, DELAY_MS
 from .timeline import SOURCES, rotate, ally_rotation
 
 
@@ -114,8 +114,8 @@ def project(model, inputs):
                 continue
             samples = []
             for event in events[a["id"]]:
-                at = impact_time(key, a["id"], event)
-                if at < end:
+                at = landed_time(key, a["id"], event, split, end)
+                if at is not None:
                     samples.append((at, impact_weight(at)))
                     if (key, a["id"]) in DELAY_MS:
                         delayed.append((key, event, at))

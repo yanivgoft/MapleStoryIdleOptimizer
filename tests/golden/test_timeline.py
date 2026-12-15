@@ -74,6 +74,17 @@ class TimelineTests(unittest.TestCase):
                 self.assertEqual(impact_time("FLAME_HAZE_DOT", 54040, at), at)
                 self.assertEqual(impact_time("POISON_BREATH", 52030, at), at)
 
+    def test_dead_target_queue(self):
+        from engine.common.impact import landed_time
+        for key, skill, delay in [("GUNGNIRS_DESCENT", 34020, 600),
+                                  ("PINPOINT_PIERCE_ARROW2", 143020, 600),
+                                  ("BLIZZARD_FINAL_ATTACK", 44031, 800),
+                                  ("NAUTILUS_FINAL_ATTACK", 114031, 500)]:
+            self.assertIsNone(landed_time(key, skill, 1000 - delay, 1000, 3000))
+            self.assertEqual(landed_time(key, skill, 999 - delay, 1000, 3000), 999)
+            self.assertEqual(landed_time(key, skill, 1000, 1000, 3000), 1000 + delay)
+        self.assertEqual(landed_time("METEOR_SHOWER_BURST", 54030, 100, 1000, 3000), 1100)
+
     def test_queue_boundaries(self):
         from types import SimpleNamespace
         from engine.common.passive import meteor

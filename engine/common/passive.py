@@ -2,7 +2,7 @@
 from collections import deque
 
 from .damage import q_roll
-from .impact import impact_time
+from .impact import landed_time
 
 
 def activations(attempts, cooldown):
@@ -31,9 +31,10 @@ def meteor(model, actions, events, split, base, end, weight):
 def final_attack(actions, events, split, base, end, weight, sources, probability,
                  rates, cooldown, row, skill):
     """Replace the class rate while retaining its per-hit damage and target cap."""
-    hits = sorted((impact_time(key, actions[key]["id"], event), key)
+    hits = sorted((at, key)
                   for key in sources if key in actions
-                  for event in events[actions[key]["id"]])
+                  for event in events[actions[key]["id"]]
+                  if (at := landed_time(key, actions[key]["id"], event, split, end)) is not None)
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
@@ -41,12 +42,8 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         attempts = ((at, probability(key, "normal" if at < split else branch))
                     for at, key in hits if at < end and (branch == "boss" or not split or at < split))
         rolls = activations(attempts, cooldown)
-        samples = [(impact_time(row, skill, at), p)
-                   for at, p in rolls if branch == "normal" or at >= split]
-        # A proc targets the triggering creature. Do not transfer pending
-        # wave damage to a newly spawned boss.
-        cutoff = split if split and branch == "normal" else end
-        samples = [(at, p) for at, p in samples if at < cutoff]
+        samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
+                   if (hit := landed_time(row, skill, at, split, end)) is not None]
         counts[branch] = sum(p for _, p in samples)
         duration = base - split if branch == "boss" else (split or base)
         expected = rates[branch] * duration / 1000
