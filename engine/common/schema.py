@@ -130,7 +130,7 @@ def common_fields(main_stat_fields, companion_choices):
         f("skill_lvl_4th", "Skill Level Bonus - 4th Job", "Skill levels", "int", "", 0),
         f("skill_lvl_all", "Skill Level Bonus - All Skills", "Skill levels", "int", "", 0),
         f("skill_cooldown_decrease", "Skill Cooldown Decrease", "Additional bonuses", "float", "s", 0,
-          help="Seconds taken off every cooldown (skills, buffs and passives)."),
+          help="Eligible cooldowns lose full seconds above 7s and half seconds down to 4s. Shorter intervals stay unchanged."),
         f("basic_attack_target_increase", "Basic Attack Target Increase", "Additional bonuses", "int", "", 1,
           help="Extra targets for basic attacks, on top of the base 6 against normal monsters."),
         f("buff_duration_increase_pct", "Buff Duration Increase", "Additional bonuses", "float", "%", 0),

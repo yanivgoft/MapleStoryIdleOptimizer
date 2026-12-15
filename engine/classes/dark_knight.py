@@ -447,7 +447,8 @@ class _Model(model_mod.ModelBase):
                 continue
             hd = self.skill_hit(key, s)
             proc_prob = 1.0
-            eff_cd = eff_cooldown(s["cooldown"], s["costs_action"])
+            # 34062 applies a five-second state lockout, independent of CDR.
+            eff_cd = eff_cooldown(s["cooldown"], s["costs_action"], exempt=key == "REVENGE_OF_THE_EVIL_EYE")
             if status_on and key in ENGINE_N:
                 # engine casts: a DoT row's hits = hits per full window x effective casts (last window truncated at the fight end)
                 per_cast = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)

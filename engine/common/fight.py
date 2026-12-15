@@ -17,11 +17,15 @@ def capped_window(window, monster_type, pvp_len):
 
 
 def eff_cooldown(cooldown, monster_type, pvp_len, cdr, exempt=False):
-    """Effective cooldown.  Skill Cooldown Decrease applies to EVERY real cooldown (user decision 2026-10-21); ``exempt`` marks the
-    trigger-rate / internal-interval surrogate rows (the build script's CDR_EXEMPT_ROW_KEYS).  PvP: one cast per fight."""
+    """Apply flat reduction after skill and percentage modifiers, in milliseconds."""
     if monster_type == "pvp":
         return pvp_len
-    return max(0.1, cooldown - (0 if exempt else cdr))
+    if exempt or cdr <= 0 or cooldown <= 4:
+        return max(0.1, cooldown)
+    ms = round(cooldown * 1000)
+    flat = round(cdr * 1000)
+    full = min(flat, max(0, ms - 7000))
+    return max(4000, ms - full - (flat - full) // 2) / 1000
 
 
 def eff_duration(duration, buff_duration_increase_pct):
@@ -143,8 +147,9 @@ class Fight:
 
     def eff_cooldown(self, cooldown, costs_action=None, exempt=False):
         # `costs_action` is kept for call-site compatibility with the verify scripts (CDR no longer depends on it)
-        eff = eff_cooldown(cooldown, self.monster_type, self.pvp_len, self.cdr, exempt)
-        return eff * (1 - self.cd_extra_pct / 100) if self.cd_extra_pct else eff
+        if self.cd_extra_pct and not exempt:
+            cooldown *= 1 - self.cd_extra_pct / 100
+        return eff_cooldown(cooldown, self.monster_type, self.pvp_len, self.cdr, exempt)
 
     def eff_duration(self, duration):
         return eff_duration(duration, self.bdi)
