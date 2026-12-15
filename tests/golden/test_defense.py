@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine.common.damage import defense_reduction, effective_defense
 
@@ -29,6 +30,23 @@ class DefenseTests(unittest.TestCase):
         self.assertEqual(defense_ratio(0, 20, 30, 10), 1)
         self.assertEqual(defense_ratio(62100, 99.9, 50, 0), 1)
         self.assertAlmostEqual(defense_ratio(4000, 0, 0, 100), 10000 / 6200)
+
+    def test_zero_to_one_defense_across_classes(self):
+        import importlib
+        import registry
+
+        for cid in registry.ALL:
+            with self.subTest(cid=cid):
+                module = importlib.import_module("engine.classes." + cid)
+                profile = dict(module.defaults(), content_type="PvP", companion="None", def_pen=0, defense=0)
+                zero = module.compute(profile)["total_dps"]
+                # Keep personal defense fixed for classes whose offensive stats depend on it.
+                if cid in ("bishop", "dark_knight"):
+                    profile["_sens"] = {"monster_defense": 1}
+                else:
+                    profile["defense"] = 1
+                one = module.compute(profile)["total_dps"]
+                self.assertAlmostEqual(zero / one, 6001 / 5000)
 
     def test_bypass_and_minimum(self):
         self.assertEqual(defense_reduction(0, 0), 1)

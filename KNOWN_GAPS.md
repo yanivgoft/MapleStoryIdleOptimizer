@@ -2393,4 +2393,12 @@ These engine rules supersede earlier workbook notes. The source IDs refer to the
 * Broadside projectiles 124054 and 124056 have raw power 33000 before level 118. The upgraded rows keep 19000 and three hits. Hero 10285 gives 20% per excess combo from level 138. Paladin 24071 and Buccaneer 112032–112034, 113051 and 114091 use graph 21.
 * Breakthrough schedules the boss at 19 s in chapters 3–50. The model retains the 20 s and 17.5 s walk estimates and extrapolates the late schedule above 50. Chapters 1–2 have no tagged rush boss and keep a provisional 20 + 20 split.
 * Early Chapter Boss and Equipment Dungeon limits follow stage configuration. Chapter Boss defense for chapters 1–3 is an estimate from creature and tier data. A time limit alone cannot predict a clear.
-* Follow-up work includes resolving pierce consistently for player, companion and artifact calculations, measuring projectile and casting times, modeling MP and verifying KO windows and target-specific resistance.
+* Follow-up work includes measuring projectile and casting times, modeling MP and verifying KO windows and target-specific resistance.
+
+### Defense and penetration
+
+All player classes, Reindeer's Spear and companion modifiers now share the same damage multiplier. For ordinary hits, penetration caps at 99.9%. Combine percentage sources against the remaining defense, then truncate the positive result to an integer with a minimum of one. Divide 5000 by 6000 plus that integer. Zero defense and explicit ignore-defense hits take full damage. No individual skill has been newly assigned the bypass flag.
+
+For example, 5001 defense and 20% penetration leave 4000 after truncation, so half the damage survives. One defense still reduces a hit to 5000/6001 of its original amount. The optimizer keeps fractional penetration from uptime estimates until defense resolves. Live rounding of intermediate buffs remains unverified.
+
+The Spear model still assumes the first dose is included in the typed total. Companion defense debuffs retain the existing 95% ceiling. The PvP model still uses the player's defense as a proxy for opponent defense. These assumptions are separate from the verified direct-hit arithmetic. The standalone workbook comparison keeps its historical continuous formula.
