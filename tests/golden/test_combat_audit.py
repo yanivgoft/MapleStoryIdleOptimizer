@@ -118,6 +118,20 @@ class CombatAudit(unittest.TestCase):
             m = hero.model(dict(hero.defaults("EXP Dungeon"), exp_extensions=bonuses))
             self.assertEqual(m.fight_duration, duration)
 
+    def test_direct_hit_trace(self):
+        from engine.hit_trace import trace
+        def result(**kwargs):
+            return trace(1000, 1000, **kwargs)[-1]["damage"]
+        self.assertAlmostEqual(result(avoidance=40), 597)
+        self.assertEqual(result(avoidance=40, hit_roll=402, crit_mode="forced"), 0)
+        self.assertEqual(result(avoidance=40, hit_roll=403, crit_mode="forced", crit_damage=50), 1500)
+        self.assertEqual(result(crit_mode="blocked", crit_rate=100, crit_damage=50), 1000)
+        self.assertEqual(result(target="arena", boss_power=80, normal_final=20, boss_final=30), 1000)
+        self.assertAlmostEqual(result(weakness=15, defense_power=-70), 1955)
+        self.assertAlmostEqual(result(damage_fields=[25, 23], final=[20, 10]), 2029.5)
+        self.assertAlmostEqual(result(ignore_weakness=True, weakness=90, source_weakness=10,
+                                      supporter=True, supporter_weakness=20), 1320)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):
