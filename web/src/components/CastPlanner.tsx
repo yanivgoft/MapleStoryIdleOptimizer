@@ -30,6 +30,11 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {Object.entries(t.expected_procs ?? {}).map(([key, count]) => <p key={key}>
+        Expected passive hits · {key.replaceAll("_", " ").toLowerCase()} · {t.proc_target === "breakthrough"
+          ? `${count.normal.toFixed(2)} before boss, ${count.boss.toFixed(2)} on boss`
+          : (t.proc_target === "normal" ? count.normal : count.boss).toFixed(2)}
+      </p>)}
       {!!t.delayed_hits?.length && <details><summary>Delayed damage events</summary>
       {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
         {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · fires at {seconds(hit)} s

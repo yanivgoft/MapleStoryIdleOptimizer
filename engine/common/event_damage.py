@@ -157,6 +157,7 @@ def project(model, inputs):
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
     if procs:
         info["expected_procs"] = procs
+        info["proc_target"] = model.monster_type
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
         ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))

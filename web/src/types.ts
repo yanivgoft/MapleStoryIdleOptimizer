@@ -110,6 +110,8 @@ export interface ComputeResult {
   timeline?: {
     end_ms: number; boss_ms: number; mp_spent: number; casts: Record<number, number>;
     potions: [number, number][];
+    expected_procs?: Record<string, {normal: number; boss: number}>;
+    proc_target?: "normal" | "boss" | "breakthrough" | "pvp";
     delayed_hits: [string, number, number][];
     stun_events: [string, number, number, number][];
     down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;

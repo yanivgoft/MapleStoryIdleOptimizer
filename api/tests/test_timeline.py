@@ -16,6 +16,8 @@ def test_timeline_and_saved_profile():
     result = client.post(root + "compute", json=profile)
     assert result.status_code == 200, result.text[:250]
     trace = result.json()["timeline"]
+    assert trace["proc_target"] == "breakthrough"
+    assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
     assert trace["end_ms"] == 42140
     assert trace["stun_events"] == [
         ["Player", 20014, 705, 1], ["Companion", 23460, 2115, 1],
