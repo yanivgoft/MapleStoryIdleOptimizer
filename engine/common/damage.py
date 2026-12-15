@@ -26,13 +26,19 @@ def defense_reduction(monster_defense, def_pen, *, ignore_defense=False):
     return 5000 / (6000 + effective_defense(monster_defense, def_pen))
 
 
-def expected_hit(base_hit, min_damage, max_damage, crit_rate, crit_damage):
+def crit_probability(rate, resistance=0):
+    """Resolve chance and resistance separately in per mille, then compare with a 0–999 roll."""
+    chance = int(round(rate * 10, 9)) - int(round(resistance * 10, 9))
+    return max(0, min(1000, chance)) / 1000
+
+
+def expected_hit(base_hit, min_damage, max_damage, crit_rate, crit_damage, resistance=0):
     """Expected damage of one hit: min/max damage spread averaged, then crit (rate capped at 100%) averaged in."""
     non_crit_min = base_hit * min(min_damage, max_damage) / 100
     non_crit_max = base_hit * max_damage / 100
     non_crit_avg = (non_crit_min + non_crit_max) / 2
     crit_avg = non_crit_avg * (1 + crit_damage / 100)
-    cr = min(crit_rate, 100) / 100
+    cr = crit_probability(crit_rate, resistance)
     return non_crit_avg * (1 - cr) + crit_avg * cr
 
 

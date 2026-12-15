@@ -112,6 +112,8 @@ def common_fields(main_stat_fields, companion_choices):
           help="Estimated start. World Boss repeats after 35 s. Use the fight length to disable knockdowns."),
         f("resist_ignore", "Ignore Debuff Resistance", "Character", "int", "", 0, min=0, max=100,
           applicable=["Breakthrough"], help="Points against the rush boss’s 40 resistance. Applies to stun duration, separate from avoidance."),
+        f("crit_resist", "Enemy Critical Resistance", "Character", "float", "%", 0, min=0, max=100,
+          help="Subtracts from critical chance before the 100% roll cap. Leave at zero when unknown."),
         f("flat_attack", "Flat ATTACK", "Offense", "float", "flat", 10000),
         f("attack_pct", "ATTACK %", "Offense", "float", "%", 0),
         f("defense", "Defense", "Offense", "float", "flat", 0,

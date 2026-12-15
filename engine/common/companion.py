@@ -7,7 +7,7 @@ import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
 from . import content as content_mod
-from .damage import defense_reduction  # noqa: E402
+from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
@@ -56,7 +56,7 @@ def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""
     global _pinned_run
-    host = dict(host, defense_ratio=defense_ratio)
+    host = dict(host, defense_ratio=defense_ratio, crit_probability=crit_probability)
     if pin is None:
         return cpm.run(host, choice, lvl, inc)
     if _pinned_run is None:
@@ -156,7 +156,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     return dict(
         mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
         tb0=content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
-        bad=m.basic_attack_damage + m.art_basic_attack_damage,
+        crit_resist=m.crit_resist, bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,
         chalice_avg_boss=eff.rows["chalice_boss"], chalice_avg_norm=eff.rows["chalice_normal"], chalice_full=eff.chalice_full,

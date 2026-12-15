@@ -439,8 +439,14 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         atk = stat_sum("atk", gr, ba=ba, atkc=atkc)
         crr = stat_sum("crit_rate", gr, ba=ba, atkc=atkc)
         cdd = stat_sum("crit_dmg", gr, ba=ba, atkc=atkc)
-        crR = ((1 + min(1.0, (h["cr_total"] + crr) / 100) * (h["cd_total"] + cdd) / 100)
-               / (1 + min(1.0, h["cr_total"] / 100) * h["cd_total"] / 100))
+        if "crit_probability" in h:
+            prob = h["crit_probability"]
+            resist = h.get("crit_resist", 0)
+            crR = ((1 + prob(h["cr_total"] + crr, resist) * (h["cd_total"] + cdd) / 100)
+                   / (1 + prob(h["cr_total"], resist) * h["cd_total"] / 100))
+        else:
+            crR = ((1 + min(1.0, (h["cr_total"] + crr) / 100) * (h["cd_total"] + cdd) / 100)
+                   / (1 + min(1.0, h["cr_total"] / 100) * h["cd_total"] / 100))
         mx = stat_sum("max_dmg", gr, ba=ba, atkc=atkc)
         mxR = ((min(h["min_dmg"], h["max_dmg"] + mx) + h["max_dmg"] + mx) / (min(h["min_dmg"], h["max_dmg"]) + h["max_dmg"]))
         dpd = stat_sum("def_pen", gr, ba=ba, atkc=atkc)

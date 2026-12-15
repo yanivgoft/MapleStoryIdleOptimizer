@@ -62,6 +62,7 @@ class ModelBase:
         level = self.level = inp.raw("level")
         if level is None:
             raise ValueError("inputs['level'] is required")
+        self.crit_resist = inp("crit_resist")
         self.content_type = inp.raw("content_type")
         if self.content_type not in content_mod.CONTENT_TYPES:
             raise ValueError(f"unknown content_type {self.content_type!r}")

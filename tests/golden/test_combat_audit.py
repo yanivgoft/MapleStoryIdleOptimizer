@@ -86,6 +86,13 @@ class CombatAudit(unittest.TestCase):
         self.assertEqual(rows["p2"]["boost_src"], "-")
         self.assertEqual(rows["p4"]["boost_src"], "a1_c")
 
+    def test_critical_resistance(self):
+        from engine.common.damage import crit_probability
+        self.assertEqual(crit_probability(110, 20), .9)
+        self.assertEqual(crit_probability(1, 10), 0)
+        self.assertEqual(crit_probability(60.11, 10.09), .501)
+        self.assertEqual(crit_probability(120), 1)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

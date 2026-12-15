@@ -78,7 +78,7 @@ class _Model(model_mod.ModelBase):
             * self.attack_bucket_mult * (1 + self.art_joint_damage / 100)
         )
         return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
-                                self.crit_damage + self.crit_damage_bonus)
+                                self.crit_damage + self.crit_damage_bonus, resistance=self.crit_resist)
 
     def skill_hit(self, s):
         """(boss, normal) expected damage of one hit of a damage skill (before the branch multipliers).  A skill mastery MULTIPLIES the skill's damage (CLAUDE.md bug 2)."""
@@ -160,6 +160,7 @@ class _Model(model_mod.ModelBase):
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.crit_resist = self.crit_resist
         actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
