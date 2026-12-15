@@ -193,9 +193,10 @@ class Content:
     """Everything the Inputs sheet derives from the content type (and chapter-stage / defense / emphasis inputs)."""
 
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
-                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore")
+                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline")
 
     def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None):
+        self.timeline = None
         self.resist_ignore = 0
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)

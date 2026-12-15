@@ -57,6 +57,16 @@ def run(host, choice, lvl, inc, pin=None):
     candidate of a Sensitivity block."""
     global _pinned_run
     host = dict(host, defense_ratio=defense_ratio, crit_probability=crit_probability)
+    timeline = host.get("timeline")
+    if timeline:
+        from .timeline import timed_stuns, snapshot_multiplier
+        host["pst"] = list(timed_stuns(timeline, host.get("pst") or []))
+        if "crit_resist" in host:
+            host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
+                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra)
+    if timeline and choice != "None" and lvl >= 1:
+        from .timeline import schedule_rows
+        host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
     if pin is None:
         return cpm.run(host, choice, lvl, inc)
     if _pinned_run is None:
@@ -78,7 +88,7 @@ def normalise_companion(choice, level):
 
 def stub_host(content, fight, pvp_len):
     """Neutral host (all player-side values zero / one): only enough for the companion model to report its stun windows."""
-    return dict(mt=content.monster_type, T=content.fight_duration, content=content.content_type, pvp_len=pvp_len, cap=fight.max_enemies_hit,
+    return dict(timeline=content.timeline, mt=content.monster_type, T=content.fight_duration, content=content.content_type, pvp_len=pvp_len, cap=fight.max_enemies_hit,
                 tb0=content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(content.content_type, content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
                 w=content.normal_weight, unit=1.0,
                 bad=0.0, sd=0.0, aps=1.5, avgbuff=1.0, attack_bucket_avg=0.0, charm_val=0.0, agg_damage_avg=0.0, hex_avg=0.0,
@@ -155,8 +165,8 @@ def host_common(m, pre, eff, basic_b, basic_n):
     ``basic_b`` / ``basic_n`` = the basic attack's boss / normal DPS); the class adds its own player-side values (``unit``, ``sd``, ``aps``, ...)."""
     strip = m.e_engine
     return dict(
-        mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
-        tb0=content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
+        timeline=m.content.timeline, mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
+        tb0=m.content.boss_appear if m.content.timeline else content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
         crit_resist=m.crit_resist, bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,

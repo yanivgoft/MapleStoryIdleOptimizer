@@ -75,6 +75,11 @@ class ModelBase:
         self.normal_weight = ct.normal_weight
         self.monster_defense = ct.monster_defense
         self.fight_duration = ct.fight_duration
+        if inp("timeline_mode") in ("Buffs first", "Table order") and 0 < ct.fight_duration <= 300:
+            from .timeline import Timeline
+            ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
+                                   ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0))
+            ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))

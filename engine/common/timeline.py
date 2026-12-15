@@ -77,7 +77,8 @@ def player_actions(job, inputs):
     kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"])]
     basic = next((s for s in reversed(kit) if s["basic"]), None)
     # Open with self buffs, preserving table order within each priority tier.
-    kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
+    if inputs.get("timeline_mode") != "Table order":
+        kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
     for row in [s for s in kit if not s["basic"]] + ([basic] if basic else []):
         tier = ("", "1st", "2nd", "3rd", "4th")[row["job"]]
         learned = int(inputs.get("timeline_skill_level") or 1)
@@ -129,3 +130,85 @@ class Timeline:
             elif stat == "FinalDamage":
                 final *= 1 + value / 100
         return max(0, min(speed, 150)), attack, final
+
+
+@lru_cache(maxsize=1024)
+def ally_rotation(choice, level, speed, duration):
+    kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
+    kit.sort(key=lambda s: not s["cd"])
+    return rotate(kit, duration, speed, start=300)
+
+
+def schedule_rows(timeline, rows, choice, level, summon, duration, root):
+    """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
+    speed, _, _ = timeline.snapshot(round(summon * 1000))
+    casts = ally_rotation(choice, level, speed, round(duration * 1000))
+    offsets = {i: [] for i in range(4)}
+    for c in casts:
+        if c.events:
+            offsets[c.skill % 100 // 10 - 1].append(c.events[0] / 1000)
+    result = []
+    for row in rows:
+        key = root(row)
+        slot = {"basic": 0, "vortex": 1, "pinpoint": 2, "song": 3}.get(key)
+        if key[:2] in ("a1", "a2", "a3"):
+            slot = int(key[1])
+        if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
+            row = dict(row, impacts=offsets[slot])
+        result.append(row)
+    return result
+
+# Player damage rows driven directly by a cast. Passive triggers retain their class formulas.
+SOURCES = {
+    12020: "FLASH_SLASH", 13020: "BEAM_BLADE", 13030: "RUSH", 14030: "PUNCTURE PUNCTURE_WOUND",
+    14040: "MAGIC_CRASH", 22020: "CLOSE_COMBAT", 23020: "RUSH", 23040: "NOBLE_DEMAND",
+    24020: "DIVINE_MARK_MAIN DIVINE_MARK_DETONATION", 24030: "HEAVENS_HAMMER", 24040: "MAGIC_CRASH",
+    33020: "RUSH", 34020: "GUNGNIRS_DESCENT", 34040: "MAGIC_CRASH",
+    42030: "THUNDER_BOLT", 43020: "GLACIER_WALL", 43030: "THUNDER_SPHERE", 44020: "FREEZING_BREATH",
+    44030: "BLIZZARD", 44040: "FROZEN_ORB", 44060: "ELQUINES",
+    52030: "POISON_BREATH", 53020: "POISON_MIST_BURST POISON_MIST_DOT", 53030: "CREEPING_TOXIN",
+    54030: "METEOR_SHOWER_BURST", 54040: "FLAME_HAZE_BURST FLAME_HAZE_DOT FLAME_HAZE_FOG", 54060: "IFRIT",
+    64020: "ANGEL_RAY ANGEL_RAY_BOSS_PROC", 64030: "GENESIS", 64060: "BAHAMUT",
+    72020: "COVERING_FIRE", 73030: "PHOENIX", 73040: "ARROW_PLATTER", 74020: "HURRICANE",
+    82020: "COVERING_FIRE", 83020: "FROSTPREY", 83030: "BOLT_BURST", 84020: "SNIPE", 84040: "ARROW_ILLUSION",
+    92020: "GUST_CHARM", 93020: "TRIPLE_THROW", 93040: "DARK_FLARE", 94020: "QUAD_STAR",
+    94030: "SUDDEN_RAID_BURST SUDDEN_RAID_DOT", 103020: "PHASE_DASH", 103040: "DARK_FLARE",
+    104020: "ASSASSINATE", 104030: "SUDDEN_RAID_BURST SUDDEN_RAID_DOT",
+    113020: "CORKSCREW_BLOW", 114020: "OCTOPUNCH", 114030: "NAUTILUS_STRIKE",
+    122020: "SWIFT_FIRE", 122030: "SCURVY_SUMMONS ALL_ABOARD", 123030: "SIEGE_BOMBER",
+    124020: "BRAIN_SCRAMBLER", 124030: "NAUTILUS_STRIKE", 124040: "RAPID_FIRE",
+    124050: "BROADSIDE_BURST BROADSIDE_SUSTAINED", 132020: "SHADOW_SPARK SHADOW_SPARK_EXPLOSION",
+    134040: "SHADOW_STITCH", 142020: "SPIRALING_VORTEX", 143020: "PINPOINT_PIERCE_ARROW1 PINPOINT_PIERCE_ARROW2",
+    144020: "SONG_OF_HEAVEN", 152020: "FLAME_VORTEX", 153020: "FLAME_TEMPEST", 153030: "CINDER_MAELSTROM",
+    162030: "COSMIC_MATTER COSMIC_MATTER_BLAST", 163020: "COSMIC_SHOWER", 163030: "SOL_RUSH SOL_RUSH_ENHANCED",
+    163040: "TRUE_SIGHT", 164040: "IMPALING_RAYS IMPALING_RAYS_PIERCE", 164070: "COSMIC_BURST",
+}
+
+
+def timed_stuns(timeline, entries):
+    """Expand mapped cast stuns into single impacts. Keep proc and periodic rules intact."""
+    sources = {key: a["id"] for a in timeline.actions for key in SOURCES.get(a["id"], "").split()}
+    for e in entries:
+        skill = sources.get(timeline.stuns.get(e["id"]))
+        if not skill or e.get("typ") == "periodic":
+            yield e
+        else:
+            for c in timeline.casts:
+                if c.skill == skill and c.events:
+                    yield dict(e, t0=c.events[0] / 1000, cd=1e9)
+
+
+def snapshot_multiplier(timeline, at, original, charm, extra):
+    """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
+    active = {skill for _, skill, _ in timeline.active(at)}
+    divisor = 1
+    for row in timeline.actions:
+        skill = row["id"]
+        if skill in active:
+            continue
+        effects = EFFECTS.get(skill, {})
+        if "Attack" in effects:
+            extra -= effects["Attack"][0]
+        if "FinalDamage" in effects and skill != 134030:
+            divisor *= 1 + effects["FinalDamage"][0] / 100
+    return original(charm, extra) / divisor

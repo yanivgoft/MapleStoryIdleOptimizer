@@ -84,7 +84,14 @@ def run(host, choice, lvl, inc, grid_inc=None):
     # Only the engine supplies an event schedule. Keep workbook timing otherwise.
     timing = h.get("maelstrom_events") if isBT and choice == "Blaze Wizard" and not steady else None
 
+    timeline = h.get("timeline")
+    schedules = {}
+
     def scheduled(s):
+        if h.get("schedule_rows"):
+            if s not in schedules:
+                schedules[s] = h["schedule_rows"](rows, s, min(D, 300))
+            return schedules[s]
         if not timing:
             return rows
         return [dict(r, impacts=timing(lvl, D, s)) if r["id"] == "a2_bt" else r for r in rows]
@@ -144,8 +151,24 @@ def run(host, choice, lvl, inc, grid_inc=None):
         return extension(sc, Teff + Eb), Eb
 
     s_a = 0.0 if steady else max(EARLIEST_SUMMON_, Teff - D)
+    manual = timeline.summon if timeline and sel else 0
+    if manual:
+        s_a = max(EARLIEST_SUMMON_, manual)
     E0, E_prev = ext_for(s_a)
     s0 = 0.0 if steady else max(EARLIEST_SUMMON_, Teff + E0 - D)
+    def resolve(s):
+        extra = 0.0
+        for _ in range(32):
+            updated = extension(s, Teff + extra)
+            if abs(updated - extra) < 1e-9:
+                break
+            extra = updated
+        return extra
+
+    if timeline:
+        if manual:
+            s0 = s_a
+        E0 = resolve(s0)
     W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))
 
     # ---- stun / freeze exposure (Status Effect Damage), candidate-0 timing
@@ -228,7 +251,10 @@ def run(host, choice, lvl, inc, grid_inc=None):
     else:
         c1 = (20 if s0 < 20 else 40 if s0 < 40 else 60) if s0 < 60 else s0
         c2 = EARLIEST_SUMMON_
-        for cs in (c1, c2):
+        for cs in (() if manual else (c1, c2)):
+            if timeline:
+                cands.append((cs, resolve(cs)))
+                continue
             Ea = extension(cs, Teff)
             Eb = extension(cs, Teff + Ea)
             # A second Poison Breath can keep the boss present for the next Maelstrom.
@@ -376,6 +402,11 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         ba_n = max(0.0, Wn * aps_c - actn)
     else:
         ba_b = ba_n = ba
+    timed_basic = next((r for r in rows if r["kind"] == "basic" and "impacts" in r), None)
+    if timed_basic is not None:
+        ba = casts(timed_basic)
+        ba_n = _casts(timed_basic, Wn) if tb0 else ba
+        ba_b = ba - ba_n if tb0 else ba
     BAB = ba_b * _bl
     BAN = ba_n * _bl * tbasic
 
@@ -392,10 +423,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             elif r["kind"] == "dot":
                 ticks = 0
                 for j in range(casts(r)):
-                    rem = min(r["dur"], W - r["t0"] - j * r["per"])
+                    rem = min(r["dur"], W - _impact(r, j))
                     ticks += int(rem // r["tick"])
                 if tb0 > 0:
                     nt = _casts(r, Wn) * r["tkf"] if Wn > 0 else 0
+                    if "impacts" in r:
+                        nt = sum(int(min(r["dur"], Wn - t) // r["tick"]) for t in r["impacts"] if t < Wn)
                     ticks = (ticks - nt) if branch == "b" else nt
                 dot += hf * ticks * r["lines"] * r["pct"] * tg(r)
             elif r["kind"] == "echo":
@@ -486,7 +519,10 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         hit, dot, ech, stn = coef_sums(branch)
         procs_d = proc_damage(branch)
         rc = ratios("c", branch)
-        rhoA = h["avgbuff_snap"](h["charm_val"] * charm, rc["atk"]) / h["avgbuff"]
+        if h.get("snapshot_at"):
+            rhoA = h["snapshot_at"](s, h["charm_val"] * charm, rc["atk"]) / h["avgbuff"]
+        else:
+            rhoA = h["avgbuff_snap"](h["charm_val"] * charm, rc["atk"]) / h["avgbuff"]
         rhoD = (1 + (h["agg_damage_avg"] - h["hex_avg"] + h["hex_snap"](stacks_hex)) / 100) / (1 + h["agg_damage_avg"] / 100)
         if branch == "b":
             rhoF = (1 + (h["agg_fd_boss_only"] - h["chalice_avg_boss"] + h["chalice_full"]) / 100) / (1 + h["agg_fd_boss_only"] / 100)
@@ -533,6 +569,9 @@ def _uptime(r, N, W):
     window end; casts further apart than `dur` never overlap)"""
     if N <= 0:
         return 0.0
+    if "impacts" in r:
+        times = r["impacts"][:N]
+        return sum(min(r["dur"], stop - start) for start, stop in zip(times, times[1:] + [W])) / W
     return ((N - 1) * min(r["dur"], r["per"]) + min(r["dur"], W - r["t0"] - (N - 1) * r["per"])) / W
 
 
