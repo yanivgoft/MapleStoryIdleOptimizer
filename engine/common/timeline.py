@@ -1,6 +1,6 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -38,6 +38,24 @@ def speed_at(base, windows, time):
         if start <= time < end:
             base = 100 * (actions_per_second(base, bonus) - 1)
     return max(0, min(150, base))
+
+
+SYNC_QUEUE = {14030: 1000, 163040: 300, 815420: 200}
+
+
+def synced_impact(skill, at, speed, boundaries=()):
+    """Integrate queued operation progress across speed changes."""
+    from math import ceil
+    remaining = SYNC_QUEUE[skill]
+    for change in boundaries:
+        if change <= at:
+            continue
+        scale = 1 + speed(at) / 100
+        if remaining <= (change - at) * scale:
+            break
+        remaining -= (change - at) * scale
+        at = change
+    return at + ceil(remaining / (1 + speed(at) / 100) - 1e-9)
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
@@ -163,6 +181,17 @@ class Timeline:
                 start = cast.events[0] + START_DELAY.get(cast.skill, 0)
                 self.effects.setdefault((stat, cast.skill), []).append((start, start + length, amount))
 
+        self.speed_changes = sorted({time for (stat, _), spans in self.effects.items()
+                                     if stat == "AttackSpeed" for start, end, _ in spans for time in (start, end)})
+        for (stat, skill), spans in self.effects.items():
+            if stat == "Weakness" and skill in SYNC_QUEUE:
+                for i, (start, end, value) in enumerate(spans):
+                    hit = self.queue_time(skill, start)
+                    spans[i] = (hit, hit + end - start, value)
+
+    def queue_time(self, skill, at):
+        return synced_impact(skill, at, lambda t: self.snapshot(t)[0], self.speed_changes)
+
     def active(self, time):
         for (stat, skill), spans in self.effects.items():
             for start, end, value in spans:
@@ -188,7 +217,10 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
-    return rotate(kit, duration, speed, start=300)
+    casts = rotate(kit, duration, speed, start=300)
+    return [replace(c, events=tuple(hit for at in c.events
+                                    if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
+            if c.skill in SYNC_QUEUE else c for c in casts]
 
 
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):

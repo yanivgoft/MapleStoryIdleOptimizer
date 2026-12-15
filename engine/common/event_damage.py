@@ -4,7 +4,7 @@ from collections import defaultdict
 from . import content, companion
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
-from .timeline import SOURCES, rotate, ally_rotation
+from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
 
 
 def modifier(effects):
@@ -115,9 +115,11 @@ def project(model, inputs):
             samples = []
             for event in events[a["id"]]:
                 at = landed_time(key, a["id"], event, split, end)
-                if at is not None:
+                if at is not None and a["id"] in SYNC_QUEUE:
+                    at = t.queue_time(a["id"], at)
+                if at is not None and at < end:
                     samples.append((at, impact_weight(at)))
-                    if (key, a["id"]) in DELAY_MS:
+                    if (key, a["id"]) in DELAY_MS or a["id"] in SYNC_QUEUE:
                         delayed.append((key, event, at))
             # The ledger contains the aggregate for one cast, including channels.
             # Equal shares approximate the damage of individual animation events.

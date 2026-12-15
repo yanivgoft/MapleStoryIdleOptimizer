@@ -39,6 +39,21 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(hits["boss"], 0)
         self.assertGreater(model.event_info["expected_procs"][key]["boss"], 0)
 
+    def test_synced_queues(self):
+        from engine.common.timeline import synced_impact, ally_rotation
+        self.assertEqual(synced_impact(14030, 100, lambda _: 50), 767)
+        self.assertEqual(synced_impact(14030, 100, lambda t: 100 if t < 400 else 0, [400]), 800)
+        t = Timeline("dawn_warrior", dict(level=200, attack_speed=50), 48)
+        launch = next(c.events[0] for c in t.casts if c.skill == 163040)
+        hit = t.queue_time(163040, launch)
+        self.assertGreater(hit, launch)
+        self.assertEqual(t.effects[("Weakness", 163040)][0][0], hit)
+        casts = ally_rotation("Blaze Wizard", 4, 0, 30000)
+        first = next(c for c in casts if c.skill == 815420)
+        self.assertEqual(first.events[0] - first.start, 800)
+        clipped = ally_rotation("Blaze Wizard", 4, 0, first.events[0])
+        self.assertFalse(next(c for c in clipped if c.skill == 815420).events)
+
     def test_octopunch(self):
         from engine.classes import buccaneer
         from engine.common.impact import octopunch_followup
