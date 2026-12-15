@@ -67,7 +67,7 @@ RAGING_BLOW_BOSS_MASTERY = {111: 10, 124: 10}                                   
 FINAL_ATTACK = dict(base=350, fidx=21, step=2, gated={54: 50})
 ADVANCED_FINAL_ATTACK = dict(base=5000, fidx=21, step=4, gated={113: 100})
 FINAL_ATTACK_RAGING_BLOW_SHARE = 25                    # Final Attack's share folded into Raging Blow's coefficient (%)
-ENHANCED_RB_COMBO_FD = dict(level=138, per_stack=50, free_stacks=5)   # Enhanced Raging Blow: +50% FD per combo stack beyond 5 (level >= 138)
+ENHANCED_RB_COMBO_FD = dict(level=138, per_stack=20, free_stacks=5)   # Enhanced Raging Blow: +20% FD per combo stack beyond 5 (level >= 138)
 
 # ---- Combo Attack / Combo Synergy (steady-state max stacks) ----
 COMBO_CHANCE = (30, 10)                                  # % per attack per enemy hit to gain a stack (10 s, the stacks refresh together); Combo Synergy adds 10 points

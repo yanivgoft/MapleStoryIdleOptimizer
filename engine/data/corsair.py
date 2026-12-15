@@ -124,7 +124,7 @@ DAMAGE_SKILLS = {
     "RAPID_FIRE": dict(step=4, cooldown=17, hits=7, base=18000, fidx=12, mastery={130: 70}, costs_action=True, targets=9),
     "BROADSIDE_BURST": dict(step=4, cooldown=20, hits=2, base=50000, fidx=12, mastery={}, costs_action=True, targets=10),
     # Bombardment @118 replaces the turret ticks (19000 tenths% x3 hits x8 targets); Setup @138 => 30 s window
-    "BROADSIDE_SUSTAINED": dict(step=4, cooldown=20, hits=(118, 1, 3), icd=2, window=(138, 20, 30), base=(118, 3300, 19000), fidx=12, mastery={},
+    "BROADSIDE_SUSTAINED": dict(step=4, cooldown=20, hits=(118, 1, 3), icd=2, window=(138, 20, 30), base=(118, 33000, 19000), fidx=12, mastery={},
                                 costs_action=True, targets=(118, 5, 8)),
 }
 

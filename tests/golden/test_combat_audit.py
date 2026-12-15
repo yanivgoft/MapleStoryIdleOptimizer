@@ -10,6 +10,14 @@ from engine.common.fight import Fight, eff_cooldown
 
 
 class CombatAudit(unittest.TestCase):
+    def test_skill_data(self):
+        from engine.data import buccaneer, corsair, hero, paladin
+        for skill in (paladin.DAMAGE_SKILLS["DIVINE_JUDGMENT"], buccaneer.SEA_SERPENT_BURST,
+                      buccaneer.SERPENT_ASSAULT, buccaneer.DAMAGE_SKILLS["RAGING_SERPENT_ASSAULT"]):
+            self.assertEqual(skill["fidx"], 21)
+        self.assertEqual(corsair.DAMAGE_SKILLS["BROADSIDE_SUSTAINED"]["base"], (118, 33000, 19000))
+        self.assertEqual(hero.ENHANCED_RB_COMBO_FD, dict(level=138, per_stack=20, free_stacks=5))
+
     def test_flat_cdr(self):
         for cd, flat, expected in [(10, 2, 8), (9, 3, 6.5), (7, 1, 6.5),
                                    (5, 5, 4), (4, 3, 4), (3, 3, 3), (6, .003, 5.999)]:

@@ -101,7 +101,7 @@ DAMAGE_SKILLS = {
                              costs_action=True, targets=8),
     "DIVINE_MARK_DETONATION": dict(step=4, cooldown=16, hits=4, base=4000, fidx=12, mastery={122: 50}, mastery_boss=0, mastery_normal=0,
                                    costs_action=False, targets=8),
-    "DIVINE_JUDGMENT": dict(step=4, cooldown=None, hits=4, base=10000, fidx=12, mastery={130: 50}, mastery_boss=0, mastery_normal=0,
+    "DIVINE_JUDGMENT": dict(step=4, cooldown=None, hits=4, base=10000, fidx=21, mastery={130: 50}, mastery_boss=0, mastery_normal=0,
                             costs_action=False, targets=4),
     "MAGIC_CRASH": dict(step=4, cooldown=28, hits=1, base=65000, fidx=12, mastery={}, mastery_boss=0, mastery_normal=0,
                         costs_action=True, targets=5, extra_targets=(100, 4)),

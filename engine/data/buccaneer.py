@@ -67,12 +67,12 @@ HOOK_BOMBER_BOSS_MASTERY = {111: 10, 124: 10}                             # Boss
 
 # ---- Sea Serpent Burst / Greater Sea Serpent I / II, Serpent Assault, Assault Mode (Serpent Scale) ----
 GSS1_LEVEL = 72                                                           # Greater Sea Serpent I: 130% -> 430%, job step 2 -> 3
-SEA_SERPENT_BURST = dict(base=(1300, 4300), step=(2, 3), fidx=12, mastery={39: 50})
+SEA_SERPENT_BURST = dict(base=(1300, 4300), step=(2, 3), fidx=21, mastery={39: 50})
 GSS_II_FD = dict(base=1000, fidx=22, step=4)                              # extra Final Damage of the burst (Greater Sea Serpent II)
 SSB_COOLDOWN = (7, ((78, 2), (118, 2)))                                   # 7 s, -2 s at Lv78, -2 s at Lv118 (Greater Sea Serpent reuse masteries)
 SSB_HITS = (2, 118, 1)                                                    # 2 hits, +1 from Lv118
 SSB_TARGETS = (5, ((GSS1_LEVEL, 2), (110, 2)))                            # 5 targets, +2 from Lv72, +2 from Lv110
-SERPENT_ASSAULT = dict(base=4800, fidx=12, step=3, mastery={82: 50}, hits=3, targets=12)
+SERPENT_ASSAULT = dict(base=4800, fidx=21, step=3, mastery={82: 50}, hits=3, targets=12)
 ASSAULT_DURATION = (10, 94, 5)                                            # 10 s, +5 s from Lv94 (Serpent Scale - Persistence)
 ACTIVATIONS_TO_ASSAULT = (5, 104, 3)                                      # 5 activations to refill the scales, 3 from Lv104
 SERPENT_SCALE = dict(base=250, fidx=21, step=3, held_scales_pct=4)        # +25% x F FD in Assault Mode; 2 held scales x 2% while rebuilding
@@ -97,7 +97,7 @@ DAMAGE_SKILLS = {
     "CORKSCREW_BLOW": dict(step=3, cooldown=CORKSCREW_COOLDOWN, hits=2, base=3400, fidx=12, mastery={73: 80}, costs_action=True, targets=7),
     "OCTOPUNCH": dict(step=4, cooldown="octopunch", hits=("boss", 5, 3), base=9000, fidx=12, mastery={108: 50}, costs_action=True, targets=4),
     "SEA_SERPENTS_RAGE": dict(step=4, cooldown="octopunch", hits=2, base=17000, fidx=21, mastery={122: 100}, costs_action=True, targets=8),
-    "RAGING_SERPENT_ASSAULT": dict(step=4, cooldown="octopunch", hits=2, icd=1, window=5, base=13000, fidx=12, mastery={130: 50},
+    "RAGING_SERPENT_ASSAULT": dict(step=4, cooldown="octopunch", hits=2, icd=1, window=5, base=13000, fidx=21, mastery={130: 50},
                                    costs_action=True, targets=9, proc_chance="assault_uptime"),
     "NAUTILUS_STRIKE": dict(step=4, cooldown=NAUTILUS_STRIKE_COOLDOWN, hits=5, base=19500, fidx=12, mastery={126: 50}, costs_action=True, targets=15),
 }
