@@ -7,6 +7,18 @@ from engine.common.timeline import Timeline, PLAYERS
 
 
 class TimelineTests(unittest.TestCase):
+    def test_meteor(self):
+        from engine.common.passive import activations
+        from engine.classes import fp_mage
+        rolls = list(activations([(t, .3) for t in (0, 100, 200, 1000)], 1000))
+        for (_, actual), expected in zip(rolls, (.3, .21, .147, .1929), strict=True):
+            self.assertAlmostEqual(actual, expected)
+        profile = dict(fp_mage.defaults("World Boss"), timeline_mode="Buffs first")
+        def trace(level):
+            return fp_mage.compute(dict(profile, level=level))["timeline"]
+        self.assertNotIn("expected_procs", trace(112))
+        self.assertGreater(trace(113)["expected_procs"]["METEOR_PROC"]["boss"], 0)
+
     def test_separate_burst_clock(self):
         from engine.classes import fp_mage
         from engine.common.impact import impact_time

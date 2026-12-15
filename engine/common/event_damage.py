@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
+from .passive import meteor
 from .impact import impact_time, DELAY_MS
 from .timeline import SOURCES, rotate, ally_rotation
 
@@ -90,35 +91,39 @@ def project(model, inputs):
     rows = {}
     unmapped = []
     delayed = []
+    procs = {}
     for key in model.DATA.DPS_ROW_ORDER:
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
-        if a is None:
-            unmapped.append(key)
-            rows[key] = (bd * funded, nd * funded)
-            continue
-        expected = rates * model.fight_duration if key == basic else model.engine_n.get(key)
-        if expected is None:
-            expected = model.fight.non_buff_casts(a["cd"] / 1000)
-        if expected <= 0:
-            rows[key] = (bd * funded, nd * funded)
-            continue
-        samples = []
-        for event in events[a["id"]]:
-            at = impact_time(key, a["id"], event)
-            if at < end:
-                samples.append((at, impact_weight(at)))
-                if (key, a["id"]) in DELAY_MS:
-                    delayed.append((key, event, at))
-        # The ledger contains the aggregate for one cast, including channels.
-        # Equal shares approximate the damage of individual animation events.
-        denominator = expected * max(1, len(a["events"]))
-        boss = sum(w for at, w in samples if at >= split) / denominator
-        normal = sum(w for at, w in samples if not split or at < split) / denominator
-        if split:
-            boss *= base / max(1, base - split)
-            normal *= base / split
+        if key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight)
+        else:
+            if a is None:
+                unmapped.append(key)
+                rows[key] = (bd * funded, nd * funded)
+                continue
+            expected = rates * model.fight_duration if key == basic else model.engine_n.get(key)
+            if expected is None:
+                expected = model.fight.non_buff_casts(a["cd"] / 1000)
+            if expected <= 0:
+                rows[key] = (bd * funded, nd * funded)
+                continue
+            samples = []
+            for event in events[a["id"]]:
+                at = impact_time(key, a["id"], event)
+                if at < end:
+                    samples.append((at, impact_weight(at)))
+                    if (key, a["id"]) in DELAY_MS:
+                        delayed.append((key, event, at))
+            # The ledger contains the aggregate for one cast, including channels.
+            # Equal shares approximate the damage of individual animation events.
+            denominator = expected * max(1, len(a["events"]))
+            boss = sum(w for at, w in samples if at >= split) / denominator
+            normal = sum(w for at, w in samples if not split or at < split) / denominator
+            if split:
+                boss *= base / max(1, base - split)
+                normal *= base / split
         if model.status_on:
             if key in model.DATA.STATUS_PHI_ROWS:
                 boss /= model.phi_rows.get(key, 1) or 1
@@ -147,6 +152,8 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if procs:
+        info["expected_procs"] = procs
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
         ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
