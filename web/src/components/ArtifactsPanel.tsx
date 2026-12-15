@@ -1,3 +1,4 @@
+import { PeachGuide } from "./PeachGuide";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useDebounced } from "../hooks";
@@ -230,6 +231,8 @@ export function ArtifactsPanel({ schema, classInfo, state, onState, result, busy
       {equipped > 0 && hasResult && <ArtifactBreakdown result={result!} baselineDps={!busy && !stale ? baseline.dps : null} baselineState={baseline.status} />}
       {equipped > 0 && !hasResult && <p className="empty">{busy ? "Calculating..." : "The artifact breakdown appears after the next calculation."}</p>}
 
+      <PeachGuide mode={state.contentType} stage={String(state.contentType === "World Boss"
+        ? inputs?.world_boss_stage || 20 : inputs?.chapter_stage ?? "")} />
       <RankingSection classId={state.classId} inputs={rankingInputs} supported={classInfo?.status?.stat_values !== false} onOpenHelp={onOpenHelp} />
 
       <ArtifactsAbout art={art} meta={cubesMeta} contentType={state.contentType} />

@@ -30,6 +30,15 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.peach && <details>
+        <summary>Peach · {t.peach.attempts} boss attacks · {seconds(t.peach.extra_ms)} s expected extra Weakness</summary>
+        <p>Each Weakness adds {t.peach.amount}% for 5 s. The regular roll is 20% per eligible attack.
+          The extra effect requires a buffed target and resets each wave.</p>
+        {t.peach.unresolved ? <p>Buff timing depends on a skill branch. No dispel assumed.</p>
+          : t.peach.dispels.length ? <ul>{t.peach.dispels.map(([at, p]) =>
+            <li key={at}>{seconds(at)} s · {(100 * p).toFixed(1)}% estimated chance of dispelling here</li>)}</ul>
+          : <p>No qualifying buff window reached.</p>}
+      </details>}
       {Object.entries(t.expected_procs ?? {}).map(([key, count]) => <p key={key}>
         Expected passive hits · {key.replaceAll("_", " ").toLowerCase()} · {t.proc_target === "breakthrough"
           ? `${count.normal.toFixed(2)} before boss, ${count.boss.toFixed(2)} on boss`

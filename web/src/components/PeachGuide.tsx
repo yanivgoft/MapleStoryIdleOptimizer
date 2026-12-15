@@ -1,0 +1,53 @@
+import { useState } from "react";
+import data from "../lib/bossBuffs.json";
+
+const modes: Record<string, Record<string, string>> = data.encounters;
+const profiles: Record<string, typeof data.profiles[keyof typeof data.profiles]> = data.profiles;
+const label = (s: string) => s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+const seconds = (n: number) => Number((n / 1000).toFixed(3));
+const stages = (mode: string) => Object.keys(modes[mode]).sort((a, b) => a.localeCompare(b, "en", {numeric: true}));
+
+export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
+  const [picked, setPicked] = useState<[string, string]>();
+  const [content, key] = picked ?? [mode, stage];
+  const match = profiles[modes[content]?.[key]];
+  return <details className="card">
+    <summary>Peach Tree Herb Pouch · Boss buff guide</summary>
+    <p>Each eligible attack has a 20% chance to apply Weakness for 5 s. Once per wave, an attack
+      against a buffed target can also remove one random buff and apply a separate 5 s Weakness.
+      Each effect refreshes independently. Stars 0–7 give {data.ranks.join(" / ")}% per effect.</p>
+    <p>Browse encounters without changing the calculation. Timings are relative to boss appearance.
+      Skill locks, interruptions and movement can delay a cast.</p>
+    <label>Encounter <select value={modes[content] ? content : ""}
+      onChange={e => setPicked([e.target.value, stages(e.target.value)[0]])}>
+      {!modes[content] && <option value="" disabled>Choose a boss encounter</option>}
+      {Object.keys(modes).map(name => <option key={name}>{name}</option>)}
+    </select></label>{" "}
+    {modes[content] && <label>Stage <select value={match ? key : ""} onChange={e => setPicked([content, e.target.value])}>
+      {!match && <option value="" disabled>Choose a stage</option>}
+      {stages(content).map(s => <option key={s}>{s}</option>)}
+    </select></label>}
+    {picked && <button type="button" onClick={() => setPicked(undefined)}>Current encounter</button>}
+    {!match ? <p>No boss record for this selection.</p> : <>
+      <h4>{/^\d+$/.test(match.name) ? "Monster " + match.name : label(match.name)}</h4>
+      {match.buffs.length === 0 ? <p>No buff-tagged state found on this boss. The regular Peach roll still applies.</p>
+        : <ul>{match.buffs.map((b, i) => {
+          const linked = b.skill !== b.root;
+          const offset = Number(b.ticks[0] ?? 0);
+          const earliest = Number(b.initial) + offset;
+          const latest = Number(b.maximum ?? b.initial) + offset;
+          return <li key={i}><strong>{label(b.state)}</strong> · skill {b.skill}
+            {linked ? ` · branch of ${b.root}, timing uncertain` : b.initial &&
+              ` · first effect about ${seconds(earliest)}${latest === earliest ? "" : "–" + seconds(latest)} s`}
+            {b.duration != null && (b.duration >= 99999999 ? " · long-lived" : ` · lasts ${seconds(b.duration)} s`)}
+            {b.cooldown && ` · ${seconds(Number(b.cooldown))} s cooldown`}
+          </li>;
+        })}</ul>}
+      {match.other.length > 0 && <p>Other states without the buff tag · {match.other.map(label).join(", ")}</p>}
+      {content === "World Boss" && <p>Both buffs come from one cast. Peach can remove only one. The score includes
+        the estimated Weakness window and gives no extra damage credit for removing Defence Up.</p>}
+    </>}
+    <p>Average uses the regular effect only. Scored rotations estimate the first direct buff window.
+      Branch-dependent buffs are listed without assuming they fire.</p>
+  </details>;
+}
