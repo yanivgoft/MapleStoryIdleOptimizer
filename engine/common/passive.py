@@ -1,6 +1,7 @@
 """Expected successful activations on a discrete attack timeline."""
 from collections import deque
 
+from .damage import q_roll
 from .impact import impact_time
 
 
@@ -51,3 +52,10 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         expected = rates[branch] * duration / 1000
         scales.append(sum(p * weight(at) for at, p in samples) / expected if expected else 0)
     return (*scales, counts)
+
+
+def nautilus(skill, targets, cap, chance, icd, boss_rate, normal_rate):
+    def roll(source, branch):
+        return q_roll(chance, min(targets[source], cap) if branch == "normal" else 1)
+    return dict(row="NAUTILUS_FINAL_ATTACK", skill=skill, cooldown=round(1000 * icd),
+                sources=targets, probability=roll, rates=dict(boss=boss_rate, normal=normal_rate))

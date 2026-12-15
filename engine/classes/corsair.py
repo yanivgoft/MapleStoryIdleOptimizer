@@ -88,7 +88,7 @@ class _Model(model_mod.ModelBase):
         fb, fn = self.timing_factors(key)
         return self.ledger.blend_unit(key, unit, b, n, fb, fn)
 
-    def proc_branch_dps(self, key, chance, icd, sources, payoff_hit, payoff_targets):
+    def proc_branch_dps(self, key, chance, icd, sources, payoff_hit, payoff_targets, timed_targets=None):
         """A 'When attacking ... X% chance' proc rolls once per attack per ENEMY HIT (user decision 2026-11-04).  sources = [(attack_rate_per_s,
         targets_of_that_attack)].  Boss/PvP branch: 1 enemy => X = c*sum(rate); normal branch: X = sum(rate*(1-(1-c)^N)).  Proc rate = X/(1+ICD*X)."""
         cap = self.fight.max_enemies_hit
@@ -97,6 +97,9 @@ class _Model(model_mod.ModelBase):
         boss_b, norm_b = self.branch_multipliers(0, 0, payoff_targets)
         rate_boss = x_boss / (1 + icd * x_boss)
         rate_norm = x_norm / (1 + icd * x_norm)
+        if timed_targets is not None and self.content.timeline is not None:
+            from engine.common.passive import nautilus
+            self.timed_passive = nautilus(124031, timed_targets, cap, chance, icd, rate_boss, rate_norm)
         fb, fn = self.timing_factors(key)
         pair = (rate_boss * payoff_hit * boss_b * fb, rate_norm * payoff_hit * norm_b * fn)
         return self.ledger.blend_pair(key, pair, boss_b, norm_b, fb, fn)
@@ -492,13 +495,15 @@ class _Model(model_mod.ModelBase):
         naf = D.NAUTILUS_FA
         if unlocked("NAUTILUS_FINAL_ATTACK"):
             sources = [(eight_legs_easton_per_second, eight_legs_easton_targets)]
+            timed_targets = {"EIGHT_LEGS_EASTON": eight_legs_easton_targets}
             for k in D.NAUTILUS_FA_TRIGGERS:
                 if unlocked(k):
+                    timed_targets[k] = SKILLS[k]["targets"]
                     cd = eff_cd_of(k, SKILLS[k]["cooldown"], SKILLS[k]["costs_action"])
                     sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)), SKILLS[k]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
-                self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"])
+                self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], timed_targets)
         else:
             skill_dps["NAUTILUS_FINAL_ATTACK"] = 0.0
 

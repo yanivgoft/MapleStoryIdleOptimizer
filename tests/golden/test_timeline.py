@@ -21,6 +21,17 @@ class TimelineTests(unittest.TestCase):
             self.assertNotIn("METEOR_PROC", sources)
             self.assertTrue({"METEOR_SHOWER_BURST", "IFRIT"} <= sources)
 
+    def test_nautilus(self):
+        from engine.classes import buccaneer, corsair
+        from engine.common.impact import impact_time
+        key = "NAUTILUS_FINAL_ATTACK"
+        for cls, skill in ((buccaneer, 114031), (corsair, 124031)):
+            self.assertEqual(impact_time(key, skill, 123), 623)
+            self.check_final_attack(cls, key)
+        t = corsair.compute(dict(corsair.defaults("World Boss"), timeline_mode="Table order", level=200))["timeline"]
+        self.assertNotIn("BLACKBOOT_BILL", t["expected_rows"])
+        self.assertGreater(t["casts"][123020], 0)
+
     def test_blizzard(self):
         from engine.classes import ice_lightning_mage
         from engine.common.impact import impact_time
