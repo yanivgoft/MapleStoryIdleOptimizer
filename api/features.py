@@ -511,6 +511,9 @@ def run_equipment(service, entry, clean, current, new):
         raise ValueError("Total DPS is 0")
     out = equipment.compare(current, new, ctx["rates"], total, ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"],
                             stat_to_key=_map(entry.id, "equipment"))
+    if clean.get("timeline_mode") in ("Buffs first", "Table order") and entry.module.model(clean).content.timeline:
+        from engine.sensitivity import timeline_equipment
+        timeline_equipment(entry.module, clean, out, _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY)
     capped = ctx["crit_rate_total"] >= 100 and not ctx["ring_of_cycles_equipped"] and not ctx["book_of_ancient_equipped"]
     rbs = equipment.stat_rates(ctx["rates"], ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"], _map(entry.id, "equipment"))
     return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=capped, rate_by_stat=rbs)

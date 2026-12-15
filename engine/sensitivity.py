@@ -743,3 +743,35 @@ def semantic_differences(class_module, inputs):
     a = stat_table(_Base(inputs, class_module=class_module))["rows"]
     b = stat_table(_Base(inputs, naive=True, class_module=class_module))["rows"]
     return {x["key"]: (x["dps_gain"], y["dps_gain"]) for x, y in zip(a, b) if x["dps_gain"] != y["dps_gain"]}
+
+
+def timeline_equipment(module, inputs, comparison, mapping):
+    """Re-evaluate a whole item. Line gains remain marginal estimates for display."""
+    base = _Base(inputs, class_module=module)
+    kinds = {k: kind for k, _, kind in base.spec.stat_list}
+    extras = dict(base.spec.mult_extra)
+    for side in ("current", "new"):
+        item = comparison[side]
+        changes = {}
+        for row in item["rows"]:
+            key = mapping.get(row["stat"])
+            if key and row["value"]:
+                changes[key] = changes.get(key, 0) + row["value"]
+        overrides, hooks = {}, {}
+        for key, amount in changes.items():
+            old = _num(base.inputs.get(key))
+            kind = kinds.get(key)
+            extra = _num(getattr(base.model, extras[key])) if key in extras else 0
+            # Each same-stat group is one source, including diminishing-return fields.
+            new = old + amount * (_new_value(kind, old, extra) - old)
+            overrides[key] = new
+            for name, value in _stat_sens(base, key, old, new).items():
+                if name.endswith(("_ratio", "_factor")):
+                    hooks[name] = hooks.get(name, 1) * value
+                else:
+                    hooks[name] = hooks.get(name, 0) + value
+        total = base.block_rel(overrides, hooks)[0] if changes else base.total
+        item.update(total_gain=total - base.total, pct=(total / base.total - 1) * 100)
+    delta = comparison["new"]["pct"] - comparison["current"]["pct"]
+    comparison.update(delta_pct=delta, delta_dps=comparison["new"]["total_gain"] - comparison["current"]["total_gain"],
+                      better="new" if delta > 0 else "current" if delta < 0 else "equal", timeline=True)

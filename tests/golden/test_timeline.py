@@ -24,6 +24,39 @@ class TimelineTests(unittest.TestCase):
         profile["timeline_mode"] = "Table order"
         self.assertLess(fp_mage.compute(profile)["companion"]["details"]["E"], 5.64)
 
+    def test_dps_and_equipment(self):
+        import json
+        from engine.classes import fp_mage
+        from engine import equipment, sensitivity
+        cases = json.loads(Path(__file__).with_name("fp_mage_golden.json").read_text())
+        p = dict(next(iter(cases.values()))["inputs"], timeline_mode="Buffs first",
+                 attack_speed=57.3, companion_choice="None", companion_level=0)
+        result = fp_mage.compute(p)
+        self.assertGreater(result["player_dps"], 0)
+        self.assertAlmostEqual(sum(r["share"] for r in result["skills"]), 1)
+        empty = fp_mage.compute(dict(p, timeline_mp=1))
+        self.assertEqual(empty["player_dps"], 0)
+        restored = fp_mage.compute(dict(p, timeline_mp=5000, timeline_recovery=5000))
+        self.assertAlmostEqual(restored["player_dps"] / result["player_dps"], 1)
+        out = equipment.compare({}, dict(lines=[("Attack Speed %", 10)]), {}, result["total_dps"])
+        sensitivity.timeline_equipment(fp_mage, p, out, equipment.STAT_TO_SWEEP_KEY)
+        expected = fp_mage.compute(dict(p, attack_speed=57.3 + (150 - 57.3) * 10 / 150))
+        self.assertAlmostEqual(out["delta_pct"], 100 * (expected["total_dps"] / result["total_dps"] - 1))
+
+    def test_all_classes(self):
+        from importlib import import_module
+        for job in PLAYERS:
+            module = import_module("engine.classes." + job)
+            for content in ("Breakthrough", "World Boss", "Enhancement Dungeon", "Chapter Boss"):
+                p = dict(module.defaults(content), level=200, timeline_mode="Buffs first", attack_speed=57.3,
+                         companion_choice="Blaze Wizard", companion_level=4, timeline_summon=6)
+                result = module.compute(p)
+                self.assertGreater(result["timeline"]["end_ms"], 0)
+                if content == "World Boss":
+                    self.assertEqual(result["timeline"]["down_windows"][0], (24, 34))
+                self.assertAlmostEqual((result["companion"]["dps"] + result["player_dps"]) /
+                                       max(1, result["total_dps"]), result["total_dps"] / max(1, result["total_dps"]))
+
     def test_manual_summon(self):
         from engine.classes import fp_mage
         from engine.common.timeline import ALLIES, ally_rotation

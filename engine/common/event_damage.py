@@ -1,0 +1,130 @@
+"""Project the class damage ledger onto funded casts. Passive rows retain expected values."""
+from collections import defaultdict
+
+from . import content, companion
+from .timeline import SOURCES, EFFECTS, rotate, ally_rotation
+
+
+def modifier(effects):
+    attack = weakness = 0
+    final = 1
+    for stat, value in effects:
+        if stat == "Attack":
+            attack += value
+        elif stat == "FinalDamage":
+            final *= 1 + value / 100
+        elif stat == "Weakness":
+            weakness += value
+    return (1 + attack / 100) * (1 + weakness / 100) * final
+
+
+def expected_effects(t, end):
+    # Class hit values already contain average buffs. Replace their estimated
+    # contribution with the state at the impact rather than applying them twice.
+    for a in t.actions:
+        if not a["cd"]:
+            continue
+        for stat, (value, duration) in EFFECTS.get(a["id"], {}).items():
+            if stat != "Weakness":
+                duration *= 1 + t.bdi / 100
+            uptime = sum(min(duration, end - start, a["cd"]) for start in range(0, end, a["cd"])) / end
+            yield stat, value * uptime
+
+
+def project(model, inputs):
+    t = model.content.timeline
+    cr = model.companion_result or {}
+    base = round(1000 * model.fight_duration)
+    end = base + round(1000 * cr.get("E", 0))
+    split = round(1000 * model.content.boss_appear)
+    windows = content.ko_windows(model.fight_duration, inputs.get("first_down")).get(model.content_type, [])
+    status = model.status_effect_damage / 100
+    norm = modifier(expected_effects(t, base))
+    events = defaultdict(list)
+    counts = defaultdict(int)
+    costs = 0
+    for c in t.casts:
+        if c.start >= end:
+            break
+        costs += c.cost
+        counts[c.skill] += 1
+        for at in c.events:
+            if at >= end:
+                break
+            weight = modifier((k, v) for k, _, v in t.active(at)) / norm
+            boss = at >= split
+            if any(a * 1000 <= at < b * 1000 for a, b in windows):
+                weight *= content.down_multiplier(model.content_type) * (1 + status)
+            elif not windows:
+                weight *= 1 + status * (model.stf_b if boss else model.stf_n)
+            events[c.skill].append((at, weight))
+
+    # Scale only triggered rows by the funded share of offensive activations.
+    def attacks(casts):
+        return sum(1 for c in casts if c.events and c.events[0] < end and (c.basic or c.skill in SOURCES))
+
+    funded = 1
+    if t.capacity:
+        reference = rotate(t.actions, end, t.speed, bdi=t.bdi)
+        funded = min(1, attacks(t.casts) / max(1, attacks(reference)))
+
+    basic = model.DATA.DPS_ROW_ORDER[0]
+    actions = {key: a for a in t.actions for key in ([basic] if a["basic"] else SOURCES.get(a["id"], "").split())}
+    rates = model.derived_extra()["basic_attacks_per_second"]
+    rows = {}
+    unmapped = []
+    for key in model.DATA.DPS_ROW_ORDER:
+        value = model.row_dps(key)
+        bd, nd = model.ledger.branch_share(key, value) or (0, 0)
+        a = actions.get(key)
+        if a is None:
+            unmapped.append(key)
+            rows[key] = (bd * funded, nd * funded)
+            continue
+        expected = rates * model.fight_duration if key == basic else model.engine_n.get(key)
+        if expected is None:
+            expected = model.fight.non_buff_casts(a["cd"] / 1000)
+        if expected <= 0:
+            rows[key] = (bd * funded, nd * funded)
+            continue
+        samples = events[a["id"]]
+        # The ledger contains the aggregate for one cast, including channels.
+        # Equal shares approximate the damage of individual animation events.
+        denominator = expected * max(1, len(a["events"]))
+        boss = sum(w for at, w in samples if at >= split) / denominator
+        normal = sum(w for at, w in samples if not split or at < split) / denominator
+        if split:
+            boss *= base / max(1, base - split)
+            normal *= base / split
+        if model.status_on:
+            if key in model.DATA.STATUS_PHI_ROWS:
+                boss /= model.phi_rows.get(key, 1) or 1
+            elif key in model.DATA.STATUS_UNIFORM_ROWS:
+                boss /= model.phi_unif or 1
+        else:
+            boss /= 1 + status * model.stf_b
+        normal /= 1 + status * model.stf_n
+        rows[key] = bd * boss, nd * normal
+
+    model.event_rows = rows
+    model.pb_total = sum(b for b, _ in rows.values())
+    model.pn_total = sum(n for _, n in rows.values())
+    model.player_dps = model.monster_blend(model.pb_total, model.pn_total)
+    if model.comp_host and cr:
+        # The timed rows already include extension hits. Award extra time only to
+        # expected-value rows and retain the summon selected for this rotation.
+        model.comp_host.update(player_boss=model.pb_total, player_norm=model.pn_total,
+                               player_basic_boss=rows[basic][0], player_basic_norm=rows[basic][1],
+                               player_uniform_boss=sum(rows[k][0] for k in unmapped))
+        model.companion_result = companion.run(model.comp_host, model.companion_choice, model.companion_level,
+                                               model.summon_time_inc, pin=(cr["s"], cr["E"]))
+        model.companion_dps = model.companion_result["comp_blend_dps"]
+    model.total_dps = model.player_dps + model.companion_dps
+    info = dict(end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
+                expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if cr and model.companion_choice != "None" and model.companion_level >= 1:
+        speed, attack, final = t.snapshot(round(cr["s"] * 1000))
+        ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
+        info.update(snapshot_speed=speed, snapshot_attack_bonus=attack, snapshot_final_factor=final,
+                    ally_impacts=[(c.skill, round(cr["s"] * 1000) + c.events[0]) for c in ally if c.events])
+    model.event_info = info

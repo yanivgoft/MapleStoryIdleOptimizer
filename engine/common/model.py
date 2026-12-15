@@ -41,6 +41,9 @@ class ModelBase:
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
         self._build(Inputs(inputs))
+        if self.content.timeline:
+            from .event_damage import project
+            project(self, inputs)
 
     # ------------------------------------------------------------------------------------------------------------------
     def unlocked(self, key):
@@ -142,8 +145,12 @@ class ModelBase:
         total = self.total_dps
         rows = []
         for key in D.DPS_ROW_ORDER:
-            dps = self.row_dps(key)
-            share = self.ledger.branch_share(key, dps)
+            if self.content.timeline:
+                share = self.event_rows[key]
+                dps = self.monster_blend(*share)
+            else:
+                dps = self.row_dps(key)
+                share = self.ledger.branch_share(key, dps)
             rows.append(dict(key=key, name=D.SKILL_NAMES[key], dps=dps, share=(dps / total if total else 0.0),
                              boss_dps=(share[0] if share else 0.0), normal_dps=(share[1] if share else 0.0),
                              unlocked=self.unlocked(key)))
@@ -173,6 +180,7 @@ class ModelBase:
                                       charm_average=self.art_pre.charm_avg, phase_factor_boss=self.ph_b, phase_factor_normal=self.ph_n))
         return dict(
             total_dps=total,
+            **({"timeline": self.event_info} if self.content.timeline else {}),
             artifacts=art,
             player_dps=self.player_dps,
             boss_dps=boss,
