@@ -65,6 +65,10 @@ def compute_monster_defense(content_type, chapter, stage, defense):
     if content_type == "Hero Dungeon":
         return 650 + stage * 50
     if content_type in ("Breakthrough", "Chapter Hunt"):
+        if chapter == 1:
+            return {1: 1, 2: 5, 3: 10}.get(stage, 1) if content_type == "Chapter Hunt" else 1
+        if 2 <= chapter < 28:
+            return 180 * (chapter - 2) + 20 * stage
         return 4860 + 20 * compute_breakthrough_stage_index(chapter, stage)
     return defense  # PvP fallback - manual, opponent-dependent
 

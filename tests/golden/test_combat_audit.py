@@ -103,6 +103,13 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(rows("World Boss", band)["icy_soul_rock"], expected)
         self.assertAlmostEqual(rows("World Boss", None)["candle_final_damage"], 8 * 40 / 75)
 
+    def test_early_campaign_defense(self):
+        from engine.common.content import Content
+        for stage, rush, hunt in [("1-2", 1, 5), ("1-3", 1, 10), ("2-2", 40, 40),
+                                  ("3-2", 220, 220), ("27-9", 4680, 4680), ("28-2", 4720, 4720)]:
+            self.assertEqual(Content("Breakthrough", stage, 0, "Equal").monster_defense, rush)
+            self.assertEqual(Content("Chapter Hunt", stage, 0, "Equal").monster_defense, hunt)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):
