@@ -332,10 +332,10 @@
    "applicable": null,
    "options": null,
    "computed": false,
-   "help": "Defense Penetration in %, 0-100 (the total shown on your preset page).",
+   "help": "Enter the total Defense Penetration on your preset page (0\u201399.9%). Even at the cap, positive defense still reduces damage.",
    "default_by_content": null,
    "min": 0,
-   "max": 100
+   "max": 99.9
   },
   {
    "key": "boss_damage",

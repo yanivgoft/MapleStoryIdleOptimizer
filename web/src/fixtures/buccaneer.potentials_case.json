@@ -62,7 +62,7 @@
       "rarity": "Unique",
       "stat": "Defense Penetration %",
       "active": true,
-      "gain": 287393550065008.0
+      "gain": 290488409059200.0
      },
      {
       "rarity": "Rare",
@@ -71,7 +71,7 @@
       "gain": 0.0
      }
     ],
-    "total": 287393550065008.0
+    "total": 290488409059200.0
    },
    {
     "key": "shamaness_marble",
@@ -1053,6 +1053,6 @@
   "Boss Monster Damage %": 62894441046600.29,
   "Normal Monster Damage %": 0.0,
   "Damage %": 25121378481886.71,
-  "Defense Penetration %": 63342686605530.22
+  "Defense Penetration %": 65952146782045.24
  }
 }
