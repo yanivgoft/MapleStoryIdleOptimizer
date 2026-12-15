@@ -34,6 +34,22 @@ class WorldPeachTests(unittest.TestCase):
             self.assertEqual(sum(hi - lo + 1 for lo, hi, _, _ in cases), len(expected))
             self.assertEqual({i: t for lo, hi, t, _ in cases for i in range(lo, hi + 1)}, expected)
 
+    def test_hex_overlap_and_timing(self):
+        gear = [("peach_tree", 7)]
+        plain = run_profile(gear)["timeline"]["peach"]["world"]
+        hexed = run_profile(gear + [("hexagon_necklace", 5)])["timeline"]["peach"]["world"]
+        self.assertAlmostEqual(hexed["hex_step"], 20)
+        self.assertAlmostEqual(hexed["overlap_ms"][0], 5000)
+        self.assertEqual(hexed["overlap_ms"][1:], [0, 0, 0])
+        self.assertEqual(len(hexed["window_gains"]), 71)
+        self.assertAlmostEqual(hexed["weakness_gain"], hexed["remove_attack"] - hexed["regular_only"])
+        self.assertAlmostEqual(hexed["defense_gain"], hexed["remove_defense"] - hexed["remove_attack"])
+        for t in (0, 20, 40, 60):
+            self.assertAlmostEqual(hexed["window_gains"][t] / plain["window_gains"][t],
+                                   1 + .2 * (t // 20), places=5)
+        short = run_profile(gear, world_boss_stage=1)["timeline"]["peach"]["world"]
+        self.assertEqual(len(short["window_gains"]), 33)
+
     def test_damage_outcomes(self):
         gear = [("peach_tree", 7)]
         result = run_profile(gear)

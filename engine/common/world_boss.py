@@ -79,6 +79,8 @@ class Golem:
         self.timing = model.content.timeline
         self.totals = defaultdict(float)
         self.weights = {}
+        self.extra_ratio = {}
+        self.increment = defaultdict(float)
 
     def factors(self, at):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
@@ -90,6 +92,7 @@ class Golem:
         if self.peach:
             other = sum(v for k, _, v in self.timing.active(at) if k == "Weakness")
             extra = self.peach.amount / (100 + other + self.peach.regular(at))
+            self.extra_ratio[at] = extra
             for lo, hi, hit, offset in self.cases:
                 if hit is None or at < hit:
                     continue
@@ -114,12 +117,30 @@ class Golem:
             regular, attack, defense, mean = self.factors(at)
             self.totals["weakness"] += base * (attack - regular)
             self.totals["defense"] += base * (defense - attack)
+            if self.peach:
+                # Keep the regular roll and all independent boss buffs in place.
+                # This isolates moving just the extra Weakness, not the dispel.
+                self.increment[at] += base * regular * self.extra_ratio[at]
             result += base * mean
         return result
 
     def report(self, player_dps):
         defense = self.totals["defense"]
         attack = player_dps - defense / 2
-        return dict(regular_only=attack - self.totals["weakness"], remove_attack=attack,
+        points = sorted(self.increment)
+        sums = [0.0]
+        for at in points:
+            sums.append(sums[-1] + self.increment[at])
+
+        def gain(start):
+            return sums[bisect_left(points, start + WEAKNESS)] - sums[bisect_left(points, start)]
+
+        # Include only full windows for a fair comparison with the opening.
+        curve = [gain(start) for start in range(0, self.end - WEAKNESS + 1, 1000)]
+        overlap = [sum(p * max(0, min(t + WEAKNESS, start + 20000, self.end) - max(start, t))
+                       for t, p in self.peach.dispels) for start in range(0, self.end, 20000)]
+        return dict(window_gains=curve, overlap_ms=overlap,
+                    weakness_gain=self.totals["weakness"], defense_gain=defense,
+                    regular_only=attack - self.totals["weakness"], remove_attack=attack,
                     remove_defense=attack + defense, expected=player_dps,
                     hex_step=self.hex_step, defense_factor=self.factor)
