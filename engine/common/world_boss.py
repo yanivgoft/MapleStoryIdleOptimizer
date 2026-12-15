@@ -123,19 +123,20 @@ class Golem:
         result = 0
         for at, w in samples:
             base = dps * w / total
-            regular, attack, defense, mean = self.factors(at)
+            regular, attack, defense, _ = self.factors(at)
             self.totals["weakness"] += base * (attack - regular)
             self.totals["defense"] += base * (defense - attack)
             if self.peach:
                 # Keep the regular roll and all independent boss buffs in place.
                 # This isolates moving just the extra Weakness, not the dispel.
                 self.increment[at] += base * regular * self.extra_ratio[at]
-            result += base * mean
+            # Retry for Defence Up on the first successful dispel.
+            result += base * defense
         return result
 
     def report(self, player_dps):
         defense = self.totals["defense"]
-        attack = player_dps - defense / 2
+        attack = player_dps - defense
         points = sorted(self.increment)
         sums = [0.0]
         for at in points:
@@ -151,5 +152,5 @@ class Golem:
         return dict(window_gains=curve, overlap_ms=overlap,
                     weakness_gain=self.totals["weakness"], defense_gain=defense,
                     regular_only=attack - self.totals["weakness"], remove_attack=attack,
-                    remove_defense=attack + defense, expected=player_dps,
+                    remove_defense=player_dps, expected=attack + defense / 2,
                     hex_step=self.hex_step, defense_factor=self.factor)

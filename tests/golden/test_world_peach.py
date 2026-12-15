@@ -64,7 +64,7 @@ class WorldPeachTests(unittest.TestCase):
         result = run_profile(gear)
         trace = result["timeline"]["peach"]
         w = trace["world"]
-        self.assertAlmostEqual(w["expected"], result["player_dps"])
+        self.assertAlmostEqual(w["remove_defense"], result["player_dps"])
         self.assertAlmostEqual(w["expected"], (w["remove_attack"] + w["remove_defense"]) / 2)
         self.assertGreater(w["remove_attack"], w["regular_only"])
         self.assertGreater(w["remove_defense"], w["remove_attack"])

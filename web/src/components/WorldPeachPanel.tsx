@@ -12,8 +12,8 @@ export function WorldPeachPanel({world: w, saved}: {world: WorldPeach; saved: nu
   const outcomes = [
     ["Regular Peach only", w.regular_only],
     ["Remove Attack Up", w.remove_attack],
-    ["Remove Defence Up", w.remove_defense],
-    ["Expected average", w.expected],
+    ["Remove Defence Up · scored retry", w.remove_defense],
+    ["Random average · comparison only", w.expected],
   ] as const;
   return <>
     <h4>World Boss dispel</h4>
