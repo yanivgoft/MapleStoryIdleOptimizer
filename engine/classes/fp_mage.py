@@ -54,8 +54,8 @@ class _Model(model_mod.ModelBase):
         final_mult = ((1 + self.final_damage / 100) * (1 + self.art_final_damage / 100) * (1 + self.element_amp_pct / 100)
                       * (1 + self.arcane_aim_pct / 100) ** 5)
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage if is_basic
-                      else self.skill_damage + self.art_skill_damage + self.fervent_drain_pct * 5)
-        extra_mult = (self.burning_magic_mult * self.elemental_decrease_mult * self.avg_buff_mult * (1 + self.art_damage / 100)
+                      else self.skill_damage + self.art_skill_damage)
+        extra_mult = (self.burning_magic_mult * (1 + self.fervent_drain_pct * 5 / 100) * self.elemental_decrease_mult * self.avg_buff_mult * (1 + self.art_damage / 100)
                       * maple_mult_val)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch in blend_branches
         base_hit = (
@@ -177,6 +177,8 @@ class _Model(model_mod.ModelBase):
                                        costs_action=False)}
         for key in D.SKILL_ORDER:
             s = dict(D.SKILL_TEMPLATES[key])
+            if key in ("POISON_MIST_BURST", "POISON_MIST_DOT", "MIST_ERUPTION") and level < 90:
+                s["cooldown"] = 35  # 50185 shortens the parent cast by 30% at 90
             s["scales"] = True
             skills[key] = s
         skills["POISON_MIST_DOT"]["icd"] = poison_mist_dot_icd
@@ -194,8 +196,8 @@ class _Model(model_mod.ModelBase):
         self.buff_mastery_pct = self.passive_pct("BUFF_MASTERY")
         self.arcane_aim_pct = self.passive_pct("ARCANE_AIM")
         self.fervent_drain_pct = self.passive_pct("FERVENT_DRAIN")
-        bm_pct = self.coeff_pct(50, 0, False, 3) * 5                    # Burning Magic
-        self.burning_magic_mult = 1 + bm_pct / 100
+        # 53050 / 50205. Retain the full five own-poison stack estimate.
+        self.burning_magic_mult = 1 + dmg.mage_stack_bonus(level, 5, 0) / 100
         # Elemental Decrease: always-on (50% chance per hit, 7 s duration -> reapplied well before expiry; confirmed by the user)
         ed_pct = self.coeff_pct(120, 22, True, 3)
         # Element Amplification: its own always-on Final Damage source, multiplicative with the Final Damage input
@@ -329,7 +331,7 @@ class _Model(model_mod.ModelBase):
         bm_unit = self.coeff_pct(50, 0, False, 3)
         skill_part = self.skill_damage + self.art_skill_damage
         r_bm = (1 + bm_unit * pois_n / 100) / (1 + bm_unit * 5 / 100)
-        r_fv = (1 + (skill_part + self.fervent_drain_pct * pois_n) / 100) / (1 + (skill_part + self.fervent_drain_pct * 5) / 100)
+        r_fv = (1 + (skill_part + self.fervent_drain_pct * pois_n) / 100) / (1 + (skill_part) / 100)
         self.poison_stacks_avg = pois_n
         self.ramp_rows = {k: ((r_bm if k == "BASIC_ATTACK" else r_bm * r_fv * (pois_n / 5 if k == "ELEMENTAL_DRAIN" else 1.0)), 1.0) for k in D.DPS_ROW_ORDER}
         self.elemental_decrease_mult = 1 + (self.ed_pct + eff.agg_enemy_dmg_taken) / 100
@@ -533,7 +535,7 @@ class _Model(model_mod.ModelBase):
             agg_att, charm_avg, hex_v = pre.agg_attack_pct, pre.charm_avg, pre.hex_v
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
                 unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0)) / 100,
-                sd=self.skill_damage + self.art_skill_damage + self.fervent_drain_pct * 5, aps=self.actions_per_second, avgbuff=self.avg_buff_mult,
+                sd=self.skill_damage + self.art_skill_damage, aps=self.actions_per_second, avgbuff=self.avg_buff_mult,
                 attack_bucket_avg=self.attack_bucket_avg, agg_damage_avg=eff.agg_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (att_full + agg_att - charm_avg + charm + extra) / 100) * fd_full, boss_pct=self.boss_damage,
                 norm_pct=self.normal_damage, cr_total=self.crit_rate, cd_total=self.crit_damage, def_pen=self.def_pen, taken_bucket=ed_bucket, pst=pst)

@@ -23,6 +23,16 @@ class CombatAudit(unittest.TestCase):
             bu = buccaneer.model({**buccaneer.defaults(), **profile})
             self.assertAlmostEqual(bu.serpent_T - 0.5 / bu.hook_bomber_per_second_avg, 3)
 
+    def test_mage_stack_fields_and_mist(self):
+        from engine.common.damage import mage_stack_bonus
+        from engine.classes import fp_mage
+        for level, expected in [(65, 0), (66, 15), (97, 15), (98, 25), (124, 25), (125, 53.75)]:
+            self.assertAlmostEqual(mage_stack_bonus(level, 5, 4.6), expected)
+        for level, cooldown in [(89, 35), (90, 24.5)]:
+            m = fp_mage.model(dict(fp_mage.defaults(), level=level))
+            for key in ("POISON_MIST_BURST", "POISON_MIST_DOT", "MIST_ERUPTION"):
+                self.assertEqual(m.skills[key]["cooldown"], cooldown)
+
     def test_skill_data(self):
         from engine.data import buccaneer, corsair, hero, paladin
         for skill in (paladin.DAMAGE_SKILLS["DIVINE_JUDGMENT"], buccaneer.SEA_SERPENT_BURST,

@@ -64,7 +64,7 @@ class _Model(model_mod.ModelBase):
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch in blend_branches
         extra_mult = self.avg_buff_mult * (1 + self.art_damage / 100) * maple_mult_val
         base_hit = (
-            base_damage * (1 + self.stat_damage / 100) * (1 + (self.damage + self.damage_bonus) / 100)
+            base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100) * (1 + self.damage_bonus / 100)
             * (1 + self.damage_amp / 100) * dmg_reduction * final_mult * (1 + source_pct / 100) * extra_mult
         )
         return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate + self.art_crit_rate,
@@ -211,10 +211,6 @@ class _Model(model_mod.ModelBase):
             self.monster_dmg_bonus = 0.0
         self.monster_dmg_bonus += elemental_reset_pct
 
-        # Frozen Break + Frost Clutch - flat, level-gated additive Damage%
-        (l1, v1), (l2, v2), (l3, v3) = D.DAMAGE_BONUS
-        self.damage_bonus = (v1 if level >= l1 else 0) + (v2 if level >= l2 else 0) + (v3 if level >= l3 else 0)
-
         # ---- average buff multiplier: Magic Guard + Meditation (Attack%) sum into one bucket, Infinity (Final Damage) its own factor ----
         BUFFS = {}
         for key, t in D.BUFFS.items():
@@ -248,10 +244,10 @@ class _Model(model_mod.ModelBase):
         self.as_bonus = as_bonus = ((mp_eater_as_pct + sens.get("as_bonus_extra", 0.0)) if unlocked("MP_EATER_MP_BOOST") else 0.0) + nimble_feet_avg
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)
         # Arcane Aim starts from 0 stacks in a timed fight / PvP (the rows assume 5): average ramp factor per branch (KNOWN_GAPS "Stacking buffs that refresh together")
-        # Frost stacks on the target (Freezing Effect: 40 % per attack, 5 s, up to 5, the pile refreshes together and a gap longer than 5 s drops it): Frozen Break / Frost Clutch's flat
-        # Damage % is the maximum (5 stacks) x the average stack share
+        # Frost stacks on the target (Freezing Effect: 40 % per attack, 5 s, up to 5, the pile refreshes together and a gap longer than 5 s drops it): apply the separate Frozen Break and
+        # Frost Clutch fields at the estimated mean stack count
         self.frost_stacks_avg = fight_mod.refresh_stack_avg(self.actions_per_second * 0.4, 5, 5)
-        self.damage_bonus = self.damage_bonus * self.frost_stacks_avg / 5
+        self.damage_bonus = dmg.mage_stack_bonus(level, self.frost_stacks_avg, self.coeff_pct(40, 22, True, 4))
         self.ramp_b, self.ramp_n = self.arcane_aim_ramp(self.arcane_aim_pct if self.unlocked("ARCANE_AIM") else 0.0, self.actions_per_second, self.enemies_hit("CHAIN_LIGHTNING"))
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----

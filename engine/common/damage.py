@@ -45,3 +45,10 @@ def q_roll(chance, n_enemies):
     """Probability that at least one of ``n_enemies`` independent rolls of ``chance`` succeeds (proc chances roll once per attack
     per enemy hit, user 2026-11-04); with an ICD only 'at least one success' matters."""
     return 1 - (1 - chance) ** n_enemies
+
+
+def mage_stack_bonus(level, stacks, attribute_pct):
+    """Separate general and matching-element damage fields, returned as a combined percent."""
+    per_stack = 5 if level >= 98 else 3 if level >= 66 else 0
+    matching = attribute_pct if level >= 125 else 0
+    return 100 * ((1 + per_stack * stacks / 100) * (1 + matching * stacks / 100) - 1)

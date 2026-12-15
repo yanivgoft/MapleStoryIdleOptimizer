@@ -102,8 +102,6 @@ NIMBLE_FEET = dict(job_step=1, base=150, fidx=0, scales=False, cooldown=60, dura
 
 # Freezing Breath - Weaken (Mastery Lv.118): +15% Damage Taken, 30 s, duty-cycle averaged off Freezing Breath's own 40 s cooldown
 FREEZING_BREATH_WEAKEN = dict(level=118, pct=15, duration=30, cooldown=40)
-# Frozen Break (Lv.66, +2%p/stack mastery Lv.98, 5 stacks) + Frost Clutch (Lv.125, 4%/stack, 5 stacks): flat level-gated Damage%
-DAMAGE_BONUS = [(66, 15), (98, 10), (125, 20)]
 
 # Maple Hero: target share (tenths of %) through factor 23 of the 4th-job level
 MAPLE_TARGETS = {"THUNDER_BOLT": 1000, "GLACIER_WALL": 300, "THUNDER_SPHERE": 200}
