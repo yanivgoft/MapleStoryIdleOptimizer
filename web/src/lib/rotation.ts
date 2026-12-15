@@ -1,0 +1,77 @@
+import type { Timing } from "./mana";
+
+export interface Action extends Timing {
+  group: number;
+  cost: number;
+  basic: boolean;
+}
+interface Budget {
+  capacity: number;
+  initial: number;
+  restore: number;
+  interval: number;
+}
+interface Cast {
+  id: number;
+  start: number;
+  release: number;
+  ready: number;
+  events: number[];
+  remaining: number;
+}
+
+export function cooldown(ms: number, ratio: number, seconds: number) {
+  const reduced = Math.trunc(ms * (1000 - Math.trunc(ratio * 10)) / 1000);
+  if (reduced <= 4000) return reduced;
+  const flat = Math.round(seconds * 1000);
+  const full = Math.min(flat, Math.max(0, reduced - 7000));
+  return Math.max(4000, reduced - full - Math.trunc((flat - full) / 2));
+}
+
+// Times in milliseconds. Activation registers cooldown. The animation occupies only its own actor.
+// When short of MP, try the next ready action and retry after a recovery tick or cooldown.
+export function simulate(actions: Action[], end: number, speed: number, budget?: Budget, start = 0) {
+  const casts: Cast[] = [];
+  const ready = new Map<number, number>();
+  let mana = budget ? Math.min(budget.initial, budget.capacity) : Infinity;
+  const interval = Math.max(1, budget?.interval ?? Infinity);
+  let tick = budget && budget.restore > 0 ? interval : Infinity;
+  let shortage: { time: number; id: number; missing: number } | undefined;
+  let spent = 0;
+  const scale = 1 + Math.max(0, Math.min(150, speed)) / 100;
+  const ordered = [...actions].sort((a, b) => Number(a.basic) - Number(b.basic));
+  let time = start;
+  while (time < end && ordered.length) {
+    if (budget && tick <= time) {
+      const ticks = Math.floor((time - tick) / interval) + 1;
+      mana = Math.min(budget.capacity, mana + budget.restore * ticks);
+      tick += interval * ticks;
+    }
+    let next = tick;
+    const action = ordered.find(a => {
+      const at = ready.get(a.group) ?? 0;
+      if (at > time) {
+        next = Math.min(next, at);
+        return false;
+      }
+      if (mana >= a.cost) return true;
+      shortage ??= { time, id: a.id, missing: a.cost - mana };
+      return false;
+    });
+    if (!action) {
+      time = next;
+      continue;
+    }
+    const release = time + Math.max(1, Math.round(action.duration / scale));
+    const available = time + action.cd;
+    ready.set(action.group, available);
+    spent += action.cost;
+    mana -= action.cost;
+    casts.push({
+      id: action.id, start: time, release, ready: available, remaining: mana,
+      events: action.events.map(t => time + Math.round(t / scale)).filter(t => t < end),
+    });
+    time = release;
+  }
+  return { casts, spent, shortage };
+}
