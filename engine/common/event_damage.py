@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
+from .peach import equipped_peach
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
@@ -46,7 +47,11 @@ def project(model, inputs):
              for actor, at, length, chance in cr.get("stun_events", ())]
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
-    norm = modifier(expected_effects(t, base))
+    peach = equipped_peach(model, split, end)
+    baseline = list(expected_effects(t, base))
+    if peach:
+        baseline.append(("Weakness", peach.baseline))
+    norm = modifier(baseline)
     events = defaultdict(list)
     counts = defaultdict(int)
     costs = 0
@@ -61,7 +66,10 @@ def project(model, inputs):
             events[c.skill].append(at)
 
     def impact_weight(at):
-        weight = modifier((k, v) for k, _, v in t.active(at)) / norm
+        effects = [(k, v) for k, _, v in t.active(at)]
+        if peach:
+            effects.append(("Weakness", peach.value(at)))
+        weight = modifier(effects) / norm
         boss = at >= split
         if any(a * 1000 <= at < b * 1000 for a, b in windows):
             weight *= content.down_multiplier(model.content_type) * (1 + status)
@@ -163,6 +171,8 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if peach:
+        info["peach"] = peach.trace
     if procs:
         info["expected_procs"] = procs
         info["proc_target"] = model.monster_type
