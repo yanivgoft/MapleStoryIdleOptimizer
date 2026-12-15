@@ -69,7 +69,7 @@ def _fp_mage():
 
 def extra_summary(chk, wb, s, d):
     # Summary's Global Critical Damage Bonus (row 20) is Sharp Eyes' average alone; the engine's ``crit_damage_bonus`` adds the Crit Damage artifacts
-    chk("summary.crit_damage_bonus", s["20"] + wb["artifacts"]["AGG_CRIT_DAMAGE"], d["crit_damage_bonus"])
+    chk("summary.crit_damage_bonus", s["20"], d["crit_damage_bonus"] - wb["artifacts"]["AGG_CRIT_DAMAGE"])
 
 
 CONFIG = {"fp_mage": lambda: dict(special=run_special, summary=FP_MAGE_SUMMARY),

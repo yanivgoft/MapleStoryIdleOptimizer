@@ -351,3 +351,44 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-14 | dawn_warrior | snapshot | 65c13a9+dirty | 27 | 1048 | 1.429e-01 | engine-native snapshot: pins the engine, no independent source; Breakthrough boss phase from chapter 39 is 17.5 s (36.5 s fight), companion earliest summon 6 s instead of 7 s (user 2026-12-14); pins the engine |
 | 2026-12-14 | night_walker | snapshot | 65c13a9+dirty | 27 | 995 | 1.429e-01 | engine-native snapshot: pins the engine, no independent source; Breakthrough boss phase from chapter 39 is 17.5 s (36.5 s fight), companion earliest summon 6 s instead of 7 s (user 2026-12-14); pins the engine |
 | 2026-12-14 | wind_archer | snapshot | 65c13a9+dirty | 27 | 976 | 1.429e-01 | engine-native snapshot: pins the engine, no independent source; Breakthrough boss phase from chapter 39 is 17.5 s (36.5 s fight), companion earliest summon 6 s instead of 7 s (user 2026-12-14); pins the engine |
+| 2026-12-15 | fp_mage | class | 37c3301 | 23 | 1076 | 3.184e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | fp_mage | artifacts | 37c3301 | 13 | 616 | 4.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | fp_mage | sensitivity | 37c3301 | 9 | 469 | 9.628e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | hero | class | 37c3301 | 134 | 2285 | 3.600e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | hero | artifacts | 37c3301 | 55 | 768 | 3.600e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | hero | sensitivity | 37c3301 | 12 | 461 | 4.118e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | ice_lightning_mage | class | 37c3301 | 35 | 1440 | 3.239e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | ice_lightning_mage | artifacts | 37c3301 | 13 | 535 | 1.911e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | ice_lightning_mage | sensitivity | 37c3301 | 3 | 223 | 8.887e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | paladin | class | 37c3301 | 179 | 2980 | 9.750e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | paladin | artifacts | 37c3301 | 60 | 937 | 4.720e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | paladin | sensitivity | 37c3301 | 11 | 435 | 5.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bowmaster | class | 37c3301 | 37 | 1859 | 5.114e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bowmaster | artifacts | 37c3301 | 18 | 597 | 4.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bowmaster | sensitivity | 37c3301 | 5 | 269 | 9.611e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bishop | class | 37c3301 | 43 | 1404 | 5.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bishop | artifacts | 37c3301 | 13 | 405 | 1.900e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | bishop | sensitivity | 37c3301 | 2 | 180 | 6.354e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | dark_knight | class | 37c3301 | 80 | 1951 | 9.800e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | dark_knight | artifacts | 37c3301 | 20 | 501 | 5.733e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | dark_knight | sensitivity | 37c3301 | 23 | 634 | 1.099e+00 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | marksman | class | 37c3301 | 56 | 2062 | 6.154e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | marksman | artifacts | 37c3301 | 15 | 521 | 3.281e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | marksman | sensitivity | 37c3301 | 4 | 263 | 7.309e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | buccaneer | class | 37c3301 | 306 | 6219 | 1.000e+00 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | buccaneer | artifacts | 37c3301 | 66 | 1090 | 2.264e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | buccaneer | sensitivity | 37c3301 | 12 | 533 | 9.341e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | corsair | class | 37c3301 | 57 | 2283 | 9.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | corsair | artifacts | 37c3301 | 16 | 736 | 9.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | corsair | sensitivity | 37c3301 | 3 | 202 | 5.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | night_lord | class | 37c3301 | 66 | 3697 | 1.000e+00 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | night_lord | artifacts | 37c3301 | 22 | 836 | 4.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | night_lord | sensitivity | 37c3301 | 10 | 401 | 9.275e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | shadower | class | 37c3301 | 67 | 3606 | 1.000e+00 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | shadower | artifacts | 37c3301 | 18 | 665 | 4.000e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | shadower | sensitivity | 37c3301 | 2 | 171 | 9.747e-01 | Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | blaze_wizard | snapshot | 8aea973 | 12 | 971 | 6.712e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | dawn_warrior | snapshot | 8aea973 | 16 | 1212 | 6.131e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | night_walker | snapshot | 8aea973 | 12 | 1042 | 9.239e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | wind_archer | snapshot | 8aea973 | 12 | 957 | 8.637e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
+| 2026-12-15 | marksman | artifacts | 8aea973 | 13 | 13 | 1.354e-03 | Track Sharp Eyes average directly after the Breakthrough timing change |
