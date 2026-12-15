@@ -48,9 +48,9 @@ def test_chalice_hunt_renewal_uses_the_longer_window():
 
 
 def test_chalice_fixed_fight_window_is_the_end_of_the_fight():
-    # Breakthrough (40 s, the boss appears at 20 s): a 30 s window covers the last 30 s = the boss phase + 10 s of the pack; +50 % = 45 s covers the whole pack phase too
+    # Breakthrough (39 s, the boss appears at 19 s): a 30 s window covers the last 30 s = the boss phase + 10 s of the pack; +50 % = 45 s covers the whole pack phase too
     r0, r1 = rows("Breakthrough", 0.0), rows("Breakthrough", 50.0)
-    assert math.isclose(r0["chalice_normal"], 15.0, rel_tol=1e-9) and math.isclose(r1["chalice_normal"], 30.0, rel_tol=1e-9)
+    assert math.isclose(r0["chalice_normal"], 30 * 10 / 19, rel_tol=1e-9) and math.isclose(r1["chalice_normal"], 30.0, rel_tol=1e-9)
 
 
 def main():
