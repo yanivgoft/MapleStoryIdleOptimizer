@@ -4,6 +4,7 @@ import { cooldown, simulate } from "../lib/rotation";
 
 type Inputs = Record<string, unknown>;
 type Numbers = Record<number, number>;
+type Props = {classId: string; inputs: Inputs; duration: number; summonAt?: number};
 const seconds = (ms: number) => Number((ms / 1000).toFixed(3));
 const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -12,15 +13,15 @@ function field(label: string, value: number, change: (n: number) => void, max = 
     onChange={e => change(bound(Number(e.target.value), min, max))} /></label>;
 }
 
-export function CastPlanner({ classId, inputs, duration }: {classId: string; inputs: Inputs; duration: number}) {
+export function CastPlanner(props: Props) {
   const [open, setOpen] = useState(false);
   return <details className="sec cast-plan" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>MP and cast timing</summary>
-    {open && <Schedule classId={classId} inputs={inputs} duration={duration} />}
+    {open && <Schedule {...props} />}
   </details>;
 }
 
-export function Schedule({ classId, inputs, duration }: {classId: string; inputs: Inputs; duration: number}) {
+export function Schedule({ classId, inputs, duration, summonAt }: Props) {
   const [levels, setLevels] = useState<Numbers>({});
   const [selected, setSelected] = useState<Record<number, boolean>>({});
   const [order, setOrder] = useState<Numbers>({});
@@ -35,7 +36,8 @@ export function Schedule({ classId, inputs, duration }: {classId: string; inputs
   const [cdr, setCdr] = useState(0);
   const [speed, setSpeed] = useState<number>();
   const [length, setLength] = useState<number>();
-  const [summon, setSummon] = useState(6);
+  const [summonOverride, setSummon] = useState<number>();
+  const summon = summonOverride ?? Math.max(6, summonAt ?? 6);
   const level = Number(inputs.level ?? 1);
   const horizon = length ?? (duration > 0 ? duration : Number(inputs.pvp_fight_length || 60));
   const end = Math.round(horizon * 1000);
@@ -116,7 +118,7 @@ export function Schedule({ classId, inputs, duration }: {classId: string; inputs
       </table></div>
     </details>
     <p>Cooldown starts at activation. When MP runs short the planner tries the next affordable action.
-      Starting MP is capped by maximum MP. The selected speed scales all player events and animations.
+      Starting MP is capped by maximum MP. The selected speed scales all player events and animations. Breakthrough starts with the optimizer’s estimated stun extension. Changing the plan does not recalculate that extension.
       Companion timing uses one summon at base speed with a 0.3 s startup. Events can precede projectile hits.
       This estimate omits automatic potions, movement, conditional triggers and most mastery overrides.
       It leaves DPS and equipment rankings unchanged. Planner settings reset when closed.</p>

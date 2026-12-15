@@ -132,6 +132,17 @@ class CombatAudit(unittest.TestCase):
         self.assertAlmostEqual(result(ignore_weakness=True, weakness=90, source_weakness=10,
                                       supporter=True, supporter_weakness=20), 1320)
 
+    def test_chapter_39_blaze_window(self):
+        from engine.classes import fp_mage
+        profile = dict(fp_mage.defaults("Breakthrough"), level=200, chapter_stage="39-2",
+                       companion_choice="Blaze Wizard", companion_level=4,
+                       companion_summon_time_increase_pct=20, attack_speed=55.5,
+                       skill_cooldown_decrease=0, resist_ignore=0)
+        result = fp_mage.compute(profile)["companion"]
+        self.assertAlmostEqual(result["details"]["E"], 3.525)
+        self.assertAlmostEqual(result["summon_time_s"], 6)
+        self.assertAlmostEqual(result["window_s"], 34.025)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):
