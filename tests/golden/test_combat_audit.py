@@ -10,6 +10,19 @@ from engine.common.fight import Fight, eff_cooldown
 
 
 class CombatAudit(unittest.TestCase):
+    def test_proc_intervals_in_actual_models(self):
+        from engine.classes import buccaneer, dark_knight
+        for seconds in (0, 3, 5):
+            profile = dict(level=200, content_type="Chapter Boss", chapter_stage="28",
+                           skill_cooldown_decrease=seconds)
+            dk = dark_knight.model({**dark_knight.defaults(), **profile})
+            key = "REVENGE_OF_THE_EVIL_EYE"
+            hit = dk.skill_hit(key, dk.skills[key]) * dk.branch_multipliers(0, 0, 1)[0] * dk.timing_factors(key)[0]
+            # 14 eligible procs in 70 seconds, two hits each.
+            self.assertAlmostEqual(dk.skill_dps[key] * dk.fight_duration / hit, 28)
+            bu = buccaneer.model({**buccaneer.defaults(), **profile})
+            self.assertAlmostEqual(bu.serpent_T - 0.5 / bu.hook_bomber_per_second_avg, 3)
+
     def test_skill_data(self):
         from engine.data import buccaneer, corsair, hero, paladin
         for skill in (paladin.DAMAGE_SKILLS["DIVINE_JUDGMENT"], buccaneer.SEA_SERPENT_BURST,
