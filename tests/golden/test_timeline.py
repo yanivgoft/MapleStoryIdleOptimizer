@@ -22,8 +22,14 @@ class TimelineTests(unittest.TestCase):
 
     def test_snapshot(self):
         t = Timeline("fp_mage", dict(level=200, attack_speed=57.3), 48)
-        self.assertEqual(t.snapshot(6000), (66.57, 32, 1.15))
-        self.assertEqual(t.snapshot(20000), (57.3, 0, 1))
+        # Magic Guard 12 x 1.24 and Meditation 20 x 1.36. Infinity starts at
+        # 2221 ms, then has three complete 1 s ticks at the 6 s summon.
+        self.assertEqual(t.snapshot(6000), (66.57, 42.08, 1.396))
+        for ms, value in [(2220, 1), (2221, 1.33), (3220, 1.33), (3221, 1.352),
+                          (12221, 1.55), (17220, 1.55), (17221, 1)]:
+            self.assertAlmostEqual(t.snapshot(ms)[2], value)
+        self.assertAlmostEqual(t.snapshot(20000)[1], 27.2)
+        self.assertEqual(t.snapshot(20500), (57.3, 0, 1))
         self.assertEqual([c.events[0] for c in t.casts if c.skill == 52030], [1441, 20014, 38519])
 
     def test_breakthrough(self):

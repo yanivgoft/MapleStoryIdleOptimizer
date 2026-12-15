@@ -88,7 +88,8 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
   const defaultBasic = kit.filter(s => s.basic && s.unlock <= level).at(-1);
   const rows = kit.map((s, index) => {
     const learned = effectiveLevel(s, levels, inputs);
-    const base = cooldowns[s.id] ?? (s.id === 53020 && level >= 90 ? 24500 : s.cd);
+    const base = cooldowns[s.id] ?? (s.id === 53020 && level >= 90 ? 24500 :
+      [41030, 51030, 61030].includes(s.id) && level >= 21 ? 21000 : s.cd);
     const beforeModifiers = cost(s, learned);
     return { ...s, learned, beforeModifiers, base, cost: cost(s, learned, ratio, flat, overrides[s.id]),
       cd: cooldown(base, cdr, Number(inputs.skill_cooldown_decrease || 0)),

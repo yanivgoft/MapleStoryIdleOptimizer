@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .impact import impact_time, DELAY_MS
-from .timeline import SOURCES, EFFECTS, rotate, ally_rotation
+from .timeline import SOURCES, rotate, ally_rotation
 
 
 def modifier(effects):
@@ -25,7 +25,8 @@ def expected_effects(t, end):
     for a in t.actions:
         if not a["cd"]:
             continue
-        for stat, (value, duration) in EFFECTS.get(a["id"], {}).items():
+        for stat, (value, duration) in t.effect_specs.get(a["id"], {}).items():
+            value = t.full_values[a["id"]]
             if stat != "Weakness":
                 duration *= 1 + t.bdi / 100
             uptime = sum(min(duration, end - start, a["cd"]) for start in range(0, end, a["cd"])) / end

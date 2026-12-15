@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .fight import eff_cooldown
+from .factors import SkillLevels
 from .damage import actions_per_second
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +15,12 @@ ALLIES = json.loads((DATA / "companionCasts.json").read_text())
 POTIONS = json.loads((ROOT / "engine/data/mp_potion.json").read_text())
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
 EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
+
+
+INFINITY = {44050, 54050, 64050}
+MAGE_ATTACK = {41030: 1, 51030: 1, 61030: 1, 42040: 2, 52040: 2, 62030: 2}
+START_DELAY = {skill: 200 for skill in (*MAGE_ATTACK, 24050, 32040, 64040)}
+START_DELAY.update({skill: 1500 for skill in INFINITY})
 
 
 @dataclass(frozen=True)
@@ -101,6 +108,8 @@ def player_actions(job, inputs):
         learned += int(inputs.get("skill_lvl_all") or 0) + int(inputs.get("skill_lvl_" + tier) or 0)
         cost = row["mp"] if row["fixed"] else row["mp"] * FACTORS[max(0, min(999, learned-1))] // 1000
         cd = 24500 if row["id"] == 53020 and level >= 90 else row["cd"]
+        if row["id"] in (41030, 51030, 61030) and level >= 21:
+            cd = 21000
         if cd:
             cd = round(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
         yield dict(row, cost=cost, cd=cd)
@@ -124,20 +133,42 @@ class Timeline:
                             potion=amount, threshold=80 if inputs.get("timeline_threshold") is None else inputs["timeline_threshold"], uses=self.potions,
                             recovery=inputs.get("timeline_recovery") or 0,
                             interval=max(100, round(1000 * (inputs.get("timeline_tick") or 1))), bdi=self.bdi)
+        levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
+                                                for tier in ("1st", "2nd", "3rd", "4th", "all")))
+        self.effect_specs = {}
+        self.full_values = {}
+        self.infinity_step = levels.coeff_pct(10, 21, True, 4)
+        for a in self.actions:
+            skill = a["id"]
+            for stat, (value, length) in EFFECTS.get(skill, {}).items():
+                if skill in MAGE_ATTACK:
+                    value = levels.coeff_pct(value * 10, 21, True, MAGE_ATTACK[skill])
+                    if MAGE_ATTACK[skill] == 2 and inputs["level"] >= 44:
+                        length = 19500
+                if skill in INFINITY:
+                    value = levels.coeff_pct(150, 21, True, 4)
+                    # The class ledger uses a constant average for this ramp.
+                    self.full_values[skill] = (levels.coeff_pct(216.67, 21, True, 4)
+                                               if job == "fp_mage" else value * 64 / 45)
+                else:
+                    self.full_values[skill] = value
+                self.effect_specs.setdefault(skill, {})[stat] = (value, length)
         self.effects = {}
         for cast in self.casts:
             if not cast.events:
                 continue
-            for stat, (amount, length) in EFFECTS.get(cast.skill, {}).items():
+            for stat, (amount, length) in self.effect_specs.get(cast.skill, {}).items():
                 if stat != "Weakness":
                     length = round(length * (1 + self.bdi / 100))
-                start = cast.events[0]
+                start = cast.events[0] + START_DELAY.get(cast.skill, 0)
                 self.effects.setdefault((stat, cast.skill), []).append((start, start + length, amount))
 
     def active(self, time):
         for (stat, skill), spans in self.effects.items():
             for start, end, value in spans:
                 if start <= time < end:
+                    if skill in INFINITY:
+                        value += self.infinity_step * min(10, (time - start) // 1000)
                     yield stat, skill, value
                     break
 
@@ -221,15 +252,18 @@ def timed_stuns(timeline, entries):
 
 def snapshot_multiplier(timeline, at, original, charm, extra):
     """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
-    active = {skill for _, skill, _ in timeline.active(at)}
+    active = {skill: value for _, skill, value in timeline.active(at)}
     divisor = 1
     for row in timeline.actions:
         skill = row["id"]
+        if skill in INFINITY:
+            divisor *= (100 + timeline.full_values[skill]) / (100 + active.get(skill, 0))
+            continue
         if skill in active:
             continue
         effects = EFFECTS.get(skill, {})
         if "Attack" in effects:
-            extra -= effects["Attack"][0]
+            extra -= timeline.full_values[skill]
         if "FinalDamage" in effects and skill != 134030:
             divisor *= 1 + effects["FinalDamage"][0] / 100
     return original(charm, extra) / divisor
