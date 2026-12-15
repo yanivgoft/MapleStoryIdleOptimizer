@@ -6,7 +6,8 @@ import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
-from . import content as content_mod  # noqa: E402
+from . import content as content_mod
+from .damage import defense_reduction  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
@@ -42,10 +43,20 @@ def _build_pinned_run():
 _pinned_run = None
 
 
+def defense_ratio(defense, penetration, extra_penetration, defense_debuff):
+    """Compare boosted and unboosted damage using the same defense resolution as player hits."""
+    if defense <= 0 or not (extra_penetration or defense_debuff):
+        return 1.0
+    reduced = defense * (1 - min(0.95, defense_debuff / 100))
+    combined = 100 - (100 - penetration) * (1 - extra_penetration / 100)
+    return defense_reduction(reduced, combined) / defense_reduction(defense, penetration)
+
+
 def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""
     global _pinned_run
+    host = dict(host, defense_ratio=defense_ratio)
     if pin is None:
         return cpm.run(host, choice, lvl, inc)
     if _pinned_run is None:

@@ -22,6 +22,14 @@ class DefenseTests(unittest.TestCase):
             self.assertEqual(Effects.extras(art, ctx, 62100, 99.9, 0, 0), (1, 1))
             self.assertEqual(Effects.extras(art, ctx, 0, 20, 0, 0), (1, 1))
 
+    def test_companion_defense_ratio(self):
+        from engine.common.companion import defense_ratio
+        # 5001 × .8 × .7 × .9 = 2520.504 before final truncation.
+        self.assertAlmostEqual(defense_ratio(5001, 20, 30, 10), 10000 / 8520)
+        self.assertEqual(defense_ratio(0, 20, 30, 10), 1)
+        self.assertEqual(defense_ratio(62100, 99.9, 50, 0), 1)
+        self.assertAlmostEqual(defense_ratio(4000, 0, 0, 100), 10000 / 6200)
+
     def test_bypass_and_minimum(self):
         self.assertEqual(defense_reduction(0, 0), 1)
         self.assertEqual(defense_reduction(-5, 20), 1)

@@ -446,7 +446,10 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         dpd = stat_sum("def_pen", gr, ba=ba, atkc=atkc)
         mdef = stat_sum("mon_def", ("m",)) + stat_sum("mon_def_" + branch, ("m",))
         dp, D_ = h["def_pen"], h["defense"]
-        dfR = (6000 + D_ * (1 - dp / 100)) / (6000 + D_ * (1 - min(0.95, mdef / 100)) * (1 - dp / 100) * (1 - dpd / 100))
+        if "defense_ratio" in h:
+            dfR = h["defense_ratio"](D_, dp, dpd, mdef)
+        else:  # Standalone workbook verification retains its original continuous formula.
+            dfR = (6000 + D_ * (1 - dp / 100)) / (6000 + D_ * (1 - min(0.95, mdef / 100)) * (1 - dp / 100) * (1 - dpd / 100))
         taken = stat_sum("dmg_taken", ("m",)) + stat_sum("dmg_taken_" + branch, ("m",))
         tkR = (1 + (h["taken_bucket"] + taken) / 100) / (1 + h["taken_bucket"] / 100)
         pct = h["boss_pct"] if branch == "b" else h["norm_pct"]
