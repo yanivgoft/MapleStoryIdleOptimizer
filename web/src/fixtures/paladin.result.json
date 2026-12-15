@@ -1,5 +1,5 @@
 {
- "total_dps": 4.439767708668627e+16,
+ "total_dps": 4.388152722299495e+16,
  "artifacts": {
   "equipped": [],
   "buckets": {
@@ -78,18 +78,18 @@
    "phase_factor_normal": 1.0
   }
  },
- "player_dps": 3.51862764809702e+16,
- "boss_dps": 4.439767708668627e+16,
+ "player_dps": 3.468853270434835e+16,
+ "boss_dps": 4.388152722299496e+16,
  "normal_dps": 7567932556057934.0,
- "player_boss_dps": 3.518627648097021e+16,
+ "player_boss_dps": 3.468853270434836e+16,
  "player_normal_dps": 0.0,
  "skills": [
   {
    "key": "BLAST",
    "name": "Blast",
-   "dps": 1.5643525665021294e+16,
-   "share": 0.35235009332757156,
-   "boss_dps": 1.5643525665021294e+16,
+   "dps": 1.7219495546137092e+16,
+   "share": 0.39240875684731574,
+   "boss_dps": 1.7219495546137092e+16,
    "normal_dps": 0.0,
    "unlocked": true
   },
@@ -97,7 +97,7 @@
    "key": "CLOSE_COMBAT",
    "name": "Close Combat",
    "dps": 1515328982532574.5,
-   "share": 0.034130816789669,
+   "share": 0.03453227538850349,
    "boss_dps": 1515328982532574.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -106,7 +106,7 @@
    "key": "NOBLE_DEMAND",
    "name": "Noble Demand",
    "dps": 2177424384978362.2,
-   "share": 0.04904365561123729,
+   "share": 0.04962052423365385,
    "boss_dps": 2177424384978362.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -115,7 +115,7 @@
    "key": "HEAVENS_HAMMER",
    "name": "Heaven's Hammer",
    "dps": 3386764020711282.5,
-   "share": 0.07628245987056126,
+   "share": 0.07717972083105937,
    "boss_dps": 3386764020711282.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -124,7 +124,7 @@
    "key": "DIVINE_MARK_MAIN",
    "name": "Divine Mark (main hit)",
    "dps": 2039162170696211.0,
-   "share": 0.045929478848966705,
+   "share": 0.04646971743562385,
    "boss_dps": 2039162170696211.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -133,7 +133,7 @@
    "key": "DIVINE_MARK_DETONATION",
    "name": "Divine Mark (detonation)",
    "dps": 1182122997505050.2,
-   "share": 0.02662578483998071,
+   "share": 0.026938966629347166,
    "boss_dps": 1182122997505050.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -141,9 +141,9 @@
   {
    "key": "DIVINE_JUDGMENT",
    "name": "Divine Judgment (detonation)",
-   "dps": 5702712558778532.0,
-   "share": 0.12844619207540994,
-   "boss_dps": 5702712558778532.0,
+   "dps": 3628998901040885.0,
+   "share": 0.08269992251179453,
+   "boss_dps": 3628998901040885.0,
    "normal_dps": 0.0,
    "unlocked": true
   },
@@ -151,7 +151,7 @@
    "key": "MAGIC_CRASH",
    "name": "Magic Crash",
    "dps": 1920949870945706.2,
-   "share": 0.04326690036496864,
+   "share": 0.043775820772689135,
    "boss_dps": 1920949870945706.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -160,7 +160,7 @@
    "key": "RUSH",
    "name": "Rush",
    "dps": 1618285829801188.5,
-   "share": 0.036449786024649274,
+   "share": 0.03687852115031148,
    "boss_dps": 1618285829801188.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -169,25 +169,25 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 9211400605716068.0,
-  "boss_dps": 9211400605716068.0,
+  "dps": 9192994518646598.0,
+  "boss_dps": 9192994518646598.0,
   "normal_dps": 7567932556057934.0,
-  "share": 0.20747483224698554,
+  "share": 0.20949577419970133,
   "damage": 5.537172114014359e+17,
-  "uplift": 9.108083099868888e+16,
+  "uplift": 8.979240490382595e+16,
   "own_dps": 7910245877163370.0,
   "own_boss_dps": 7910245877163370.0,
   "own_normal_dps": 7567932556057934.0,
-  "effects_dps": 1301154728552698.0,
-  "effects_boss_dps": 1301154728552698.0,
+  "effects_dps": 1282748641483228.0,
+  "effects_boss_dps": 1282748641483228.0,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 9211400605716068.0,
+   "comp_boss_dps": 9192994518646598.0,
    "comp_norm_dps": 7567932556057934.0,
-   "comp_blend_dps": 9211400605716068.0,
+   "comp_blend_dps": 9192994518646598.0,
    "own_boss_dps": 7910245877163370.0,
    "own_norm_dps": 7567932556057934.0,
    "best": 1,
@@ -203,7 +203,7 @@
    "hasstun": 0,
    "dmg_b": 5.537172114014359e+17,
    "dmg_n": 5.2975527892405536e+17,
-   "upl_b": 9.108083099868888e+16,
+   "upl_b": 8.979240490382595e+16,
    "upl_n": 0.0
   }
  },

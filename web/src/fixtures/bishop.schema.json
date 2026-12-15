@@ -114,6 +114,145 @@
    "max": null
   },
   {
+   "key": "world_boss_stage",
+   "label": "World Boss Stage",
+   "group": "Character",
+   "type": "int",
+   "unit": "",
+   "default": 20,
+   "per_content": true,
+   "applicable": [
+    "World Boss"
+   ],
+   "options": null,
+   "computed": false,
+   "help": "Stages 1\u20132 last 37 seconds. Stages 3\u201320 last 75 seconds. Defense varies by stage.",
+   "default_by_content": null,
+   "min": 1,
+   "max": 20
+  },
+  {
+   "key": "first_down",
+   "label": "First boss knockdown",
+   "group": "Character",
+   "type": "float",
+   "unit": "s",
+   "default": null,
+   "per_content": true,
+   "applicable": [
+    "World Boss",
+    "Enhancement Dungeon"
+   ],
+   "options": null,
+   "computed": false,
+   "help": "Estimated start. World Boss repeats after 35 s. Use the fight length to disable knockdowns.",
+   "default_by_content": {
+    "World Boss": 24,
+    "Enhancement Dungeon": 21
+   },
+   "min": 0,
+   "max": 75
+  },
+  {
+   "key": "resist_ignore",
+   "label": "Ignore Debuff Resistance",
+   "group": "Character",
+   "type": "int",
+   "unit": "",
+   "default": 0,
+   "per_content": true,
+   "applicable": [
+    "Breakthrough"
+   ],
+   "options": null,
+   "computed": false,
+   "help": "Points against the rush boss\u2019s 40 resistance. Applies to stun duration, separate from avoidance.",
+   "default_by_content": null,
+   "min": 0,
+   "max": 100
+  },
+  {
+   "key": "crit_resist",
+   "label": "Enemy Critical Resistance",
+   "group": "Character",
+   "type": "float",
+   "unit": "%",
+   "default": 0,
+   "per_content": true,
+   "applicable": null,
+   "options": null,
+   "computed": false,
+   "help": "Subtracts from critical chance before the 100% roll cap. Leave at zero when unknown.",
+   "default_by_content": null,
+   "min": 0,
+   "max": 100
+  },
+  {
+   "key": "icy_mp",
+   "label": "Icy Soul Rock MP band",
+   "group": "Character",
+   "type": "enum",
+   "unit": "",
+   "default": "Estimated average",
+   "per_content": true,
+   "applicable": null,
+   "options": [
+    "Estimated average",
+    "Below 50%",
+    "50% to under 75%",
+    "75% or more"
+   ],
+   "computed": false,
+   "help": "Choose a sustained MP band. Estimated average preserves the previous 1.5 bonuses.",
+   "default_by_content": null,
+   "min": null,
+   "max": null
+  },
+  {
+   "key": "rush_walk",
+   "label": "Boss walk before stuns",
+   "group": "Character",
+   "type": "float",
+   "unit": "s",
+   "default": 0,
+   "per_content": true,
+   "applicable": [
+    "Breakthrough"
+   ],
+   "options": null,
+   "computed": false,
+   "help": "Chapters 3 and up. Enter measured walking time up to 20 s. Zero uses the chapter estimate.",
+   "default_by_content": null,
+   "min": 0,
+   "max": 20
+  },
+  {
+   "key": "exp_extensions",
+   "label": "EXP time bonuses earned",
+   "group": "Character",
+   "type": "enum",
+   "unit": "",
+   "default": "Estimated",
+   "per_content": true,
+   "applicable": [
+    "EXP Dungeon"
+   ],
+   "options": [
+    "Estimated",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "computed": false,
+   "help": "Start at 22 s and add 4 s per time bonus. Estimated keeps the original 40 s average.",
+   "default_by_content": null,
+   "min": null,
+   "max": null
+  },
+  {
    "key": "flat_attack",
    "label": "Flat ATTACK",
    "group": "Offense",

@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 3.1471471075200564e+16,
+  "total_dps": 3.1999158044513156e+16,
   "artifacts": {
    "equipped": [
     {
@@ -154,17 +154,17 @@
     "phase_factor_normal": 1.0
    }
   },
-  "player_dps": 2.2896002610770576e+16,
-  "boss_dps": 3.1471471075200564e+16,
+  "player_dps": 2.3400231051666736e+16,
+  "boss_dps": 3.1999158044513156e+16,
   "normal_dps": 7642727055638607.0,
-  "player_boss_dps": 2.2896002610770576e+16,
+  "player_boss_dps": 2.3400231051666736e+16,
   "player_normal_dps": 0.0,
   "skills": [
    {
     "key": "RAGING_BLOW",
     "name": "Raging Blow",
     "dps": 1.1556446998308192e+16,
-    "share": 0.36720390256604946,
+    "share": 0.36114847091390134,
     "boss_dps": 1.1556446998308192e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -173,7 +173,7 @@
     "key": "PUNCTURE",
     "name": "Puncture",
     "dps": 1473770425008446.5,
-    "share": 0.04682877459038684,
+    "share": 0.04605653758009272,
     "boss_dps": 1473770425008446.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -182,7 +182,7 @@
     "key": "PUNCTURE_WOUND",
     "name": "Puncture (wound DoT)",
     "dps": 436672718521021.25,
-    "share": 0.013875192471225732,
+    "share": 0.01364638150521266,
     "boss_dps": 436672718521021.25,
     "normal_dps": 0.0,
     "unlocked": true
@@ -191,7 +191,7 @@
     "key": "ENHANCED_RAGING_BLOW",
     "name": "Enhanced Raging Blow",
     "dps": 3695339863165756.5,
-    "share": 0.11741872041303066,
+    "share": 0.11548240919418161,
     "boss_dps": 3695339863165756.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -200,7 +200,7 @@
     "key": "MAGIC_CRASH",
     "name": "Magic Crash",
     "dps": 1419186335193318.5,
-    "share": 0.04509437553148361,
+    "share": 0.044350739891941125,
     "boss_dps": 1419186335193318.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -209,7 +209,7 @@
     "key": "BEAM_BLADE",
     "name": "Beam Blade",
     "dps": 2095854878992048.2,
-    "share": 0.06659538964619853,
+    "share": 0.06549718827215896,
     "boss_dps": 2095854878992048.2,
     "normal_dps": 0.0,
     "unlocked": true
@@ -218,7 +218,7 @@
     "key": "RUSH",
     "name": "Rush",
     "dps": 1137567938534909.0,
-    "share": 0.03614600460895867,
+    "share": 0.035549933437388236,
     "boss_dps": 1137567938534909.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -226,9 +226,9 @@
    {
     "key": "FLASH_SLASH",
     "name": "Flash Slash",
-    "dps": 1081163453046885.5,
-    "share": 0.034353762824224615,
-    "boss_dps": 1081163453046885.5,
+    "dps": 1585391893943042.5,
+    "share": 0.049544800264358424,
+    "boss_dps": 1585391893943042.5,
     "normal_dps": 0.0,
     "unlocked": true
    }
@@ -236,25 +236,25 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 8575468464429987.0,
-   "boss_dps": 8575468464429987.0,
+   "dps": 8598926992846420.0,
+   "boss_dps": 8598926992846420.0,
    "normal_dps": 7642727055638607.0,
-   "share": 0.27248387734844187,
+   "share": 0.26872353894076484,
    "damage": 5.257184603516345e+17,
-   "uplift": 7.456433215846456e+16,
+   "uplift": 7.620642914761496e+16,
    "own_dps": 7510263719309064.0,
    "own_boss_dps": 7510263719309064.0,
    "own_normal_dps": 7642727055638607.0,
-   "effects_dps": 1065204745120923.0,
-   "effects_boss_dps": 1065204745120923.0,
+   "effects_dps": 1088663273537356.0,
+   "effects_boss_dps": 1088663273537356.0,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 8575468464429987.0,
+    "comp_boss_dps": 8598926992846420.0,
     "comp_norm_dps": 7642727055638607.0,
-    "comp_blend_dps": 8575468464429987.0,
+    "comp_blend_dps": 8598926992846420.0,
     "own_boss_dps": 7510263719309064.0,
     "own_norm_dps": 7642727055638607.0,
     "best": 1,
@@ -270,7 +270,7 @@
     "hasstun": 0,
     "dmg_b": 5.257184603516345e+17,
     "dmg_n": 5.3499089389470246e+17,
-    "upl_b": 7.456433215846456e+16,
+    "upl_b": 7.620642914761496e+16,
     "upl_n": 0.0
    }
   },
