@@ -10,6 +10,7 @@ import os
 from contextlib import contextmanager
 
 from .._src import DATA_DIR
+from ..data.extended_factors import EXTENDED
 
 _TABLE = None
 _LEGACY_CLAMP = os.environ.get("MSI_FACTOR_LEGACY_CLAMP", "").strip().lower() in ("1", "true", "yes", "on")
@@ -48,7 +49,7 @@ def factor_table():
 # The growth curves in use are exactly piecewise LINEAR in the skill level (checked against the table for levels 1..300 by tests/golden/test_factor_formulas.py), and
 # the game keeps growing them past 300 (user's Night Walker readings at total level 322 match the straight-line continuation for curves 12, 21, 22 and 23).  Each entry:
 # idx -> ((first level, slope per level), ...); the factor is 1000 at level 1 and, from each segment's first level on, grows by that slope per level.  The value at the
-# start of a segment follows from the previous ones.  A curve not listed here (the irregular / exponential columns, 0 = non-scaling) is looked up in the table, held at level 300.
+# start of a segment follows from the previous ones.  A curve not listed here (the irregular / exponential columns, 0 = non-scaling) uses the numeric table through level 1000.
 LINEAR_CURVES = {
     8: ((1, 20), (2, 10), (100, 0)),
     10: ((1, 20), (2, 10), (150, 0)),
@@ -81,12 +82,22 @@ def linear_factor(level, idx):
 
 
 def get_factor(level, idx):
-    level = max(1, round(level))
+    level = min(1000, max(1, round(level)))
     if _LEGACY_CLAMP:
         return factor_table()[min(300, level)][idx]
+    if level > 300 and idx in EXTENDED:
+        return EXTENDED[idx][level - 301]
     if idx in LINEAR_CURVES:
         return linear_factor(level, idx)
     return factor_table()[min(300, level)][idx]
+
+
+def operation_value(base, level, graph):
+    """Scale an integer operation by its growth delta, truncating signed changes toward zero."""
+    if not graph or level < 1:
+        return base
+    delta = base * (get_factor(level, graph) - 1000)
+    return base + (abs(delta) // 1000 if delta >= 0 else -(abs(delta) // 1000))
 
 
 def input_level(job_step, level, skill1, skill2, skill3, skill4, skill_all):

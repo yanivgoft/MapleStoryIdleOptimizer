@@ -30,8 +30,12 @@ def test_formulas_equal_the_table():
     assert not bad, bad[:5]
 
 
-def test_non_linear_columns_still_use_the_table_clamped_at_300():
-    assert F.get_factor(250, 3) == TABLE[250][3] and F.get_factor(400, 3) == TABLE[300][3]
+def test_extended_tables_and_integer_operations():
+    assert F.get_factor(250, 3) == TABLE[250][3] and F.get_factor(1000, 3) == 134367814
+    assert F.get_factor(1001, 20) == 276906 and F.get_factor(1001, 12) == 6000
+    assert F.operation_value(260, 10, 21) == 270 and F.operation_value(-260, 10, 21) == -270
+    with F.legacy_clamp():
+        assert F.get_factor(400, 3) == TABLE[300][3]
     assert F.get_factor(10, 0) == 0 and F.get_factor(0, 12) == F.get_factor(1, 12) == 1000
 
 
@@ -42,6 +46,6 @@ def test_extension_past_300_matches_the_in_game_readings():
 
 
 if __name__ == "__main__":
-    for t in (test_formulas_equal_the_table, test_non_linear_columns_still_use_the_table_clamped_at_300, test_extension_past_300_matches_the_in_game_readings):
+    for t in (test_formulas_equal_the_table, test_extended_tables_and_integer_operations, test_extension_past_300_matches_the_in_game_readings):
         t()
     print(f"OK: {len(F.LINEAR_CURVES)} linear curves == the table for levels 1..300; {len(READINGS)} in-game readings (incl. total level 322) reproduced")
