@@ -392,3 +392,43 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-15 | night_walker | snapshot | 8aea973 | 12 | 1042 | 9.239e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
 | 2026-12-15 | wind_archer | snapshot | 8aea973 | 12 | 957 | 8.637e-01 | engine-native snapshot: pins the engine, no independent source; Combat audit: tiered cooldowns, skill data and encounter timing |
 | 2026-12-15 | marksman | artifacts | 8aea973 | 13 | 13 | 1.354e-03 | Track Sharp Eyes average directly after the Breakthrough timing change |
+| 2026-12-15 | hero | class | 6ca768d+dirty | 134 | 3810 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bowmaster | class | 6ca768d+dirty | 24 | 417 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | fp_mage | class | 6ca768d+dirty | 17 | 316 | 1.462e-03 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | hero | artifacts | 6ca768d+dirty | 56 | 1385 | 1.499e-04 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | ice_lightning_mage | class | 6ca768d+dirty | 22 | 430 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bowmaster | artifacts | 6ca768d+dirty | 10 | 209 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | paladin | class | 6ca768d+dirty | 44 | 846 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | fp_mage | artifacts | 6ca768d+dirty | 7 | 250 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | ice_lightning_mage | artifacts | 6ca768d+dirty | 9 | 206 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | paladin | artifacts | 6ca768d+dirty | 11 | 260 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | hero | sensitivity | 6ca768d+dirty | 11 | 328 | 1.395e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bowmaster | sensitivity | 6ca768d+dirty | 8 | 106 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bishop | class | 6ca768d+dirty | 26 | 412 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | dark_knight | class | 6ca768d+dirty | 51 | 978 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bishop | artifacts | 6ca768d+dirty | 10 | 154 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | dark_knight | artifacts | 6ca768d+dirty | 14 | 275 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | ice_lightning_mage | sensitivity | 6ca768d+dirty | 8 | 207 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | marksman | class | 6ca768d+dirty | 25 | 417 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | marksman | artifacts | 6ca768d+dirty | 10 | 196 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | marksman | sensitivity | 6ca768d+dirty | 8 | 140 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | paladin | sensitivity | 6ca768d+dirty | 9 | 164 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | buccaneer | class | 6ca768d+dirty | 59 | 1207 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | buccaneer | artifacts | 6ca768d+dirty | 10 | 220 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | corsair | class | c2c51b5 | 27 | 657 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | bishop | sensitivity | 6ca768d+dirty | 8 | 149 | 5.404e-03 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | corsair | artifacts | c2c51b5 | 10 | 287 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | dark_knight | sensitivity | 6ca768d+dirty | 15 | 282 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | night_lord | class | c2c51b5 | 31 | 758 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | fp_mage | sensitivity | 6ca768d+dirty | 21 | 399 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | night_lord | artifacts | c2c51b5 | 16 | 429 | 1.667e-01 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | shadower | class | c2c51b5 | 48 | 1128 | 1.849e+00 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | blaze_wizard | snapshot | c2c51b5 | 244 | 8106 | 1.667e-01 | engine-native snapshot: pins the engine, no independent source; Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | shadower | artifacts | c2c51b5 | 11 | 301 | 8.828e-05 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | dawn_warrior | snapshot | c2c51b5 | 27 | 1188 | 1.667e-01 | engine-native snapshot: pins the engine, no independent source; Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | buccaneer | sensitivity | 6ca768d+dirty | 9 | 164 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | corsair | sensitivity | c2c51b5 | 9 | 164 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | night_walker | snapshot | c2c51b5 | 28 | 1092 | 1.667e-01 | engine-native snapshot: pins the engine, no independent source; Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | night_lord | sensitivity | c2c51b5 | 7 | 136 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | wind_archer | snapshot | c2c51b5 | 28 | 1068 | 1.667e-01 | engine-native snapshot: pins the engine, no independent source; Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | shadower | sensitivity | c2c51b5 | 4 | 75 | 9.984e-04 | Capped penetration and integer defense for player, artifact and companion damage |
