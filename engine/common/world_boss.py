@@ -61,7 +61,8 @@ def defense_factor(defense, penetration):
 
 
 class Golem:
-    def __init__(self, model, peach, end):
+    def __init__(self, model, peach, end, silver=None):
+        self.silver = silver
         self.end = end
         self.peach = peach
         pen = next(getattr(model, k) for k in ("def_pen_eff", "def_pen_b", "def_pen") if hasattr(model, k))
@@ -100,6 +101,8 @@ class Golem:
         attack = defense = regular
         if self.peach:
             other = sum(v for k, _, v in self.timing.active(at) if k == "Weakness")
+            if self.silver:
+                other += self.silver(at)
             extra = self.peach.amount / (100 + other + self.peach.regular(at))
             self.extra_ratio[at] = extra
             for lo, hi, hit, offset in self.cases:

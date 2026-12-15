@@ -199,3 +199,29 @@ def boss_mitigation(model, peach, split, end):
         return 1 - loss / (100 + weakness)
 
     return factor
+
+
+@lru_cache(maxsize=512)
+def silver_stacks(n):
+    """Mean of min(5, Binomial(n, .15)) for the preceding five seconds."""
+    from math import comb
+    return 5 - sum((5 - k) * comb(n, k) * .15 ** k * .85 ** (n - k)
+                   for k in range(min(n + 1, 5)))
+
+
+def equipped_silver(model, peach, split, end):
+    from ..artifacts import sv
+    star = model.art_effects.equipped.get("silver_pendant")
+    if star is None or encounter(model.content) is None:
+        return None
+    hits = peach.hits if peach else sorted(opportunities(model.content.timeline, split, end))
+    amount = sv("silver_pendant_enemy_dmg_taken", star)
+    baseline = model.art_effects.rows["silver_enemy_dmg_taken"]
+
+    def value(at):
+        if at < split:
+            return baseline
+        n = bisect_left(hits, at) - bisect_right(hits, at - 5000)
+        return amount * silver_stacks(n)
+
+    return value

@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem, periodic_hits
-from .peach import boss_mitigation, equipped_peach
+from .peach import boss_mitigation, equipped_peach, equipped_silver
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
@@ -49,11 +49,14 @@ def project(model, inputs):
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
     peach = equipped_peach(model, split, end)
+    silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
-    golem = Golem(model, peach, end) if model.content_type == "World Boss" else None
+    golem = Golem(model, peach, end, silver) if model.content_type == "World Boss" else None
     baseline = list(expected_effects(t, base))
     if peach:
         baseline.append(("Weakness", peach.baseline))
+    if silver:
+        baseline.append(("Weakness", model.art_effects.rows["silver_enemy_dmg_taken"]))
     norm = modifier(baseline)
     events = defaultdict(list)
     counts = defaultdict(int)
@@ -72,6 +75,8 @@ def project(model, inputs):
         effects = [(k, v) for k, _, v in t.active(at)]
         if peach:
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
+        if silver:
+            effects.append(("Weakness", silver(at)))
         weight = modifier(effects) / norm
         boss = at >= split
         if boss and mitigation:

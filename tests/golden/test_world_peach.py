@@ -59,6 +59,24 @@ class WorldPeachTests(unittest.TestCase):
         self.assertEqual(set(m.periodic_counts), {"IFRIT", "FLAME_HAZE_DOT", "FLAME_HAZE_FOG",
                                                   "POISON_MIST_DOT", "CREEPING_TOXIN"})
 
+    def test_recurring_procs_stay_probability_weighted(self):
+        from engine.common.peach import silver_stacks, equipped_silver
+        from types import SimpleNamespace
+        self.assertEqual(silver_stacks(0), 0)
+        self.assertAlmostEqual(silver_stacks(5), .75)
+        self.assertAlmostEqual(silver_stacks(6), .9 - .15 ** 6)
+        self.assertTrue(4 < silver_stacks(50) < 5)
+        m = fp_mage._Model(dict(fp_mage.defaults("World Boss"), level=200,
+                                artifacts=[dict(key="silver_pendant", star=7)]))
+        roll = equipped_silver(m, SimpleNamespace(hits=[5000, 5100]), 5000, 15000)
+        self.assertEqual(roll(5000), 0)
+        self.assertAlmostEqual(roll(5100), .15 * 24)
+        self.assertAlmostEqual(roll(5101), .30 * 24)
+        self.assertAlmostEqual(roll(10000), .15 * 24)
+        self.assertAlmostEqual(roll(10100), 0)
+        both = run_profile([("peach_tree", 7), ("silver_pendant", 7)])
+        self.assertEqual(both["player_dps"], both["timeline"]["peach"]["world"]["remove_defense"])
+
     def test_damage_outcomes(self):
         gear = [("peach_tree", 7)]
         result = run_profile(gear)
