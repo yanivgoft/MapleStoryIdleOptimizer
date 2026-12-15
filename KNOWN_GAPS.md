@@ -2393,7 +2393,7 @@ These engine rules supersede earlier workbook notes. The source IDs refer to the
 * Broadside projectiles 124054 and 124056 have raw power 33000 before level 118. The upgraded rows keep 19000 and three hits. Hero 10285 gives 20% per excess combo from level 138. Paladin 24071 and Buccaneer 112032–112034, 113051 and 114091 use graph 21.
 * Breakthrough schedules the boss at 19 s in chapters 3–50. The model retains the 20 s and 17.5 s walk estimates and extrapolates the late schedule above 50. Chapters 1–2 have no tagged rush boss and keep a provisional 20 + 20 split.
 * Early Chapter Boss and Equipment Dungeon limits follow stage configuration. Chapter Boss defense for chapters 1–3 is an estimate from creature and tier data. A time limit alone cannot predict a clear.
-* Follow-up work includes measuring projectile and casting times, modeling MP and verifying KO windows and target-specific resistance.
+* Follow-up work includes measuring projectile travel and animation locks, validating mana recovery, and verifying knockdown starts and target-specific resistance.
 
 ### Defense and penetration
 
@@ -2402,3 +2402,21 @@ All player classes, Reindeer's Spear and companion modifiers now share the same 
 For example, 5001 defense and 20% penetration leave 4000 after truncation, so half the damage survives. One defense still reduces a hit to 5000/6001 of its original amount. The optimizer keeps fractional penetration from uptime estimates until defense resolves. Live rounding of intermediate buffs remains unverified.
 
 The Spear model still assumes the first dose is included in the typed total. Companion defense debuffs retain the existing 95% ceiling. The PvP model still uses the player's defense as a proxy for opponent defense. These assumptions are separate from the verified direct-hit arithmetic. The standalone workbook comparison keeps its historical continuous formula.
+
+### Combat audit follow-up, 2026-12-15
+
+These notes supersede earlier estimates in this file. The recovered configuration establishes numeric inputs. It does not establish exact server timing or auto-cast priorities.
+
+**Damage.** Hero’s Flash Slash uses the estimated share of time above two combos. Paladin’s Judgment counts available basic activations and grants 30 percentage points of basic attack power for five seconds after each tenth basic. The model distributes basic activations evenly and clips the final buff. It does not simulate the projectile. Fire/Poison and Ice/Lightning average the product of two stack-dependent fields. The second field applies to the modeled elemental rows, including the matching basic. The existing stack estimates remain in use. DoT ownership and per-projectile attribute exceptions need separate validation.
+
+**Critical rolls.** Chance and opposing resistance truncate separately to per mille. Character inputs retain excess chance for artifact thresholds. Enemy resistance defaults to zero. Candle uses an estimated single 40-second window for its first bonus. The Icy Soul Rock MP selector uses zero bonuses below 50%, one bonus from 50% to below 75% and two at 75% or above. The estimated option uses 1.5. It does not sample the planner's MP history.
+
+**Encounters.** Campaign defense matches the same-index estimates for 1,116 Breakthrough and 612 ordinary Chapter Hunt groups. The chapter-stage input uses internal dungeon numbering, including the initial hunt. Enter a measured Breakthrough walk up to 20 seconds for chapters 3 onward, or leave zero for the previous estimate. A rush boss with resistance 40 and ignore 20 reduces a 4.5-second stun to 2.97 seconds. This assumes no other resistance or application checks. EXP starts at 22 seconds with four seconds per earned bonus. The estimated option keeps 40 seconds.
+
+World Boss defaults to stage 20. Stages 1 and 2 use 37 seconds. Stage 9 has higher defense than stage 10. The default down starts are 24 and 59 seconds, each lasting 10 seconds. The multiplier assumes neutral prior weakness and defense power, yielding 1.15 × 1.70 before status damage. Enhancement uses a four-second window starting at 21 by default. Adjust the first start to match observations. These windows represent boss actions. There is no confirmed player-filled KO threshold.
+
+**MP and cast timing.** Open the calculator’s MP and cast timing section. Select the actions you actually use and enter learned levels, starting MP, recovery ticks and priority. The planner includes 223 positive-cost player mappings across 16 classes, including seven optional variants associated by skill ID or parent, plus 63 top-grade companion actions. Identifiers distinguish actions whose names are provisional. The unassigned 805440 supporter entry is excluded. The numeric curve covers levels 1–1000. Fixed-cost skills bypass scaling. A skill override replaces the scaled cost before general changes. Basic replacements skip the general adjustment. Companions spend no MP.
+
+The planner runs an unlimited-demand rotation and a funded rotation. It registers cooldown at activation, holds the actor until release, and excludes events at or beyond the cutoff. It tries lower-priority actions on shortage. The selected speed scales all player animations, with no modeled interruptions. The separate companion schedule uses one summon. Enter overrides for unmodeled masteries and conditional skills. The main optimizer retains its averaged action economy and sufficient-MP assumption. The planner does not re-rank equipment, recompute stun extension, simulate enemy behavior or predict exact impacts. Closing the planner resets its temporary settings.
+
+**Remaining evidence.** Live captures would be needed to validate projectile travel, range and cancel rules, automatic potions, state refreshes, exact boss movement, shield behavior, attack misses that trigger other effects, and operation-specific callbacks. Hero Dungeon ordinary monsters still use the boss defense proxy. The calculator assumes neutral prior target fields for knockdowns. The direct-hit tool can test explicit fields separately.

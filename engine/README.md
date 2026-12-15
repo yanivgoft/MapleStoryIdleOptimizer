@@ -557,3 +557,17 @@ Rule: the `src/verify_<class>_workbook.py` scripts stay untouched and remain the
   522 rows, 10 cases, both backends, rel 1e-9 - observed bit-identical; `cubes_reference.py --write` regenerates `cubes_golden.json`), `test_equipment.py` and `test_potentials.py`
   (engine == the builder's REAL `Equipment Compare` / `ArtifactsInput` / CubeData!J:K formulas evaluated by `formulas` in one TINY workbook with stub Total DPS / Sensitivity rates,
   ~5 s: `tiny_reference.py --write` regenerates `tiny_golden.json`).  Adding a class = a `stat_to_key` map (`cubes.dps_per_unit_table`, `equipment.compare`, `potentials`) from its builder.
+
+### Inspect one resolved direct hit
+
+From the repository root, run the following example to print the multiplier and running damage after each stage.
+
+```sh
+echo '{"attack":10000,"base":260,"level":10,"graph":21,"defense":5000,"penetration":20,"target":"boss","boss_power":30,"damage_fields":[25,23],"crit_rate":60,"crit_resist":10,"crit_damage":50,"final":[20,10]}' | python3 -m engine.hit_trace
+```
+
+Supply resolved percentages, except for the integer skill base in tenths of a percent and point-based accuracy and avoidance. Graph zero preserves a constant coefficient. The example scales 260 to 270 raw, or 27%. The integer operation helper truncates the signed growth delta. The aggregate class models retain continuous estimates where a row represents multiple effects.
+
+Each entry in `damage_fields` is a separate multiplier. Add contributions to the same ordinary field first. Enter compounding final sources separately in `final`. Use `target` values `boss`, `normal` or `arena`. The arena trace omits both target-specific power and target-specific final damage. The optional `crit_mode` accepts `normal`, `forced` or `blocked`. Omitting `hit_roll` or `crit_roll` gives the expected factor for that stage. Supply integers from 0 to 999 to test individual outcomes.
+
+This diagnostic starts from resolved fields. It does not infer which modifiers a class owns or calculate an encounter score. For a World Boss down with neutral prior fields use `weakness=15`, `defense_power=-70`, and `controlled=true`. See `engine/hit_trace.py` for the other optional parameters and `KNOWN_GAPS.md` for assumptions.
