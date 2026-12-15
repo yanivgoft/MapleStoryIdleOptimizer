@@ -44,3 +44,10 @@ test("Blaze Wizard snapshots active Nimble Feet for the 39-2 rotation", () => {
     .filter(c => c.id === 815430).map(c => c.events[0]);
   expect(hits).toEqual([7020, 23460, 39540]);
 });
+
+test("one attack can spend the last MP while every other action is cooling down", () => {
+  const r = simulate([raid], 90000, 0, {capacity: 244, initial: 244, restore: 0, interval: 1000});
+  expect(r.casts).toHaveLength(1);
+  expect(r.shortage?.time).toBe(19000);
+  expect(summonSpeed(57.3, [{id: 9001, events: [0]}], 6000, 0)).toBeCloseTo(66.57);
+});

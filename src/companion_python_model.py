@@ -38,7 +38,7 @@ def _ramp_avg_factor(duration, max_stacks, interval, per_pct):
     return (interval * sum(f ** k for k in range(n)) + (duration - n * interval) * f ** n) / duration
 
 
-def run(host, choice, lvl, inc, grid_inc=None):
+def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     """host: numeric dict (see HOST_KEYS in companion_model.py; functions avgbuff_snap(charm, extra) and hex_snap(stacks) are
     Python callables).  Returns {'comp_boss_dps', 'comp_norm_dps', 'comp_blend_dps', 'best', ...}."""
     h = host
@@ -82,7 +82,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
     skratio = (1 + h["sd"] / 100) / (1 + h["bad"] / 100)
 
     # Only the engine supplies an event schedule. Keep workbook timing otherwise.
-    timing = h.get("maelstrom_events") if isBT and choice == "Blaze Wizard" and not steady else None
+    timing = h.get("schedule_rows")
 
     timeline = h.get("timeline")
     schedules = {}
@@ -92,9 +92,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
             if s not in schedules:
                 schedules[s] = h["schedule_rows"](rows, s, min(D, 300))
             return schedules[s]
-        if not timing:
-            return rows
-        return [dict(r, impacts=timing(lvl, D, s)) if r["id"] == "a2_bt" else r for r in rows]
+        return rows
 
     def casts_of(r, W):
         return _casts(r, W)
@@ -169,6 +167,8 @@ def run(host, choice, lvl, inc, grid_inc=None):
         if manual:
             s0 = s_a
         E0 = resolve(s0)
+    if pin is not None:
+        s0, E0 = pin
     W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))
 
     # ---- stun / freeze exposure (Status Effect Damage), candidate-0 timing
@@ -246,7 +246,9 @@ def run(host, choice, lvl, inc, grid_inc=None):
         return 1 + S_pct / 100 * stf_b
 
     cands = [(s0, E0)]
-    if steady:
+    if pin is not None:
+        pass
+    elif steady:
         cands += [(0.0, 0.0), (0.0, 0.0)]
     else:
         c1 = (20 if s0 < 20 else 40 if s0 < 40 else 60) if s0 < 60 else s0

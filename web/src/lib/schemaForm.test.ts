@@ -420,3 +420,14 @@ describe("content type seeding", () => {
     }
   });
 });
+
+it("fills newly introduced fields when restoring an older profile", () => {
+  const old = initialState(schema, defaults["EXP Dungeon"], "EXP Dungeon");
+  for (const key of Object.keys(old.perContent["EXP Dungeon"])) {
+    if (key.startsWith("timeline_") || key === "exp_extensions") delete old.perContent["EXP Dungeon"][key];
+  }
+  const restored = normalizeState(schema, JSON.parse(JSON.stringify(old)));
+  expect(getValue(restored, field("exp_extensions"))).toBe("Estimated");
+  expect(getValue(restored, field("timeline_mode"))).toBe("Average");
+  expect(getValue(restored, field("timeline_mp"))).toBe(0);
+});

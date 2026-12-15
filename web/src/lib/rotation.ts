@@ -1,3 +1,4 @@
+import timedEffects from "./timedEffects.json";
 import type { Timing } from "./mana";
 
 export interface Action extends Timing {
@@ -76,9 +77,16 @@ export function simulate(actions: Action[], end: number, speed: number, budget?:
   return { casts, spent, shortage };
 }
 
-// Only count Nimble Feet if the MP-constrained player actually activated it.
+// The preview and scored rotation read the same duration and speed values.
+const speedBuffs = new Map(Object.entries(timedEffects).flatMap(([id, effect]) =>
+  "AttackSpeed" in effect ? [[Number(id), effect.AttackSpeed] as const] : []));
+
 export function summonSpeed(base: number, casts: Pick<Cast, "id" | "events">[], at: number, buffDurationPct: number) {
-  const duration = 15000 * (1 + buffDurationPct / 100);
-  const nimble = casts.some(c => c.id === 9000 && c.events.some(t => t <= at && at < t + duration));
-  return nimble ? base + (150 - base) * 15 / 150 : base;
+  let speed = base;
+  for (const [id, [bonus, duration]] of speedBuffs) {
+    const active = casts.some(c => c.id === id && c.events.some(t =>
+      t <= at && at < t + Math.round(duration * (1 + buffDurationPct / 100))));
+    if (active) speed += (150 - speed) * bonus / 150;
+  }
+  return speed;
 }

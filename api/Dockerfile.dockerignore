@@ -15,3 +15,4 @@ api/tests
 !web/src/lib/playerCasts.json
 !web/src/lib/companionCasts.json
 !web/src/lib/mpFactors.json
+!web/src/lib/timedEffects.json

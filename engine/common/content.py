@@ -98,6 +98,7 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
     if content_type == "World Boss":
         return 37 if stage in (1, 2) else 75
     if content_type == "Equipment Dungeon":
+        # A bare stage number is parsed into the first (chapter) field.
         stage = chapter if stage is None else stage
         for end, duration in ((5, 30), (10, 32), (15, 34), (20, 37)):
             if 1 <= stage <= end:
@@ -195,9 +196,9 @@ class Content:
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
                  "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline")
 
-    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None):
+    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None, resist_ignore=0):
         self.timeline = None
-        self.resist_ignore = 0
+        self.resist_ignore = resist_ignore
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)
         if content_type == "World Boss" and not chapter_stage_raw:

@@ -6,41 +6,12 @@ import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
-from . import content as content_mod
+from . import content as content_mod  # noqa: E402
 from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
 EARLIEST_SUMMON = 6.0         # a companion can be summoned 6 s into a fight at the earliest (user, 2026-12-14; the workbooks assumed 7 s)
-
-
-# ---- pinned summon-time candidate (Sensitivity blocks) ---------------------------------------------------------------------------------------
-# The workbook's Sensitivity blocks do not search the three summon-time candidates again (except the swept stats listed in COMPANION_FULL_SEARCH_KEYS):
-# `cells(host, ncand=1, fixed_s, fixed_tend, fixed_e)` pins candidate 0 to the summon time / boss-phase extension the MAIN sheet chose.  src/
-# companion_python_model.run has no such switch (and src/ is not to be edited), so the pinned variant is built once at import time from the
-# module's own source with three guarded textual patches (an assertion fails loudly if the source ever changes shape):  `pin=(s, E)` sets
-# candidate 0 = (s, E), W_0 from it, and evaluates that candidate only.
-def _build_pinned_run():
-    import inspect
-    src = inspect.getsource(cpm)
-
-    def patch(text, old, new):
-        assert text.count(old) == 1, f"companion_python_model changed: cannot patch {old!r}"
-        return text.replace(old, new)
-    src = patch(src, "def run(host, choice, lvl, inc, grid_inc=None):", "def run(host, choice, lvl, inc, grid_inc=None, pin=None):")
-    src = patch(src, "    W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))\n",
-                "    W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))\n"
-                "    if pin is not None:\n"
-                "        s0, E0 = pin\n"
-                "        W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))\n")
-    src = patch(src, "    cands = [(s0, E0)]\n    if steady:\n",
-                "    cands = [(s0, E0)]\n    if pin is not None:\n        pass\n    elif steady:\n")
-    ns = {"__name__": "companion_python_model_pinned", "__file__": cpm.__file__}
-    exec(compile(src, "<companion_python_model + pin>", "exec"), ns)
-    return ns["run"]
-
-
-_pinned_run = None
 
 
 def defense_ratio(defense, penetration, extra_penetration, defense_debuff):
@@ -55,7 +26,6 @@ def defense_ratio(defense, penetration, extra_penetration, defense_debuff):
 def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""
-    global _pinned_run
     host = dict(host, defense_ratio=defense_ratio, crit_probability=crit_probability)
     timeline = host.get("timeline")
     if timeline:
@@ -67,11 +37,12 @@ def run(host, choice, lvl, inc, pin=None):
     if timeline and choice != "None" and lvl >= 1:
         from .timeline import schedule_rows
         host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
-    if pin is None:
-        return cpm.run(host, choice, lvl, inc)
-    if _pinned_run is None:
-        _pinned_run = _build_pinned_run()
-    return _pinned_run(host, choice, lvl, inc, pin=pin)
+    elif host.get("maelstrom_events") and choice == "Blaze Wizard" and host["content"] == "Breakthrough" and host["T"]:
+        def schedule(rows, s, duration):
+            offsets = host["maelstrom_events"](lvl, duration, s)
+            return [dict(r, impacts=offsets) if ck.cast_root(r) == "a2" else r for r in rows]
+        host["schedule_rows"] = schedule
+    return cpm.run(host, choice, lvl, inc, pin=pin)
 
 
 def normalise_companion(choice, level):

@@ -167,6 +167,22 @@ class CombatAudit(unittest.TestCase):
         for stage, duration in zip([1, 5, 6, 10, 11, 15, 16, 20, 21], [30, 30, 32, 32, 34, 34, 37, 37, 40]):
             self.assertEqual(Content("Equipment Dungeon", str(stage), 0, "Equal").fight_duration, duration)
 
+    def test_low_defense_breakpoints(self):
+        from engine.common.damage import effective_defense
+        for defense in (1, 20, 180, 5000):
+            actual = [effective_defense(defense, step / 10) for step in range(1000)]
+            expected = [max(1, defense * (1000 - step) // 1000) for step in range(1000)]
+            self.assertEqual(actual, expected)
+
+    def test_content_boundaries(self):
+        from engine.common.content import Content, boss_stun_factor, ko_windows
+        ct = Content("Breakthrough", "39-2", 0, "Equal", resist_ignore=75)
+        self.assertEqual(boss_stun_factor(ct.content_type, ct.resist_ignore), 1)
+        for stage in (1, 2):
+            duration = Content("World Boss", str(stage), 0, "Equal").fight_duration
+            self.assertEqual(ko_windows(duration, 32)["World Boss"], [(32, 37)])
+            self.assertEqual(ko_windows(duration, 37)["World Boss"], [])
+
     def test_flat_cdr(self):
         for cd, flat, expected in [(10, 2, 8), (9, 3, 6.5), (7, 1, 6.5),
                                    (5, 5, 4), (4, 3, 4), (3, 3, 3), (6, .003, 5.999)]:

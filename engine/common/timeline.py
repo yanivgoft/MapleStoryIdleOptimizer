@@ -12,7 +12,7 @@ DATA = ROOT / "web/src/lib"
 PLAYERS = json.loads((DATA / "playerCasts.json").read_text())
 ALLIES = json.loads((DATA / "companionCasts.json").read_text())
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
-EFFECTS = {int(k): v for k, v in json.loads((ROOT / "engine/data/timed_effects.json").read_text()).items()}
+EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
 
 
 @dataclass(frozen=True)
@@ -142,7 +142,7 @@ def ally_rotation(choice, level, speed, duration):
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
     speed, _, _ = timeline.snapshot(round(summon * 1000))
-    casts = ally_rotation(choice, level, speed, round(duration * 1000))
+    casts = ally_rotation(choice, level, round(speed, 6), round(duration * 1000))
     offsets = {i: [] for i in range(4)}
     for c in casts:
         if c.events:
