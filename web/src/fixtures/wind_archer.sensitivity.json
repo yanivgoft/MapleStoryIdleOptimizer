@@ -1771,14 +1771,14 @@
    },
    {
     "cdr": 1.5,
-    "total_dps": 7362120560.594984,
-    "step_gain": 69119995.09956169,
-    "pct_gain": 0.9477579835463277
+    "total_dps": 7362120560.594982,
+    "step_gain": 69119995.09955978,
+    "pct_gain": 0.9477579835463016
    },
    {
     "cdr": 2.0,
     "total_dps": 7421351535.689331,
-    "step_gain": 59230975.094347,
+    "step_gain": 59230975.09434891,
     "pct_gain": 1.7599199265273833
    },
    {
@@ -1813,9 +1813,9 @@
    },
    {
     "cdr": 5.0,
-    "total_dps": 7867821985.245291,
-    "step_gain": 34310844.27774811,
-    "pct_gain": 7.881823326182892
+    "total_dps": 7867821985.245293,
+    "step_gain": 34310844.277750015,
+    "pct_gain": 7.881823326182917
    }
   ],
   "note": "step function in fixed-duration content (exact cast counts); fixed-duration content only"

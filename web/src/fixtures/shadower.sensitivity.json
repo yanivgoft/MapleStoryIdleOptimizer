@@ -1827,15 +1827,15 @@
    },
    {
     "cdr": 4.5,
-    "total_dps": 1.2024198552772544e+17,
-    "step_gain": 3761446476241136.0,
-    "pct_gain": 21.431317053280154
+    "total_dps": 1.1671786100942686e+17,
+    "step_gain": 237321957942560.0,
+    "pct_gain": 17.872334890447537
    },
    {
     "cdr": 5.0,
-    "total_dps": 1.2520235179136134e+17,
-    "step_gain": 4960366263635904.0,
-    "pct_gain": 26.44074704411374
+    "total_dps": 1.2167132041671704e+17,
+    "step_gain": 4953459407290176.0,
+    "pct_gain": 22.874789708182654
    }
   ],
   "note": "step function in fixed-duration content (exact cast counts); fixed-duration content only"

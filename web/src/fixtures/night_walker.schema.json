@@ -524,7 +524,7 @@
    "applicable": null,
    "options": null,
    "computed": false,
-   "help": "Seconds taken off every cooldown (skills, buffs and passives).",
+   "help": "Eligible cooldowns lose full seconds above 7s and half seconds down to 4s. Shorter intervals stay unchanged.",
    "default_by_content": null,
    "min": 0,
    "max": 60
