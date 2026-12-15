@@ -93,6 +93,16 @@ class CombatAudit(unittest.TestCase):
         self.assertEqual(crit_probability(60.11, 10.09), .501)
         self.assertEqual(crit_probability(120), 1)
 
+    def test_icy_mp_and_candle(self):
+        from engine.classes import hero
+        def rows(ct, band):
+            profile = dict(hero.defaults(ct), icy_mp=band, typed_includes_artifacts=False,
+                           artifacts=[dict(key="icy_soul_rock", star=0), dict(key="candle", star=0)])
+            return hero.model(profile).art_effects.rows
+        for band, expected in [("Below 50%", 0), ("50% to under 75%", 20), ("75% or more", 40)]:
+            self.assertEqual(rows("World Boss", band)["icy_soul_rock"], expected)
+        self.assertAlmostEqual(rows("World Boss", None)["candle_final_damage"], 8 * 40 / 75)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

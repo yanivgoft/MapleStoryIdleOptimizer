@@ -114,7 +114,7 @@ class Ctx:
     """The numbers the artifact effects read from the rest of the model."""
 
     __slots__ = ("content_type", "monster_type", "fight_duration", "pvp_len", "fixed_duration_active", "aps", "startup",
-                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "crit_resist")
+                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "crit_resist", "icy_mp")
 
     def __init__(self, content_type, monster_type, fight_duration, pvp_len, fixed_duration_active, aps=0.0, startup=0.0, crit_rate=0.0,
                  attack_speed=0.0, horn_uptime=0.0):
@@ -128,6 +128,7 @@ class Ctx:
         self.crit_rate = crit_rate                      # Inputs Crit Rate (raw, before artifact sources)
         self.attack_speed = attack_speed                # Inputs Attack Speed (base)
         self.horn_uptime = horn_uptime
+        self.icy_mp = None
         self.crit_resist = 0
         self.bdi = 0.0                                  # Buff Duration Increase % (set by the class): Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
 
@@ -386,7 +387,8 @@ class Effects:
         ru = rainbow_uptime(c)
         rows["rainbow_crit_rate"] = val("rainbow_snail_shell", "rainbow_snail_shell_crit_rate") * ru if on("rainbow_snail_shell") else 0
         rows["rainbow_crit_damage"] = val("rainbow_snail_shell", "rainbow_snail_shell_crit_damage") * ru if on("rainbow_snail_shell") else 0
-        rows["icy_soul_rock"] = 1.5 * val("icy_soul_rock", "icy_soul_rock_crit_damage") if on("icy_soul_rock") else 0
+        icy_stacks = {"Below 50%": 0, "50% to under 75%": 1, "75% or more": 2}.get(c.icy_mp, 1.5)
+        rows["icy_soul_rock"] = icy_stacks * val("icy_soul_rock", "icy_soul_rock_crit_damage") if on("icy_soul_rock") else 0
         thr = c.crit_rate + rows["rainbow_crit_rate"]                                       # Ring of Cycles threshold (excl. itself)
         rows["roc_threshold_cr"] = thr
         up = roc_startup_uptime(c)
@@ -401,7 +403,9 @@ class Effects:
         eff_d = c.eff_d
         eff_active = True if pvp else c.fixed_duration_active
         appear = boss_appear_time(ct, c.fight_duration)
-        rows["candle_final_damage"] = val("candle", "candle_final_damage") if (on("candle") and eff_active) else 0
+        # Single-wave estimate. The delayed boss effect shares the parent expiry.
+        candle_share = min(1.0, 40 / eff_d) if eff_active and eff_d > 0 else 0
+        rows["candle_final_damage"] = val("candle", "candle_final_damage") * candle_share if on("candle") else 0
         if on("candle") and eff_active:
             rows["candle_boss_damage"] = max(0, min(40, eff_d) - max(20, appear)) / (eff_d - appear) * val("candle", "candle_boss_damage")
         else:

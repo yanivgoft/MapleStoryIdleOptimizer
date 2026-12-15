@@ -142,6 +142,7 @@ class _Model(model_mod.ModelBase):
         self.crit_rate_input, self.attack_speed_input = self.crit_rate + sens.get("crit_rate_threshold_extra", 0.0), attack_speed_base
         actx = self.art_ctx = art_mod.Ctx(self.content_type, self.monster_type, self.fight_duration, self.pvp_len, self.fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
+        actx.icy_mp = inp.raw("icy_mp")
         actx.crit_resist = self.crit_resist
         actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
