@@ -424,7 +424,7 @@ class _Model(model_mod.ModelBase):
                 fog_eff_cd = fight.eff_cooldown(SKILLS["FLAME_HAZE_FOG"]["cooldown"], False)
                 fog_casts_per_s = (fight.non_buff_casts(fog_eff_cd) / self.fight_duration) if fight.fixed_duration_active else 1 / fog_eff_cd
                 rate += s["hits"] * fog_casts_per_s
-            if self.content.timeline and self.content_type == "World Boss" and s.get("icd"):
+            if self.content.timeline and s.get("icd"):
                 # Retain the ledger denominator, including fractional final casts.
                 self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
             skill_dps[key] = rate * proc * hd * self.boss_normal_multiplier(key, s)

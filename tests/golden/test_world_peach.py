@@ -51,7 +51,7 @@ class WorldPeachTests(unittest.TestCase):
         self.assertEqual(len(short["window_gains"]), 33)
 
     def test_persistent_hits(self):
-        from engine.common.world_boss import periodic_hits
+        from engine.common.persistent import periodic_hits
         self.assertEqual(list(periodic_hits(1000, 4000, 40000, 14000, delay=1000)), [6000, 10000])
         self.assertEqual(list(periodic_hits(0, 4000, 40000, 75000, delay=1000))[-1], 41000)
         self.assertEqual(len(list(periodic_hits(0, 400, 20000, 75000))), 50)
@@ -76,6 +76,20 @@ class WorldPeachTests(unittest.TestCase):
         self.assertAlmostEqual(roll(10100), 0)
         both = run_profile([("peach_tree", 7), ("silver_pendant", 7)])
         self.assertEqual(both["player_dps"], both["timeline"]["peach"]["world"]["remove_defense"])
+
+    def test_persistent_target_replacement(self):
+        from engine.common.persistent import persistent_hits
+        from types import SimpleNamespace
+        keys = ["FLAME_HAZE_DOT", "IFRIT", "POISON_MIST_DOT", "FLAME_HAZE_FOG"]
+        model = SimpleNamespace(periodic_counts=keys, unlocked=lambda key: True,
+                                skills={k: dict(icd=4 if k == "IFRIT" else .5, window=20) for k in keys})
+        actions = {key: dict(id=i) for i, key in enumerate(keys)}
+        hits = persistent_hits(model, actions, {0:[0], 1:[0], 2:[0, 8000], 3:[2000]}, 4500, 12000)
+        self.assertEqual(hits["FLAME_HAZE_DOT"][-1], 4000)
+        self.assertEqual(hits["IFRIT"], [9000])
+        self.assertIn(4500, hits["POISON_MIST_DOT"])
+        self.assertNotIn(8000, hits["POISON_MIST_DOT"])
+        self.assertIn(8000, hits["FLAME_HAZE_FOG"])
 
     def test_damage_outcomes(self):
         gear = [("peach_tree", 7)]
