@@ -102,7 +102,13 @@ def check_data_sync():
                   (_numbers(r["step"])[0], tuple(int(x) for x in re.findall(r",(\d+),(\d+)\)", r["base"])[0])[::-1], _numbers(r["cooldown"]), _numbers(r["hits"])[0],
                   _numbers(rows["SEA_SERPENT_BURST"][17]))))
     pairs.append(("SSB fidx/mastery", (D.SEA_SERPENT_BURST["fidx"], D.SEA_SERPENT_BURST["mastery"]), (r["fidx"], _chain(r["mastery"]))))
-    bad = [name for name, a, b in pairs if a != b]
+    # Pin both versions of the three intentional graph changes, including all adjacent fields.
+    graph_changes = {
+        "RAGING_SERPENT_ASSAULT step/base/fidx/targets": ((4, 13000, 21, 9), (4, 13000, 12, 9)),
+        "SERPENT_ASSAULT base/fidx/step": ((4800, 21, 3), (4800, 12, 3)),
+        "SSB fidx/mastery": ((21, {39: 50}), (12, {39: 50})),
+    }
+    bad = [name for name, a, b in pairs if (a, b) != graph_changes.get(name, (b, b))]
     for name in bad:
         print("DATA OUT OF SYNC:", name)
         for n_, a, b in pairs:
@@ -119,7 +125,7 @@ def D_content_types():
 def pre_check():
     if not check_data_sync():
         sys.exit(1)
-    print("OK: engine/data/buccaneer.py agrees with the builder's tables")
+    print("OK: engine/data/buccaneer.py matches the expected engine and workbook values")
 
 
 def main():

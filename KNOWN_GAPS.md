@@ -771,7 +771,7 @@ roles. maplestoryidle.info now provides Corsair's own REAL, independent mastery/
 which **confirmed several of those role-mapped assumptions were exactly right** (Eight-Legs
 Easton's full damage/boss-damage/strike mastery chain, Nautilus Strike's shared-with-Buccaneer
 tuple and mastery) but also **found real, sizable errors**:
-- **A genuine 10x magnitude bug**: Broadside's sustained-turret phase was modeled at 3300%
+- **Historical workbook interpretation, superseded for the engine by the combat audit below**: Broadside's sustained-turret phase was modeled at 3300%
   damage/tick (following the wiki's own text) — maplestoryidle.info (both its base skill
   description AND its own Aug 13 patch overlay, consistently) confirms the real value is **330%**,
   a full order of magnitude smaller. Fixed.
@@ -2384,3 +2384,13 @@ the base per star by the user's rule, the stack counts and the 3 s interval do n
 
 **Companion result split (2026-11-26, user request)**: `result.companion` carries `own_dps` / `effects_dps` (+ boss / normal): the companion's own damage and what it does for the player (stun uplift = Status Effect
 Damage on your hits while enemies are stunned, buff snapshots, boss-phase extension); `own + effects == dps`.  The Calculator shows them as two rows / bars ("Companion damage", "Companion buffs to you").
+
+## Combat audit, 2026-12-15
+
+These engine rules supersede earlier workbook notes. The source IDs refer to the installed client tables.
+
+* Percentage reduction precedes flat cooldown reduction. Flat seconds count fully above 7 s and at half rate down to 4 s. The 3 s mastered Sea Serpent interval stays intact. Dark Knight 34062 applies a fixed 5 s lockout. The model still assumes ready procs find a qualifying projectile.
+* Broadside projectiles 124054 and 124056 have raw power 33000 before level 118. The upgraded rows keep 19000 and three hits. Hero 10285 gives 20% per excess combo from level 138. Paladin 24071 and Buccaneer 112032–112034, 113051 and 114091 use graph 21.
+* Breakthrough schedules the boss at 19 s in chapters 3–50. The model retains the 20 s and 17.5 s walk estimates and extrapolates the late schedule above 50. Chapters 1–2 have no tagged rush boss and keep a provisional 20 + 20 split.
+* Early Chapter Boss and Equipment Dungeon limits follow stage configuration. Chapter Boss defense for chapters 1–3 is an estimate from creature and tier data. A time limit alone cannot predict a clear.
+* Follow-up work includes resolving pierce consistently for player, companion and artifact calculations, measuring projectile and casting times, modeling MP and verifying KO windows and target-specific resistance.
