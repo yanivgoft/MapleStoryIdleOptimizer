@@ -231,7 +231,7 @@ export const CONVENTIONS: HelpSection = {
 /** Genuinely important assumptions (at most ~12), condensed from KNOWN_GAPS.md. */
 export const LIMITATIONS: ReactNode[] = [
   <>
-    <strong>Combat timeline.</strong> Choose Buffs first or Table order to use individual casts for DPS and equipment comparisons.
+    <strong>MP and cast timing.</strong> In Combat timeline, choose Buffs first or Table order to use individual casts for DPS and equipment comparisons.
     Set maximum MP to zero for unlimited MP. Otherwise you start full and can add recovery ticks and automatic potions.
     Scored rotation shows the times used in your result. The separate MP planner lets you try changes without changing your score.
     Event times may precede projectile impacts. Chapter Hunt and PvP keep their existing calculations.
