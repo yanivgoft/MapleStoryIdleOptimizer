@@ -33,6 +33,16 @@ class CombatAudit(unittest.TestCase):
             for key in ("POISON_MIST_BURST", "POISON_MIST_DOT", "MIST_ERUPTION"):
                 self.assertEqual(m.skills[key]["cooldown"], cooldown)
 
+    def test_warrior_triggers(self):
+        from engine.classes import hero, paladin
+        self.assertEqual(paladin.judgment_cycle(1, 10), (0, 0))
+        self.assertEqual(paladin.judgment_cycle(1, 23), (2/23, 8/23))
+        self.assertEqual(paladin.judgment_cycle(3, 0), (.3, 1))
+        self.assertEqual(hero.model(dict(hero.defaults(), level=44)).flash_combo_share, 0)
+        m = hero.model(hero.defaults())
+        self.assertTrue(0 < m.flash_combo_share < 1)
+        self.assertTrue(0 < paladin.model(paladin.defaults()).judgment_uptime <= 1)
+
     def test_skill_data(self):
         from engine.data import buccaneer, corsair, hero, paladin
         for skill in (paladin.DAMAGE_SKILLS["DIVINE_JUDGMENT"], buccaneer.SEA_SERPENT_BURST,

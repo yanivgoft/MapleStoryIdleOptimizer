@@ -64,6 +64,19 @@ _MAIN_STAT_FIELDS = [
 ]
 
 
+def judgment_cycle(basic_rate, duration):
+    """Expected procs per second and buff coverage, spacing the available basics evenly."""
+    if basic_rate <= 0:
+        return 0.0, 0.0
+    period = D.JUDGMENT_RATE_ATTACKS / basic_rate
+    if duration <= 0:
+        return 1 / period, min(1, 5 / period)
+    # A trigger exactly at the cutoff cannot land or buff a subsequent attack.
+    count = max(0, int((duration - 1e-9) / period))
+    coverage = (count - 1) * min(5, period) + min(5, duration - count * period) if count else 0
+    return count / duration, coverage / duration
+
+
 class _Model(model_mod.ModelBase):
     DATA = D
 
@@ -507,6 +520,13 @@ class _Model(model_mod.ModelBase):
         self.cast_rate = cast_rate = cast_rate_with(ENGINE_N)
         self.blast_per_second = blast_per_second = max(0, actions_per_second - cast_rate)
 
+        # 24070 counts basic activations, independent of damage lines or skill casts.
+        judgment_rate, self.judgment_uptime = judgment_cycle(
+            blast_per_second if unlocked("DIVINE_JUDGMENT") else 0,
+            self.pvp_len if self.monster_type == "pvp" else fight_duration)
+        basic_bucket = 100 + self.basic_attack_damage + self.art_basic_attack_damage
+        blast_hit *= 1 + 30 * self.judgment_uptime / basic_bucket
+
         # ---- Blast (basic attack) DPS ----
         self.blast_dps = blast_dps = (
             self.blend_branches("BLAST", blast_hits * blast_hit * blast_per_second, blast_mastery_boss_damage, 0, blast_targets)
@@ -520,7 +540,9 @@ class _Model(model_mod.ModelBase):
             hd = self.skill_hit(key, s)
             proc_prob = 1.0
             eff_cd = eff_cooldown(s["cooldown"], s["costs_action"], exempt=key in D.CDR_EXEMPT)
-            if status_on and key in ENGINE_N:
+            if key == "DIVINE_JUDGMENT":
+                rate = judgment_rate * s["hits"]
+            elif status_on and key in ENGINE_N:
                 # engine casts: a DoT row's hits = hits per full window x effective casts (last window truncated at the fight end)
                 per_cast = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = per_cast * (E_FS[key] if key in D.STATUS_FS_KEYS else ENGINE_N[key]) / fight_duration

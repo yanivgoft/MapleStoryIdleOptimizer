@@ -72,6 +72,8 @@ class _Model(model_mod.ModelBase):
         """Expected damage of one hit of a damage skill (before the boss/normal branch multipliers)."""
         # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03); fold-ins stay additive
         pct = self.coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s.get("mastery", 0) / 100) + s.get("fold", 0)
+        if key == "FLASH_SLASH":
+            pct *= 1 + 0.5 * self.flash_combo_share
         combo_excess_fd = (D.ENHANCED_RB_COMBO_FD["per_stack"] * self.combo_excess
                            if (key == "ENHANCED_RAGING_BLOW" and self.level >= D.ENHANCED_RB_COMBO_FD["level"]) else 0.0)
         return self.hit_damage(pct, False, s.get("mastery_boss", 0), s.get("mastery_normal", 0),
@@ -174,6 +176,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- Attack% bucket: Combo Attack (steady-state max stacks) + Spirit Blade (duty-cycle) ----
         self.combo_stacks = combo_stacks = 8 if level >= 118 else (7 if level >= 110 else 5)
+        self.flash_combo_share = float(unlocked("COMBO_ATTACK"))
         self.combo_excess = max(0, combo_stacks - D.ENHANCED_RB_COMBO_FD["free_stacks"])       # (the maximum; both are ramped below once the action rate is known)
         ca = D.COMBO_ATTACK
         combo_attack_pct = (coeff_pct(ca["base"], ca["fidx"], True, ca["step"]) + gated(ca["gated"])) if unlocked("COMBO_ATTACK") else 0.0
@@ -239,6 +242,7 @@ class _Model(model_mod.ModelBase):
         def combo_avg(g):
             return ((1 - w_n) * fight.stack_ramp_avg(combo_rate_b, combo_stacks, g=g) + w_n * fight.stack_ramp_avg(combo_rate_n, combo_stacks, g=g))
         avg_stacks = combo_avg(float)
+        self.flash_combo_share = combo_avg(lambda n: float(n > 2)) if unlocked("COMBO_ATTACK") else 0.0
         self.combo_excess = combo_avg(lambda n: max(0.0, n - D.ENHANCED_RB_COMBO_FD["free_stacks"]))
         self.combo_stacks = avg_stacks
         combo_attack_avg = combo_attack_pct * avg_stacks if unlocked("COMBO_ATTACK") else 0.0
