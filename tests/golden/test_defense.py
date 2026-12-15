@@ -9,6 +9,19 @@ from engine.common.damage import defense_reduction, effective_defense
 
 
 class DefenseTests(unittest.TestCase):
+    def test_spear_extra_doses(self):
+        from types import SimpleNamespace
+        from engine.artifacts import Effects
+        art = SimpleNamespace(spear_def_pen=10, cod_crit=0, agg_fd_boss_only=0, agg_fd_normal_only=0)
+        for pvp, remaining in [(False, 3240), (True, 3600)]:
+            ctx = SimpleNamespace(pvp=pvp)
+            # 5001 × 80% remaining × 90% once in PvP or twice on bosses.
+            boss, normal = Effects.extras(art, ctx, 5001, 20, 0, 0)
+            self.assertAlmostEqual(boss, 10000 / (6000 + remaining))
+            self.assertEqual(normal, 1)
+            self.assertEqual(Effects.extras(art, ctx, 62100, 99.9, 0, 0), (1, 1))
+            self.assertEqual(Effects.extras(art, ctx, 0, 20, 0, 0), (1, 1))
+
     def test_bypass_and_minimum(self):
         self.assertEqual(defense_reduction(0, 0), 1)
         self.assertEqual(defense_reduction(-5, 20), 1)

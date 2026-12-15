@@ -23,6 +23,7 @@ Every function takes plain numbers and mirrors the operation order of the Excel 
 import math
 
 from .common import content as content_mod
+from .common.damage import defense_reduction
 from .data import artifacts as AD
 from .data import artifacts_extra as AX
 
@@ -516,9 +517,7 @@ class Effects:
         if self.spear_def_pen:
             extra_mult = 1 if c.pvp else 2        # PvP: 2x total (1 extra), boss: 3x total (2 extra); the 1x is baked into Inputs.def_pen
             def_pen_boss = 100 * (1 - (1 - def_pen / 100) * (1 - self.spear_def_pen / 100) ** extra_mult)
-            spear_ratio = ((5000 / (6000 + monster_defense * (1 - def_pen_boss / 100)))
-                           / (5000 / (6000 + monster_defense * (1 - def_pen / 100))))
-            boss = boss * spear_ratio
+            boss *= defense_reduction(monster_defense, def_pen_boss) / defense_reduction(monster_defense, def_pen)
         if self.cod_crit:
             lo, hi = 1.0, 1.0 * (1 + crit_damage_total / 100)        # L, M of any row: M = L x (1 + crit damage); only the ratio matters
             cr_base = min(100, crit_rate_total)
