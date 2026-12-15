@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { allies, cost, effectiveLevel, kits } from "../lib/mana";
-import { cooldown, simulate } from "../lib/rotation";
+import { cooldown, simulate, summonSpeed } from "../lib/rotation";
 
 type Inputs = Record<string, unknown>;
 type Numbers = Record<number, number>;
@@ -61,7 +61,8 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
   const companion = String(inputs.companion_choice ?? "");
   const allyKit = (allies[companion] ?? []).filter(s => s.unlock <= Number(inputs.companion_level ?? 0));
   const allyEnd = Math.min(end, summon * 1000 + 30000 * (1 + Number(inputs.companion_summon_time_increase_pct || 0) / 100));
-  const ally = simulate(allyKit.map(s => ({...s, cost: 0, group: s.id, basic: !s.cd})), allyEnd, 0, undefined, summon * 1000 + 300);
+  const inherited = summonSpeed(haste, limited.casts, summon * 1000, Number(inputs.buff_duration_increase_pct || 0));
+  const ally = simulate(allyKit.map(s => ({...s, cost: 0, group: s.id, basic: !s.cd})), allyEnd, inherited, undefined, summon * 1000 + 300);
   const name = (id: number) => [...kit, ...allyKit].find(s => s.id === id)?.name ?? id;
   const trace = [...limited.casts, ...ally.casts].sort((a,b) => a.start - b.start);
   return <>
@@ -69,7 +70,7 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
       Learned levels start at 1 and include your job and all-skill bonuses in the cost. Confirm the selected skills and variants.</p>
     <div className="cast-fields">
       {field("Fight (s)", horizon, setLength, 300, 1, .1)}
-      {field("Speed bonus (%)", haste, setSpeed, 150, 0, .1)}
+      {field("Base speed bonus (%)", haste, setSpeed, 150, 0, .1)}
       {field("Cooldown reduction (%)", cdr, setCdr, 99.9, 0, .1)}
       {field("Maximum MP", pool, setPool)}
       {field("Starting MP", initial, setInitial)}
@@ -119,7 +120,8 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
     </details>
     <p>Cooldown starts at activation. When MP runs short the planner tries the next affordable action.
       Starting MP is capped by maximum MP. The selected speed scales all player events and animations. Breakthrough starts with the optimizer’s estimated stun extension. Changing the plan does not recalculate that extension.
-      Companion timing uses one summon at base speed with a 0.3 s startup. Events can precede projectile hits.
+      {allyKit.length > 0 && <>Companion speed is estimated at +{Number(inherited.toFixed(2))}% at summon, including
+        Nimble Feet if active in the MP-limited rotation. This assumes the bonus lasts for the summon with a 0.3 s startup. </>} Events can precede projectile hits.
       This estimate omits automatic potions, movement, conditional triggers and most mastery overrides.
       It leaves DPS and equipment rankings unchanged. Planner settings reset when closed.</p>
   </>;

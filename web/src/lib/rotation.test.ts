@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { kits } from "./mana";
-import { cooldown, simulate } from "./rotation";
+import { allies, kits } from "./mana";
+import { cooldown, simulate, summonSpeed } from "./rotation";
 
 const raid = { ...kits.night_lord.find(s => s.id === 94030)!, cost: 244 };
 const basic = { ...kits.night_lord.find(s => s.id === 91010)!, cost: 22 };
@@ -29,4 +29,18 @@ test("shared cooldown, recovery while idle and fallback basic", () => {
 test("channel counts individual events in the available time", () => {
   const storm = kits.bowmaster.find(s => s.id === 74020)!;
   expect(simulate([{ ...storm, cost: 0 }], 1000, 0).casts[0].events).toEqual([600, 800]);
+});
+
+test("Blaze Wizard snapshots active Nimble Feet for the 39-2 rotation", () => {
+  const opening = [{id: 9000, events: [0]}];
+  const speed = summonSpeed(57.3, opening, 6000, 0);
+  expect(speed).toBeCloseTo(66.57);
+  expect(summonSpeed(57.3, [], 6000, 0)).toBe(57.3);
+  expect(summonSpeed(57.3, opening, 15000, 0)).toBe(57.3);
+  expect(summonSpeed(57.3, opening, 15000, 10)).toBeCloseTo(66.57);
+  const kit = allies["Blaze Wizard"].filter(s => s.unlock <= 4)
+    .map(s => ({...s, cost: 0, group: s.id, basic: !s.cd}));
+  const hits = simulate(kit, 42140, speed, undefined, 6300).casts
+    .filter(c => c.id === 815430).map(c => c.events[0]);
+  expect(hits).toEqual([7020, 23460, 39540]);
 });

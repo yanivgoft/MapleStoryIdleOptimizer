@@ -75,3 +75,10 @@ export function simulate(actions: Action[], end: number, speed: number, budget?:
   }
   return { casts, spent, shortage };
 }
+
+// Only count Nimble Feet if the MP-constrained player actually activated it.
+export function summonSpeed(base: number, casts: Pick<Cast, "id" | "events">[], at: number, buffDurationPct: number) {
+  const duration = 15000 * (1 + buffDurationPct / 100);
+  const nimble = casts.some(c => c.id === 9000 && c.events.some(t => t <= at && at < t + duration));
+  return nimble ? base + (150 - base) * 15 / 150 : base;
+}
