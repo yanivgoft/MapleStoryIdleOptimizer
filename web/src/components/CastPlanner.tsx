@@ -1,7 +1,7 @@
 import { travel } from "../lib/projectiles";
 import { useState } from "react";
 import { allies, cost, effectiveLevel, kits } from "../lib/mana";
-import { cooldown, simulate, summonSpeed } from "../lib/rotation";
+import { canInterrupt, cooldown, simulate, summonSpeed } from "../lib/rotation";
 
 type Inputs = Record<string, unknown>;
 type Numbers = Record<number, number>;
@@ -98,8 +98,13 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
   const actions = rows.filter(r => r.active).sort((a, b) => a.priority - b.priority);
   // A manually enabled action with no known reuse timer is allowed once.
   const configured = actions.map(s => !s.basic && !s.cd ? {...s, cd: end} : s);
-  const demand = simulate(configured, end, haste);
-  const limited = simulate(configured, end, haste, {capacity: pool, initial, restore, interval: Math.round(interval * 1000)});
+  const [cancelAt, setCancelAt] = useState(1);
+  const [tryCancel, setTryCancel] = useState(false);
+  const interrupt = rows.find(r => canInterrupt(r.id, true) && r.unlock <= level);
+  const manual = tryCancel && interrupt ? {action: interrupt, at: Math.round(cancelAt * 1000)} : undefined;
+  const rotation = configured.filter(r => r.id !== manual?.action.id);
+  const demand = simulate(rotation, end, haste, undefined, 0, manual);
+  const limited = simulate(rotation, end, haste, {capacity: pool, initial, restore, interval: Math.round(interval * 1000)}, 0, manual);
   const companion = String(inputs.companion_choice ?? "");
   const allyKit = (allies[companion] ?? []).filter(s => s.unlock <= Number(inputs.companion_level ?? 0));
   const allyEnd = Math.min(end, summon * 1000 + 30000 * (1 + Number(inputs.companion_summon_time_increase_pct || 0) / 100));
@@ -122,6 +127,13 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
       {field("Flat cost change", flat, setFlat, 10000, -10000)}
       {allyKit.length > 0 && field("Summon at (s)", summon, setSummon, 300, 6, .1)}
     </div>
+    {interrupt && <details><summary>Manual interruption preview</summary>
+      <label><input type="checkbox" checked={tryCancel} onChange={e => setTryCancel(e.target.checked)} /> Try {interrupt.name} once</label>
+      {field("Manual activation (s)", cancelAt, setCancelAt, horizon, 0, .001)}
+      <p>This replaces repeat casts of that skill in the preview. We assume the target is valid, keep spent MP and cooldowns,
+        and drop animation events at or after interruption. Previously launched projectiles are separate.</p>
+      {manual && !limited.manualUsed && <p>Manual cast unavailable. Check MP and the fight cutoff.</p>}
+    </details>}
     <p aria-live="polite"><strong>{demand.spent.toLocaleString()} MP needed</strong> · {(demand.spent/horizon).toFixed(1)} MP/s · {limited.spent.toLocaleString()} MP spent.
       {limited.shortage ? <> First shortage at {seconds(limited.shortage.time)} s on {name(limited.shortage.id)} ({limited.shortage.missing} MP short).</> : " No shortage."}</p>
     <div className="table-wrap"><table aria-label="Player skill costs">
@@ -156,7 +168,7 @@ export function Schedule({ classId, inputs, duration, summonAt }: Props) {
       <div className="table-wrap"><table><thead><tr>{["Start (s)", "Skill", "Actor", "Ready (s)", "Release (s)", "Events (s)", "MP left"].map(h => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>{trace.map(c => <tr key={c.id + "-" + c.start}><td>{seconds(c.start)}</td><th>{name(c.id)}</th>
           <td>{Number.isFinite(c.remaining) ? "Player" : companion}</td>
-          <td>{seconds(c.ready)}</td><td>{seconds(c.release)}</td><td>{c.events.map(seconds).join(", ") || "—"}</td>
+          <td>{seconds(c.ready)}</td><td>{seconds(c.release)}{c.interrupted && " · interrupted"}</td><td>{c.events.map(seconds).join(", ") || "—"}</td>
           <td>{Number.isFinite(c.remaining) ? c.remaining : "Free"}</td></tr>)}</tbody>
       </table></div>
     </details>

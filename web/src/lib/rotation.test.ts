@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { allies, kits } from "./mana";
-import { cooldown, simulate, summonSpeed } from "./rotation";
+import { canInterrupt, cooldown, simulate, summonSpeed } from "./rotation";
 
 const raid = { ...kits.night_lord.find(s => s.id === 94030)!, cost: 244 };
 const basic = { ...kits.night_lord.find(s => s.id === 91010)!, cost: 22 };
@@ -50,4 +50,21 @@ test("one attack can spend the last MP while every other action is cooling down"
   expect(r.casts).toHaveLength(1);
   expect(r.shortage?.time).toBe(19000);
   expect(summonSpeed(57.3, [{id: 9001, events: [0]}], 6000, 0)).toBeCloseTo(66.57);
+});
+
+test("a manual cancel requires permission and MP, and preserves the interrupted cooldown", () => {
+  const teleport = {...kits.fp_mage.find(s => s.id === 51040)!, cost: 20};
+  const use = {at: 500, action: teleport};
+  const budget = {capacity: 264, initial: 264, restore: 0, interval: 1000};
+  const result = simulate([raid], 20000, 0, budget, 0, use);
+  expect(result.casts[0]).toMatchObject({interrupted: true, release: 500, events: [], ready: 19000});
+  expect(result.casts[1].start).toBe(500);
+  expect(result.spent).toBe(264);
+  const poor = simulate([raid], 2000, 0, {...budget, initial: 244}, 0, use);
+  expect(poor.manualUsed).toBe(false);
+  expect(poor.casts[0].release).toBe(raid.duration);
+  expect(canInterrupt(164030, false)).toBe(false);
+  expect(canInterrupt(164030, true)).toBe(true);
+  expect(canInterrupt(52030, true)).toBe(false);
+  expect(canInterrupt(51040, false)).toBe(true);
 });

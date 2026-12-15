@@ -19,6 +19,7 @@ interface Cast {
   ready: number;
   events: number[];
   remaining: number;
+  interrupted?: boolean;
 }
 
 export function cooldown(ms: number, ratio: number, seconds: number) {
@@ -31,7 +32,15 @@ export function cooldown(ms: number, ratio: number, seconds: number) {
 
 // Times in milliseconds. Activation registers cooldown. The animation occupies only its own actor.
 // When short of MP, try the next ready action and retry after a recovery tick or cooldown.
-export function simulate(actions: Action[], end: number, speed: number, budget?: Budget, start = 0) {
+// SkillTriggerFlagExtension.CanCancelUsingSkillExt checks the incoming action.
+const cancelUsing = new Set([41040, 51040, 61040, 92030, 112020, 122040]);
+export function canInterrupt(id: number, manual: boolean) {
+  return cancelUsing.has(id) || (manual && id === 164030);
+}
+
+interface ManualUse { at: number; action: Action }
+
+export function simulate(actions: Action[], end: number, speed: number, budget?: Budget, start = 0, manual?: ManualUse) {
   const casts: Cast[] = [];
   const ready = new Map<number, number>();
   let mana = budget ? Math.min(budget.initial, budget.capacity) : Infinity;
@@ -42,14 +51,30 @@ export function simulate(actions: Action[], end: number, speed: number, budget?:
   const scale = 1 + Math.max(0, Math.min(150, speed)) / 100;
   const ordered = [...actions].sort((a, b) => Number(a.basic) - Number(b.basic));
   let time = start;
-  while (time < end && ordered.length) {
+  let pending = manual && manual.at >= start && canInterrupt(manual.action.id, true) ? manual : undefined;
+  let manualUsed = false;
+  while (time < end && (ordered.length || pending)) {
     if (budget && tick <= time) {
       const ticks = Math.floor((time - tick) / interval) + 1;
       mana = Math.min(budget.capacity, mana + budget.restore * ticks);
       tick += interval * ticks;
     }
-    let next = tick;
-    const action = ordered.find(a => {
+    const previous = casts.at(-1);
+    const request = pending?.at === time ? pending.action : undefined;
+    if (request) pending = undefined;
+    const availableManual = request && mana >= request.cost && (ready.get(request.group) ?? 0) <= time;
+    if (previous && previous.release > time) {
+      if (!availableManual) {
+        time = previous.release;
+        continue;
+      }
+      previous.interrupted = true;
+      previous.release = time;
+      previous.events = previous.events.filter(t => t < time);
+    }
+    if (availableManual) manualUsed = true;
+    let next = Math.min(tick, pending?.at ?? Infinity);
+    const action = availableManual ? request : ordered.find(a => {
       const at = ready.get(a.group) ?? 0;
       if (at > time) {
         next = Math.min(next, at);
@@ -72,9 +97,9 @@ export function simulate(actions: Action[], end: number, speed: number, budget?:
       id: action.id, start: time, release, ready: available, remaining: mana,
       events: action.events.map(t => time + Math.round(t / scale)).filter(t => t < end),
     });
-    time = release;
+    time = Math.min(release, pending?.at ?? Infinity);
   }
-  return { casts, spent, shortage };
+  return { casts, spent, shortage, manualUsed };
 }
 
 // The preview and scored rotation read the same duration and speed values.
