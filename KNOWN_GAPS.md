@@ -211,10 +211,10 @@ real proc timing, companions — doesn't exist anywhere in this project), confir
   the normal-monster branch of Breakthrough/Hero Dungeon's DPS split, never the boss branch (and
   Reindeer's Spear's boss/PvP-only Defense Penetration correction is the mirror image — boss/PvP
   branch only, never normal).
-- **Peach Tree Herb Pouch / Silver Pendant**: opponent buff-state (Peach Tree's "once per battle if
-  target has buffs" clause) and target-death resets against normal monsters (both would restart
-  the enemy-damage-taken debuff early) aren't modeled — no monster-time-to-kill concept exists
-  anywhere in this project. Silver Pendant's 5-slot FIFO queue is further approximated as an M/M/5/5
+- **Peach Tree Herb Pouch / Silver Pendant**. See the [boss buff guide](engine/PEACH.md) for Peach's
+  once-per-wave dispel and two timed Weakness states. Average retains the workbook estimate.
+  Exact buff cast times, changes to boss stats on removal and target deaths within waves remain uncertain.
+  Silver Pendant's 5-slot FIFO queue is further approximated as an M/M/5/5
   Erlang-loss queue (deterministic 5s window → exponential-mean-5s service), the same class of
   approximation as the Potential Cubes EV model's plug-in reroll-count formula. Both are exactly 0
   in Chapter Hunt, per the user (not relevant to that content type).
