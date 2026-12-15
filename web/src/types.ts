@@ -107,6 +107,11 @@ export interface CompanionResult {
 }
 
 export interface ComputeResult {
+  timeline?: {
+    end_ms: number; boss_ms: number; mp_spent: number; casts: Record<number, number>;
+    down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;
+    snapshot_speed?: number; ally_impacts?: [number, number][]; player_events: [number, number, number[]][];
+  };
   total_dps: number;
   player_dps: number;
   boss_dps: number;

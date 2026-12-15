@@ -4,7 +4,7 @@ import { cooldown, simulate, summonSpeed } from "../lib/rotation";
 
 type Inputs = Record<string, unknown>;
 type Numbers = Record<number, number>;
-type Props = {classId: string; inputs: Inputs; duration: number; summonAt?: number};
+type Props = {timeline?: import("../types").ComputeResult["timeline"]; classId: string; inputs: Inputs; duration: number; summonAt?: number};
 const seconds = (ms: number) => Number((ms / 1000).toFixed(3));
 const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -15,10 +15,28 @@ function field(label: string, value: number, change: (n: number) => void, max = 
 
 export function CastPlanner(props: Props) {
   const [open, setOpen] = useState(false);
-  return <details className="sec cast-plan" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>MP and cast timing</summary>
+  const t = props.timeline;
+  const names = [...(kits[props.classId] ?? []), ...(allies[String(props.inputs.companion_choice)] ?? [])];
+  const rows = t ? [
+    ...t.player_events.map(([id, at, events]) => ({id, at, events, actor: "Player"})),
+    ...(t.ally_impacts ?? []).map(([id, at]) => ({id, at, events: [at], actor: "Companion"})),
+  ].sort((a, b) => a.at - b.at) : [];
+  return <>
+    {t && <details className="sec cast-plan">
+      <summary>Scored rotation · {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
+      <p>{String(props.inputs.timeline_mode)}. Player times show activation and events. Companion times show the first event.
+        {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
+        {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
+        {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      <div className="table-wrap"><table><thead><tr><th>Time (s)</th><th>Actor</th><th>Skill</th><th>Events (s)</th></tr></thead>
+        <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{seconds(at)}</td><td>{actor}</td>
+          <th>{names.find(s => s.id === id)?.name ?? id}</th><td>{events.map(seconds).join(", ")}</td></tr>)}</tbody></table></div>
+      {t.expected_rows.length > 0 && <p>Rows using estimated rates — {t.expected_rows.map(k => k.replaceAll("_", " ").toLowerCase()).join(", ")}.</p>}
+    </details>}
+    <details className="sec cast-plan" onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary>MP and cast timing{t && " · separate preview"}</summary>
     {open && <Schedule {...props} />}
-  </details>;
+  </details></>;
 }
 
 export function Schedule({ classId, inputs, duration, summonAt }: Props) {

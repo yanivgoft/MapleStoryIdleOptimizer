@@ -62,6 +62,7 @@ export interface EquipSideResult {
   pct: number; // % of Total DPS
 }
 export interface EquipResult {
+  timeline?: boolean;
   class_id: string;
   baseline_total: number;
   crit_rate_total: number;

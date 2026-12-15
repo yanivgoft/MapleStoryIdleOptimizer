@@ -139,7 +139,8 @@ export function EquipmentView(p: {
                   <div className="note">
                     {equipVerdict(result)}
                   </div>
-                  {result.crit_priced_as_crit_damage && <p className="note">Your live crit rate is at or above 100%, so Critical Rate lines are priced as Critical Damage (nothing gained from more crit rate).</p>}
+                  {result.timeline && <p className="note">The timeline evaluates each whole item. Line gains are estimates and can miss an extra cast.</p>}
+                  {!result.timeline && result.crit_priced_as_crit_damage && <p className="note">Your live crit rate is at or above 100%, so Critical Rate lines are priced as Critical Damage (nothing gained from more crit rate).</p>}
                   {!sideHasContent(p.state.current) && !sideHasContent(p.state.new) && <p className="note">Both equips are empty - fill in some lines.</p>}
                 </div>
                 <div className="equip-grid">
@@ -156,10 +157,9 @@ export function EquipmentView(p: {
       <AboutTab>
         <ul>
           <li>
-            Each equip is a fixed Attack line plus up to 5 lines (pick the stat, type the value). It is priced against your Total DPS from the Calculator: its lines on top of what you have now, same-stat
-            lines adding, different stats multiplying. The result is the difference in % of Total DPS.
+            Each equip is a fixed Attack line plus up to 5 lines (pick the stat, type the value). Each item is priced against your Total DPS by adding it to your current calculator stats. The result is the difference in % of Total DPS.
           </li>
-          <li>Same-stat lines add up; different stats multiply. A same-stat line shows &quot;same stat&quot; in the result because it is merged into the first line of that stat. The result updates as you type and is saved with the profile.</li>
+          <li>Average mode groups matching stats and multiplies gains across groups. Event modes simulate both items separately. A same-stat line shows &quot;same stat&quot; in the result because it is merged into the first line of that stat. The result updates as you type and is saved with the profile.</li>
         </ul>
       </AboutTab>
     </div>

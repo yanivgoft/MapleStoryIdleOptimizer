@@ -37,7 +37,7 @@ def make(class_id, class_name, stat_identity, main_fields, data, extra_fields=()
         for extra in extra_fields:
             i = next(i for i, f in enumerate(out) if f["key"] == "max_enemies_hit")      # the workbook's row order: right after Max Enemies In Range
             out.insert(i + 1, dict(extra))
-        return out
+        return out + schema_mod.timeline_fields()
 
     def schema():
         """Everything a UI needs to render the input form: the field list (see engine/common/schema.py) and the dropdown sources."""

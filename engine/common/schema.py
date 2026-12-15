@@ -197,3 +197,23 @@ def default_inputs(fields, content_type="Chapter Boss"):
         else:
             out[key] = fl["default"]
     return out
+
+
+def timeline_fields():
+    timed = [c for c in C.CONTENT_TYPES if c not in ("PvP", "Chapter Hunt")]
+
+    def option(key, label, kind, unit, default, **kwargs):
+        return field("timeline_" + key, label, "Combat timeline", kind, unit, default, applicable=timed, **kwargs)
+
+    return [
+        option("mode", "Rotation for DPS", "enum", "", "Average", options=["Average", "Buffs first", "Table order"],
+               help="Average uses cast rates. Buffs first and Table order use individual casts for DPS and gear gains. Passive triggers remain estimates."),
+        option("summon", "Manual summon time", "float", "s", 0, min=0, max=300,
+               help="Zero compares summon candidates. Set your World Boss timing here. Summons start at 6 s or later."),
+        option("mp", "Maximum MP", "int", "", 0, min=0, max=10000000,
+               help="Zero allows unlimited MP. Otherwise start at full MP. Recovery is entered below."),
+        option("recovery", "MP per recovery tick", "int", "", 0, min=0, max=10000000),
+        option("tick", "Recovery interval", "float", "s", 1, min=0.1, max=300),
+        option("skill_level", "Base skill level for MP", "int", "", 1, min=1, max=1000,
+               help="Applied before job and all-skill bonuses. Individual overrides in the MP planner stay local to the planner."),
+    ]

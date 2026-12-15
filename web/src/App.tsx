@@ -318,7 +318,7 @@ export default function App() {
                 </div>
               </div>
               {classId && inputs && <CastPlanner key={classId + state.contentType} classId={classId} inputs={inputs}
-                summonAt={result?.companion?.summon_time_s}
+                timeline={result?.timeline} summonAt={result?.companion?.summon_time_s}
                 duration={Number(result?.derived.fight_duration ?? 0) +
                   (state.contentType === "Breakthrough" ? Number(result?.companion?.details?.E ?? 0) : 0)} />}
               <AboutNumbers onOpenLimitations={() => openHelp("help-limitations")} />

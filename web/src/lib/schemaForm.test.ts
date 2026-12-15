@@ -16,7 +16,7 @@ const field = (k: string) => schema.fields.find((f) => f.key === k)!;
 describe("grouping and applicability", () => {
   it("groups editable fields in schema order and keeps computed ones apart", () => {
     const groups = groupFields(schema);
-    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "PvP"]);
+    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "Combat timeline", "PvP"]);
     expect(groups.flatMap((g) => g.fields).some((f) => f.computed)).toBe(false);
     expect(computedFields(schema).map((f) => f.key)).toContain("monster_defense");
   });

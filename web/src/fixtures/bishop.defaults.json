@@ -44,7 +44,13 @@
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Breakthrough": {
   "level": 200,
@@ -91,7 +97,13 @@
   "max_enemies_hit": 999,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "PvP": {
   "level": 200,
@@ -138,7 +150,13 @@
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": 15
+  "pvp_fight_length": 15,
+  "timeline_mode": null,
+  "timeline_summon": null,
+  "timeline_mp": null,
+  "timeline_recovery": null,
+  "timeline_tick": null,
+  "timeline_skill_level": null
  },
  "EXP Dungeon": {
   "level": 200,
@@ -185,7 +203,13 @@
   "max_enemies_hit": 999,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Equipment Dungeon": {
   "level": 200,
@@ -232,7 +256,13 @@
   "max_enemies_hit": 999,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Weapon Dungeon": {
   "level": 200,
@@ -279,7 +309,13 @@
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Enhancement Dungeon": {
   "level": 200,
@@ -326,7 +362,13 @@
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Hero Dungeon": {
   "level": 200,
@@ -373,7 +415,13 @@
   "max_enemies_hit": 999,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "World Boss": {
   "level": 200,
@@ -420,7 +468,13 @@
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": "Average",
+  "timeline_summon": 0,
+  "timeline_mp": 0,
+  "timeline_recovery": 0,
+  "timeline_tick": 1,
+  "timeline_skill_level": 1
  },
  "Chapter Hunt": {
   "level": 200,
@@ -467,6 +521,12 @@
   "max_enemies_hit": 999,
   "companion_choice": "None",
   "companion_level": 0,
-  "pvp_fight_length": null
+  "pvp_fight_length": null,
+  "timeline_mode": null,
+  "timeline_summon": null,
+  "timeline_mp": null,
+  "timeline_recovery": null,
+  "timeline_tick": null,
+  "timeline_skill_level": null
  }
 }

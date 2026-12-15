@@ -120,7 +120,8 @@ def project(model, inputs):
                                                model.summon_time_inc, pin=(cr["s"], cr["E"]))
         model.companion_dps = model.companion_result["comp_blend_dps"]
     model.total_dps = model.player_dps + model.companion_dps
-    info = dict(end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
+    info = dict(player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
+                end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
