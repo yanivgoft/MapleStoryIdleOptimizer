@@ -20,6 +20,7 @@ list is common.  Field dict::
     help          one-line hint the UI shows under the field (the workbook's own note where it has one)
 """
 from . import content as C
+from .damage import MAX_DEF_PEN
 
 
 MAX_FLAT = 1e13          # flat stats (Attack, Defense, main / sub stat)
@@ -30,7 +31,7 @@ FIELD_BOUNDS = {
     "level": (1, 300),
     "crit_rate": (0, 500),                       # only the first 100% pays directly; the excess matters for Ring of Cycles / Book of Ancient
     "attack_speed": (0, 150),                    # the 150% combined cap of the Actions/s formula
-    "def_pen": (0, 100),                         # above 100 would make the defense term negative
+    "def_pen": (0, MAX_DEF_PEN),
     "min_damage": (0, 1000), "max_damage": (0, 1000),
     "skill_lvl_1st": (0, 1000), "skill_lvl_2nd": (0, 1000), "skill_lvl_3rd": (0, 1000), "skill_lvl_4th": (0, 1000),
     "skill_lvl_all": (0, 1000),
@@ -57,7 +58,7 @@ FIELD_HELP = {
     "damage_amp": "DAMAGE AMP %, as shown on your preset page.",
     "basic_attack_damage": "Extra damage % for basic attacks only.",
     "skill_damage": "Extra damage % for skills only.",
-    "def_pen": "Defense Penetration in %, 0-100 (the total shown on your preset page).",
+    "def_pen": "Enter the total Defense Penetration on your preset page (0–99.9%). Even at the cap, positive defense still reduces damage.",
     "boss_damage": "Extra damage % against bosses.",
     "normal_damage": "Extra damage % against normal monsters.",
     "min_damage": "Lower end of your damage range, in % of the max (the average of min and max is used).",

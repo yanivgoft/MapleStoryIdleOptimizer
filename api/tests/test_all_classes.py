@@ -93,7 +93,7 @@ def test_schema(client, cid):
             assert f["min"] is None and f["max"] is None, f["key"]
     by = {f["key"]: f for f in s["fields"]}
     assert (by["level"]["min"], by["level"]["max"]) == (1, 300)
-    assert (by["def_pen"]["min"], by["def_pen"]["max"]) == (0, 100)
+    assert (by["def_pen"]["min"], by["def_pen"]["max"]) == (0, 99.9)
     assert (by["companion_level"]["min"], by["companion_level"]["max"]) == (0, 18)
 
 
@@ -188,13 +188,13 @@ def test_artifacts_rejected_where_not_modelled(client, cid):
 
 
 def test_schema_ranges_drive_validation(client):
-    ok = client.post("/api/classes/hero/compute", json={"crit_rate": 150, "chapter_stage": 39})        # excess crit rate is legal; bare chapter number
+    ok = client.post("/api/classes/hero/compute", json={"crit_rate": 150, "chapter_stage": 39, "def_pen": 99.9})        # excess crit rate is legal; bare chapter number
     assert ok.status_code == 200
-    r = client.post("/api/classes/hero/compute", json={"level": 301, "def_pen": 150, "attack_speed": 151, "crit_rate": 501, "min_damage": -1})
+    r = client.post("/api/classes/hero/compute", json={"level": 301, "def_pen": 100, "attack_speed": 151, "crit_rate": 501, "min_damage": -1})
     assert r.status_code == 422
     errs = {e["field"]: e["message"] for e in r.json()["errors"]}
     assert set(errs) == {"level", "def_pen", "attack_speed", "crit_rate", "min_damage"}
-    assert errs["level"] == "must be between 1 and 300" and errs["def_pen"] == "must be between 0 and 100"
+    assert errs["level"] == "must be between 1 and 300" and errs["def_pen"] == "must be between 0 and 99.9"
     r = client.post("/api/classes/hero/compute", json={"level": None})                                    # a blank level would read as 0
     assert r.status_code == 422 and r.json()["errors"][0] == {"field": "level", "message": "is required"}
     r = client.post("/api/classes/hero/compute", json={"content_type": "PvP", "pvp_fight_length": 0})
