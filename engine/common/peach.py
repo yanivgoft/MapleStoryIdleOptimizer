@@ -104,13 +104,16 @@ class Peach:
                           unresolved=bool(profile["buffs"] and not windows),
                           extra_ms=sum(p * min(5000, end - at) for at, p in self.dispels))
 
-    def value(self, at):
+    def regular(self, at):
         if at < self.split:
             return self.baseline
         # OnAttack follows damage. OnTryAttack precedes it. Expiry is exclusive.
         n = bisect_left(self.hits, at) - bisect_right(self.hits, at - 5000)
+        return self.amount * (1 - .8 ** n)
+
+    def value(self, at):
         extra = sum(p for start, p in self.dispels if start <= at < start + 5000)
-        return self.amount * (1 - .8 ** n + extra)
+        return self.regular(at) + self.amount * extra
 
 
 def equipped_peach(model, split, end):

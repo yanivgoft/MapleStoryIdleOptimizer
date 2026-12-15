@@ -18,18 +18,18 @@ def activations(attempts, cooldown):
         yield at, success
 
 
-def meteor(model, actions, events, split, base, end, weight):
+def meteor(model, actions, events, split, base, end, weight, boss_samples=None):
     data = model.DATA
     chance = data.METEOR_PROC_CHANCE / 100
     return final_attack(actions, events, split, base, end, weight,
                         ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
-                        "METEOR_PROC", 54031)
+                        "METEOR_PROC", 54031, boss_samples=boss_samples)
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
@@ -53,7 +53,10 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         counts[branch] = sum(p for _, p in samples)
         duration = base - split if branch == "boss" else (split or base)
         expected = rates[branch] * duration / 1000
-        scales.append(sum(p * weight(at) for at, p in samples) / expected if expected else 0)
+        weighted = [(at, p * weight(at)) for at, p in samples] if expected else []
+        if boss_samples is not None and branch == "boss":
+            boss_samples.extend(weighted)
+        scales.append(sum(w for _, w in weighted) / expected if expected else 0)
     return (*scales, counts)
 
 

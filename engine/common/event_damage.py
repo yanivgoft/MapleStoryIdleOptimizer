@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
+from .world_boss import Golem
 from .peach import equipped_peach
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
@@ -48,6 +49,7 @@ def project(model, inputs):
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
     peach = equipped_peach(model, split, end)
+    golem = Golem(model, peach, end) if model.content_type == "World Boss" else None
     baseline = list(expected_effects(t, base))
     if peach:
         baseline.append(("Weakness", peach.baseline))
@@ -68,7 +70,7 @@ def project(model, inputs):
     def impact_weight(at):
         effects = [(k, v) for k, _, v in t.active(at)]
         if peach:
-            effects.append(("Weakness", peach.value(at)))
+            effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         weight = modifier(effects) / norm
         boss = at >= split
         if any(a * 1000 <= at < b * 1000 for a, b in windows):
@@ -105,10 +107,11 @@ def project(model, inputs):
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
+        samples = []
         if key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, **passives[key])
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
-            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight)
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples)
         else:
             if a is None:
                 unmapped.append(key)
@@ -120,7 +123,6 @@ def project(model, inputs):
             if expected <= 0:
                 rows[key] = (bd * funded, nd * funded)
                 continue
-            samples = []
             for event in events[a["id"]]:
                 at = landed_time(key, a["id"], event, split, end)
                 if at is not None and a["id"] in SYNC_QUEUE:
@@ -134,10 +136,11 @@ def project(model, inputs):
             denominator = expected * max(1, len(a["events"]))
             boss = sum(w for at, w in samples if at >= split) / denominator
             if a["id"] == 114020 and model.monster_type in ("boss", "breakthrough"):
-                for at, _ in samples:
+                for at, _ in tuple(samples):
                     follow = octopunch_followup(at, split, end)
                     if follow is not None:
-                        boss += (2 / 3) * impact_weight(follow) / denominator
+                        samples.append((follow, (2 / 3) * impact_weight(follow)))
+                        boss += samples[-1][1] / denominator
                         delayed.append((key, at, follow))
             normal = sum(w for at, w in samples if not split or at < split) / denominator
             if split:
@@ -151,7 +154,7 @@ def project(model, inputs):
         else:
             boss /= 1 + status * model.stf_b
         normal /= 1 + status * model.stf_n
-        rows[key] = bd * boss, nd * normal
+        rows[key] = golem.score(bd * boss, samples) if golem else bd * boss, nd * normal
 
     model.event_rows = rows
     model.pb_total = sum(b for b, _ in rows.values())
@@ -173,6 +176,8 @@ def project(model, inputs):
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
     if peach:
         info["peach"] = peach.trace
+        if golem:
+            info["peach"]["world"] = golem.report(model.player_dps)
     if procs:
         info["expected_procs"] = procs
         info["proc_target"] = model.monster_type
