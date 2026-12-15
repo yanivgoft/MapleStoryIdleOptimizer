@@ -432,3 +432,53 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-15 | night_lord | sensitivity | c2c51b5 | 7 | 136 | 1.728e-02 | Capped penetration and integer defense for player, artifact and companion damage |
 | 2026-12-15 | wind_archer | snapshot | c2c51b5 | 28 | 1068 | 1.667e-01 | engine-native snapshot: pins the engine, no independent source; Capped penetration and integer defense for player, artifact and companion damage |
 | 2026-12-15 | shadower | sensitivity | c2c51b5 | 4 | 75 | 9.984e-04 | Capped penetration and integer defense for player, artifact and companion damage |
+| 2026-12-15 | hero | class | 622bbfb | 241 | 2576 | 1.000e+00 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bowmaster | class | 622bbfb | 110 | 2066 | 3.265e-02 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | class | 622bbfb | 144 | 3981 | 6.634e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | hero | artifacts | 622bbfb | 58 | 914 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | class | 622bbfb | 217 | 6115 | 3.713e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bowmaster | artifacts | 622bbfb | 38 | 830 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | paladin | class | 622bbfb | 208 | 3106 | 1.000e+00 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | artifacts | 622bbfb | 53 | 2127 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | artifacts | 622bbfb | 58 | 1626 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | paladin | artifacts | 622bbfb | 62 | 1105 | 7.578e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | hero | sensitivity | 622bbfb | 12 | 457 | 3.082e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bowmaster | sensitivity | 622bbfb | 8 | 216 | 7.399e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bishop | class | 622bbfb | 98 | 1154 | 9.580e-02 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | dark_knight | class | 622bbfb | 153 | 2771 | 1.639e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bishop | artifacts | 622bbfb | 37 | 624 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | dark_knight | artifacts | 622bbfb | 40 | 719 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | sensitivity | 622bbfb | 12 | 450 | 7.743e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | marksman | class | 622bbfb | 121 | 1790 | 2.286e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | marksman | artifacts | 622bbfb | 37 | 653 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | marksman | sensitivity | 622bbfb | 11 | 234 | 6.088e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | paladin | sensitivity | 622bbfb | 11 | 430 | 4.322e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | buccaneer | class | 622bbfb | 93 | 1858 | 7.170e-02 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | buccaneer | artifacts | 622bbfb | 38 | 852 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | corsair | class | 622bbfb | 106 | 3223 | 2.568e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | bishop | sensitivity | 622bbfb | 10 | 247 | 3.058e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | corsair | artifacts | 622bbfb | 41 | 1243 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | dark_knight | sensitivity | 622bbfb | 24 | 626 | 3.376e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | night_lord | class | 622bbfb | 224 | 5503 | 1.281e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | sensitivity | 622bbfb | 36 | 1229 | 9.620e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | night_lord | artifacts | 622bbfb | 43 | 1058 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | shadower | class | 622bbfb | 238 | 5207 | 2.326e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | blaze_wizard | snapshot | 622bbfb | 336 | 5761 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | shadower | artifacts | 622bbfb | 44 | 1085 | 4.667e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | dawn_warrior | snapshot | 622bbfb | 326 | 14162 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | buccaneer | sensitivity | 622bbfb | 9 | 250 | 6.666e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | night_walker | snapshot | 622bbfb | 336 | 5501 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | corsair | sensitivity | 622bbfb | 9 | 250 | 7.339e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | night_lord | sensitivity | 622bbfb | 10 | 339 | 3.203e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | wind_archer | snapshot | 622bbfb | 336 | 5673 | 1.045e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | shadower | sensitivity | 622bbfb | 7 | 287 | 3.783e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | class | feb5d24 | 152 | 2483 | 2.226e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | class | feb5d24 | 198 | 4881 | 2.541e-02 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | artifacts | feb5d24 | 53 | 1567 | 1.673e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | artifacts | feb5d24 | 55 | 1512 | 4.038e-03 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | ice_lightning_mage | sensitivity | feb5d24 | 12 | 381 | 1.570e-02 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | sensitivity | feb5d24 | 36 | 934 | 9.453e-01 | Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | blaze_wizard | snapshot | d541c85 | 336 | 672 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | dawn_warrior | snapshot | d541c85 | 326 | 652 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | wind_archer | snapshot | d541c85 | 336 | 672 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | night_walker | snapshot | d541c85 | 336 | 672 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
