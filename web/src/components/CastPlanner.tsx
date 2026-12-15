@@ -1,4 +1,4 @@
-import { travel } from "../lib/projectiles";
+import { distanceDelay, travel } from "../lib/projectiles";
 import { useState } from "react";
 import { allies, cost, effectiveLevel, kits } from "../lib/mana";
 import { canInterrupt, cooldown, simulate, summonSpeed } from "../lib/rotation";
@@ -39,13 +39,16 @@ export function CastPlanner(props: Props) {
       {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
         {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
       </p>)}</details>}
-      {rows.some(r => travel(r.id, gap)) && <details>
-        <summary>Projectile travel estimate</summary>
-        <p>Enter distance along the path from launch. This estimates travel to that point at base speed.
+      {rows.some(r => travel(r.id, gap) || distanceDelay(r.id, gap) !== undefined) && <details>
+        <summary>Projectile travel and distance delays</summary>
+        <p>For moving projectiles, enter distance along the path. For distance delays, use the gap
+          to the target ignoring the Z axis. Delays shown are added to the affected hits only.
           Hit area, turns, retargeting and pulse timing can change contact. This distance does not change DPS.</p>
         {field("Distance (mm)", gap, setGap, 100000)}
         <ul>{[...new Set(rows.map(r => r.id))].map(id => {
           const path = travel(id, gap);
+          const delay = distanceDelay(id, gap);
+          if (delay !== undefined) return <li key={id}>{names.find(s => s.id === id)?.name ?? id} · +{delay} ms distance delay</li>;
           return path && <li key={id}>{names.find(s => s.id === id)?.name ?? id} · {path.speed} mm/s ·
             {path.elapsed === null ? " expires before arrival" : ` ${seconds(path.elapsed)} s travel`}
             {path.pulse > 0 && ` · checks every ${seconds(path.pulse)} s`}</li>;
