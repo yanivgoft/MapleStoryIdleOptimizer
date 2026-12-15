@@ -79,6 +79,13 @@ class CombatAudit(unittest.TestCase):
         self.assertAlmostEqual(sum(vec), 2.97)
         self.assertEqual(vec[0], 1)
 
+    def test_buccaneer_companion_unlock(self):
+        from engine.common.companion import ck
+        rows = {r["id"]: r for r in ck.rows_with_keys() if r["comp"] == "Buccaneer"}
+        self.assertEqual([rows[k]["unlock"] for k in ("a1_p", "a1_c", "a2")], [2, 2, 3])
+        self.assertEqual(rows["p2"]["boost_src"], "-")
+        self.assertEqual(rows["p4"]["boost_src"], "a1_c")
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):
