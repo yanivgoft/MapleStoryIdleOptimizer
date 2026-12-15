@@ -121,6 +121,7 @@ def test_fp_poison_ilm_frost_nw_momentum():
     fh = fp_mage.model(dict(fp_mage.defaults("Chapter Hunt"), **base))
     assert fh.poison_stacks_avg == 5 and 3.5 < fb.poison_stacks_avg < 5                                  # packs keep the maximum, one boss ramps
     assert fb.ramp_rows["ELEMENTAL_DRAIN"][0] < fb.ramp_rows["POISON_BREATH"][0] < 1.0                     # the Elemental Drain row ticks once per stack
+    assert fb.ramp_rows["BASIC_ATTACK"] == fb.ramp_rows["POISON_BREATH"]
     ilm = ice_lightning_mage.model(dict(ice_lightning_mage.defaults("Chapter Boss"), **base))
     assert 2.5 < ilm.frost_stacks_avg < 5 and ilm.damage_bonus < 45                                       # a 5 s pile that a gap can drop: well below 5 stacks
     nw = night_walker.model(dict(night_walker.defaults("Chapter Boss"), **base))

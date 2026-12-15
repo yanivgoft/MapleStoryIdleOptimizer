@@ -247,9 +247,11 @@ class _Model(model_mod.ModelBase):
         self.actions_per_second = actions_per_second = dmg.actions_per_second(attack_speed_base + sens.get("attack_speed_extra", 0.0), as_bonus)
         # Arcane Aim starts from 0 stacks in a timed fight / PvP (the rows assume 5): average ramp factor per branch (KNOWN_GAPS "Stacking buffs that refresh together")
         # Frost stacks on the target (Freezing Effect: 40 % per attack, 5 s, up to 5, the pile refreshes together and a gap longer than 5 s drops it): apply the separate Frozen Break and
-        # Frost Clutch fields at the estimated mean stack count
+        # Frost Clutch fields at each stack count before averaging
         self.frost_stacks_avg = fight_mod.refresh_stack_avg(self.actions_per_second * 0.4, 5, 5)
-        self.damage_bonus = dmg.mage_stack_bonus(level, self.frost_stacks_avg, self.coeff_pct(40, 22, True, 4))
+        clutch = self.coeff_pct(40, 22, True, 4)
+        self.damage_bonus = fight_mod.refresh_stack_avg(self.actions_per_second * 0.4, 5, 5,
+                                                       g=lambda n: dmg.mage_stack_bonus(level, n, clutch))
         self.ramp_b, self.ramp_n = self.arcane_aim_ramp(self.arcane_aim_pct if self.unlocked("ARCANE_AIM") else 0.0, self.actions_per_second, self.enemies_hit("CHAIN_LIGHTNING"))
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----

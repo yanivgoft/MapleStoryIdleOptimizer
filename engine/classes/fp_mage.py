@@ -327,15 +327,14 @@ class _Model(model_mod.ModelBase):
         # adding the artifact, 1/(1 + x/100) when removing it, (1 + new)/(1 + old) for the Attack-Speed-dependent Bottle of Emotion value
         self.art_final_damage = sens_mod.final_damage_bucket(self.art_final_damage, sens)
         self.art_skill_damage, self.art_basic_attack_damage = eff.agg_skill_damage, eff.agg_basic_attack_damage
-        # Poison stacks on the BOSS (Elemental Drain: 50 % per attack, 20 s, up to 5, the pile refreshes together; Burning Magic +x % Damage and Fervent Drain +y % skill damage per stack, the
-        # Elemental Drain row itself ticks once per stack): a timed fight / PvP starts with 0 stacks.  Packs keep the maximum (every pack monster lives too briefly to say).
-        pois_n = fight.stack_ramp_avg(self.actions_per_second * 0.5, 5)
-        bm_unit = self.coeff_pct(50, 0, False, 3)
-        skill_part = self.skill_damage + self.art_skill_damage
-        r_bm = (1 + bm_unit * pois_n / 100) / (1 + bm_unit * 5 / 100)
-        r_fv = (1 + (skill_part + self.fervent_drain_pct * pois_n) / 100) / (1 + (skill_part) / 100)
-        self.poison_stacks_avg = pois_n
-        self.ramp_rows = {k: ((r_bm if k == "BASIC_ATTACK" else r_bm * r_fv * (pois_n / 5 if k == "ELEMENTAL_DRAIN" else 1.0)), 1.0) for k in D.DPS_ROW_ORDER}
+        # Average the product at each own-poison count, including matching basic attacks.
+        poison_rate = self.actions_per_second * 0.5
+        self.poison_stacks_avg = fight.stack_ramp_avg(poison_rate, 5)
+        factors_by_stack = [1 + dmg.mage_stack_bonus(level, n, self.fervent_drain_pct) / 100 for n in range(6)]
+        relative = [v / factors_by_stack[5] for v in factors_by_stack]
+        ramp = fight.stack_ramp_avg(poison_rate, 5, g=relative.__getitem__)
+        drain = fight.stack_ramp_avg(poison_rate, 5, g=lambda n: relative[n] * n / 5)
+        self.ramp_rows = {k: (drain if k == "ELEMENTAL_DRAIN" else ramp, 1.0) for k in D.DPS_ROW_ORDER}
         self.elemental_decrease_mult = 1 + (self.ed_pct + eff.agg_enemy_dmg_taken) / 100
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
                                                       self.crit_rate, self.crit_damage)
