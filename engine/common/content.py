@@ -50,7 +50,7 @@ def compute_breakthrough_stage_index(chapter, stage):
 
 def compute_monster_defense(content_type, chapter, stage, defense):
     if content_type == "Chapter Boss":
-        return 3200 + 50 * (chapter - 28)
+        return 1000 if chapter in (1, 2, 3) else 3200 + 50 * (chapter - 28)
     if content_type == "World Boss":
         return 62100
     if content_type == "Weapon Dungeon":
@@ -66,8 +66,10 @@ def compute_monster_defense(content_type, chapter, stage, defense):
     return defense  # PvP fallback - manual, opponent-dependent
 
 
-# Chapter Breakthrough: (normal-monster phase, boss phase) in seconds.  From chapter 39 the battle is shorter: 19 s of normal monsters, 17.5 s of boss (user, 2026-12-14; first said 17).
-BREAKTHROUGH_PHASES = (20, 20)
+# Scheduled spawn at 19s from chapter 3. Keep estimated walk time separate.
+# No tagged rush boss in chapters 1-2, so preserve the legacy fallback there.
+BREAKTHROUGH_FALLBACK = (20, 20)
+BREAKTHROUGH_PHASES = (19, 20)
 BREAKTHROUGH_PHASES_LATE = (19, 17.5)
 BREAKTHROUGH_LATE_CHAPTER = 39
 # The Breakthrough boss has debuff tolerance: stuns on it last 53 % shorter (user, 2026-12-14; a 4.5 s companion stun lands as 2.115 s)
@@ -78,16 +80,26 @@ BOSS_STUN_IMMUNE_CONTENT = ("Chapter Boss", "Weapon Dungeon", "Enhancement Dunge
 
 
 def breakthrough_phases(chapter):
+    if chapter < 3:
+        return BREAKTHROUGH_FALLBACK
     return BREAKTHROUGH_PHASES_LATE if chapter >= BREAKTHROUGH_LATE_CHAPTER else BREAKTHROUGH_PHASES
 
 
-def compute_fight_duration(content_type, chapter=0):
+def compute_fight_duration(content_type, chapter=0, stage=None):
+    if content_type == "Chapter Boss":
+        return {1: 30, 2: 25, 3: 40, 4: 55}.get(chapter, 70)
+    if content_type == "Equipment Dungeon":
+        stage = chapter if stage is None else stage
+        for end, duration in ((5, 30), (10, 32), (15, 34), (20, 37)):
+            if 1 <= stage <= end:
+                return duration
+        return 40
     if content_type == "Breakthrough":
         return sum(breakthrough_phases(chapter))
     return {
-        "Chapter Hunt": 0, "Weapon Dungeon": 22, "Equipment Dungeon": 40,
+        "Chapter Hunt": 0, "Weapon Dungeon": 22,
         "Enhancement Dungeon": 25, "Hero Dungeon": 50, "EXP Dungeon": 40,
-        "World Boss": 75, "Chapter Boss": 70,
+        "World Boss": 75,
     }.get(content_type, 0)
 
 
@@ -95,7 +107,7 @@ def boss_appear_time(content_type, fight_duration):
     """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the first number of the phase
     split whose total is ``fight_duration`` (so it follows the chapter); Hero Dungeon: 30 s."""
     if content_type == "Breakthrough":
-        for normal, boss in (BREAKTHROUGH_PHASES_LATE, BREAKTHROUGH_PHASES):
+        for normal, boss in (BREAKTHROUGH_PHASES_LATE, BREAKTHROUGH_PHASES, BREAKTHROUGH_FALLBACK):
             if normal + boss == fight_duration:
                 return normal
         return BREAKTHROUGH_PHASES[0]
@@ -165,7 +177,7 @@ class Content:
         self.normal_weight = compute_normal_weight(self.monster_type, self.breakthrough_normal_weight_pct)
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
-        self.fight_duration = compute_fight_duration(content_type, self.chapter)
+        self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)
         self.boss_appear = boss_appear_time(content_type, self.fight_duration)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0
