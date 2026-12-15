@@ -110,6 +110,14 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(Content("Breakthrough", stage, 0, "Equal").monster_defense, rush)
             self.assertEqual(Content("Chapter Hunt", stage, 0, "Equal").monster_defense, hunt)
 
+    def test_encounter_overrides(self):
+        from engine.classes import hero
+        m = hero.model(dict(hero.defaults("Breakthrough"), chapter_stage="39-2", rush_walk=16.8))
+        self.assertEqual((m.content.boss_appear, m.fight_duration), (19, 35.8))
+        for bonuses, duration in [("Estimated", 40), ("0", 22), ("1", 26), ("5", 42)]:
+            m = hero.model(dict(hero.defaults("EXP Dungeon"), exp_extensions=bonuses))
+            self.assertEqual(m.fight_duration, duration)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

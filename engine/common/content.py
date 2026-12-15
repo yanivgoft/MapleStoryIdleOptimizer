@@ -195,7 +195,7 @@ class Content:
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
                  "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore")
 
-    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice):
+    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None):
         self.resist_ignore = 0
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)
@@ -207,6 +207,10 @@ class Content:
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
         self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)
+        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk <= 20:
+            self.fight_duration = 19 + walk
+        if content_type == "EXP Dungeon" and extensions in ("0", "1", "2", "3", "4", "5"):
+            self.fight_duration = 22 + 4 * int(extensions)
         self.boss_appear = boss_appear_time(content_type, self.fight_duration)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0
