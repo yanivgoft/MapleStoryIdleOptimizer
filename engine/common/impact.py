@@ -39,3 +39,8 @@ def landed_time(key, skill, event, split, end):
     if at >= end or (skill in TARGET_BOUND and event < split <= at):
         return None
     return at
+
+
+def octopunch_followup(event, split, end):
+    """Operation 2 requires a boss already hit by operation 1."""
+    return event + 200 if split <= event and event + 200 < end else None

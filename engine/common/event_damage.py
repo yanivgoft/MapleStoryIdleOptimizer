@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .passive import final_attack, meteor
-from .impact import landed_time, DELAY_MS
+from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SOURCES, rotate, ally_rotation
 
 
@@ -123,6 +123,12 @@ def project(model, inputs):
             # Equal shares approximate the damage of individual animation events.
             denominator = expected * max(1, len(a["events"]))
             boss = sum(w for at, w in samples if at >= split) / denominator
+            if a["id"] == 114020 and model.monster_type in ("boss", "breakthrough"):
+                for at, _ in samples:
+                    follow = octopunch_followup(at, split, end)
+                    if follow is not None:
+                        boss += (2 / 3) * impact_weight(follow) / denominator
+                        delayed.append((key, at, follow))
             normal = sum(w for at, w in samples if not split or at < split) / denominator
             if split:
                 boss *= base / max(1, base - split)

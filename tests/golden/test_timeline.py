@@ -39,6 +39,26 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(hits["boss"], 0)
         self.assertGreater(model.event_info["expected_procs"][key]["boss"], 0)
 
+    def test_octopunch(self):
+        from engine.classes import buccaneer
+        from engine.common.impact import octopunch_followup
+        from engine.common.passive import final_attack
+        self.assertIsNone(octopunch_followup(999, 1000, 2000))
+        self.assertIsNone(octopunch_followup(1800, 1000, 2000))
+        self.assertEqual(octopunch_followup(1000, 1000, 2000), 1200)
+        for content in ("Breakthrough", "World Boss", "EXP Dungeon"):
+            model = buccaneer._Model(dict(buccaneer.defaults(content), level=200, timeline_mode="Buffs first"))
+            t = model.event_info
+            follow = [(at, hit) for key, at, hit in t["delayed_hits"] if key == "OCTOPUNCH"]
+            self.assertEqual(bool(follow), content != "EXP Dungeon")
+            self.assertTrue(all(at >= t["boss_ms"] and hit == at + 200 for at, hit in follow))
+            spec = model.timed_passives["NAUTILUS_FINAL_ATTACK"]
+            _, _, hits = final_attack({"OCTOPUNCH": {"id": 114020}}, {114020: [0]},
+                                      0, 1000, 1000, lambda _: 1, **spec)
+            self.assertAlmostEqual(hits["normal"], spec["probability"]("OCTOPUNCH", "normal"))
+            if follow:
+                self.assertAlmostEqual(hits["boss"], .3 + .7 * .3)
+
     def test_nautilus(self):
         from engine.classes import buccaneer, corsair
         from engine.common.impact import impact_time

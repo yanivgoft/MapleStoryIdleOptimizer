@@ -401,7 +401,11 @@ class _Model(model_mod.ModelBase):
             cooldown = octopunch_cooldown if t["cooldown"] == "octopunch" else t["cooldown"]
             hits = t["hits"]
             if isinstance(hits, tuple):          # ("boss", hits on boss / PvP, hits otherwise)
-                hits = hits[1] if monster_type in ("boss", "pvp") else hits[2]
+                # In timed rotations the two boss-only lines land separately.
+                if key == "OCTOPUNCH" and self.content.timeline is not None:
+                    hits = hits[2]
+                else:
+                    hits = hits[1] if monster_type in ("boss", "pvp") else hits[2]
             s = dict(step=t["step"], cooldown=cooldown, hits=hits, base=t["base"], fidx=t["fidx"], scales=True,
                      mastery=gated(t["mastery"]), mastery_boss=0, mastery_normal=0,
                      costs_action=t["costs_action"], targets=t["targets"])
@@ -495,7 +499,8 @@ class _Model(model_mod.ModelBase):
                 targets.update({k: SKILLS[k]["targets"] for k in D.NAUTILUS_TRIGGER_KEYS if unlocked(k)})
                 self.timed_passives = {"NAUTILUS_FINAL_ATTACK": targeted_passive(
                     "NAUTILUS_FINAL_ATTACK", 114031, targets, max_enemies_hit, chance, icd,
-                    x_boss / (1 + icd * x_boss), x_norm / (1 + icd * x_norm))}
+                    x_boss / (1 + icd * x_boss), x_norm / (1 + icd * x_norm),
+                    octopunch_boss=monster_type in ("boss", "breakthrough"))}
             b, n = self.branch_multipliers(0, 0, 1)
             fb, fn = self.timing_factors("NAUTILUS_FINAL_ATTACK")
             bp, np_ = x_boss / (1 + icd * x_boss) * hit * b * fb, x_norm / (1 + icd * x_norm) * hit * n * fn

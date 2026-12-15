@@ -2,7 +2,7 @@
 from collections import deque
 
 from .damage import q_roll
-from .impact import landed_time
+from .impact import landed_time, octopunch_followup
 
 
 def activations(attempts, cooldown):
@@ -29,7 +29,7 @@ def meteor(model, actions, events, split, base, end, weight):
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill):
+                 rates, cooldown, row, skill, octopunch_boss=False):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
@@ -39,8 +39,14 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
         # transition the ledger evaluates two independent target scenarios.
+        candidates = hits
+        if octopunch_boss and branch == "boss":
+            # The second operation gets its own first-hit check, with the same ICD.
+            extra = [(follow, key) for at, key in hits if key == "OCTOPUNCH"
+                     if (follow := octopunch_followup(at, split, end)) is not None]
+            candidates = sorted(hits + extra)
         attempts = ((at, probability(key, "normal" if at < split else branch))
-                    for at, key in hits if at < end and (branch == "boss" or not split or at < split))
+                    for at, key in candidates if at < end and (branch == "boss" or not split or at < split))
         rolls = activations(attempts, cooldown)
         samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
                    if (hit := landed_time(row, skill, at, split, end)) is not None]
@@ -51,8 +57,8 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
     return (*scales, counts)
 
 
-def targeted_passive(row, skill, targets, cap, chance, icd, boss_rate, normal_rate):
+def targeted_passive(row, skill, targets, cap, chance, icd, boss_rate, normal_rate, octopunch_boss=False):
     def roll(source, branch):
         return q_roll(chance, min(targets[source], cap) if branch == "normal" else 1)
     return dict(row=row, skill=skill, cooldown=round(1000 * icd),
-                sources=targets, probability=roll, rates=dict(boss=boss_rate, normal=normal_rate))
+                sources=targets, probability=roll, octopunch_boss=octopunch_boss, rates=dict(boss=boss_rate, normal=normal_rate))
