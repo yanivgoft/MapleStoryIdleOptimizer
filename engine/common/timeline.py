@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
 PLAYERS = json.loads((DATA / "playerCasts.json").read_text())
 ALLIES = json.loads((DATA / "companionCasts.json").read_text())
+POTIONS = json.loads((ROOT / "engine/data/mp_potion.json").read_text())
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
 EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
 
@@ -32,18 +33,33 @@ def speed_at(base, windows, time):
     return max(0, min(150, base))
 
 
-def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None):
+def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
+           potion=0, threshold=80, uses=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast."""
     time = start
     mp = capacity if initial is None else min(initial, capacity)
-    tick = max(1, interval)
+    interval = max(1, interval)
+    tick = interval if capacity and recovery else end + 1
+    check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
-    while time < end:
-        if capacity and recovery and time >= tick:
-            count = 1 + (time - tick) // interval
-            mp = min(capacity, mp + count * recovery)
-            tick += count * interval
-        wake = end
+    while True:
+        # Resource clocks continue independently through animation locks. Recovery
+        # precedes potion polling, which precedes casting on an exact tie.
+        while min(tick, check) <= min(time, end - 1):
+            if tick <= check:
+                mp = min(capacity, mp + recovery)
+                tick += interval
+            elif mp < capacity and 100 * mp <= capacity * threshold:
+                restored = min(potion, capacity - mp)
+                if uses is not None:
+                    uses.append((check, restored))
+                mp += restored
+                check += 12000
+            else:
+                check += 1000
+        if time >= end:
+            break
+        wake = min(end, check)
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
@@ -100,7 +116,12 @@ class Timeline:
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
         self.actions = tuple(player_actions(job, inputs))
         self.capacity = inputs.get("timeline_mp") or 0
+        level = min(30, max(0, int(inputs.get("timeline_potion") or 0)))
+        step = min(9, max(0, int(inputs.get("timeline_step") or 0)))
+        amount = POTIONS[level - 1][step] if level else 0
+        self.potions = []
         self.casts = rotate(self.actions, self.duration, self.speed, capacity=self.capacity,
+                            potion=amount, threshold=80 if inputs.get("timeline_threshold") is None else inputs["timeline_threshold"], uses=self.potions,
                             recovery=inputs.get("timeline_recovery") or 0,
                             interval=max(100, round(1000 * (inputs.get("timeline_tick") or 1))), bdi=self.bdi)
         self.effects = {}

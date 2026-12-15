@@ -49,6 +49,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Breakthrough": {
@@ -101,6 +104,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "PvP": {
@@ -153,6 +159,9 @@
   "timeline_mp": null,
   "timeline_recovery": null,
   "timeline_tick": null,
+  "timeline_potion": null,
+  "timeline_step": null,
+  "timeline_threshold": null,
   "timeline_skill_level": null
  },
  "EXP Dungeon": {
@@ -205,6 +214,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Equipment Dungeon": {
@@ -257,6 +269,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Weapon Dungeon": {
@@ -309,6 +324,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Enhancement Dungeon": {
@@ -361,6 +379,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Hero Dungeon": {
@@ -413,6 +434,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "World Boss": {
@@ -465,6 +489,9 @@
   "timeline_mp": 0,
   "timeline_recovery": 0,
   "timeline_tick": 1,
+  "timeline_potion": 0,
+  "timeline_step": 0,
+  "timeline_threshold": 80,
   "timeline_skill_level": 1
  },
  "Chapter Hunt": {
@@ -517,6 +544,9 @@
   "timeline_mp": null,
   "timeline_recovery": null,
   "timeline_tick": null,
+  "timeline_potion": null,
+  "timeline_step": null,
+  "timeline_threshold": null,
   "timeline_skill_level": null
  }
 }

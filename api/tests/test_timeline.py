@@ -28,3 +28,18 @@ def test_timeline_and_saved_profile():
     assert response.status_code == 200, response.text[:250]
     assert response.json()["timeline"]
     assert response.json()["current"]["total_gain"] == 0
+
+
+def test_automatic_mp_potion_is_optional():
+    client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
+    def compute(level):
+        result = client.post("/api/classes/fp_mage/compute", json=dict(
+            level=200, content_type="Chapter Boss", timeline_mode="Buffs first",
+            timeline_mp=1000, timeline_potion=level, timeline_step=9, timeline_threshold=80))
+        assert result.status_code == 200
+        return result.json()["timeline"]
+    off, on = compute(0), compute(30)
+    assert not off["potions"]
+    assert on["mp_spent"] > off["mp_spent"]
+    assert all(0 < amount <= 1000 for _, amount in on["potions"])
+    assert all(b[0] - a[0] >= 12000 for a, b in zip(on["potions"], on["potions"][1:]))

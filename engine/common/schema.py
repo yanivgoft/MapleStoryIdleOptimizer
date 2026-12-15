@@ -214,6 +214,10 @@ def timeline_fields():
                help="Zero allows unlimited MP. Otherwise start at full MP. Recovery is entered below."),
         option("recovery", "MP per recovery tick", "int", "", 0, min=0, max=10000000),
         option("tick", "Recovery interval", "float", "s", 1, min=0.1, max=300),
+        option("potion", "MP potion level", "int", "", 0, min=0, max=30,
+               help="Zero disables auto-use. Set maximum MP first. Checks once per second with a 12 s cooldown."),
+        option("step", "MP potion upgrade step", "int", "", 0, min=0, max=9),
+        option("threshold", "Use potion at or below", "int", "% MP", 80, min=0, max=100),
         option("skill_level", "Base skill level for MP", "int", "", 1, min=1, max=1000,
                help="Applied before job and all-skill bonuses. Individual overrides in the MP planner stay local to the planner."),
     ]

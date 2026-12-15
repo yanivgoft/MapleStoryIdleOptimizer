@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT))
 KEY_ALIASES: dict[str, str] = {}
 # engine fields that legitimately have no Inputs row of their own
 # These settings have no cell in the original workbooks. Imported profiles use schema defaults.
-ENGINE_ONLY_OK = {"companion_level", "first_down", "world_boss_stage", "resist_ignore", "crit_resist", "icy_mp", "rush_walk", "exp_extensions", "timeline_mode", "timeline_summon", "timeline_mp", "timeline_recovery", "timeline_tick", "timeline_skill_level"}
+ENGINE_ONLY_OK = {"companion_level", "first_down", "world_boss_stage", "resist_ignore", "crit_resist", "icy_mp", "rush_walk", "exp_extensions", "timeline_mode", "timeline_summon", "timeline_mp", "timeline_recovery", "timeline_tick", "timeline_potion", "timeline_step", "timeline_threshold", "timeline_skill_level"}
 # workbook Inputs rows that are shared across content types (column B literal) rather than one value per content type
 SHARED_KEYS = ("level", "content_type")
 

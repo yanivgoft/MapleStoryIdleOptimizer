@@ -28,6 +28,7 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.potions.length > 0 && <p>MP potions · {t.potions.map(([at, amount]) => `${seconds(at)} s (+${amount})`).join(", ")}</p>}
       {t.stun_events.length > 0 && <>
         <h4>Boss stun attempts</h4>
         <ul>{t.stun_events.map(([actor, time, length, chance], i) =>

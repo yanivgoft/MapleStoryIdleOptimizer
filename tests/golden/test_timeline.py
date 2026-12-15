@@ -71,6 +71,19 @@ class TimelineTests(unittest.TestCase):
             self.assertTrue(all(a.release <= b.start for a, b in zip(casts, casts[1:])))
             self.assertTrue(all(t < 30000 for c in casts for t in c.events))
 
+    def test_potion_clock(self):
+        from engine.common.timeline import rotate, POTIONS
+        self.assertEqual((len(POTIONS), POTIONS[0][0], POTIONS[-1][-1]), (30, 250, 132747))
+        action = dict(id=1, cost=250, duration=2000, events=[0], cd=0)
+        uses = []
+        casts = rotate([action], 25000, 0, capacity=250, potion=250, uses=uses)
+        self.assertEqual(uses, [(1000, 250), (13000, 250)])
+        self.assertEqual([c.start for c in casts], [0, 2000, 13000])
+        # A recovery tick on the same boundary can avoid consuming the potion.
+        uses.clear()
+        rotate([action], 2000, 0, capacity=250, potion=250, recovery=250, uses=uses)
+        self.assertEqual(uses, [])
+
     def test_resource_clock(self):
         for job in PLAYERS:
             t = Timeline(job, dict(level=200, timeline_mp=1000, timeline_recovery=100), 40)
