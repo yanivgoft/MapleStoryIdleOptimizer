@@ -25,4 +25,25 @@ TriggerSkill (0xb58cac4) compares current and next time (0xb58cc08), allowing eq
 
 Meteor 54031 excludes itself, rolls 300/1000 and has a 1000 ms cooldown. Passive 50235 enables operation 1. For funded candidate hits, success probability equals roll chance times the remaining probability of readiness. Successes within the preceding open second are mutually exclusive. The cooldown spans boss spawn. Damage waits another 1000 ms and assumes the original target leaves at the phase boundary. The trace reports expected landed procs per target scenario.
 
-The candidate list, independent per-target rolls and successful use on a valid target remain assumptions. Extra DoT rolls, proc chains and downstream Ignite rates are unresolved. Blizzard 44031 and Nautilus 114031/124031 have similar passive records with 800 and 500 ms damage queues respectively. Their passive rates remain estimates pending attack eligibility checks.
+### Which hits qualify
+
+BaseSkillDamageTrigger.InitDamageTrigger stores the damage flags at offset 0x60 (0xb58a354). TriggerSkill passes the receiving skill's flags from offset 0x68 (0xb58cea4, SkillData.get_TriggerFlag at 0xbfb551c). OnAttack.CheckSkillTriggerFlag (0xb58dc78) accepts ordinary damage at this gate. DamageFlag.Dot (1024) requires SkillTriggerFlag.CanTriggerOnDot (262144). Other conditions and cooldowns still apply.
+
+Ignite 52060 requires fire, excludes 52061 and lacks CanTriggerOnDot. Its 500/1000 roll and 2500 ms cooldown remain rate-based. Meteor's passive 54031 deals Dot damage even though it is a single hit. Timed rotations therefore exclude it from Ignite. Direct Meteor Shower 54030 remains eligible. Average retains the workbook's extra rolls. Skills 52020 and 53031 explicitly allow Dot, subject to their own conditions.
+
+GetDamageR.ProcessDamage (0xb349304–0xb349344) also sets DamageFlag.BaseAttack (128) for either a basic attack or SkillTriggerFlag.ReplaceBaseAttack (8192). This matters for 112030. DamageFlag.NoAttackTrigger uses the same number in a different enum. The damage pipeline tests that flag separately at 0xb5d6a38.
+
+### Timed final attacks
+
+All four records use OnAttack, TriggerTarget, a self-exclusion condition, a 300/1000 roll, a 1000 ms cooldown and Dot damage. None opts into Dot triggers. Each class uses its own target limits and funded event stream.
+
+| Skill | ID | Delay after proc |
+|---|---|---|
+| Meteor | 54031 | 1000 ms |
+| Blizzard | 44031 | 800 ms |
+| Buccaneer Nautilus | 114031 | 500 ms |
+| Corsair Nautilus | 124031 | 500 ms |
+
+The planner reports expected landed hits. Breakthrough and Hero Dungeon separate waves from boss hits. Single-target and normal-only content display just the relevant scenario. Blackboot Bill 123020 now supplies Corsair events.
+
+The candidate lists remain estimates. The model uses one opportunity per selected animation event per target, independent target rolls, and successful use on valid targets. It does not assume every displayed damage line triggers a roll. Summon attribution, repeated projectile contacts, simultaneous operations, target death during a queue and the full set of passive chains remain open. The Infinity snapshot and stun observations alone cannot resolve those questions.
