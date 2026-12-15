@@ -105,6 +105,8 @@ def common_fields(main_stat_fields, companion_choices):
         f("chapter_stage", "Chapter-Stage", "Character", "text", "", None, applicable=app["chapter_stage"],
           default_by_content=dict(C.CHAPTER_STAGE_DEFAULT_BY_CONTENT_TYPE),
           help="Breakthrough and Chapter Hunt: chapter and stage like 28-9. Chapter Boss: the chapter number. Dungeons: the stage number."),
+        f("world_boss_stage", "World Boss Stage", "Character", "int", "", 20, min=1, max=20,
+          applicable=["World Boss"], help="Stages 1–2 last 37 seconds. Stages 3–20 last 75 seconds. Defense varies by stage."),
         f("flat_attack", "Flat ATTACK", "Offense", "float", "flat", 10000),
         f("attack_pct", "ATTACK %", "Offense", "float", "%", 0),
         f("defense", "Defense", "Offense", "float", "flat", 0,

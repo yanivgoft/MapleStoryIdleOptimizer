@@ -51,6 +51,13 @@ class CombatAudit(unittest.TestCase):
         self.assertEqual(corsair.DAMAGE_SKILLS["BROADSIDE_SUSTAINED"]["base"], (118, 33000, 19000))
         self.assertEqual(hero.ENHANCED_RB_COMBO_FD, dict(level=138, per_stack=20, free_stacks=5))
 
+    def test_world_boss_stages(self):
+        from engine.classes import hero
+        for stage, defense, duration in [(1, 1500, 37), (2, 3000, 37), (3, 4500, 75),
+                                         (9, 82500, 75), (10, 62100, 75), (20, 62100, 75)]:
+            m = hero.model(dict(hero.defaults("World Boss"), world_boss_stage=stage))
+            self.assertEqual((m.monster_defense, m.fight_duration), (defense, duration))
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

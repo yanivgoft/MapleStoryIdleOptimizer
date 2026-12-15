@@ -48,11 +48,14 @@ def compute_breakthrough_stage_index(chapter, stage):
     return stage + 14 * max(0, min(chapter - 1, 38) - 28) + 19 * max(0, chapter - 39)
 
 
+WORLD_BOSS_DEFENSE = (1500, 3000, 4500, 7800, 13200, 23200, 35700, 54500, 82500) + (62100,) * 11
+
+
 def compute_monster_defense(content_type, chapter, stage, defense):
     if content_type == "Chapter Boss":
         return 1000 if chapter in (1, 2, 3) else 3200 + 50 * (chapter - 28)
     if content_type == "World Boss":
-        return 62100
+        return WORLD_BOSS_DEFENSE[int(stage) - 1] if 1 <= stage <= 20 else 62100
     if content_type == "Weapon Dungeon":
         return stage * 50
     if content_type == "Enhancement Dungeon":
@@ -88,6 +91,8 @@ def breakthrough_phases(chapter):
 def compute_fight_duration(content_type, chapter=0, stage=None):
     if content_type == "Chapter Boss":
         return {1: 30, 2: 25, 3: 40, 4: 55}.get(chapter, 70)
+    if content_type == "World Boss":
+        return 37 if stage in (1, 2) else 75
     if content_type == "Equipment Dungeon":
         stage = chapter if stage is None else stage
         for end, duration in ((5, 30), (10, 32), (15, 34), (20, 37)):
@@ -99,7 +104,6 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
     return {
         "Chapter Hunt": 0, "Weapon Dungeon": 22,
         "Enhancement Dungeon": 25, "Hero Dungeon": 50, "EXP Dungeon": 40,
-        "World Boss": 75,
     }.get(content_type, 0)
 
 
@@ -172,6 +176,8 @@ class Content:
     def __init__(self, content_type, chapter_stage_raw, defense, weight_choice):
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)
+        if content_type == "World Boss" and not chapter_stage_raw:
+            self.stage = 20
         self.monster_type = compute_monster_type(content_type)
         self.breakthrough_normal_weight_pct = compute_breakthrough_normal_weight_pct(weight_choice)
         self.normal_weight = compute_normal_weight(self.monster_type, self.breakthrough_normal_weight_pct)
