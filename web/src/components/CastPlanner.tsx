@@ -1,3 +1,4 @@
+import { travel } from "../lib/projectiles";
 import { useState } from "react";
 import { allies, cost, effectiveLevel, kits } from "../lib/mana";
 import { cooldown, simulate, summonSpeed } from "../lib/rotation";
@@ -15,6 +16,7 @@ function field(label: string, value: number, change: (n: number) => void, max = 
 
 export function CastPlanner(props: Props) {
   const [open, setOpen] = useState(false);
+  const [gap, setGap] = useState(1000);
   const t = props.timeline;
   const names = [...(kits[props.classId] ?? []), ...(allies[String(props.inputs.companion_choice)] ?? [])];
   const rows = t ? [
@@ -28,6 +30,21 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.delayed_hits?.map(([key, launch, hit]) => <p key={key + launch}>
+        {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
+      </p>)}
+      {rows.some(r => travel(r.id, gap)) && <details>
+        <summary>Projectile travel estimate</summary>
+        <p>Enter distance along the path from launch. This estimates travel to that point at base speed.
+          Hit area, turns, retargeting and pulse timing can change contact. This distance does not change DPS.</p>
+        {field("Distance (mm)", gap, setGap, 100000)}
+        <ul>{[...new Set(rows.map(r => r.id))].map(id => {
+          const path = travel(id, gap);
+          return path && <li key={id}>{names.find(s => s.id === id)?.name ?? id} · {path.speed} mm/s ·
+            {path.elapsed === null ? " expires before arrival" : ` ${seconds(path.elapsed)} s travel`}
+            {path.pulse > 0 && ` · checks every ${seconds(path.pulse)} s`}</li>;
+        })}</ul>
+      </details>}
       {t.potions.length > 0 && <p>MP potions · {t.potions.map(([at, amount]) => `${seconds(at)} s (+${amount})`).join(", ")}</p>}
       {t.stun_events.length > 0 && <>
         <h4>Boss stun attempts</h4>

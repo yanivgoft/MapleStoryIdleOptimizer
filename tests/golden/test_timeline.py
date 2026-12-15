@@ -7,6 +7,19 @@ from engine.common.timeline import Timeline, PLAYERS
 
 
 class TimelineTests(unittest.TestCase):
+    def test_separate_burst_clock(self):
+        from engine.classes import fp_mage
+        from engine.common.impact import impact_time
+        for speed in (0, 57.3, 150):
+            p = dict(fp_mage.defaults("World Boss"), timeline_mode="Buffs first", attack_speed=speed)
+            trace = fp_mage.compute(p)["timeline"]
+            self.assertTrue(trace["delayed_hits"])
+            for key, at, hit in trace["delayed_hits"]:
+                self.assertEqual(hit - at, 1900)
+                self.assertLess(hit, trace["end_ms"])
+                self.assertEqual(impact_time("FLAME_HAZE_DOT", 54040, at), at)
+                self.assertEqual(impact_time("POISON_BREATH", 52030, at), at)
+
     def test_snapshot(self):
         t = Timeline("fp_mage", dict(level=200, attack_speed=57.3), 48)
         self.assertEqual(t.snapshot(6000), (66.57, 32, 1.15))

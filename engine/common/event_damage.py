@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
+from .impact import impact_time, DELAY_MS
 from .timeline import SOURCES, EFFECTS, rotate, ally_rotation
 
 
@@ -55,19 +56,23 @@ def project(model, inputs):
         for at in c.events:
             if at >= end:
                 break
-            weight = modifier((k, v) for k, _, v in t.active(at)) / norm
-            boss = at >= split
-            if any(a * 1000 <= at < b * 1000 for a, b in windows):
-                weight *= content.down_multiplier(model.content_type) * (1 + status)
-            elif boss and model.content_type == "Breakthrough":
-                unaffected = 1 - periodic
-                for _, start, length, chance in stuns:
-                    if start < at < start + length:
-                        unaffected *= 1 - chance
-                weight *= 1 + status * (1 - unaffected)
-            elif not windows:
-                weight *= 1 + status * (model.stf_b if boss else model.stf_n)
-            events[c.skill].append((at, weight))
+            events[c.skill].append(at)
+
+    def impact_weight(at):
+        weight = modifier((k, v) for k, _, v in t.active(at)) / norm
+        boss = at >= split
+        if any(a * 1000 <= at < b * 1000 for a, b in windows):
+            weight *= content.down_multiplier(model.content_type) * (1 + status)
+        elif boss and model.content_type == "Breakthrough":
+            unaffected = 1 - periodic
+            for _, start, length, chance in stuns:
+                if start < at < start + length:
+                    unaffected *= 1 - chance
+            weight *= 1 + status * (1 - unaffected)
+        elif not windows:
+            weight *= 1 + status * (model.stf_b if boss else model.stf_n)
+        return weight
+
 
     # Scale only triggered rows by the funded share of offensive activations.
     def attacks(casts):
@@ -83,6 +88,7 @@ def project(model, inputs):
     rates = model.derived_extra()["basic_attacks_per_second"]
     rows = {}
     unmapped = []
+    delayed = []
     for key in model.DATA.DPS_ROW_ORDER:
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
@@ -97,7 +103,13 @@ def project(model, inputs):
         if expected <= 0:
             rows[key] = (bd * funded, nd * funded)
             continue
-        samples = events[a["id"]]
+        samples = []
+        for event in events[a["id"]]:
+            at = impact_time(key, a["id"], event)
+            if at < end:
+                samples.append((at, impact_weight(at)))
+                if (key, a["id"]) in DELAY_MS:
+                    delayed.append((key, event, at))
         # The ledger contains the aggregate for one cast, including channels.
         # Equal shares approximate the damage of individual animation events.
         denominator = expected * max(1, len(a["events"]))
@@ -130,7 +142,7 @@ def project(model, inputs):
                                                model.summon_time_inc, pin=(cr["s"], cr["E"]))
         model.companion_dps = model.companion_result["comp_blend_dps"]
     model.total_dps = model.player_dps + model.companion_dps
-    info = dict(potions=[(time, amount) for time, amount in t.potions if time < end],
+    info = dict(delayed_hits=delayed, potions=[(time, amount) for time, amount in t.potions if time < end],
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
