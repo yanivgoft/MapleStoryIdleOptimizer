@@ -51,8 +51,8 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
     return (*scales, counts)
 
 
-def nautilus(skill, targets, cap, chance, icd, boss_rate, normal_rate):
+def targeted_passive(row, skill, targets, cap, chance, icd, boss_rate, normal_rate):
     def roll(source, branch):
         return q_roll(chance, min(targets[source], cap) if branch == "normal" else 1)
-    return dict(row="NAUTILUS_FINAL_ATTACK", skill=skill, cooldown=round(1000 * icd),
+    return dict(row=row, skill=skill, cooldown=round(1000 * icd),
                 sources=targets, probability=roll, rates=dict(boss=boss_rate, normal=normal_rate))

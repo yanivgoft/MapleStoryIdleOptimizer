@@ -490,11 +490,12 @@ class _Model(model_mod.ModelBase):
             x_norm = sum(r * dmg.q_roll(chance, min(t, max_enemies_hit)) for r, t in sources)
             self.nautilus_x = (x_boss, x_norm)
             if self.content.timeline is not None:
-                from engine.common.passive import nautilus
+                from engine.common.passive import targeted_passive
                 targets = {"HOOK_BOMBER": hook_bomber_targets}
                 targets.update({k: SKILLS[k]["targets"] for k in D.NAUTILUS_TRIGGER_KEYS if unlocked(k)})
-                self.timed_passive = nautilus(114031, targets, max_enemies_hit, chance, icd,
-                                               x_boss / (1 + icd * x_boss), x_norm / (1 + icd * x_norm))
+                self.timed_passives = {"NAUTILUS_FINAL_ATTACK": targeted_passive(
+                    "NAUTILUS_FINAL_ATTACK", 114031, targets, max_enemies_hit, chance, icd,
+                    x_boss / (1 + icd * x_boss), x_norm / (1 + icd * x_norm))}
             b, n = self.branch_multipliers(0, 0, 1)
             fb, fn = self.timing_factors("NAUTILUS_FINAL_ATTACK")
             bp, np_ = x_boss / (1 + icd * x_boss) * hit * b * fb, x_norm / (1 + icd * x_norm) * hit * n * fn

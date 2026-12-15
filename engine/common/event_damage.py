@@ -92,13 +92,13 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
-    passive = getattr(model, "timed_passive", {})
+    passives = getattr(model, "timed_passives", {})
     for key in model.DATA.DPS_ROW_ORDER:
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
-        if key == passive.get("row"):
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, **passive)
+        if key in passives:
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight)
         else:

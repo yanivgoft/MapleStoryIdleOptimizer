@@ -433,10 +433,10 @@ class _Model(model_mod.ModelBase):
                 rate_b = xb / (1 + s["icd"] * xb)
                 rate_n = xn / (1 + s["icd"] * xn)
                 if self.content.timeline is not None:
-                    self.timed_passive = dict(
+                    self.timed_passives = {key: dict(
                         row=key, skill=44031, cooldown=round(1000 * s["icd"]),
                         sources=["CHAIN_LIGHTNING", *D.BLIZZARD_PROC_TRIGGERS],
-                        rates=dict(boss=rate_b, normal=rate_n), probability=roll)
+                        rates=dict(boss=rate_b, normal=rate_n), probability=roll)}
                 self.blizzard_fa_trigger = dict(boss_attempts_per_s=xb, normal_attempts_per_s=xn, boss_rate=rate_b, normal_rate=rate_n)
                 skill_dps[key] = self.blend_branches(key, s, rate_b * hd, rate_n * hd)
                 continue

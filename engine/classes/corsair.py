@@ -88,7 +88,7 @@ class _Model(model_mod.ModelBase):
         fb, fn = self.timing_factors(key)
         return self.ledger.blend_unit(key, unit, b, n, fb, fn)
 
-    def proc_branch_dps(self, key, chance, icd, sources, payoff_hit, payoff_targets, timed_targets=None):
+    def proc_branch_dps(self, key, chance, icd, sources, payoff_hit, payoff_targets, timed_skill, timed_targets):
         """A 'When attacking ... X% chance' proc rolls once per attack per ENEMY HIT (user decision 2026-11-04).  sources = [(attack_rate_per_s,
         targets_of_that_attack)].  Boss/PvP branch: 1 enemy => X = c*sum(rate); normal branch: X = sum(rate*(1-(1-c)^N)).  Proc rate = X/(1+ICD*X)."""
         cap = self.fight.max_enemies_hit
@@ -97,9 +97,10 @@ class _Model(model_mod.ModelBase):
         boss_b, norm_b = self.branch_multipliers(0, 0, payoff_targets)
         rate_boss = x_boss / (1 + icd * x_boss)
         rate_norm = x_norm / (1 + icd * x_norm)
-        if timed_targets is not None and self.content.timeline is not None:
-            from engine.common.passive import nautilus
-            self.timed_passive = nautilus(124031, timed_targets, cap, chance, icd, rate_boss, rate_norm)
+        if self.content.timeline is not None:
+            from engine.common.passive import targeted_passive
+            self.timed_passives[key] = targeted_passive(key, timed_skill, timed_targets, cap, chance, icd,
+                                                        rate_boss, rate_norm)
         fb, fn = self.timing_factors(key)
         pair = (rate_boss * payoff_hit * boss_b * fb, rate_norm * payoff_hit * norm_b * fn)
         return self.ledger.blend_pair(key, pair, boss_b, norm_b, fb, fn)
@@ -315,7 +316,9 @@ class _Model(model_mod.ModelBase):
                 if unlocked(k):
                     t = D.DAMAGE_SKILLS[k]
                     eff = eff_cd_of(k, t["cooldown"], t["costs_action"])
-                    rate = (fight.non_buff_total_hits(eff, t["hits"], None, None) / fight_duration) if fixed_duration_active else t["hits"] / eff
+                    # Brain Scrambler has two lines in one OnAttack operation.
+                    rolls = 1 if self.content.timeline is not None and k == "BRAIN_SCRAMBLER" else t["hits"]
+                    rate = (fight.non_buff_total_hits(eff, rolls, None, None) / fight_duration) if fixed_duration_active else rolls / eff
                     pre_sources.append((rate, t["targets"]))
             cap = fight.max_enemies_hit
             x_boss = mp["chance"] * sum(r for r, _ in pre_sources)
@@ -473,6 +476,7 @@ class _Model(model_mod.ModelBase):
             return hits / eff_cd
 
         mp = D.MAJESTIC_PRESENCE
+        self.timed_passives = {}
         mp_sources = [(eight_legs_easton_per_second, eight_legs_easton_targets)]
         if unlocked("MAJESTIC_PRESENCE"):
             def source_rate(key):
@@ -503,7 +507,7 @@ class _Model(model_mod.ModelBase):
                     sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)), SKILLS[k]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
-                self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], timed_targets)
+                self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], 124031, timed_targets)
         else:
             skill_dps["NAUTILUS_FINAL_ATTACK"] = 0.0
 
@@ -511,7 +515,10 @@ class _Model(model_mod.ModelBase):
         if unlocked("MAJESTIC_PRESENCE"):
             mp_pct = coeff_pct(mp["base"], mp["fidx"], True, mp["step"]) * (1 + gated(mp["mastery"]) / 100)
             mp_hit = self.hit_damage(mp_pct, False)
-            majestic_presence_dps = self.proc_branch_dps("MAJESTIC_PRESENCE", mp["chance"], mp["icd"], mp_sources, mp_hit, mp["targets"])
+            targets = {"EIGHT_LEGS_EASTON": eight_legs_easton_targets}
+            targets.update({k: SKILLS[k]["targets"] for k in D.MAJESTIC_SOURCES if unlocked(k)})
+            majestic_presence_dps = self.proc_branch_dps(
+                "MAJESTIC_PRESENCE", mp["chance"], mp["icd"], mp_sources, mp_hit, mp["targets"], 124090, targets)
         else:
             majestic_presence_dps = 0.0
         skill_dps["MAJESTIC_PRESENCE"] = majestic_presence_dps

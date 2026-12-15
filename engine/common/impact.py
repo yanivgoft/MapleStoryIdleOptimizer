@@ -26,9 +26,12 @@ DELAY_MS.update({
 })
 
 
+# Reserved operations use elapsed battle ticks independently of the queue.
+DELAY_MS[("BRAIN_SCRAMBLER", 124020)] = 500
+
 # Single-target queues retain the selected enemy. Ground and self-centered
 # areas may find a new target when they fire.
-TARGET_BOUND = {34020, 143020, 44031, 54031, 114031, 124031}
+TARGET_BOUND = {34020, 124020, 143020, 44031, 54031, 114031, 124031}
 
 
 def landed_time(key, skill, event, split, end):

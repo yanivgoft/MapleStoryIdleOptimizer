@@ -21,6 +21,24 @@ class TimelineTests(unittest.TestCase):
             self.assertNotIn("METEOR_PROC", sources)
             self.assertTrue({"METEOR_SHOWER_BURST", "IFRIT"} <= sources)
 
+    def test_majestic_presence(self):
+        from engine.classes import corsair
+        from engine.common.passive import final_attack
+        profile = dict(corsair.defaults("World Boss"), timeline_mode="Buffs first")
+        key = "MAJESTIC_PRESENCE"
+        self.assertNotIn(key, corsair.compute(dict(profile, level=119))["timeline"]["expected_procs"])
+        model = corsair._Model(dict(profile, level=120))
+        self.assertEqual(set(model.timed_passives), {key, "NAUTILUS_FINAL_ATTACK"})
+        spec = model.timed_passives[key]
+        self.assertEqual(set(spec["sources"]), {"EIGHT_LEGS_EASTON", "BRAIN_SCRAMBLER", "RAPID_FIRE"})
+        actions = {"BRAIN_SCRAMBLER": {"id": 124020}, "RAPID_FIRE": {"id": 124040}}
+        # Two lines make one roll at 500 ms. The next event is 500 ms later.
+        _, _, hits = final_attack(actions, {124020: [0], 124040: [1000]}, 0, 1500, 1500, lambda _: 1, **spec)
+        self.assertAlmostEqual(hits["boss"], .5)
+        _, _, hits = final_attack(actions, {124020: [0], 124040: []}, 0, 500, 500, lambda _: 1, **spec)
+        self.assertEqual(hits["boss"], 0)
+        self.assertGreater(model.event_info["expected_procs"][key]["boss"], 0)
+
     def test_nautilus(self):
         from engine.classes import buccaneer, corsair
         from engine.common.impact import impact_time
