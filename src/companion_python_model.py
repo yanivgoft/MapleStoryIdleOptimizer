@@ -303,7 +303,28 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
         own_b, own_n = dmg_b / max(1e-6, Teff - tb0), dmg_n / tb0
     else:
         own_b, own_n = dmg_b / period, dmg_n / period
+    # Keep conditional probability separate from duration. A simultaneous hit does
+    # not benefit from the stun it applies. Periodic triggers stay expectation-based.
+    stun_events = []
+    if timeline and isBT:
+        for e in pst:
+            if e.get("typ") == "periodic" or e["cd"] <= 0:
+                continue
+            time = e["t0"]
+            while time < Teff + E:
+                if time >= tb0:
+                    stun_events.append(("Player", time, e["dur"] * fb, e["p"]))
+                time += e["cd"]
+        for r in scheduled(s):
+            if r["kind"] != "hit" or not ct_ok(r) or r["stun"] <= 0 or r["g_br"] == "nonboss":
+                continue
+            for j in range(r["stun_skip"], _casts(r, W)):
+                time = s + _impact(r, j)
+                if tb0 <= time < Teff + E:
+                    stun_events.append(("Companion", time, stun_dur(r) * fb, r["stun_p"]))
+        stun_events.sort(key=lambda row: row[1])
     return dict(comp_boss_dps=comp_b, comp_norm_dps=comp_n, comp_blend_dps=(1 - w) * comp_b + w * comp_n, own_boss_dps=own_b, own_norm_dps=own_n,
+                **({"stun_events": stun_events} if timeline else {}),
                 best=idx + 1, s=s, W=W, E=E, ext=ext, horn_uptime=horn_uptime, s0=s0, W0=W0, stunfracB=stf_b, stunfracN=stf_n,
                 hasstun=1 if (fb > 0 and ((sel and stunners('b')) or pst)) else 0, stun_vector=stun_vector,
                 dmg_b=dmg_b, dmg_n=dmg_n, upl_b=upl_b, upl_n=upl_n)

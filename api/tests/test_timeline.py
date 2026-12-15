@@ -17,6 +17,10 @@ def test_timeline_and_saved_profile():
     assert result.status_code == 200, result.text[:250]
     trace = result.json()["timeline"]
     assert trace["end_ms"] == 42140
+    assert trace["stun_events"] == [
+        ["Player", 20014, 705, 1], ["Companion", 23460, 2115, 1],
+        ["Player", 38519, 705, 1], ["Companion", 39540, 2115, 1],
+    ]
     assert trace["snapshot_speed"] == 66.57
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7020, 23460, 39540]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={

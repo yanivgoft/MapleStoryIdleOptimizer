@@ -28,6 +28,12 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.stun_events.length > 0 && <>
+        <h4>Boss stun attempts</h4>
+        <ul>{t.stun_events.map(([actor, time, length, chance], i) =>
+          <li key={i}>{actor} at {seconds(time)} s · {seconds(length)} s after resistance
+            {chance < 1 && <> · {Number((chance * 100).toFixed(1))}% chance</>}</li>)}</ul>
+      </>}
       <div className="table-wrap"><table><thead><tr><th>Time (s)</th><th>Actor</th><th>Skill</th><th>Events (s)</th></tr></thead>
         <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{seconds(at)}</td><td>{actor}</td>
           <th>{names.find(s => s.id === id)?.name ?? id}</th><td>{events.map(seconds).join(", ")}</td></tr>)}</tbody></table></div>
