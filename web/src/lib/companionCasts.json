@@ -1,0 +1,97 @@
+{
+  "Hero": [
+    {"id": 801410, "name": "Raging Blow", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 801420, "name": "Skill 801420", "events": [600], "duration": 1000, "cd": 22000, "unlock": 1},
+    {"id": 801430, "name": "Skill 801430", "events": [400], "duration": 1000, "cd": 9000, "unlock": 1},
+    {"id": 801440, "name": "Incising", "events": [0], "duration": 1400, "cd": 19000, "unlock": 4}
+  ],
+  "Paladin": [
+    {"id": 802410, "name": "Blast", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 802420, "name": "Page Order", "events": [600], "duration": 1000, "cd": 18000, "unlock": 1},
+    {"id": 802430, "name": "Noble Demand", "events": [0], "duration": 700, "cd": 25000, "unlock": 1},
+    {"id": 802440, "name": "Divine Blessing", "events": [0], "duration": 800, "cd": 30000, "unlock": 4}
+  ],
+  "Dark Knight": [
+    {"id": 803410, "name": "Dark Impale", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 803420, "name": "Hyper Body", "events": [600], "duration": 1000, "cd": 25000, "unlock": 1},
+    {"id": 803430, "name": "Rush", "events": [400], "duration": 900, "cd": 18000, "unlock": 1},
+    {"id": 803440, "name": "Magic Crash", "events": [0], "duration": 1400, "cd": 17000, "unlock": 4}
+  ],
+  "IL Mage": [
+    {"id": 804410, "name": "Chain Lightning", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 804420, "name": "Meditation", "events": [0], "duration": 600, "cd": 30000, "unlock": 1},
+    {"id": 804430, "name": "Thunder Sphere", "events": [800], "duration": 1000, "cd": 15000, "unlock": 1},
+    {"id": 804440, "name": "Freezing Breath", "events": [1000], "duration": 1500, "cd": 30000, "unlock": 4}
+  ],
+  "FP Mage": [
+    {"id": 805410, "name": "Flame Sweep", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 805420, "name": "Poison Mist", "events": [600], "duration": 1000, "cd": 15000, "unlock": 1},
+    {"id": 805430, "name": "Meteor", "events": [300, 400, 500], "duration": 1300, "cd": 17000, "unlock": 1},
+    {"id": 805440, "name": "Efreet", "events": [600], "duration": 1200, "cd": 30000, "unlock": 4}
+  ],
+  "Bishop": [
+    {"id": 806410, "name": "Bigbang", "events": [100, 250, 400, 500, 550, 700, 850, 1000], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 806420, "name": "Heal", "events": [500], "duration": 600, "cd": 15000, "unlock": 1},
+    {"id": 806430, "name": "Holy Magic Shell", "events": [700], "duration": 1000, "cd": 27000, "unlock": 1},
+    {"id": 806440, "name": "Genesis", "events": [0], "duration": 1400, "cd": 11000, "unlock": 4}
+  ],
+  "Bow Master": [
+    {"id": 807410, "name": "Uncountable Arrow", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 807420, "name": "Skill 807420", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
+    {"id": 807430, "name": "Skill 807430", "events": [600], "duration": 1000, "cd": 30000, "unlock": 1},
+    {"id": 807440, "name": "Storm Arrow", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 23000, "unlock": 4}
+  ],
+  "Marksman": [
+    {"id": 808410, "name": "Enhance Piercing", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 808420, "name": "Skill 808420", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
+    {"id": 808430, "name": "Skill 808430", "events": [600], "duration": 1000, "cd": 16000, "unlock": 1},
+    {"id": 808440, "name": "Enhance Sniping", "events": [500], "duration": 1000, "cd": 12000, "unlock": 4}
+  ],
+  "Night Lord": [
+    {"id": 809410, "name": "Show Down Challenge", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 809420, "name": "Sudden Raid", "events": [700], "duration": 1300, "cd": 11000, "unlock": 1},
+    {"id": 809430, "name": "Quadruple Throw", "events": [400], "duration": 900, "cd": 10000, "unlock": 1},
+    {"id": 809440, "name": "Purge Area", "events": [0], "duration": 600, "cd": 30000, "unlock": 4}
+  ],
+  "Shadower": [
+    {"id": 810410, "name": "Cruel Stab", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 810420, "name": "Skill 810420", "events": [0], "duration": 200, "cd": 25000, "unlock": 1},
+    {"id": 810430, "name": "Skill 810430", "events": [600], "duration": 1000, "cd": 19000, "unlock": 1},
+    {"id": 810440, "name": "Assassination", "events": [400], "duration": 700, "cd": 13000, "unlock": 4}
+  ],
+  "Buccaneer": [
+    {"id": 811410, "name": "Hook Bomber", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 811420, "name": "Serpent Stone", "events": [400], "duration": 500, "cd": 25000, "unlock": 2},
+    {"id": 811430, "name": "Fist Enrage", "events": [400], "duration": 1000, "cd": 16000, "unlock": 3}
+  ],
+  "Corsair": [
+    {"id": 812410, "name": "Fusillade", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 812420, "name": "Summon Crew", "events": [0], "duration": 900, "cd": 25000, "unlock": 1},
+    {"id": 812430, "name": "Siege Bomber", "events": [0], "duration": 600, "cd": 15000, "unlock": 1},
+    {"id": 812440, "name": "Battle Ship Bomber", "events": [600], "duration": 700, "cd": 20000, "unlock": 4}
+  ],
+  "Night Walker": [
+    {"id": 813410, "name": "Quintuple Throw", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 813420, "name": "Star Dust", "events": [600], "duration": 1000, "cd": 14000, "unlock": 1},
+    {"id": 813430, "name": "Darkness Ascension", "events": [500], "duration": 600, "cd": 21000, "unlock": 1},
+    {"id": 813440, "name": "Darkness Evasion", "events": [600], "duration": 700, "cd": 23000, "unlock": 4}
+  ],
+  "Wind Archer": [
+    {"id": 814410, "name": "Fairy Turn", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 814420, "name": "Spiral Vortex", "events": [900], "duration": 1000, "cd": 19000, "unlock": 1},
+    {"id": 814430, "name": "Pin Point Pierce", "events": [400], "duration": 1100, "cd": 18000, "unlock": 1},
+    {"id": 814440, "name": "Song Of Sky", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 25000, "unlock": 4}
+  ],
+  "Blaze Wizard": [
+    {"id": 815410, "name": "Orbital Flame4", "events": [0], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 815420, "name": "Inferno Rise Lion", "events": [600], "duration": 800, "cd": 9000, "unlock": 1},
+    {"id": 815430, "name": "Maelstrom", "events": [400], "duration": 800, "cd": 16000, "unlock": 1},
+    {"id": 815440, "name": "Blazing Extinction Lion", "events": [1300], "duration": 1400, "cd": 12000, "unlock": 4}
+  ],
+  "Dawn Warrior": [
+    {"id": 816410, "name": "Celestial Vision3", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 816420, "name": "Cosmic Matter", "events": [500], "duration": 600, "cd": 15000, "unlock": 1},
+    {"id": 816430, "name": "Cosmic Shower", "events": [300], "duration": 700, "cd": 20000, "unlock": 1},
+    {"id": 816440, "name": "Soul Penetration", "events": [1100], "duration": 1200, "cd": 23000, "unlock": 4}
+  ]
+}
