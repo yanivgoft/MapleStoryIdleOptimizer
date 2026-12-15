@@ -47,11 +47,12 @@ const WITHOUT_LAYOUT = ALL.filter((c) => !(c.schema.class_id in XLSX_MAP));
 const ENGINE_ONLY_ARTIFACTS = ["sealed_bottle", "shiny_watch", "mummydogs_bandages"];
 
 describe("xlsx_map.json matches the engine schemas", () => {
-  it.each(WITH_LAYOUT.map((c) => [c.schema.class_id, c] as const))("%s: every engine input has a workbook row and the layout fits the schema", (_id, c) => {
+  it.each(WITH_LAYOUT.map((c) => [c.schema.class_id, c] as const))("%s: each workbook-backed input has a row and the layout fits the schema", (_id, c) => {
     const m = XLSX_MAP[c.schema.class_id];
     expect(m, "class in map").toBeTruthy();
     expect(m.inputs.contentTypes).toEqual(c.schema.content_types);
-    const keys = c.schema.fields.filter((f) => !f.computed && f.key !== "content_type" && f.per_content).map((f) => f.key);
+    const appOnly = ["first_down", "world_boss_stage", "resist_ignore", "crit_resist", "icy_mp"];
+    const keys = c.schema.fields.filter(f => !f.computed && f.key !== "content_type" && f.per_content && !appOnly.includes(f.key)).map(f => f.key);
     expect(Object.keys(m.inputs.perContent).sort()).toEqual(keys.sort());
     expect(m.inputs.slotRows).toHaveLength(4);                                    // the WORKBOOK has 4 slot rows; the app allows max_slots (5)
     expect(c.schema.artifacts!.max_slots).toBeGreaterThan(m.inputs.slotRows.length);

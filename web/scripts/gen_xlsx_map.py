@@ -48,7 +48,8 @@ sys.path.insert(0, str(ROOT))
 # workbook IN key -> engine schema key, only where the names differ (today none do)
 KEY_ALIASES: dict[str, str] = {}
 # engine fields that legitimately have no Inputs row of their own
-ENGINE_ONLY_OK = {"companion_level"}  # the chosen companion's level comes from CompanionsInput
+# These settings have no cell in the original workbooks. Imported profiles use schema defaults.
+ENGINE_ONLY_OK = {"companion_level", "first_down", "world_boss_stage", "resist_ignore", "crit_resist", "icy_mp"}
 # workbook Inputs rows that are shared across content types (column B literal) rather than one value per content type
 SHARED_KEYS = ("level", "content_type")
 
@@ -226,7 +227,7 @@ def build_class(cid: str, report: list[str], tables: dict) -> dict:
     check_committed_workbook(cid, cubes, problems, report)
 
     report.append(f"[{cid}] title={title_of(cid)!r}  per-content rows={len(per_content)}  shared={shared}  computed rows skipped={len(computed_skipped)}")
-    report.append(f"    workbook-only keys: {wb_only or '-'}   engine-only keys (excluding companion_level): {engine_only or '-'}")
+    report.append(f"    workbook-only keys: {wb_only or '-'}   engine-only keys (excluding known app settings): {engine_only or '-'}")
     for p in problems:
         report.append(f"    PROBLEM: {p}")
 
