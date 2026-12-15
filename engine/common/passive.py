@@ -19,19 +19,28 @@ def activations(attempts, cooldown):
 
 def meteor(model, actions, events, split, base, end, weight):
     data = model.DATA
-    sources = ["BASIC_ATTACK", *data.TRIGGERS_METEOR]
+    chance = data.METEOR_PROC_CHANCE / 100
+    return final_attack(actions, events, split, base, end, weight,
+                        ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
+                        lambda key, branch: model.q_roll(chance, key, branch),
+                        model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
+                        "METEOR_PROC", 54031)
+
+
+def final_attack(actions, events, split, base, end, weight, sources, probability,
+                 rates, cooldown, row, skill):
+    """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((impact_time(key, actions[key]["id"], event), key)
                   for key in sources if key in actions
                   for event in events[actions[key]["id"]])
-    chance = data.METEOR_PROC_CHANCE / 100
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
         # transition the ledger evaluates two independent target scenarios.
-        attempts = ((at, model.q_roll(chance, key, "normal" if at < split else branch))
+        attempts = ((at, probability(key, "normal" if at < split else branch))
                     for at, key in hits if at < end and (branch == "boss" or not split or at < split))
-        rolls = activations(attempts, round(1000 * data.METEOR_PROC_ICD))
-        samples = [(impact_time("METEOR_PROC", 54031, at), p)
+        rolls = activations(attempts, cooldown)
+        samples = [(impact_time(row, skill, at), p)
                    for at, p in rolls if branch == "normal" or at >= split]
         # A proc targets the triggering creature. Do not transfer pending
         # wave damage to a newly spawned boss.
@@ -39,6 +48,6 @@ def meteor(model, actions, events, split, base, end, weight):
         samples = [(at, p) for at, p in samples if at < cutoff]
         counts[branch] = sum(p for _, p in samples)
         duration = base - split if branch == "boss" else (split or base)
-        expected = model.meteor_proc_rate[branch] * duration / 1000
+        expected = rates[branch] * duration / 1000
         scales.append(sum(p * weight(at) for at, p in samples) / expected if expected else 0)
     return (*scales, counts)

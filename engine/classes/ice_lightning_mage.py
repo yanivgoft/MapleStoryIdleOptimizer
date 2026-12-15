@@ -416,19 +416,27 @@ class _Model(model_mod.ModelBase):
                 # Multi-trigger proc (any attack, 30% per ENEMY HIT per attack, 1 s ICD): an attack hitting N enemies triggers with
                 # q = 1-(1-c)^N (one proc per attack at most, shared ICD).  Steady-state rate X/(1+ICD*X), X = sum(attack rate x triggers per
                 # cast x q), per branch (boss/PvP N=1, normal N=min(attack's targets, max_enemies_hit)), time-weighted like every other row.
+                def roll(source, branch, chance=proc):
+                    targets = (6 + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
+                               else D.NORMAL_MONSTER_TARGETS[source])
+                    n = fight.cap_targets(targets) if branch == "normal" and monster_type != "pvp" else 1
+                    return dmg.q_roll(chance, n)
                 def trig_x(normal_branch):
-                    def q(targets):
-                        n = fight.cap_targets(targets) if (normal_branch and monster_type != "pvp") else 1
-                        return dmg.q_roll(proc, n)
-                    x = chain_lightning_per_second * q(6 + self.basic_attack_target_increase)
+                    branch = "normal" if normal_branch else "boss"
+                    x = chain_lightning_per_second * roll("CHAIN_LIGHTNING", branch)
                     for tk, tn in D.BLIZZARD_PROC_TRIGGERS.items():
                         if not unlocked(tk):
                             continue
-                        x += tn * self.cast_rate_py(tk) * q(D.NORMAL_MONSTER_TARGETS[tk])
+                        x += tn * self.cast_rate_py(tk) * roll(tk, branch)
                     return x
                 xb, xn = trig_x(False), trig_x(True)
                 rate_b = xb / (1 + s["icd"] * xb)
                 rate_n = xn / (1 + s["icd"] * xn)
+                if self.content.timeline is not None:
+                    self.timed_passive = dict(
+                        row=key, skill=44031, cooldown=round(1000 * s["icd"]),
+                        sources=["CHAIN_LIGHTNING", *D.BLIZZARD_PROC_TRIGGERS],
+                        rates=dict(boss=rate_b, normal=rate_n), probability=roll)
                 self.blizzard_fa_trigger = dict(boss_attempts_per_s=xb, normal_attempts_per_s=xn, boss_rate=rate_b, normal_rate=rate_n)
                 skill_dps[key] = self.blend_branches(key, s, rate_b * hd, rate_n * hd)
                 continue

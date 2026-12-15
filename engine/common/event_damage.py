@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
-from .passive import meteor
+from .passive import final_attack, meteor
 from .impact import impact_time, DELAY_MS
 from .timeline import SOURCES, rotate, ally_rotation
 
@@ -92,11 +92,14 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    passive = getattr(model, "timed_passive", {})
     for key in model.DATA.DPS_ROW_ORDER:
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
-        if key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
+        if key == passive.get("row"):
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, **passive)
+        elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight)
         else:
             if a is None:

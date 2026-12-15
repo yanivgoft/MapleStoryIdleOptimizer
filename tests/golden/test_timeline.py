@@ -21,6 +21,23 @@ class TimelineTests(unittest.TestCase):
             self.assertNotIn("METEOR_PROC", sources)
             self.assertTrue({"METEOR_SHOWER_BURST", "IFRIT"} <= sources)
 
+    def test_blizzard(self):
+        from engine.classes import ice_lightning_mage
+        from engine.common.impact import impact_time
+        key = "BLIZZARD_FINAL_ATTACK"
+        self.assertEqual(impact_time(key, 44031, 123), 923)
+        self.check_final_attack(ice_lightning_mage, key)
+
+    def check_final_attack(self, cls, key):
+        profile = dict(cls.defaults("World Boss"), timeline_mode="Buffs first")
+        def trace(level):
+            return cls.compute(dict(profile, level=level))["timeline"]
+        self.assertNotIn(key, trace(112).get("expected_procs", {}))
+        t = trace(113)
+        self.assertNotIn(key, t["expected_rows"])
+        self.assertGreater(t["expected_procs"][key]["boss"], 0)
+        self.assertLessEqual(t["expected_procs"][key]["boss"], t["end_ms"] / 1000 + 1)
+
     def test_meteor(self):
         from engine.common.passive import activations
         from engine.classes import fp_mage
