@@ -69,6 +69,16 @@ class CombatAudit(unittest.TestCase):
         self.assertAlmostEqual(m.e_engine["mult"][10], 1.955)
         self.assertEqual(m.e_engine["mult"][20], 1)
 
+    def test_resistance_gap(self):
+        from engine.common.content import boss_stun_factor
+        from engine.common.companion import player_stun_vector
+        for ignore, seconds in [(0, 2.115), (20, 2.97), (40, 4.5), (70, 4.5)]:
+            self.assertAlmostEqual(4.5 * boss_stun_factor("Breakthrough", ignore), seconds)
+        self.assertEqual(boss_stun_factor("World Boss", 100), 0)
+        vec = player_stun_vector([dict(cd=30, p=1, dur=4.5)], "Breakthrough", 10, 20)
+        self.assertAlmostEqual(sum(vec), 2.97)
+        self.assertEqual(vec[0], 1)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

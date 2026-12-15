@@ -316,7 +316,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion is chosen and Phase Dash is locked, i.e. level < 63 in a KO content: the
             # companion model's early return carries no stun_vector.  The engine reads that as "no companion stun".)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration, ct.resist_ignore))]
             ds_dur = eff_duration(BUFFS["DARK_SIGHT_ATK"]["duration"])
             ds_cd = eff_cooldown(BUFFS["DARK_SIGHT_ATK"]["cooldown"], True)
             id_dur = eff_duration(BUFFS["INTO_DARKNESS"]["duration"])

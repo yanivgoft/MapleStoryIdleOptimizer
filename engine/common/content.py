@@ -118,13 +118,19 @@ def boss_appear_time(content_type, fight_duration):
     return 30 if content_type == "Hero Dungeon" else 0
 
 
-def boss_stun_factor(content_type):
+# Rush boss skill 26 supplies 40 resistance. Table entries are reductions per thousand.
+RUSH_REDUCTION = (0, 100, 115, 130, 144, 158, 172, 186, 199, 212, 225, 237, 249, 261, 273, 285, 296,
+                  307, 318, 329, 340, 351, 362, 373, 384, 395, 405, 415, 425, 435, 445, 454, 463, 472,
+                  481, 490, 498, 506, 514, 522, 530)
+
+
+def boss_stun_factor(content_type, ignore=0):
     """Share of a skill's stun that lands on the BOSS: 1 where the boss can be stunned normally (or the content is not a boss fight), 1 - 0.53 in
     Breakthrough (debuff tolerance), 0 where skills cannot stun it (``BOSS_STUN_IMMUNE_CONTENT``, Hero Dungeon)."""
     if content_type in BOSS_STUN_IMMUNE_CONTENT or content_type == "Hero Dungeon":
         return 0.0
     if content_type == "Breakthrough":
-        return 1.0 - BREAKTHROUGH_BOSS_STUN_TOLERANCE
+        return 1.0 - RUSH_REDUCTION[max(0, 40 - max(0, int(ignore)))] / 1000
     return 1.0
 
 
@@ -183,9 +189,10 @@ class Content:
     """Everything the Inputs sheet derives from the content type (and chapter-stage / defense / emphasis inputs)."""
 
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
-                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear")
+                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore")
 
     def __init__(self, content_type, chapter_stage_raw, defense, weight_choice):
+        self.resist_ignore = 0
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)
         if content_type == "World Boss" and not chapter_stage_raw:

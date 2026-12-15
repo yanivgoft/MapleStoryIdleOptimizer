@@ -256,7 +256,7 @@ class _Model(model_mod.ModelBase):
         if status_on:
             # (without a companion and without a stunning skill the stub run carries no stun_vector: no stun)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, self.fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, self.fight_duration, ct.resist_ignore))]
             buffs = []
             for bid, key, kind in D.STATUS_BUFFS:
                 b = BUFFS[key]

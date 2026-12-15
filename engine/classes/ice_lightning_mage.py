@@ -278,7 +278,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion is chosen and Glacier Wall is locked, i.e. level < 63 in a KO content:
             # the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun" instead of crashing.)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration, ct.resist_ignore))]
             buffs = []
             for bid, key, kind in D.STATUS_BUFFS:
                 b = BUFFS[key]

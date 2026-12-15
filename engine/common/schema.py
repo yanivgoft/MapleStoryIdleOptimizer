@@ -110,6 +110,8 @@ def common_fields(main_stat_fields, companion_choices):
         f("first_down", "First boss knockdown", "Character", "float", "s", None, min=0, max=75,
           applicable=["World Boss", "Enhancement Dungeon"], default_by_content={"World Boss": 24, "Enhancement Dungeon": 21},
           help="Estimated start. World Boss repeats after 35 s. Use the fight length to disable knockdowns."),
+        f("resist_ignore", "Ignore Debuff Resistance", "Character", "int", "", 0, min=0, max=100,
+          applicable=["Breakthrough"], help="Points against the rush boss’s 40 resistance. Applies to stun duration, separate from avoidance."),
         f("flat_attack", "Flat ATTACK", "Offense", "float", "flat", 10000),
         f("attack_pct", "ATTACK %", "Offense", "float", "%", 0),
         f("defense", "Defense", "Offense", "float", "flat", 0,

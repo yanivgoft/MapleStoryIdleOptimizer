@@ -273,7 +273,7 @@ class _Model(model_mod.ModelBase):
         e1 = None
         if status_on:
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration, ct.resist_ignore))]
             eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=attack_bucket_sum + pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=[],
                             groups=[])

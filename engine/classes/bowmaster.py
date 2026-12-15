@@ -268,7 +268,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion is chosen and Covering Fire's stun is locked, i.e. level < 49 in a
             # KO content: the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun".)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration, ct.resist_ignore))]
             is_dur, is_cd = eff_duration(is_duration), eff_cooldown(ist["cooldown"], False)
             buffs = [dict(id="IS", kind="atk", F=illusion_step_pct, dur=is_dur, cd=is_cd, on=unlocked("ILLUSION_STEP"))]
             eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,

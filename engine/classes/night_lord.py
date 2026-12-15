@@ -293,7 +293,7 @@ class _Model(model_mod.ModelBase):
             # (the verify script raises KeyError here when no companion is chosen and the player's stun is locked, i.e. level < 35 in a KO content:
             # the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun".)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
-            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
+            stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration, ct.resist_ignore))]
             ds, fc = BUFFS["DARK_SIGHT_ATK"], BUFFS["FRAILTY_CURSE_SELF_FD"]
             ds_dur = ds["duration"] * (1 + buff_duration_increase_pct / 100)
             ds_cd = eff_cooldown(ds["cooldown"], True)

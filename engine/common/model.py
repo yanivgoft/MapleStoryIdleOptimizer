@@ -69,6 +69,7 @@ class ModelBase:
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"))
+        ct.resist_ignore = inp("resist_ignore")
         self.monster_type = ct.monster_type
         self.normal_weight = ct.normal_weight
         self.monster_defense = ct.monster_defense
