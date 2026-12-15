@@ -35,6 +35,9 @@ export function CastPlanner(props: Props) {
         <summary>Peach · {t.peach.attempts} boss attacks · {seconds(t.peach.extra_ms)} s expected extra Weakness</summary>
         <p>Each Weakness adds {t.peach.amount}% for 5 s. The regular roll is 20% per eligible attack.
           The extra effect requires a buffed target and resets each wave.</p>
+        {!!t.peach.targets?.length && <p>One removal per wave · {t.peach.targets.map(s =>
+          s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2")).join(" or ")}.
+          The score assumes a retry for a defensive buff when available on the first qualifying attack.</p>}
         {t.peach.unresolved ? <p>Buff timing depends on a skill branch. No dispel assumed.</p>
           : t.peach.dispels.length ? <ul>{t.peach.dispels.map(([at, p]) =>
             <li key={at}>{seconds(at)}–{seconds(Math.min(t.end_ms, at + 5000))} s · {(100 * p).toFixed(1)}% estimated chance of this window</li>)}</ul>

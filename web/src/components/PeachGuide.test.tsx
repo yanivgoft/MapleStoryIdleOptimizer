@@ -14,5 +14,8 @@ test("World Boss shows both candidates and the shared timing", () => {
 test("stage lookup separates absent, conditional and unknown boss buffs", () => {
   expect(guide("Breakthrough", "39-2")).toContain("No buff-tagged state");
   expect(guide("Chapter Boss", "33")).toContain("branch of");
+  expect(guide("Chapter Boss", "33")).toContain("29.8–30.8 s");
+  expect(guide("Breakthrough", "26-10")).toContain("Toughness reduces timed player damage");
+  expect(guide("Chapter Boss", "17")).toContain("9.7 s");
   expect(guide("Chapter Boss", "51")).toContain("No boss record");
 });

@@ -35,22 +35,29 @@ export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
         : <ul>{match.buffs.map((b, i) => {
           const linked = b.skill !== b.root;
           const offset = Number(b.ticks[0] ?? 0);
-          const earliest = Number(b.initial) + offset;
-          const latest = Number(b.maximum ?? b.initial) + offset;
+          const repeat = b.skill === 9107332 ? Number(b.cooldown) : 0;
+          const earliest = Number(b.initial) + offset + repeat;
+          const latest = Number(b.maximum ?? b.initial) + offset + repeat;
           return <li key={i}><strong>{label(b.state)}</strong> · {b.effect ? effectLabel(b.effect) : "strength unverified"} · skill {b.skill}
-            {linked ? ` · branch of ${b.root}, timing uncertain` : b.initial &&
+            {linked && ` · branch of ${b.root}`}
+            {b.initial &&
               ` · first effect about ${seconds(earliest)}${latest === earliest ? "" : "–" + seconds(latest)} s`}
             {b.duration != null && (b.duration >= 99999999 ? " · long-lived" : ` · lasts ${seconds(b.duration)} s`)}
             {b.cooldown && ` · ${seconds(Number(b.cooldown))} s cooldown`}
           </li>;
         })}</ul>}
+      {match.buffs.some(b => b.root === 9106810) && <p>Chapter 17 assumes a retry for the boss's buff branch.</p>}
+      {match.buffs.some(b => b.root === 9107330) && <p>Chapter 33 opens with Attack Up. Toughness first appears on the second cast.</p>}
+      {match.buffs.some(b => b.state.includes("Toughness")) && <p>Toughness reduces timed player damage while active.
+        Peach can remove it if the first qualifying attack lands during that buff. A later cast can restore it.</p>}
       {match.other.length > 0 && <p>Other states without the buff tag · {match.other.map(label).join(", ")}</p>}
       {content === "World Boss" && <p>Both buffs come from one cast. With only these two buffs, Peach can remove Attack Up or Defence Up.
         The cast also reduces Attack by 15% for 20 s on targets in range. Peach cannot cleanse that debuff.
         Scored rotations assume you retry until Peach removes Defence Up on its first qualifying attack.
         The separate Attack Down effect remains outside the score.</p>}
     </>}
-    <p>Average uses the regular effect only. Scored rotations estimate the first direct buff window.
-      Branch-dependent buffs are listed without assuming they fire.</p>
+    <p>Average uses the regular effect only. Scored rotations assume a retry to remove Defence Up or Toughness
+      when present on the first qualifying attack. Other removals grant the extra Weakness without a separate DPS bonus.
+      Regular Peach and Silver Pendant rolls stay probability-weighted.</p>
   </details>;
 }
