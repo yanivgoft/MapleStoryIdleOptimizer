@@ -106,12 +106,18 @@ export interface CompanionResult {
   details?: Record<string, number>;
 }
 
+export interface WorldPeach {
+  regular_only: number; remove_attack: number; remove_defense: number; expected: number;
+  weakness_gain: number; defense_gain: number; defense_factor: number;
+  hex_step: number; overlap_ms: number[]; window_gains: number[];
+}
+
 export interface ComputeResult {
   timeline?: {
     end_ms: number; boss_ms: number; mp_spent: number; casts: Record<number, number>;
     potions: [number, number][];
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
-      dispels: [number, number][]; unresolved: boolean; extra_ms: number};
+      dispels: [number, number][]; unresolved: boolean; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
     expected_procs?: Record<string, {normal: number; boss: number}>;
     proc_target?: "normal" | "boss" | "breakthrough" | "pvp";
     delayed_hits: [string, number, number][];

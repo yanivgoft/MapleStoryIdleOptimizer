@@ -47,7 +47,8 @@ export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
       {match.other.length > 0 && <p>Other states without the buff tag · {match.other.map(label).join(", ")}</p>}
       {content === "World Boss" && <p>Both buffs come from one cast. With only these two buffs, Peach can remove Attack Up or Defence Up.
         The cast also reduces Attack by 15% for 20 s on targets in range. Peach cannot cleanse that debuff.
-        The score estimates Weakness only and excludes the separate stat changes.</p>}
+        Timed player hits include Defence Up and a 50% chance to remove it when both buffs are active.
+        The separate Attack Down effect remains outside the score.</p>}
     </>}
     <p>Average uses the regular effect only. Scored rotations estimate the first direct buff window.
       Branch-dependent buffs are listed without assuming they fire.</p>

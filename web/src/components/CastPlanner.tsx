@@ -1,3 +1,4 @@
+import { WorldPeachPanel } from "./WorldPeachPanel";
 import { distanceDelay, travel } from "../lib/projectiles";
 import { useState } from "react";
 import { allies, cost, effectiveLevel, kits } from "../lib/mana";
@@ -36,8 +37,9 @@ export function CastPlanner(props: Props) {
           The extra effect requires a buffed target and resets each wave.</p>
         {t.peach.unresolved ? <p>Buff timing depends on a skill branch. No dispel assumed.</p>
           : t.peach.dispels.length ? <ul>{t.peach.dispels.map(([at, p]) =>
-            <li key={at}>{seconds(at)} s · {(100 * p).toFixed(1)}% estimated chance of dispelling here</li>)}</ul>
+            <li key={at}>{seconds(at)}–{seconds(Math.min(t.end_ms, at + 5000))} s · {(100 * p).toFixed(1)}% estimated chance of this window</li>)}</ul>
           : <p>No qualifying buff window reached.</p>}
+        {t.peach.world && <WorldPeachPanel world={t.peach.world} saved={t.peach.defense_saved_ms ?? 0} />}
       </details>}
       {Object.entries(t.expected_procs ?? {}).map(([key, count]) => <p key={key}>
         Expected passive hits · {key.replaceAll("_", " ").toLowerCase()} · {t.proc_target === "breakthrough"
