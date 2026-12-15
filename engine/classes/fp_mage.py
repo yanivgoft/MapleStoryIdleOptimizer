@@ -248,7 +248,12 @@ class _Model(model_mod.ModelBase):
                                        if self.fixed_duration_active else 0.0)
         self.pst = pst = [dict(id=e["id"], typ=e["typ"], cd=fight.eff_cooldown(e["cd"], True), dur=e["dur"], p=e["p"], on=unlocked(e["key"]),
                                t0=t0_pl, tick=1.0, win=0.0) for e in player_stun]
-        stun_info, stun_pin = comp_mod.stun_windows(ct, fight, self.pvp_len, pst, choice, c_level, summon_time_inc, sens)
+        from engine.common.blaze_timing import snapshot
+        nimble = BUFFS["NIMBLE_FEET"]
+        timing = snapshot(attack_speed_base + sens.get("attack_speed_extra", 0.0),
+                          nimble["base"] / 10 if unlocked("NIMBLE_FEET") else 0,
+                          fight.eff_duration(nimble["duration"]), fight.eff_cooldown(nimble["cooldown"], True))
+        stun_info, stun_pin = comp_mod.stun_windows(ct, fight, self.pvp_len, pst, choice, c_level, summon_time_inc, sens, timing)
         self.stf_b = stun_pin["stunfracB"]
         self.stf_n = stun_pin["stunfracN"]
         self.engine_n = ENGINE_N = {}
@@ -539,7 +544,7 @@ class _Model(model_mod.ModelBase):
                 sd=self.skill_damage + self.art_skill_damage, aps=self.actions_per_second, avgbuff=self.avg_buff_mult,
                 attack_bucket_avg=self.attack_bucket_avg, agg_damage_avg=eff.agg_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (att_full + agg_att - charm_avg + charm + extra) / 100) * fd_full, boss_pct=self.boss_damage,
-                norm_pct=self.normal_damage, cr_total=self.crit_rate, cd_total=self.crit_damage, def_pen=self.def_pen, taken_bucket=ed_bucket, pst=pst)
+                norm_pct=self.normal_damage, cr_total=self.crit_rate, cd_total=self.crit_damage, def_pen=self.def_pen, taken_bucket=ed_bucket, pst=pst, maelstrom_events=timing)
             self.comp_host = comp_host
             if (choice != "None" and c_level >= 1) or pl_on:       # (the player's own Poison Breath stun alone makes an uplift, like Ice/Lightning's Glacier Wall)
                 self.companion_result = comp_mod.run(comp_host, choice if (choice != "None" and c_level >= 1) else "None", c_level, summon_time_inc, pin=_pin)

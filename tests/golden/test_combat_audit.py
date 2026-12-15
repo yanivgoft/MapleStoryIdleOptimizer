@@ -139,9 +139,24 @@ class CombatAudit(unittest.TestCase):
                        companion_summon_time_increase_pct=20, attack_speed=55.5,
                        skill_cooldown_decrease=0, resist_ignore=0)
         result = fp_mage.compute(profile)["companion"]
-        self.assertAlmostEqual(result["details"]["E"], 3.525)
+        self.assertAlmostEqual(result["details"]["E"], 5.64)
         self.assertAlmostEqual(result["summon_time_s"], 6)
-        self.assertAlmostEqual(result["window_s"], 34.025)
+        self.assertAlmostEqual(result["window_s"], 36)
+
+        # Observed 39-2 run. Opening Maelstrom is before spawn. Two Breaths
+        # and one Maelstrom extend 36.5 to 40.025, admitting the 39.540 hit.
+        profile.update(attack_speed=57.3, companion_summon_time_increase_pct=40)
+        model = fp_mage.model(profile)
+        events = model.comp_host["maelstrom_events"]
+        self.assertEqual(events(4, 42, 6), (1.020, 17.460, 33.540))
+        self.assertEqual(events(4, 42, 20), (1.063, 17.217, 33.626))
+        result = fp_mage.compute(profile)["companion"]
+        self.assertAlmostEqual(result["summon_time_s"], 6)
+        self.assertAlmostEqual(result["details"]["E"], (2 * 1.5 + 2 * 4.5) * .47)
+        self.assertAlmostEqual(result["window_s"], 36.14)
+        self.assertAlmostEqual(model.stf_b, 5.64 / 17.5)
+        profile.update(companion_summon_time_increase_pct=0)
+        self.assertAlmostEqual(fp_mage.compute(profile)["companion"]["details"]["E"], 3.525)
 
     def test_encounters(self):
         from engine.common.content import Content

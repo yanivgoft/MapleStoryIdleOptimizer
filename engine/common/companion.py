@@ -109,11 +109,12 @@ def read_choice(inp, zero_none=True):
     return choice, c_level
 
 
-def stun_windows(content, fight, pvp_len, pst, choice, c_level, summon_time_inc, sens):
+def stun_windows(content, fight, pvp_len, pst, choice, c_level, summon_time_inc, sens, timing=None):
     """(stun_info, stun_pin): the companion model's summary run on the stub host that carries the player's own stun entries ``pst`` (the timeline
     strip's stun vector reads ``stun_info``).  Sensitivity blocks pin candidate 0 to the summon time the MAIN sheet chose: the block's own stunned
     share / Horn Flute window use ``stun_pin`` (pinned timing), exactly as the workbook's blocks do; without a pin both are the same run."""
     stub = stub_host(content, fight, pvp_len)
+    stub["maelstrom_events"] = timing
     stub["pst"] = pst
     chosen = choice if (choice != "None" and c_level >= 1) else "None"
     stun_info = run(stub, chosen, c_level, summon_time_inc)

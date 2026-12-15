@@ -81,6 +81,14 @@ def run(host, choice, lvl, inc, grid_inc=None):
     tbasic = _min(sum(r["tgt"] for r in rows if r["kind"] == "basic"), cap)
     skratio = (1 + h["sd"] / 100) / (1 + h["bad"] / 100)
 
+    # Only the engine supplies an event schedule. Keep workbook timing otherwise.
+    timing = h.get("maelstrom_events") if isBT and choice == "Blaze Wizard" and not steady else None
+
+    def scheduled(s):
+        if not timing:
+            return rows
+        return [dict(r, impacts=timing(lvl, D, s)) if r["id"] == "a2_bt" else r for r in rows]
+
     def casts_of(r, W):
         return _casts(r, W)
 
@@ -116,12 +124,12 @@ def run(host, choice, lvl, inc, grid_inc=None):
         total = pl_ext(t_end)
         if not sel:
             return total
-        for r in rows:
+        for r in scheduled(s):
             if r["kind"] != "hit" or r["stun"] <= 0 or not ct_ok(r) or r["g_br"] == "nonboss":
                 continue
             dur = (r["stun_bt"] if r["stun_bt"] > 0 else r["stun"]) * fb
             for j in range(casts_of(r, W)):
-                t = s + r["t0"] + j * r["per"]
+                t = s + _impact(r, j)
                 if j >= r["stun_skip"] and t >= tb0 and t < t_end:
                     total += r["stun_p"] * dur
         return total
@@ -145,7 +153,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
         return r["stun_bt"] if (isBT and r["stun_bt"] > 0) else r["stun"]
 
     def stunners(branch):
-        return [r for r in rows if r["kind"] == "hit" and r["stun"] > 0 and ct_ok(r)
+        return [r for r in scheduled(s0) if r["kind"] == "hit" and r["stun"] > 0 and ct_ok(r)
                 and (r["g_br"] == "-" or (r["g_br"] == "boss" and branch == "b") or (r["g_br"] == "nonboss" and branch == "n"))]
 
     def stunfrac(branch):
@@ -157,6 +165,11 @@ def run(host, choice, lvl, inc, grid_inc=None):
         for i in range(nb):
             tot = 0.0
             for r in stunners("b"):
+                if "impacts" in r:
+                    for offset in r["impacts"][:_casts(r, W0)]:
+                        t = s0 + offset
+                        tot += r["stun_p"] * max(0.0, min(i + 1, t + stun_dur(r) * fb) - max(i, t))
+                    continue
                 u = i + 1 - s0 - r["t0"]
                 jj = int(max(0.0, u - 1e-9) // r["per"])
                 if u > 1e-9 and jj >= r["stun_skip"] and jj <= _casts(r, W0) - 1:
@@ -179,7 +192,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
                 for r in stunners("n"):
                     dur = stun_dur(r)
                     for j in range(r["stun_skip"], _casts(r, W0)):
-                        t = s0 + r["t0"] + j * r["per"]
+                        t = s0 + _impact(r, j)
                         if t < tb0:
                             tot += r["stun_p"] * min(dur, tb0 - t)
             for e in pst:
@@ -217,7 +230,9 @@ def run(host, choice, lvl, inc, grid_inc=None):
         c2 = EARLIEST_SUMMON_
         for cs in (c1, c2):
             Ea = extension(cs, Teff)
-            cands.append((cs, extension(cs, Teff + Ea)))
+            Eb = extension(cs, Teff + Ea)
+            # A second Poison Breath can keep the boss present for the next Maelstrom.
+            cands.append((cs, extension(cs, Teff + Eb) if timing else Eb))
 
     def ext_value(E):
         stacks_e = min(3, int((Teff + E / 2) // 20))
@@ -235,7 +250,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
         if W <= 0:
             res = (0.0, 0.0, 0.0, 0.0, 0.0)
         else:
-            res = _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
+            res = _evaluate(h, scheduled(s), W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
                             st_mult("b", s, W), st_mult("n", s, W))
         dmg_b, dmg_n, upl_b, upl_n = res[:4]
         ext = ext_value(E) if (W > 0 or E > 0) else 0.0
@@ -502,8 +517,14 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     return out["b"][0], out["n"][0], out["b"][1], out["n"][1], 0.0
 
 
+def _impact(r, j):
+    return r["impacts"][j] if "impacts" in r else r["t0"] + j * r["per"]
+
+
 def _casts(r, W):
     """casts of a row that start inside a window of W seconds: s + t0 + n*per, n = 0, 1, ... with t0 + n*per < W (ties excluded, 1e-9 tolerance)"""
+    if "impacts" in r:
+        return sum(t < W - 1e-9 for t in r["impacts"])
     return int((W - 1e-9 - r["t0"]) // r["per"]) + 1
 
 
