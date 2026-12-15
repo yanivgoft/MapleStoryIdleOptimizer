@@ -195,7 +195,7 @@ class _Model(model_mod.ModelBase):
         pl_on = any(unlocked(e["key"]) for e in D.PLAYER_STUN)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
         hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
-        ko = content_mod.ko_windows(fight_duration)
+        ko = content_mod.ko_windows(fight_duration, inp.raw("first_down"))
         self.status_on = status_on = fixed_duration_active and normal_weight == 0 and (content_type in ko or hasstun)
 
         # Buff-Casting Startup Delay: in fixed-duration fights the character casts every unlocked, actively cast buff (Nimble Feet, Jolly Roger)
@@ -334,7 +334,7 @@ class _Model(model_mod.ModelBase):
             # the companion model's early return carries no stun_vector.  The engine reads that as "no companion stun".)
             comp_stun = stun_info["stun_vector"](stl.NB_MAX) if "stun_vector" in stun_info else [0.0] * stl.NB_MAX
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
-            eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=0.0, hex_period=20, hex_max=3,
+            eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=0.0, hex_period=20, hex_max=3,
                             hex_avg=0.0, charm_v=0.0, c_slot=0.0, stun=stun_vec, groups=[])
             cd_jr, dur_jr = eff_cooldown(jr["cooldown"], True), eff_duration(jr["duration"])
             buffs = [dict(id="JR", kind="ramp", F=jolly_roger_full, dur=min(dur_jr, cd_jr), cd=cd_jr, on=unlocked("JOLLY_ROGER_FD"),

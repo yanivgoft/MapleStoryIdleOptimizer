@@ -161,10 +161,22 @@ def compute_normal_weight(monster_type, breakthrough_normal_weight_pct):
     )
 
 
-def ko_windows(fight_duration):
-    """KO (knocked-out boss) windows of the fixed-length contents (user, 2026-11-14): World Boss 24-34 s and 59-69 s, Enhancement
-    Dungeon the last 4.5 s."""
-    return {"World Boss": [(24, 34), (59, 69)], "Enhancement Dungeon": [(fight_duration - 4.5, fight_duration)]}
+def ko_windows(fight_duration, first=None):
+    """Observed starts, configurable independently of skill stuns. Clip to the encounter clock."""
+    def windows(start, duration, offsets):
+        return [(start + offset, min(fight_duration, start + offset + duration))
+                for offset in offsets if start + offset < fight_duration]
+    return {"World Boss": windows(24 if first is None else first, 10, (0, 35)),
+            "Enhancement Dungeon": windows(21 if first is None else first, 4, (0,))}
+
+
+def down_multiplier(content_type, weakness=0, defense_power=0):
+    """Incremental effect of 9100831 or 9102030 on existing target fields, in percent."""
+    if content_type == "World Boss":
+        return (1 + 15 / (100 + weakness)) * (1 + 70 / (100 - defense_power))
+    if content_type == "Enhancement Dungeon":
+        return 1 + 100 / (100 - defense_power)
+    return 1.0
 
 
 class Content:

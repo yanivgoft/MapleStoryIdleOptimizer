@@ -210,7 +210,7 @@ class _Model(model_mod.ModelBase):
         pl_on = any(unlocked(e["key"]) for e in player_stun)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
         hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
-        ko = content_mod.ko_windows(fight_duration)
+        ko = content_mod.ko_windows(fight_duration, inp.raw("first_down"))
         self.status_on = status_on = fixed_duration_active and normal_weight == 0 and (content_type in ko or hasstun)
 
         # Buff-Casting Startup Delay: in fixed-duration fights the character casts every unlocked, actively cast buff sequentially at fight
@@ -314,7 +314,7 @@ class _Model(model_mod.ModelBase):
         E_FS = {}
         self.phi_rows = {}
         self.phi_unif = 1.0
-        eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+        eng_base = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                         hex_avg=pre.hex_avg, charm_v=pre.charm_val, c_slot=0.0, stun=stun_vec, groups=[])
 
         def engine_buff(bid, F):

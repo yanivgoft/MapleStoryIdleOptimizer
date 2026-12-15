@@ -235,7 +235,7 @@ class _Model(model_mod.ModelBase):
         self.pl_on = pl_on
         stun_info0 = comp_mod.stun_probe(ct, fight, self.pvp_len, choice, c_level, summon_time_inc)
         self.hasstun = bool(stun_info0 and stun_info0.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
-        ko = content_mod.ko_windows(self.fight_duration)
+        ko = content_mod.ko_windows(self.fight_duration, inp.raw("first_down"))
         self.status_on = self.fixed_duration_active and self.normal_weight == 0 and (self.content_type in ko or self.hasstun)
         status_on = self.status_on
         # the player's stun entries (cast on cooldown from the start; with the engine off the first cast follows the buff-casting startup delay) feed the companion
@@ -265,7 +265,7 @@ class _Model(model_mod.ModelBase):
                 if kind == "ramp":
                     bd.update(D.INFINITY_RAMP)
                 buffs.append(bd)
-            eng_host = dict(fd_product=True, T=self.fight_duration, S=self.status_effect_damage, ko=ko.get(self.content_type, []), hex_v=pre.hex_v, hex_period=20,
+            eng_host = dict(fd_product=True, T=self.fight_duration, S=self.status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(self.content_type, []), hex_v=pre.hex_v, hex_period=20,
                             hex_max=3, A0=pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             self.e1 = e1

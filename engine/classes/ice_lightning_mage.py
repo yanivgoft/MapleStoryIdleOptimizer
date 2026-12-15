@@ -258,7 +258,7 @@ class _Model(model_mod.ModelBase):
         pl_on = any(unlocked(e["key"]) for e in player_stun)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
         hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
-        ko = content_mod.ko_windows(fight_duration)
+        ko = content_mod.ko_windows(fight_duration, inp.raw("first_down"))
         self.status_on = status_on = fixed_duration_active and w == 0 and (content_type in ko or hasstun)
         startup_buffs = [k for k, b in BUFFS.items() if b["costs_action"] and unlocked(k)]
         n_startup = len(startup_buffs) + (1 if unlocked("NIMBLE_FEET") else 0)
@@ -288,7 +288,7 @@ class _Model(model_mod.ModelBase):
                 if kind == "ramp":
                     bd.update(D.INFINITY_RAMP)
                 buffs.append(bd)
-            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             self.avg_buff_mult = e1["Bbuff_mean"]

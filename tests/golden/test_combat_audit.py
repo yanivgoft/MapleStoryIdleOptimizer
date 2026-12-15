@@ -58,6 +58,17 @@ class CombatAudit(unittest.TestCase):
             m = hero.model(dict(hero.defaults("World Boss"), world_boss_stage=stage))
             self.assertEqual((m.monster_defense, m.fight_duration), (defense, duration))
 
+    def test_boss_down(self):
+        from engine.common.content import ko_windows, down_multiplier
+        from engine.classes import hero
+        self.assertEqual(ko_windows(37)["World Boss"], [(24, 34)])
+        self.assertEqual(ko_windows(25, 20.6)["Enhancement Dungeon"], [(20.6, 24.6)])
+        self.assertAlmostEqual(down_multiplier("World Boss"), 1.955)
+        self.assertAlmostEqual(down_multiplier("World Boss", 50, 30), 2.2)
+        m = hero.model(dict(hero.defaults("World Boss"), first_down=10, status_effect_damage=0))
+        self.assertAlmostEqual(m.e_engine["mult"][10], 1.955)
+        self.assertEqual(m.e_engine["mult"][20], 1)
+
     def test_encounters(self):
         from engine.common.content import Content
         for chapter, duration in enumerate([30, 25, 40, 55, 70], 1):

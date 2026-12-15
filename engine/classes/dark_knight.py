@@ -255,7 +255,7 @@ class _Model(model_mod.ModelBase):
         pl_on = any(unlocked(e["key"]) for e in player_stun)
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
         hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
-        ko = content_mod.ko_windows(fight_duration)
+        ko = content_mod.ko_windows(fight_duration, inp.raw("first_down"))
         self.status_on = status_on = fixed_duration_active and normal_weight == 0 and (content_type in ko or hasstun)
         startup_count = sum(1 for k in D.STARTUP_BUFFS if unlocked(k))
         t0_pl = 0.0 if status_on else ((startup_count / actions_per_second) if fixed_duration_active else 0.0)
@@ -277,7 +277,7 @@ class _Model(model_mod.ModelBase):
             stun_vec = [min(1.0, a + b) for a, b in zip(comp_stun, comp_mod.player_stun_vector(pst, ct.content_type, fight_duration))]
             buffs = [dict(id=bid, kind="atk", F=pct, dur=eff_duration(dur), cd=eff_cooldown(cd, True), on=unlocked(key))
                      for bid, key, pct, dur, cd in attack_buffs]
-            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=pre.a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             for bid, key, _pct, _dur, _cd in attack_buffs:

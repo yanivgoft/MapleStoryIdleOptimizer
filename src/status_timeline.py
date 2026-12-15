@@ -95,7 +95,7 @@ def solve(h):
     stun = h.get("stun") or [0.0] * nb
     ko = h.get("ko") or []
     kap = [sum(max(0.0, min(i + 1, b) - max(i, a)) for a, b in ko) for i in range(nb)]
-    mult = [(1 - kap[i]) * (1 + S / 100 * stun[i]) + kap[i] * 2 * (1 + S / 100) for i in range(nb)]
+    mult = [(1 - kap[i]) * (1 + S / 100 * stun[i]) + kap[i] * h.get("down_multiplier", 2) * (1 + S / 100) for i in range(nb)]
     hexf = [1 + h["hex_v"] * min(h["hex_max"], int(i // h["hex_period"])) / 100 for i in range(nb)]
     mh = [mult[i] * hexf[i] * act[i] for i in range(nb)]
 

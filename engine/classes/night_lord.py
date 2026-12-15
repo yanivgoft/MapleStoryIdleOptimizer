@@ -267,7 +267,7 @@ class _Model(model_mod.ModelBase):
         stun_info = comp_mod.stun_probe(ct, fight, pvp_len, choice, c_level, summon_time_inc)
         hasstun = bool(stun_info and stun_info.get("hasstun")) or (pl_on and content_mod.boss_stun_factor(ct.content_type) > 0)
         self.hasstun = hasstun
-        ko = content_mod.ko_windows(fight_duration)
+        ko = content_mod.ko_windows(fight_duration, inp.raw("first_down"))
         self.status_on = status_on = fixed_duration_active and normal_weight == 0 and (content_type in ko or hasstun)
         # the stun skill's first cast: t=0 with the engine on, otherwise after the buff-casting startup (Nimble Feet + Dark Sight + Frailty Curse)
         startup_buffs = sum(1 for k in BUFFS if BUFFS[k]["costs_action"] and unlocked(k))
@@ -302,7 +302,7 @@ class _Model(model_mod.ModelBase):
             buffs = [dict(id="DS", kind="atk", F=dark_sight_atk_pct, dur=ds_dur, cd=ds_cd, on=unlocked("DARK_SIGHT_ATK")),
                      dict(id="FC", kind="ramp", F=frailty_self_pct, dur=min(fc_dur, fc_cd), cd=fc_cd, on=unlocked("FRAILTY_CURSE_SELF_FD"),
                           p0=1, p1=1, ramp_t=1, dur0=1)]
-            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
+            eng_host = dict(fd_product=True, T=fight_duration, S=status_effect_damage, down_multiplier=content_mod.down_multiplier(self.content_type), ko=ko.get(content_type, []), hex_v=pre.hex_v, hex_period=20, hex_max=3,
                             A0=art_a0, charm_v=pre.charm_val, hex_avg=pre.hex_avg, c_slot=0.0, stun=stun_vec, buffs=buffs, groups=[])
             e1 = sens["strip"][0] if "strip" in sens else stl.solve(eng_host)   # pass 1: the buff schedule (independent of the skill weights); Sensitivity may reuse the main strip
             engine_bbuff_mean = e1["Bbuff_mean"]
