@@ -25,12 +25,26 @@ class TimelineTests(unittest.TestCase):
         for speed in (0, 57.3, 150):
             p = dict(fp_mage.defaults("World Boss"), timeline_mode="Buffs first", attack_speed=speed)
             trace = fp_mage.compute(p)["timeline"]
-            self.assertTrue(trace["delayed_hits"])
+            self.assertEqual({key for key, _, _ in trace["delayed_hits"]}, {"FLAME_HAZE_BURST", "METEOR_SHOWER_BURST"})
             for key, at, hit in trace["delayed_hits"]:
-                self.assertEqual(hit - at, 1900)
+                self.assertEqual(hit - at, 1900 if key == "FLAME_HAZE_BURST" else 1000)
                 self.assertLess(hit, trace["end_ms"])
                 self.assertEqual(impact_time("FLAME_HAZE_DOT", 54040, at), at)
                 self.assertEqual(impact_time("POISON_BREATH", 52030, at), at)
+
+    def test_queue_boundaries(self):
+        from types import SimpleNamespace
+        from engine.common.passive import meteor
+        from engine.common.impact import impact_time
+        self.assertEqual(impact_time("DIVINE_MARK_MAIN", 24020, 1), 1)
+        self.assertEqual(impact_time("DIVINE_MARK_DETONATION", 24020, 1), 701)
+        data = SimpleNamespace(TRIGGERS_METEOR=[], METEOR_PROC_CHANCE=30, METEOR_PROC_ICD=1)
+        model = SimpleNamespace(DATA=data, q_roll=lambda *_: 1,
+                                meteor_proc_rate={"boss": 1, "normal": 1})
+        _, _, counts = meteor(model, {"BASIC_ATTACK": {"id": 7}},
+                              {7: [900, 1000, 1900, 3000]}, 1000, 4000, 4000, lambda _: 1)
+        # 900 blocks 1000 across spawn, 1900 lands, 3000 hits at the exclusive end.
+        self.assertEqual(counts, {"boss": 1, "normal": 0})
 
     def test_snapshot(self):
         t = Timeline("fp_mage", dict(level=200, attack_speed=57.3), 48)

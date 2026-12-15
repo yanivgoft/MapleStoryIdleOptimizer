@@ -30,9 +30,10 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
-      {t.delayed_hits?.map(([key, launch, hit]) => <p key={key + launch}>
-        {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
-      </p>)}
+      {!!t.delayed_hits?.length && <details><summary>Delayed damage events</summary>
+      {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
+        {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
+      </p>)}</details>}
       {rows.some(r => travel(r.id, gap)) && <details>
         <summary>Projectile travel estimate</summary>
         <p>Enter distance along the path from launch. This estimates travel to that point at base speed.

@@ -31,7 +31,12 @@ def meteor(model, actions, events, split, base, end, weight):
         attempts = ((at, model.q_roll(chance, key, "normal" if at < split else branch))
                     for at, key in hits if at < end and (branch == "boss" or not split or at < split))
         rolls = activations(attempts, round(1000 * data.METEOR_PROC_ICD))
-        samples = [(at, p) for at, p in rolls if branch == "normal" or at >= split]
+        samples = [(impact_time("METEOR_PROC", 54031, at), p)
+                   for at, p in rolls if branch == "normal" or at >= split]
+        # A proc targets the triggering creature. Do not transfer pending
+        # wave damage to a newly spawned boss.
+        cutoff = split if split and branch == "normal" else end
+        samples = [(at, p) for at, p in samples if at < cutoff]
         counts[branch] = sum(p for _, p in samples)
         duration = base - split if branch == "boss" else (split or base)
         expected = model.meteor_proc_rate[branch] * duration / 1000

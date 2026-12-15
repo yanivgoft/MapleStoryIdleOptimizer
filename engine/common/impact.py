@@ -7,3 +7,17 @@ DELAY_MS = {("FLAME_HAZE_BURST", 54040): 1900}
 
 def impact_time(key, skill, event):
     return event + DELAY_MS.get((key, skill), 0)
+
+# Fixed GetDamageR queue delays. Operations with SyncQueueDelayBySkillSpeed
+# need a separate clock. Only the second hit of each split pair is queued.
+DELAY_MS.update({
+    **{("MAGIC_CRASH", skill): 900 for skill in (14040, 24040, 34040)},
+    ("DIVINE_MARK_DETONATION", 24020): 700,
+    ("GUNGNIRS_DESCENT", 34020): 600,
+    ("BLIZZARD", 44030): 1000,
+    ("METEOR_SHOWER_BURST", 54030): 1000,
+    ("METEOR_PROC", 54031): 1000,
+    ("NAUTILUS_STRIKE", 114030): 2000,
+    ("NAUTILUS_STRIKE", 124030): 2000,
+    ("PINPOINT_PIERCE_ARROW2", 143020): 600,
+})
