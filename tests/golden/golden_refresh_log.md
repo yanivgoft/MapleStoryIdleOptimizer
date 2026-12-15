@@ -482,3 +482,5 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-15 | dawn_warrior | snapshot | d541c85 | 326 | 652 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
 | 2026-12-15 | wind_archer | snapshot | d541c85 | 336 | 672 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
 | 2026-12-15 | night_walker | snapshot | d541c85 | 336 | 672 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Skill triggers, elemental bonuses, critical rolls, encounters and artifact timing |
+| 2026-12-15 | fp_mage | class | 658a531 | 1 | 32 | 3.933e-01 | Use speed-scaled Maelstrom impacts for FP Mage Breakthrough stun windows |
+| 2026-12-15 | fp_mage | sensitivity | 658a531 | 2 | 41 | 9.524e-01 | Use speed-scaled Maelstrom impacts for FP Mage Breakthrough stun windows |
