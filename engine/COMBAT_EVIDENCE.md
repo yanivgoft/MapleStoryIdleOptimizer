@@ -8,8 +8,16 @@ ProjectileInfo updates position before checking ticks (0xba9f56c, 0xba9f698). Mo
 
 * Flame Haze 54040 sends the burn through moving projectile 54040 (1500 mm/s, 100 ms checks, lifetime 1900 ms). Stationary projectile 54041 fires burst 54042 once after 1900 ms. Score the latter delay from the animation event. Burn contact remains estimated.
 * Poison Breath 52030 and Maelstrom 815430 attach stun to area damage. Neither uses projectile flight. Maelstrom has a 4500 ms campaign/trial branch and a 1500 ms fallback before resistance.
-* AddOperationToQueueInternal (0xb472a00, reads at 0xb472cec and 0xb472cfc) uses QueueDelayMs[0] plus trunc(distance_mm × QueueDelayMs[1] / 1000) for a target with a nonzero second entry (0xb472dd8–0xb472e08). FiredFromProjectile selects the projectile position. At 2 m, 73041 adds 200 ms, 123042 totals 500 ms and 812362/812472 total 560 ms. These are child operations. Live gaps are unknown. DistanceDelayMs at offset 0x64 is a different field and remains unresolved.
-* QueuedOperationQueue.UpdateTick (0xb46753c) scales elapsed time only for SyncQueueDelayBySkillSpeed (512 at 0xb467688). It fires when elapsed reaches delay (0xb467708–0xb467734). See common/impact.py for fixed delays. Divine Mark and Pinpoint Pierce delay only the second damage operation. Speed-synced queues, frame rounding and changes in flight remain estimates.
+* AddOperationToQueueInternal (0xb472a00, reads at 0xb472cec and 0xb472cfc) uses QueueDelayMs[0] plus trunc(distance_mm × QueueDelayMs[1] / 1000) for a target with a nonzero second entry (0xb472dd8–0xb472e08). FiredFromProjectile selects the projectile position. At 2 m, 73041 adds 200 ms, 123042 totals 500 ms and 812362/812472 total 560 ms. These are child operations. Live gaps are unknown. DistanceDelayMs at offset 0x64 belongs to the reservation path below.
+* QueuedOperationQueue.UpdateTick (0xb46753c) scales elapsed time only for SyncQueueDelayBySkillSpeed (512 at 0xb467688). It fires when elapsed reaches delay (0xb467708–0xb467734). See common/impact.py for fixed delays. Divine Mark and Pinpoint Pierce delay only the second damage operation. The simulation uses millisecond boundaries. Frame rounding and movement during flight remain estimates.
+
+### Reservations, speed and target lifetime
+
+OperationController.ReserveOperation reads DelayMs and DistanceDelayMs together (0xb228148). It adds trunc(DistanceWithoutZ × DistanceDelayMs / 1000) at 0xb228304–0xb22832c. UpdateReservedOperations adds elapsed ticks unless solo time is frozen (0xb22750c–0xb227524). Brain Scrambler 124020 has a 500 ms reservation after its zero-time effect. The speed-sync flag governs the separate queue. The planner previews distance additions for 47 skill IDs. Scored runs omit these additions because live positions are unknown.
+
+For speed-synced queues GetSkillSpeed reads stat 11 (AttackSpeed), checking IgnoreSkillSpeed first (0xb467894–0xb4678f8). Puncture 14030 has 1000 ms of work, True Sight 163040 has 300 ms and Inferno Rise Lion 815420 has 200 ms. Timed player queues integrate across attack speed changes. True Sight's linked weakness starts on impact. Puncture's wound row moves with its parent but its individual ticks remain aggregated. Companion queues use estimated summon speed and assume no pending impact after despawn.
+
+FireOperationToTarget reads CanUseToDeadTarget (2048 at 0xb463518) and passes it to FilterCreaturesByDead (0xb464e2c). That filter removes missing or expired targets regardless of the flag, and dead targets unless explicitly allowed (0xb5891e4–0xb589218). The optimizer assumes wave targets leave at boss spawn. It drops pending single-target Gungnir, Pinpoint Pierce and final attack hits there. Ground and self-centered attacks can still reach a new target. Individual deaths inside a phase are unknown.
 
 ## Cancellation
 
@@ -46,4 +54,11 @@ All four records use OnAttack, TriggerTarget, a self-exclusion condition, a 300/
 
 The planner reports expected landed hits. Breakthrough and Hero Dungeon separate waves from boss hits. Single-target and normal-only content display just the relevant scenario. Blackboot Bill 123020 now supplies Corsair events.
 
-The candidate lists remain estimates. The model uses one opportunity per selected animation event per target, independent target rolls, and successful use on valid targets. It does not assume every displayed damage line triggers a roll. Summon attribution, repeated projectile contacts, simultaneous operations, target death during a queue and the full set of passive chains remain open. The Infinity snapshot and stun observations alone cannot resolve those questions.
+### Multi-hit operations and separate rolls
+
+GetDamageR.ProcessDamage reads the line count at 0xb3492f4. The damage loop clamps it to at least one (0xb5d1dc4), passes the current index and count at 0xb5d4adc–0xb5d4b04, then increments and compares at 0xb5d4c2c. ApplyDamageTrigger reads SkillTriggerTypeAttribute.IsApplyOnce and skips subsequent hits when set (0x64f80c4–0x64f80cc, getter 0xbfb90f0). In the metadata for SkillTriggerType (type 4181) the third constructor argument is true for OnAttack and OnAttacked, false for OnDamage. A multi-line damage operation therefore does not roll OnAttack on every damage line.
+
+* Majestic Presence 124090 rolls 25% with a 500 ms cooldown on base attacks, Brain Scrambler or Rapid Fire. The two Brain Scrambler lines share one opportunity. Rapid Fire supplies seven separate events. Majestic Presence and Nautilus track independent readiness. Majestic Presence's five-second Final Damage buff still uses average uptime.
+* Octopunch 114020 has three immediate lines. A separate operation requires a boss and adds two lines after 200 ms. The timeline scores the second operation only when its original boss target is present and the hit fits. Assuming independent operations, Nautilus has a second opportunity if the first roll failed. At full readiness with no intervening hits this gives 0.30 + 0.70 × 0.30 = 0.51.
+
+Candidate lists, independent per-target rolls and successful use on valid targets remain assumptions. Summon attribution, repeated projectile contacts, same-tick ordering and the full set of passive chains remain open. Default PvP uses the workbook estimate and has no finite timeline.
