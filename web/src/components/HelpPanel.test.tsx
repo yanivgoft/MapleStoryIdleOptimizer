@@ -74,7 +74,7 @@ describe("Help tab render", () => {
     expect(LIMITATIONS.length).toBeGreaterThan(0);
     expect(LIMITATIONS.length).toBeLessThanOrEqual(12);
     expect(html).toContain(`href="${KNOWN_GAPS_URL}"`);
-    expect(html).toContain("No MP consumption");
+    expect(html).toContain("MP and cast timing");
     expect(html).toContain("Divine Protection");
   });
 });

@@ -1,3 +1,4 @@
+import { CastPlanner } from "./components/CastPlanner";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError, MOCK } from "./api";
 import type { ClassInfo, ClassSchema, ComputeResult, FormState, Profile } from "./types";
@@ -316,6 +317,8 @@ export default function App() {
                   {result ? <Results result={result} busy={busy} stale={stale} /> : <p className="empty">{busy ? (slowCompute ? WAKING : "Calculating...") : "Enter inputs to see results."}</p>}
                 </div>
               </div>
+              {classId && inputs && <CastPlanner key={classId + state.contentType} classId={classId} inputs={inputs}
+                duration={Number(result?.derived.fight_duration ?? 0)} />}
               <AboutNumbers onOpenLimitations={() => openHelp("help-limitations")} />
             </>
           )}

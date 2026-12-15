@@ -194,7 +194,7 @@ export const CONVENTIONS: HelpSection = {
         </li>
         <li>
           Skill stuns (a companion's and your own) <strong>do not stun a boss</strong> in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and Hero Dungeon: those bosses are only stunned
-          where the content itself does it (World Boss and Enhancement Dungeon knock-out windows).  In Chapter Breakthrough the boss can be stunned but has debuff tolerance, so stuns on it are 53% shorter.
+          where the content itself does it (World Boss and Enhancement Dungeon knock-out windows).  In Chapter Breakthrough the boss can be stunned but has 40 resistance. Stuns are 53% shorter at zero ignore and 34% shorter at 20 ignore.
           From chapter 3 the Breakthrough boss appears at 19 s. We estimate another 20 s of walking through chapter 38 and 17.5 s from chapter 39, before stuns.
         </li>
       </ul>
@@ -232,8 +232,8 @@ export const CONVENTIONS: HelpSection = {
 /** Genuinely important assumptions (at most ~12), condensed from KNOWN_GAPS.md. */
 export const LIMITATIONS: ReactNode[] = [
   <>
-    <strong>No MP consumption.</strong>  The game's MP costs have no usable scaling data, so every skill is assumed castable.  Crowd control, accuracy / evasion, defense, healing and movement have no
-    DPS meaning here and are not included.
+    <strong>MP and cast timing.</strong> Open the planner below the calculator to compare demand with available MP.
+    DPS rankings assume sufficient MP. The planner estimates activation and release times separately from projectile impacts.
   </>,
   <>
     <strong>Some skill curves are assumptions.</strong>  Where the game tables give only a level-1 value, the growth shape is assumed.  Bishop's Divine Protection has only its level-1 value (25% Defense) and an assumed

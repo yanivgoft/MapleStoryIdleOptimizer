@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { allies, cost, effectiveLevel, kits } from "../lib/mana";
+import { cooldown, simulate } from "../lib/rotation";
+
+type Inputs = Record<string, unknown>;
+type Numbers = Record<number, number>;
+const seconds = (ms: number) => Number((ms / 1000).toFixed(3));
+const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+function field(label: string, value: number, change: (n: number) => void, max = 10000000, min = 0, step = 1) {
+  return <label>{label}<input type="number" value={value} min={min} max={max} step={step}
+    onChange={e => change(bound(Number(e.target.value), min, max))} /></label>;
+}
+
+export function CastPlanner({ classId, inputs, duration }: {classId: string; inputs: Inputs; duration: number}) {
+  const [open, setOpen] = useState(false);
+  return <details className="sec cast-plan" onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary>MP and cast timing</summary>
+    {open && <Schedule classId={classId} inputs={inputs} duration={duration} />}
+  </details>;
+}
+
+export function Schedule({ classId, inputs, duration }: {classId: string; inputs: Inputs; duration: number}) {
+  const [levels, setLevels] = useState<Numbers>({});
+  const [selected, setSelected] = useState<Record<number, boolean>>({});
+  const [order, setOrder] = useState<Numbers>({});
+  const [overrides, setOverrides] = useState<Numbers>({});
+  const [cooldowns, setCooldowns] = useState<Numbers>({});
+  const [pool, setPool] = useState(1000);
+  const [initial, setInitial] = useState(1000);
+  const [restore, setRestore] = useState(0);
+  const [interval, setInterval] = useState(1);
+  const [ratio, setRatio] = useState(0);
+  const [flat, setFlat] = useState(0);
+  const [cdr, setCdr] = useState(0);
+  const [speed, setSpeed] = useState<number>();
+  const [length, setLength] = useState<number>();
+  const [summon, setSummon] = useState(6);
+  const level = Number(inputs.level ?? 1);
+  const horizon = length ?? (duration > 0 ? duration : Number(inputs.pvp_fight_length || 60));
+  const end = Math.round(horizon * 1000);
+  const haste = speed ?? bound(Number(inputs.attack_speed || 0), 0, 150);
+  const kit = kits[classId] ?? [];
+  const defaultBasic = kit.filter(s => s.basic && s.unlock <= level).at(-1);
+  const rows = kit.map((s, index) => {
+    const learned = effectiveLevel(s, levels, inputs);
+    const base = cooldowns[s.id] ?? (s.id === 53020 && level >= 90 ? 24500 : s.cd);
+    const beforeModifiers = cost(s, learned);
+    return { ...s, learned, beforeModifiers, base, cost: cost(s, learned, ratio, flat, overrides[s.id]),
+      cd: cooldown(base, cdr, Number(inputs.skill_cooldown_decrease || 0)),
+      active: s.unlock <= level && (selected[s.id] ?? (s.basic ? s === defaultBasic : !s.optional)),
+      priority: order[s.id] ?? index + 1 };
+  });
+  const actions = rows.filter(r => r.active).sort((a, b) => a.priority - b.priority);
+  // A manually enabled action with no known reuse timer is allowed once.
+  const configured = actions.map(s => !s.basic && !s.cd ? {...s, cd: end} : s);
+  const demand = simulate(configured, end, haste);
+  const limited = simulate(configured, end, haste, {capacity: pool, initial, restore, interval: Math.round(interval * 1000)});
+  const companion = String(inputs.companion_choice ?? "");
+  const allyKit = (allies[companion] ?? []).filter(s => s.unlock <= Number(inputs.companion_level ?? 0));
+  const allyEnd = Math.min(end, summon * 1000 + 30000 * (1 + Number(inputs.companion_summon_time_increase_pct || 0) / 100));
+  const ally = simulate(allyKit.map(s => ({...s, cost: 0, group: s.id, basic: !s.cd})), allyEnd, 0, undefined, summon * 1000 + 300);
+  const name = (id: number) => [...kit, ...allyKit].find(s => s.id === id)?.name ?? id;
+  const trace = [...limited.casts, ...ally.casts].sort((a,b) => a.start - b.start);
+  return <>
+    <p>Check MP demand for a proposed rotation. Lower priority numbers cast first. A basic fills gaps.
+      Learned levels start at 1 and include your job and all-skill bonuses in the cost. Confirm the selected skills and variants.</p>
+    <div className="cast-fields">
+      {field("Fight (s)", horizon, setLength, 300, 1, .1)}
+      {field("Speed bonus (%)", haste, setSpeed, 150, 0, .1)}
+      {field("Cooldown reduction (%)", cdr, setCdr, 99.9, 0, .1)}
+      {field("Maximum MP", pool, setPool)}
+      {field("Starting MP", initial, setInitial)}
+      {field("MP restored per tick", restore, setRestore)}
+      {field("Tick interval (s)", interval, setInterval, 300, .1, .1)}
+      {field("Cost change (%)", ratio, setRatio, 500, -100, .1)}
+      {field("Flat cost change", flat, setFlat, 10000, -10000)}
+      {allyKit.length > 0 && field("Summon at (s)", summon, setSummon, 300, 6, .1)}
+    </div>
+    <p aria-live="polite"><strong>{demand.spent.toLocaleString()} MP needed</strong> · {(demand.spent/horizon).toFixed(1)} MP/s · {limited.spent.toLocaleString()} MP spent.
+      {limited.shortage ? <> First shortage at {seconds(limited.shortage.time)} s on {name(limited.shortage.id)} ({limited.shortage.missing} MP short).</> : " No shortage."}</p>
+    <div className="table-wrap"><table aria-label="Player skill costs">
+      <thead><tr>{["Skill", "Priority", "Learned", "MP/use", "CD (s)", "First event (s)", "Release (s)", "Casts funded / planned"].map(h => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map(r => <tr key={r.id} className={r.active ? "" : "locked"}>
+        <th><label><input type="checkbox" checked={r.active} disabled={level < r.unlock}
+          onChange={e => {
+            const next = {...selected, [r.id]: e.target.checked};
+            if (e.target.checked) for (const other of rows) {
+              if (other.id !== r.id && ((other.basic && r.basic) || other.group === r.group)) next[other.id] = false;
+            }
+            setSelected(next);
+          }} /> {r.name}</label><small>#{r.id} · {r.basic ? "Basic" : "Active"} · Lv {r.unlock}</small></th>
+        <td>{r.basic ? "Last" : field(r.name + " priority", r.priority, v => setOrder({...order, [r.id]: v}), 99, 1)}</td>
+        <td>{r.fixed ? "Fixed" : field(r.name + " level", levels[r.levelId] ?? 1, v => setLevels({...levels, [r.levelId]: Math.trunc(v)}), 1000, 1)}</td>
+        <td>{r.cost}</td><td>{seconds(r.cd)}</td>
+        <td>{r.events.length ? seconds(r.events[0] / (1 + haste / 100)) : "—"}</td>
+        <td>{seconds(r.duration / (1 + haste / 100))}</td>
+        <td>{limited.casts.filter(c => c.id === r.id).length} / {demand.casts.filter(c => c.id === r.id).length}</td>
+      </tr>)}</tbody>
+    </table></div>
+    <details><summary>Skill overrides</summary>
+      <p>Adjust a cost before general MP modifiers or a cooldown before general reductions.
+        A zero cooldown on a non-basic skill allows one use. Overrides stay fixed when learned levels change.</p>
+      <button type="button" onClick={() => { setOverrides({}); setCooldowns({}); }}>Clear overrides</button>
+      <div className="cast-fields">{actions.map(r => <div key={r.id}>
+        {field(r.name + " MP", overrides[r.id] ?? r.beforeModifiers, v => setOverrides({...overrides, [r.id]: Math.trunc(v)}))}
+        {!r.basic && field(r.name + " CD (s)", seconds(r.base), v => setCooldowns({...cooldowns, [r.id]: Math.round(v * 1000)}), 600, 0, .1)}
+      </div>)}</div>
+    </details>
+    <details><summary>Cast timeline · {trace.length} activations</summary>
+      <div className="table-wrap"><table><thead><tr>{["Start (s)", "Skill", "Actor", "Ready (s)", "Release (s)", "Events (s)", "MP left"].map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{trace.map(c => <tr key={c.id + "-" + c.start}><td>{seconds(c.start)}</td><th>{name(c.id)}</th>
+          <td>{Number.isFinite(c.remaining) ? "Player" : companion}</td>
+          <td>{seconds(c.ready)}</td><td>{seconds(c.release)}</td><td>{c.events.map(seconds).join(", ") || "—"}</td>
+          <td>{Number.isFinite(c.remaining) ? c.remaining : "Free"}</td></tr>)}</tbody>
+      </table></div>
+    </details>
+    <p>Cooldown starts at activation. When MP runs short the planner tries the next affordable action.
+      Starting MP is capped by maximum MP. The selected speed scales all player events and animations.
+      Companion timing uses one summon at base speed with a 0.3 s startup. Events can precede projectile hits.
+      This estimate omits automatic potions, movement, conditional triggers and most mastery overrides.
+      It leaves DPS and equipment rankings unchanged. Planner settings reset when closed.</p>
+  </>;
+}

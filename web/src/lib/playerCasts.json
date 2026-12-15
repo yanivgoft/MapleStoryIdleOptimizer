@@ -46,7 +46,7 @@
     {"id": 34021, "name": "Gungnir Descent", "events": [0], "duration": 1000, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 34020, "group": 34020, "unlock": 103, "basic": false, "optional": true},
     {"id": 34030, "name": "Dark Resonance", "events": [600], "duration": 1000, "cd": 32000, "mp": 110, "fixed": false, "job": 4, "levelId": 34030, "group": 34030, "unlock": 115, "basic": false, "optional": false},
     {"id": 34040, "name": "Magic Crash", "events": [0], "duration": 1400, "cd": 28000, "mp": 120, "fixed": false, "job": 4, "levelId": 34040, "group": 34040, "unlock": 117, "basic": false, "optional": false},
-    {"id": 34061, "name": "Beholder Shock4th", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 4, "levelId": 34061, "group": 34061, "unlock": 1, "basic": false, "optional": true}
+    {"id": 34061, "name": "Beholder Shock4th", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 4, "levelId": 34061, "group": 32030, "unlock": 110, "basic": false, "optional": true}
   ],
   "ice_lightning_mage": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},

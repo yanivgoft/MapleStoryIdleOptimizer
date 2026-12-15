@@ -188,3 +188,14 @@ tr.dim { opacity: 0.6; }
   button, select, input[type="text"], .filebtn, details > summary, .tabs button { min-height: 44px; }
   button.link { min-height: 0; padding: 10px 4px; }
 }
+
+.cast-plan p { color: var(--ink2); line-height: 1.5; font-size: .9rem; }
+.cast-fields { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.cast-fields label { display: grid; gap: .3rem; font-size: .82rem; color: var(--ink2); }
+.cast-plan input[type=number] { background: var(--surface); border: 1px solid var(--control-border); color: var(--ink); border-radius: 5px; padding: .45rem; width: 100%; }
+.cast-plan td label { font-size: 0; }
+.cast-plan td input[type=number] { width: 5rem; font-size: .9rem; }
+.cast-plan small { display: block; color: var(--muted); }
+.cast-plan .table-wrap { margin-bottom: 1rem; max-height: 30rem; }
+.cast-plan thead th { position: sticky; top: 0; background: var(--surface); }
+.cast-plan td { font-variant-numeric: tabular-nums; }
