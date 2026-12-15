@@ -62,11 +62,37 @@ class PeachTimelineTests(unittest.TestCase):
         self.assertEqual(q.dispels, [])
 
     def test_once_and_expiry(self):
-        from engine.common.peach import dispel_times
-        windows = [(100, 100, 200), (100, 100, 200)]
-        self.assertEqual(dispel_times([99, 100, 101, 250], windows), [(100, 1)])
-        self.assertEqual(dispel_times([300], windows), [])
-        self.assertEqual(dispel_times([101, 102], [(100, 103, 200)]), [(101, .5), (102, .25)])
+        from engine.common.peach import Peach, toughness
+        def fight(chapter, hits):
+            return Peach(profile('Chapter Boss', chapter), 7, hits, 0, 40000, 0)
+
+        self.assertEqual(fight(6, [15900]).dispels, [])
+        self.assertEqual(fight(6, [15900, 25900]).dispels, [(25900, 1)])
+        early = fight(11, [7700, 16000])
+        self.assertEqual(early.trace['targets'], ['AttackUp'])
+        self.assertEqual(toughness(early.cases[0][-1], 16000), .15)
+        late = fight(11, [16000])
+        self.assertEqual(late.trace['targets'], ['Toughness'])
+        self.assertEqual(toughness(late.cases[0][-1], 16000), 0)
+        self.assertEqual(fight(17, [9700]).dispels, [(9700, 1)])
+        switched = fight(33, [12200, 30800])
+        self.assertEqual(switched.trace['targets'], ['AttackUp'])
+        self.assertAlmostEqual(toughness(switched.cases[0][-1], 30800), .15)
+
+    def test_leviathan_retry_preserves_clock_and_regular_rng(self):
+        from engine.common.peach import Peach, toughness, battle_cases
+        boss = profile('Breakthrough', '26-10')
+        peach = Peach(boss, 7, [16000, 20000], 0, 41000, 0)
+        self.assertEqual(peach.trace['targets'], ['Toughness'])
+        self.assertAlmostEqual(peach.dispels[0][1], 1001 / 5001)
+        self.assertAlmostEqual(peach.regular(20000), .2 * 36)
+        self.assertAlmostEqual(peach.value(20000), 1.2 * 36)
+        for _, _, _, intervals in peach.cases:
+            self.assertEqual(toughness(intervals, 20000), 0)
+            self.assertAlmostEqual(toughness(intervals, 40000), .15)
+        intervals = next(battle_cases(boss, [], 0, 41000))[-1]
+        self.assertAlmostEqual(toughness(intervals, 16000), .15 * 1001 / 5001)
+        self.assertAlmostEqual(toughness(intervals, 40000), .15)
 
     def test_scored_content(self):
         from engine.classes import fp_mage

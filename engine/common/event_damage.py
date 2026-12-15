@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem, periodic_hits
-from .peach import equipped_peach
+from .peach import boss_mitigation, equipped_peach
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
@@ -49,6 +49,7 @@ def project(model, inputs):
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
     peach = equipped_peach(model, split, end)
+    mitigation = boss_mitigation(model, peach, split, end)
     golem = Golem(model, peach, end) if model.content_type == "World Boss" else None
     baseline = list(expected_effects(t, base))
     if peach:
@@ -73,6 +74,8 @@ def project(model, inputs):
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         weight = modifier(effects) / norm
         boss = at >= split
+        if boss and mitigation:
+            weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
         if any(a * 1000 <= at < b * 1000 for a, b in windows):
             weight *= content.down_multiplier(model.content_type) * (1 + status)
         elif boss and model.content_type == "Breakthrough":
