@@ -41,6 +41,8 @@ class BossBuffTests(unittest.TestCase):
         for stage in range(1, 21):
             buffs = profile('World Boss', stage)['buffs']
             self.assertEqual({b['state'] for b in buffs}, {'AttackUp', 'DefenceUp'})
+            self.assertEqual({b["effect"] for b in buffs},
+                             {"AttackR +15% at one stack", "DefenceR +15% at one stack"})
             self.assertTrue(all(b['skill'] == 9100840 and b['duration'] == 15000 for b in buffs))
 
 

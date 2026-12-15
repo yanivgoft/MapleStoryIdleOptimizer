@@ -4,6 +4,7 @@ import data from "../lib/bossBuffs.json";
 const modes: Record<string, Record<string, string>> = data.encounters;
 const profiles: Record<string, typeof data.profiles[keyof typeof data.profiles]> = data.profiles;
 const label = (s: string) => s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+const effectLabel = (s: string) => label(s.replace(/^RunSpeedMmsR? /, "Move Speed ").replace(/^(Attack|Defence)R /, "$1 "));
 const seconds = (n: number) => Number((n / 1000).toFixed(3));
 const stages = (mode: string) => Object.keys(modes[mode]).sort((a, b) => a.localeCompare(b, "en", {numeric: true}));
 
@@ -36,7 +37,7 @@ export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
           const offset = Number(b.ticks[0] ?? 0);
           const earliest = Number(b.initial) + offset;
           const latest = Number(b.maximum ?? b.initial) + offset;
-          return <li key={i}><strong>{label(b.state)}</strong> · skill {b.skill}
+          return <li key={i}><strong>{label(b.state)}</strong> · {b.effect ? effectLabel(b.effect) : "strength unverified"} · skill {b.skill}
             {linked ? ` · branch of ${b.root}, timing uncertain` : b.initial &&
               ` · first effect about ${seconds(earliest)}${latest === earliest ? "" : "–" + seconds(latest)} s`}
             {b.duration != null && (b.duration >= 99999999 ? " · long-lived" : ` · lasts ${seconds(b.duration)} s`)}
@@ -44,8 +45,9 @@ export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
           </li>;
         })}</ul>}
       {match.other.length > 0 && <p>Other states without the buff tag · {match.other.map(label).join(", ")}</p>}
-      {content === "World Boss" && <p>Both buffs come from one cast. Peach can remove only one. The score includes
-        the estimated Weakness window and gives no extra damage credit for removing Defence Up.</p>}
+      {content === "World Boss" && <p>Both buffs come from one cast. With only these two buffs, Peach can remove Attack Up or Defence Up.
+        The cast also reduces Attack by 15% for 20 s on targets in range. Peach cannot cleanse that debuff.
+        The score estimates Weakness only and excludes the separate stat changes.</p>}
     </>}
     <p>Average uses the regular effect only. Scored rotations estimate the first direct buff window.
       Branch-dependent buffs are listed without assuming they fire.</p>

@@ -14,6 +14,10 @@ def build(rows, roster):
     skills = index("Skill", "SkillIndex")
     projectiles = index("SkillProjectile", "ProjectileIndex")
     states = index("State", "StateName")
+    actions = {}
+    for action in json.loads((rows / "StateAction").read_text()):
+        if "StatValue" in action:
+            actions.setdefault(action["StateName"], {})[action.get("StackCount", 1)] = action["StatValue"]
     artifact = index("Artifact", "Index")[516]
     ranks = []
     for root in artifact["EquipSkillIndices"]:
@@ -61,7 +65,7 @@ def build(rows, roster):
     profiles = {}
     with roster.open() as f, (ROOT / "data/boss-buffs.csv").open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
-        writer.writerow("content chapter dungeon trial camp creature code source path operation state buff target stat values duration_ms initial_min_ms initial_max_ms ticks_ms cooldown_ms condition flags".split())
+        writer.writerow("content chapter dungeon trial camp creature code source path operation state buff target stat values operation stack_values_raw duration_ms initial_min_ms initial_max_ms ticks_ms cooldown_ms condition flags".split())
         for r in csv.DictReader(f):
             base = [r[k] for k in ("content", "chapter", "dungeon", "trial", "camp", "creature", "code")]
             mode = {"1000": "Weapon Dungeon", "1003": "Enhancement Dungeon", "1004": "Hero Dungeon",
@@ -89,20 +93,31 @@ def build(rows, roster):
                     cd = root.get("CoolTimeMs")
                     duration = op.get("DurationMs")
                     vals = " ".join(op.get("Values") or [])
+                    steps = actions.get(name, {})
+                    stack_values = " ".join(f"{n}={v}" for n, v in sorted(steps.items()))
                     writer.writerow(base + [source, ">".join(map(str, path)), no, name, int(buff), target,
-                                             state.get("StatType"), vals, duration, initial, latest,
+                                             state.get("StatType"), vals, op["Type"], stack_values, duration, initial, latest,
                                              " ".join(ticks), cd, cond, op.get("Flag")])
                     found = True
                     if source == "dungeon":
                         continue
                     if buff:
-                        buffs.append(dict(state=name, skill=path[-1], root=path[0], duration=duration,
+                        effect = ""
+                        if 1 in steps:
+                            effect = f"{state['StatType']} {steps[1]/10:+g}% at one stack"
+                        elif op["Type"] in ("ModStatR", "ModStat") and len(op.get("Values", [])) > 1:
+                            stat, raw = op["Values"][:2]
+                            if raw.lstrip("-").isdigit():
+                                effect = f"{stat} {int(raw)/10:+g}%"
+                        elif op["Type"] == "CreateShieldByMaxHpR" and vals.isdigit():
+                            effect = f"{int(vals)/10:g}% of max HP"
+                        buffs.append(dict(state=name, effect=effect, skill=path[-1], root=path[0], duration=duration,
                                           initial=initial, maximum=latest, ticks=ticks, cooldown=cd,
                                           condition=cond, values=vals))
                     elif target == "Myself" and not state.get("Debuff"):
                         other.append(name)
             if not found:
-                writer.writerow(base + [""] * 14)
+                writer.writerow(base + [""] * 16)
             if mode:
                 profile = dict(name=r["code"].removeprefix("Monster."), buffs=buffs, other=sorted(set(other)))
                 ident = r["creature"] + "-" + " ".join(r[k] for k in ("extra_skills","passive_skills","active_skills"))

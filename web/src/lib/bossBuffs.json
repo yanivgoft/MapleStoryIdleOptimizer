@@ -1192,6 +1192,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9100020,
           "root": 9100020,
           "duration": 30000,
@@ -1215,6 +1216,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9101520,
           "root": 9101520,
           "duration": 20000,
@@ -1229,6 +1231,7 @@
         },
         {
           "state": "MoveSpeedUp",
+          "effect": "RunSpeedMmsR +15% at one stack",
           "skill": 9101520,
           "root": 9101520,
           "duration": 20000,
@@ -1268,6 +1271,7 @@
       "buffs": [
         {
           "state": "Toughness",
+          "effect": "Toughness +15% at one stack",
           "skill": 9103220,
           "root": 9103220,
           "duration": 5000,
@@ -1291,6 +1295,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9101720,
           "root": 9101720,
           "duration": 30000,
@@ -1314,6 +1319,7 @@
       "buffs": [
         {
           "state": "Toughness",
+          "effect": "Toughness +15% at one stack",
           "skill": 9106620,
           "root": 9106620,
           "duration": 10000,
@@ -1345,6 +1351,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9101920,
           "root": 9101920,
           "duration": 30000,
@@ -1359,6 +1366,7 @@
         },
         {
           "state": "MoveSpeedUp",
+          "effect": "RunSpeedMmsR +15% at one stack",
           "skill": 9101920,
           "root": 9101920,
           "duration": 30000,
@@ -1382,6 +1390,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9106720,
           "root": 9106720,
           "duration": 25000,
@@ -1396,6 +1405,7 @@
         },
         {
           "state": "Toughness",
+          "effect": "Toughness +15% at one stack",
           "skill": 9106730,
           "root": 9106730,
           "duration": 5000,
@@ -1459,6 +1469,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9106811,
           "root": 9106810,
           "duration": 10000,
@@ -1473,6 +1484,7 @@
         },
         {
           "state": "Thanatos_MoveSpeedUp",
+          "effect": "RunSpeedMms +25%",
           "skill": 9106811,
           "root": 9106810,
           "duration": 10000,
@@ -1512,6 +1524,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9103320,
           "root": 9103320,
           "duration": 10000,
@@ -1526,6 +1539,7 @@
         },
         {
           "state": "MoveSpeedUp",
+          "effect": "RunSpeedMmsR +15% at one stack",
           "skill": 9103320,
           "root": 9103320,
           "duration": 10000,
@@ -1559,6 +1573,7 @@
       "buffs": [
         {
           "state": "MoveSpeedUp",
+          "effect": "RunSpeedMmsR +15% at one stack",
           "skill": 9102420,
           "root": 9102420,
           "duration": 30000,
@@ -1606,6 +1621,7 @@
       "buffs": [
         {
           "state": "Toughness",
+          "effect": "Toughness +15% at one stack",
           "skill": 9102530,
           "root": 9102530,
           "duration": 30000,
@@ -1620,6 +1636,7 @@
         },
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9102530,
           "root": 9102530,
           "duration": 30000,
@@ -1643,6 +1660,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9102940,
           "root": 9102940,
           "duration": 30000,
@@ -1666,6 +1684,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9106330,
           "root": 9106330,
           "duration": 10000,
@@ -1687,6 +1706,7 @@
       "buffs": [
         {
           "state": "YokaiSensha_MoveSpeedUp",
+          "effect": "RunSpeedMms +50%",
           "skill": 9103020,
           "root": 9103020,
           "duration": 15000,
@@ -1699,6 +1719,7 @@
         },
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9103020,
           "root": 9103020,
           "duration": 30000,
@@ -1720,6 +1741,7 @@
       "buffs": [
         {
           "state": "SnowFro_ToughnessUp",
+          "effect": "Toughness +5%",
           "skill": 9107030,
           "root": 9107030,
           "duration": 99999999,
@@ -1743,6 +1765,7 @@
       "buffs": [
         {
           "state": "Shield",
+          "effect": "10% of max HP",
           "skill": 9107150,
           "root": 9107150,
           "duration": 99999999,
@@ -1775,6 +1798,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9107331,
           "root": 9107330,
           "duration": 25000,
@@ -1789,6 +1813,7 @@
         },
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9107332,
           "root": 9107330,
           "duration": 25000,
@@ -1803,6 +1828,7 @@
         },
         {
           "state": "Toughness",
+          "effect": "Toughness +15% at one stack",
           "skill": 9107332,
           "root": 9107330,
           "duration": 8000,
@@ -1827,6 +1853,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9107430,
           "root": 9107430,
           "duration": 30000,
@@ -1841,6 +1868,7 @@
         },
         {
           "state": "Lyka_AttackSpeedUp",
+          "effect": "AttackSpeed +30%",
           "skill": 9107440,
           "root": 9107440,
           "duration": 10000,
@@ -1873,6 +1901,7 @@
       "buffs": [
         {
           "state": "AttackSpeedUp",
+          "effect": "AttackSpeed +15% at one stack",
           "skill": 9107630,
           "root": 9107630,
           "duration": 99999999,
@@ -1896,6 +1925,7 @@
       "buffs": [
         {
           "state": "RockSpirit_Toughness",
+          "effect": "Toughness +15%",
           "skill": 9107830,
           "root": 9107830,
           "duration": 10000,
@@ -1919,6 +1949,7 @@
       "buffs": [
         {
           "state": "EnragedRockSpirit_AttackSpeedUp",
+          "effect": "",
           "skill": 9107940,
           "root": 9107940,
           "duration": 18000,
@@ -1984,6 +2015,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9108730,
           "root": 9108730,
           "duration": 99999999,
@@ -2041,6 +2073,7 @@
       "buffs": [
         {
           "state": "MutantRibbonPig_AttackUp",
+          "effect": "AttackR +10% at one stack",
           "skill": 9109720,
           "root": 9109720,
           "duration": 10000,
@@ -2055,6 +2088,7 @@
         },
         {
           "state": "MutantRibbonPig_MoveSpeedUp",
+          "effect": "RunSpeedMms +15%",
           "skill": 9109720,
           "root": 9109720,
           "duration": 10000,
@@ -3759,6 +3793,7 @@
       "buffs": [
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9100120,
           "root": 9100120,
           "duration": 30000,
@@ -3797,6 +3832,7 @@
       "buffs": [
         {
           "state": "DefenceUp",
+          "effect": "DefenceR +15% at one stack",
           "skill": 9100840,
           "root": 9100840,
           "duration": 15000,
@@ -3811,6 +3847,7 @@
         },
         {
           "state": "AttackUp",
+          "effect": "AttackR +15% at one stack",
           "skill": 9100840,
           "root": 9100840,
           "duration": 15000,

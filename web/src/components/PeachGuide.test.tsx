@@ -8,7 +8,8 @@ test("World Boss shows both candidates and the shared timing", () => {
   expect(html).toContain("Defence Up");
   expect(html).toContain("Attack Up");
   expect(html).toContain("8–10.9 s");
-  expect(html).toContain("remove only one");
+  expect(html).toContain("Defence +15% at one stack");
+  expect(html).toContain("cannot cleanse");
 });
 test("stage lookup separates absent, conditional and unknown boss buffs", () => {
   expect(guide("Breakthrough", "39-2")).toContain("No buff-tagged state");
