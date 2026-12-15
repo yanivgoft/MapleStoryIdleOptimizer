@@ -195,13 +195,13 @@ export const CONVENTIONS: HelpSection = {
         <li>
           Skill stuns (a companion's and your own) <strong>do not stun a boss</strong> in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and Hero Dungeon: those bosses are only stunned
           where the content itself does it (World Boss and Enhancement Dungeon knock-out windows).  In Chapter Breakthrough the boss can be stunned but has debuff tolerance, so stuns on it are 53% shorter.
-          From chapter 39 a Breakthrough battle is 19 s of normal monsters plus 17 s of boss (before: 20 s + 20 s).
+          From chapter 39 a Breakthrough battle is 19 s of normal monsters plus 17.5 s of boss (before: 20 s + 20 s).
         </li>
       </ul>
       <h4>Companions</h4>
       <ul>
         <li>
-          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  It can be summoned from <strong>7 s</strong> into a fight at the earliest, and the best
+          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  It can be summoned from <strong>6 s</strong> into a fight at the earliest, and the best
           summon time (including waiting for a Hexagon Necklace stack) is chosen for you.
         </li>
         <li>

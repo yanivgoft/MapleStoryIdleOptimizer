@@ -10,6 +10,7 @@ from . import content as content_mod  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
+EARLIEST_SUMMON = 6.0         # a companion can be summoned 6 s into a fight at the earliest (user, 2026-12-14; the workbooks assumed 7 s)
 
 
 # ---- pinned summon-time candidate (Sensitivity blocks) ---------------------------------------------------------------------------------------
@@ -67,7 +68,7 @@ def normalise_companion(choice, level):
 def stub_host(content, fight, pvp_len):
     """Neutral host (all player-side values zero / one): only enough for the companion model to report its stun windows."""
     return dict(mt=content.monster_type, T=content.fight_duration, content=content.content_type, pvp_len=pvp_len, cap=fight.max_enemies_hit,
-                tb0=content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(content.content_type),
+                tb0=content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(content.content_type), earliest_summon=EARLIEST_SUMMON,
                 w=content.normal_weight, unit=1.0,
                 bad=0.0, sd=0.0, aps=1.5, avgbuff=1.0, attack_bucket_avg=0.0, charm_val=0.0, agg_damage_avg=0.0, hex_avg=0.0,
                 hex_snap=lambda st: 0.0,
@@ -131,7 +132,7 @@ def horn_window(actx, monster_type, fight_duration, pvp_len, summon_time_inc, st
         w0 = stun_pin["W0"] if (choice != "None" and c_level >= 1) else 0.0     # the workbook's W_0 is 0 with no companion chosen
         ts_window = stun_pin["W0"]                                            # max(0, min(D, Tend_0 - s0)) either way
     else:                                           # no companion and no player stun: E_0 = 0 and W_0 = 0
-        s0 = 0.0 if steady else max(7.0, t_eff - d_comp)
+        s0 = 0.0 if steady else max(EARLIEST_SUMMON, t_eff - d_comp)
         w0 = 0.0
         ts_window = max(0.0, min(d_comp, t_eff - s0))
     return s0, w0, d_comp, period, ts_window
@@ -143,7 +144,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     strip = m.e_engine
     return dict(
         mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
-        tb0=content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type),
+        tb0=content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type), earliest_summon=EARLIEST_SUMMON,
         bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,

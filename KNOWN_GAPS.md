@@ -2250,7 +2250,10 @@ rows, the Main Stat % flat-attack channel, and the fact that identical typed num
 
 ## Where stuns work on a boss, Breakthrough debuff tolerance, Breakthrough from chapter 39 (2026-12-14, engine only; user)
 
-* **Chapter Breakthrough from chapter 39 is shorter**: 19 s of normal monsters + 17 s of boss = **36 s** (chapters 28-38: 20 + 20 = 40 s).  `content.breakthrough_phases(chapter)`; `Content.fight_duration` / `boss_appear`
+**Companion earliest summon: 6 s** (user correction, same day; the workbooks / verify scripts assume 7 s): `engine/common/companion.py::EARLIEST_SUMMON`, handed to the shared model as host key `earliest_summon`; it also moves the
+end-aligned / earliest summon candidates and Horn Flute's window.
+
+* **Chapter Breakthrough from chapter 39 is shorter**: 19 s of normal monsters + 17.5 s of boss = **36.5 s** (the user first said 17 s and corrected it to 17.5 s the same day) (chapters 28-38: 20 + 20 = 40 s).  `content.breakthrough_phases(chapter)`; `Content.fight_duration` / `boss_appear`
   follow the chapter, `content.boss_appear_time(content_type, fight_duration)` is the single place that knows when the boss appears (Hero Dungeon 30 s), used by the artifacts (Chalice / Candle / Sealed Bottle /
   Hexagon + Charm phase factors), the companion model and the summon-time table.  ASSUMED: the short fight holds for every chapter >= 39 (the user named chapter 39 only).
 * **Skill stuns do not stun a boss outside Breakthrough**: in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and the boss phase of Hero Dungeon neither the companion's nor the player's own stunning

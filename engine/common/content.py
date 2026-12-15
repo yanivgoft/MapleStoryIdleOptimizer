@@ -66,9 +66,9 @@ def compute_monster_defense(content_type, chapter, stage, defense):
     return defense  # PvP fallback - manual, opponent-dependent
 
 
-# Chapter Breakthrough: (normal-monster phase, boss phase) in seconds.  From chapter 39 the battle is shorter: 19 s of normal monsters, 17 s of boss (user, 2026-12-14).
+# Chapter Breakthrough: (normal-monster phase, boss phase) in seconds.  From chapter 39 the battle is shorter: 19 s of normal monsters, 17.5 s of boss (user, 2026-12-14; first said 17).
 BREAKTHROUGH_PHASES = (20, 20)
-BREAKTHROUGH_PHASES_LATE = (19, 17)
+BREAKTHROUGH_PHASES_LATE = (19, 17.5)
 BREAKTHROUGH_LATE_CHAPTER = 39
 # The Breakthrough boss has debuff tolerance: stuns on it last 53 % shorter (user, 2026-12-14; a 4.5 s companion stun lands as 2.115 s)
 BREAKTHROUGH_BOSS_STUN_TOLERANCE = 0.53

@@ -306,7 +306,7 @@ class _Model(model_mod.ModelBase):
                 w0 = stun_pin["W0"] if (choice != "None" and c_level >= 1) else 0.0      # the workbook's W_0 is 0 with no companion chosen
                 ts_window = stun_pin["W0"]                                              # max(0, min(D, Tend0 - s0)) either way
             else:                                           # no companion and no player stun: the workbook still computes s_0 (E_0 = 0) but its window W_0 is 0
-                s0 = 0.0 if steady else max(7.0, t_eff - d_comp)
+                s0 = 0.0 if steady else max(comp_mod.EARLIEST_SUMMON, t_eff - d_comp)
                 w0 = 0.0
                 ts_window = max(0.0, min(d_comp, t_eff - s0))
             dw = art_mod.damage_weights(self.fight_duration, pre.hex_v, pre.a0, pre.charm_val, e1["mult"] if status_on else None)

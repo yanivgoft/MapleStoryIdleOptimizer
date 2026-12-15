@@ -63,6 +63,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
     # engine only (host key set by engine/common/companion.py): the share of a skill stun that lands on the BOSS - 0 where skills cannot stun it (Chapter Boss,
     # Weapon / Enhancement Dungeon, World Boss, Hero Dungeon), 1 - 0.53 in Breakthrough (debuff tolerance); the workbook / verify scripts leave it at 1
     fb = h.get("boss_stun_fac", 1.0)
+    EARLIEST_SUMMON_ = h.get("earliest_summon", EARLIEST_SUMMON)       # (engine: 6 s; the workbook's 7 s stays the default)
     cap = max(1, h["cap"])
     w = h["w"]
 
@@ -129,14 +130,14 @@ def run(host, choice, lvl, inc, grid_inc=None):
         """three unrolled iterations of  s = T_end - D,  T_end = T + E(s)  (same as the sheet)"""
         sa = s_first
         Ea = extension(sa, Teff)
-        sb = max(EARLIEST_SUMMON, Teff + Ea - D)
+        sb = max(EARLIEST_SUMMON_, Teff + Ea - D)
         Eb = extension(sb, Teff + Ea)
-        sc = max(EARLIEST_SUMMON, Teff + Eb - D)
+        sc = max(EARLIEST_SUMMON_, Teff + Eb - D)
         return extension(sc, Teff + Eb), Eb
 
-    s_a = 0.0 if steady else max(EARLIEST_SUMMON, Teff - D)
+    s_a = 0.0 if steady else max(EARLIEST_SUMMON_, Teff - D)
     E0, E_prev = ext_for(s_a)
-    s0 = 0.0 if steady else max(EARLIEST_SUMMON, Teff + E0 - D)
+    s0 = 0.0 if steady else max(EARLIEST_SUMMON_, Teff + E0 - D)
     W0 = D if steady else max(0.0, min(D, Teff + E0 - s0))
 
     # ---- stun / freeze exposure (Status Effect Damage), candidate-0 timing
@@ -213,7 +214,7 @@ def run(host, choice, lvl, inc, grid_inc=None):
         cands += [(0.0, 0.0), (0.0, 0.0)]
     else:
         c1 = (20 if s0 < 20 else 40 if s0 < 40 else 60) if s0 < 60 else s0
-        c2 = EARLIEST_SUMMON
+        c2 = EARLIEST_SUMMON_
         for cs in (c1, c2):
             Ea = extension(cs, Teff)
             cands.append((cs, extension(cs, Teff + Ea)))

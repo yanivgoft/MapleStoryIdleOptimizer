@@ -1085,100 +1085,100 @@
 "workbook": {
 "stats": {
 "skill_lvl_2nd": {
-"total": 115464723060.42705,
-"boss": 115464723060.42705,
-"normal": 7342044681.468576,
-"units_per_1pct": 11.322035084419541,
+"total": 116330616585.74438,
+"boss": 116330616585.74438,
+"normal": 7755196478.078131,
+"units_per_1pct": 11.327369617009312,
 "current": 5.0,
 "new": 6.0,
 "baseline": 109835267859.21663,
 "new_total": 109932662066.539,
-"dps_gain": 101892309.89867148,
-"pct_gain": 100.08832334404052
+"dps_gain": 102608118.56325199,
+"pct_gain": 100.08828174888002
 },
 "skill_lvl_4th": {
-"total": 115887869499.48299,
-"boss": 115887869499.48299,
-"normal": 7347303038.153421,
-"units_per_1pct": 2.1972250806292997,
+"total": 116755938669.45296,
+"boss": 116755938669.45296,
+"normal": 7760711163.84547,
+"units_per_1pct": 2.2015790717602477,
 "current": 15.0,
 "new": 16.0,
 "baseline": 109835267859.21663,
 "new_total": 110319971419.57927,
-"dps_gain": 525038748.9546059,
-"pct_gain": 100.4551195090644
+"dps_gain": 527930202.2718312,
+"pct_gain": 100.45421943405397
 },
 "skill_damage": {
-"total": 116132846837.14195,
-"boss": 116132846837.14195,
-"normal": 7364599105.330846,
-"units_per_1pct": 1.4981872814875774,
+"total": 117002219173.87589,
+"boss": 117002219173.87589,
+"normal": 7778511930.248133,
+"units_per_1pct": 1.5012451708835144,
 "current": 20.0,
 "new": 21.0,
 "baseline": 109835267859.21663,
 "new_total": 110563260789.30716,
-"dps_gain": 770016086.6135707,
-"pct_gain": 100.66747329413121
+"dps_gain": 774210706.6947521,
+"pct_gain": 100.66611371639682
 },
 "boss_damage": {
-"total": 116066000504.60968,
-"boss": 116066000504.60968,
-"normal": 7332248129.118134,
-"units_per_1pct": 1.6406113897951806,
+"total": 116935197568.86354,
+"boss": 116935197568.86354,
+"normal": 7744831232.506153,
+"units_per_1pct": 1.6435209223483602,
 "current": 40.0,
 "new": 41.0,
 "baseline": 109835267859.21663,
 "new_total": 110504389893.87611,
-"dps_gain": 703169754.0813112,
-"pct_gain": 100.60952886601918
+"dps_gain": 707189101.682422,
+"pct_gain": 100.60844981429938
 },
 "crit_damage": {
-"total": 115762246765.41484,
-"boss": 115762246765.41484,
-"normal": 7360493826.912431,
+"total": 116630419951.52255,
+"boss": 116630419951.52255,
+"normal": 7774666306.089178,
 "units_per_1pct": 2.8882875611113628,
 "current": 150.0,
 "new": 151.0,
 "baseline": 109835267859.21663,
 "new_total": 110228057461.35461,
-"dps_gain": 399416014.8864519,
+"dps_gain": 402411484.3414385,
 "pct_gain": 100.34622591374358
 },
 "basic_attack_damage": {
-"total": 115553921252.50916,
-"boss": 115553921252.50916,
-"normal": 7361684000.753688,
-"units_per_1pct": 6.037078219729405,
+"total": 116422039553.95074,
+"boss": 116422039553.95074,
+"normal": 7776542104.930017,
+"units_per_1pct": 5.990174585023495,
 "current": 15.0,
 "new": 16.0,
 "baseline": 109835267859.21663,
 "new_total": 110022267657.20285,
-"dps_gain": 191090501.98076898,
-"pct_gain": 100.16564304181648
+"dps_gain": 194031086.76961392,
+"pct_gain": 100.16694004253235
 }
 },
 "toggles": {
 "clear_spring_water": {
-"total": 96135692292.10696,
+"total": 96856673722.65091,
 "boss": 91529389882.68053,
 "normal": 5917878775.498915,
-"dps_gain": 19227138458.421417,
+"dps_gain": 19371334744.53021,
 "pct_gain": 120.0,
 "unlocked": true
 },
 "bottle_of_emotion": {
-"total": 97643611983.949,
+"total": 98420091096.0458,
 "boss": 92941307573.95113,
 "normal": 6078664768.236484,
-"dps_gain": 17719218766.57938,
-"pct_gain": 118.14682845764875,
+"dps_gain": 17807917371.13531,
+"pct_gain": 118.09378265435357,
 "unlocked": true
 },
 "cursed_doll": {
-"total": 101195465570.63893,
+"total": 101954393392.26413,
 "boss": 96346726192.29527,
 "normal": 6229346079.472542,
-"dps_gain": 14167365179.889456,
+"dps_gain": 14273615074.916998,
 "pct_gain": 114.00000000000001,
 "unlocked": true
 }
@@ -1187,9 +1187,9 @@
 "companions": [],
 "summon_time": [],
 "summary": {
-"total": 115362830750.52838,
-"boss_only": 115362830750.52838,
-"normal_only": 7335097817.469909,
+"total": 116228008467.18112,
+"boss_only": 116228008467.18112,
+"normal_only": 7747841271.85031,
 "aps": 1.2896999999999998
 },
 "companion_main": {
@@ -1345,49 +1345,49 @@
 "workbook": {
 "stats": {
 "companion_summon_time_increase_pct": {
-"total": 241214914703.11652,
-"boss": 71980813004.89432,
-"normal": 354037649168.59796,
-"units_per_1pct": 0.327257777192269,
+"total": 245332742563.18695,
+"boss": 71150321130.43918,
+"normal": 361454356851.6854,
+"units_per_1pct": 0.32512783969514836,
 "current": 12.9,
 "new": 13.9,
 "baseline": 236853298290.6231,
 "new_total": 246951656412.08905,
-"dps_gain": 7314794389.902276,
-"pct_gain": 103.05569514215848
+"dps_gain": 7490230711.325527,
+"pct_gain": 103.075713236177
 },
 "status_effect_damage": {
-"total": 240051137185.3645,
-"boss": 66858002033.225174,
-"normal": 355513227286.7907,
+"total": 244209816194.00293,
+"boss": 66050420319.10531,
+"normal": 362982746777.268,
 "units_per_1pct": 4.235505743918754,
 "current": 30.0,
 "new": 31.0,
 "baseline": 236853298290.6231,
 "new_total": 237554686189.88925,
-"dps_gain": 565180051.0706197,
+"dps_gain": 574968534.3924487,
 "pct_gain": 100.23609931386252
 },
 "skill_cooldown_decrease": {
-"total": 253746968184.794,
-"boss": 70691884437.80579,
-"normal": 375783690682.7863,
-"units_per_1pct": 0.16766217636855738,
+"total": 258160030319.94275,
+"boss": 69833163445.29573,
+"normal": 383711274903.04083,
+"units_per_1pct": 0.1675946097332018,
 "current": 1.0,
 "new": 2.0,
 "baseline": 236853298290.6231,
 "new_total": 252406820041.83038,
-"dps_gain": 14277658828.642187,
-"pct_gain": 105.96437444425024
+"dps_gain": 14530792689.981588,
+"pct_gain": 105.96677901271363
 }
 },
 "toggles": {
 "horn_flute": {
-"total": 273661756179.76877,
+"total": 278407494616.06006,
 "boss": 91015565943.27496,
 "normal": 386799307850.1715,
-"dps_gain": 34202345250.23878,
-"pct_gain": 114.28774818002483,
+"dps_gain": 34794944273.14462,
+"pct_gain": 114.28784703402187,
 "unlocked": true
 }
 },
@@ -1396,32 +1396,32 @@
 {
 "name": "Wind Archer",
 "level": 10.0,
-"gain": 42895178374.9113,
-"pct": 126.67740706853401,
+"gain": 43343440818.869,
+"pct": 126.9561908420033,
 "unlocked": true,
 "rank": 5.0
 },
 {
 "name": "Dawn Warrior",
 "level": 7.0,
-"gain": 52591029089.433586,
-"pct": 132.70745907406044,
+"gain": 53128722804.59983,
+"pct": 133.04186202238975,
 "unlocked": true,
 "rank": 3.0
 },
 {
 "name": "Blaze Wizard",
 "level": 5.0,
-"gain": 79316033343.99667,
-"pct": 149.32829722924754,
+"gain": 81162887244.08493,
+"pct": 150.47689423141273,
 "unlocked": true,
 "rank": 2.0
 },
 {
 "name": "IL Mage",
 "level": 1.0,
-"gain": 12830824393.26132,
-"pct": 107.97975759355066,
+"gain": 12963685449.391651,
+"pct": 108.06238665845314,
 "unlocked": true,
 "rank": 13.0
 },
@@ -1436,32 +1436,32 @@
 {
 "name": "Bishop",
 "level": 10.0,
-"gain": 86887829007.2899,
-"pct": 154.0373550488457,
+"gain": 88711238810.72021,
+"pct": 155.1713716777943,
 "unlocked": true,
 "rank": 1.0
 },
 {
 "name": "Night Walker",
 "level": 7.0,
-"gain": 32464916995.935005,
-"pct": 120.1906097365312,
+"gain": 32816611865.864803,
+"pct": 120.40933611941342,
 "unlocked": true,
 "rank": 7
 },
 {
 "name": "Hero",
 "level": 5.0,
-"gain": 31780540309.262882,
-"pct": 119.76498158553031,
+"gain": 32121841686.988174,
+"pct": 119.97724403859786,
 "unlocked": true,
 "rank": 8
 },
 {
 "name": "Paladin",
 "level": 1.0,
-"gain": 25660018793.397636,
-"pct": 115.95850146034314,
+"gain": 25953597326.21041,
+"pct": 116.14108407972235,
 "unlocked": true,
 "rank": 11.0
 },
@@ -1476,32 +1476,32 @@
 {
 "name": "Bow Master",
 "level": 10.0,
-"gain": 46829134401.32458,
-"pct": 129.12401646106474,
+"gain": 46950539161.95903,
+"pct": 129.19952061659467,
 "unlocked": true,
 "rank": 4.0
 },
 {
 "name": "Marksman",
 "level": 7.0,
-"gain": 28886363870.93089,
-"pct": 117.96503282908218,
+"gain": 28909686065.25826,
+"pct": 117.9795373886941,
 "unlocked": true,
 "rank": 10
 },
 {
 "name": "Night Lord",
 "level": 5.0,
-"gain": 30217481777.516235,
-"pct": 118.79288284849045,
+"gain": 29576733997.854046,
+"pct": 118.39438842571624,
 "unlocked": true,
 "rank": 9
 },
 {
 "name": "Shadower",
 "level": 1.0,
-"gain": 14806185085.797167,
-"pct": 109.20827565311843,
+"gain": 14963296833.137478,
+"pct": 109.30598672923084,
 "unlocked": true,
 "rank": 12.0
 },
@@ -1516,8 +1516,8 @@
 {
 "name": "Corsair",
 "level": 10.0,
-"gain": 39383324882.194786,
-"pct": 124.49331205507097,
+"gain": 39680673544.37503,
+"pct": 124.67823939662286,
 "unlocked": true,
 "rank": 6.0
 }
@@ -1533,153 +1533,153 @@
 },
 {
 "total_pct": 5.0,
-"avg_boss_dps_change": 0.021883932364473502,
+"avg_boss_dps_change": 0.022161352759869413,
 "boss_phase_time_factor": 1.0,
-"boss_damage_change": 0.021883932364473502,
-"normal_dps_change": -0.006034758526706652,
-"weighted_dps_change": 0.005132717829765543
+"boss_damage_change": 0.022161352759869635,
+"normal_dps_change": -0.006328113504305621,
+"weighted_dps_change": 0.005067673001364348
 },
 {
 "total_pct": 8.0,
-"avg_boss_dps_change": 0.0342650167178038,
+"avg_boss_dps_change": 0.03469943359562255,
 "boss_phase_time_factor": 1.0,
-"boss_damage_change": 0.0342650167178038,
-"normal_dps_change": -0.00939075298872949,
-"weighted_dps_change": 0.00807155489388367
+"boss_damage_change": 0.03469943359562255,
+"normal_dps_change": -0.009847252016463304,
+"weighted_dps_change": 0.007971422228370884
 },
 {
 "total_pct": 10.0,
-"avg_boss_dps_change": 0.04189388089397972,
+"avg_boss_dps_change": 0.04242499941663325,
 "boss_phase_time_factor": 1.0,
-"boss_damage_change": 0.04189388089397972,
-"normal_dps_change": -0.011527629150182905,
-"weighted_dps_change": 0.009840974867482366
+"boss_damage_change": 0.04242499941663325,
+"normal_dps_change": -0.012088009835360403,
+"weighted_dps_change": 0.009717193865437013
 },
 {
 "total_pct": 12.0,
-"avg_boss_dps_change": 0.04952323627172395,
+"avg_boss_dps_change": 0.05015110757307317,
 "boss_phase_time_factor": 1.0,
-"boss_damage_change": 0.04952323627172417,
-"normal_dps_change": -0.013589102786732421,
-"weighted_dps_change": 0.011655832836650282
+"boss_damage_change": 0.05015110757307317,
+"normal_dps_change": -0.014249701192323716,
+"weighted_dps_change": 0.01151062231383504
 },
 {
 "total_pct": 13.0,
-"avg_boss_dps_change": 0.007830801702550572,
+"avg_boss_dps_change": 0.008956527767179256,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.10028632742802857,
-"normal_dps_change": -0.014774347381802722,
-"weighted_dps_change": 0.031249922542129882
+"boss_damage_change": 0.10151532439383648,
+"normal_dps_change": -0.015493554373158025,
+"weighted_dps_change": 0.03130999713363969
 },
 {
 "total_pct": 15.0,
-"avg_boss_dps_change": 0.014849822050984285,
+"avg_boss_dps_change": 0.01606447680415468,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.10794925270107458,
-"normal_dps_change": -0.01672574833580831,
-"weighted_dps_change": 0.03314425207894489
+"boss_damage_change": 0.1092753364198904,
+"normal_dps_change": -0.01753980111668496,
+"weighted_dps_change": 0.03318625389794505
 },
 {
 "total_pct": 16.0,
-"avg_boss_dps_change": 0.01835949997334141,
+"avg_boss_dps_change": 0.01961863680034237,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.11178089847447437,
-"normal_dps_change": -0.017676522643925052,
-"weighted_dps_change": 0.034106445803434804
+"boss_damage_change": 0.11315554492581303,
+"normal_dps_change": -0.01853678742644871,
+"weighted_dps_change": 0.03414014551445588
 },
 {
 "total_pct": 18.0,
-"avg_boss_dps_change": 0.02537917632664377,
+"avg_boss_dps_change": 0.02672731117635352,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.11944453993240622,
-"normal_dps_change": -0.019530304991418834,
-"weighted_dps_change": 0.03605963297811132
+"boss_damage_change": 0.12091634883143887,
+"normal_dps_change": -0.02048067327399039,
+"weighted_dps_change": 0.03607813556818118
 },
 {
 "total_pct": 20.0,
-"avg_boss_dps_change": 0.032399261269022483,
+"avg_boss_dps_change": 0.03383643732585151,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.1271086274622122,
-"normal_dps_change": -0.02132302022782795,
-"weighted_dps_change": 0.03804963884818813
+"boss_damage_change": 0.12867764595496345,
+"normal_dps_change": -0.022360525277868026,
+"weighted_dps_change": 0.038054743215264475
 },
 {
 "total_pct": 21.0,
-"avg_boss_dps_change": 0.035909450294927314,
+"avg_boss_dps_change": 0.03739116244490992,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.13094083122634248,
-"normal_dps_change": -0.02219741252025398,
-"weighted_dps_change": 0.039057884978384694
+"boss_damage_change": 0.13255847142651866,
+"normal_dps_change": -0.023277418820877083,
+"weighted_dps_change": 0.03905693727808113
 },
 {
 "total_pct": 24.0,
-"avg_boss_dps_change": 0.046440573764537474,
+"avg_boss_dps_change": 0.04805595299989962,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.14243804995243603,
-"normal_dps_change": -0.024736929387223827,
-"weighted_dps_change": 0.04213306234864023
+"boss_damage_change": 0.14420161947549226,
+"normal_dps_change": -0.025940374910497832,
+"weighted_dps_change": 0.04211642284389816
 },
 {
 "total_pct": 28.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.06574687667580514,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16351545807547252,
+"normal_dps_change": -0.029463926862571377,
+"weighted_dps_change": 0.047727827112646226
 },
 {
 "total_pct": 32.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 },
 {
 "total_pct": 36.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 },
 {
 "total_pct": 40.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 },
 {
 "total_pct": 44.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 },
 {
 "total_pct": 52.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 },
 {
 "total_pct": 60.0,
-"avg_boss_dps_change": 0.05463199418565767,
+"avg_boss_dps_change": 0.07167199873515506,
 "boss_phase_time_factor": 1.0917371502927782,
-"boss_damage_change": 0.15138092793983993,
-"normal_dps_change": -0.026629649873365357,
-"weighted_dps_change": 0.04457458125191671
+"boss_damage_change": 0.16998413394768397,
+"normal_dps_change": -0.030800029358059478,
+"weighted_dps_change": 0.049513635964237857
 }
 ],
 "summary": {
-"total": 239382335265.78955,
-"boss_only": 66760493698.537704,
-"normal_only": 354463562977.29083,
+"total": 243528252999.1526,
+"boss_only": 65954089793.29147,
+"normal_only": 361911028469.7266,
 "aps": 1.2560624999999999
 },
 "companion_main": {

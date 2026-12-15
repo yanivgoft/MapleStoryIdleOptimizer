@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ENGINE-ONLY: Breakthrough fight length from chapter 39 and where skill stuns work on a boss (user, 2026-12-14).
 
-* Chapter Breakthrough from chapter 39: 19 s of normal monsters + 17 s of boss = 36 s (before: 20 + 20 = 40 s); the boss appears at 19 s.
+* Chapter Breakthrough from chapter 39: 19 s of normal monsters + 17.5 s of boss = 36.5 s (before: 20 + 20 = 40 s); the boss appears at 19 s.
 * Skill stuns (companion and the player's own) do not work on the boss of Chapter Boss / Weapon Dungeon / Enhancement Dungeon / World Boss / Hero Dungeon: those bosses are
   only stunned / knocked out where the content does it itself (``content.ko_windows``: World Boss, Enhancement Dungeon).  Normal monsters are stunned normally.
 * The Breakthrough boss has debuff tolerance: stuns on it are 53 % shorter (a 4.5 s companion stun lands as 2.115 s) - in the fight extension and in the stunned share.
@@ -36,8 +36,8 @@ def test_breakthrough_length_by_chapter():
         assert (c.fight_duration, c.boss_appear) == (40, 20), cs
     for cs in ("39-1", "39-5", "40-3", "45-1"):
         c = _content("Breakthrough", cs)
-        assert (c.fight_duration, c.boss_appear) == (36, 19), cs
-    assert content_mod.boss_appear_time("Breakthrough", 36) == 19 and content_mod.boss_appear_time("Breakthrough", 40) == 20
+        assert (c.fight_duration, c.boss_appear) == (36.5, 19), cs
+    assert content_mod.boss_appear_time("Breakthrough", 36.5) == 19 and content_mod.boss_appear_time("Breakthrough", 40) == 20
     assert content_mod.boss_appear_time("Hero Dungeon", 50) == 30 and content_mod.boss_appear_time("World Boss", 75) == 0
     for ct in ("Hero Dungeon", "World Boss", "Chapter Boss"):                       # other contents do not depend on the chapter
         assert _content(ct, "45").fight_duration == _content(ct, "28").fight_duration
@@ -78,9 +78,9 @@ def test_no_stun_on_the_boss_of_the_other_contents():
 
 
 def test_stunned_shares_are_per_phase():
-    # Blaze Wizard Lv10 (summoned at 7 s): 3 x 1.5 s of stun in the normal phase (full length, normal monsters have no tolerance) and one stun of 2.115 s on the boss.
+    # Blaze Wizard Lv10 (summoned at 6 s): 3 x 1.5 s of stun in the normal phase (full length, normal monsters have no tolerance) and one stun of 2.115 s on the boss.
     # Normal phase: stunned seconds / the phase's own length; boss phase: the fight is lengthened by E and the boss branch carries E / (boss phase) of stun windows.
-    for cs, tb0, boss in (("38-9", 20, 20), ("39-5", 19, 17)):
+    for cs, tb0, boss in (("38-9", 20, 20), ("39-5", 19, 17.5)):
         r = comp_mod.run(_stub("Breakthrough", cs), "Blaze Wizard", 10, 0)
         assert math.isclose(r["stunfracN"] * tb0, 4.5, rel_tol=1e-12), (cs, r["stunfracN"] * tb0)
         assert math.isclose(r["stunfracB"] * boss, r["E"], rel_tol=1e-12) and math.isclose(r["E"], 2.115, rel_tol=1e-12), (cs, r["stunfracB"], r["E"])
