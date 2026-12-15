@@ -6,9 +6,24 @@ def attack_value(flat_attack, attack_pct):
     return flat_attack * (1 + attack_pct / 100)
 
 
-def defense_reduction(monster_defense, def_pen):
-    """Damage multiplier of the monster's defense after Defense Penetration."""
-    return 5000 / (6000 + monster_defense * (1 - def_pen / 100))
+MAX_DEF_PEN = 99.9  # 999 per thousand
+
+
+def effective_defense(monster_defense, def_pen):
+    """Resolve ordinary pierce from percent. Preserve fractional estimates until the final truncation."""
+    if monster_defense <= 0:
+        return 0
+    pierce = min(MAX_DEF_PEN, max(0, def_pen)) * 10
+    raw = monster_defense * (1000 - pierce) / 1000
+    # Composed percentages can put a mathematically integral result just below its boundary.
+    return max(1, int(round(raw, 9)))
+
+
+def defense_reduction(monster_defense, def_pen, *, ignore_defense=False):
+    """Return the surviving damage fraction. Explicit bypass is independent of penetration."""
+    if ignore_defense or monster_defense <= 0:
+        return 1.0
+    return 5000 / (6000 + effective_defense(monster_defense, def_pen))
 
 
 def expected_hit(base_hit, min_damage, max_damage, crit_rate, crit_damage):
