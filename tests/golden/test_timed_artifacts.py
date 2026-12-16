@@ -17,6 +17,15 @@ class TimedArtifactTests(unittest.TestCase):
                                   (60000, 3, 20), (85000, 3, 0)]:
             self.assertAlmostEqual(timer_factor(pre, at, 30), (100 + stacks * 20) / 110 * (140 + charm) / 148)
 
+    def test_icy_recovery_can_fund_a_cast_during_a_wait(self):
+        from engine.common.timeline import rotate
+        row = dict(id=123, cost=10, cd=5000, duration=100, events=[0])
+        balances = []
+        casts = rotate([row], 6000, 0, capacity=500, initial=0, icy=True, balances=balances)
+        self.assertEqual([c.start for c in casts], [4000])
+        self.assertEqual(balances, [(0, 0), (2000, 5), (4000, 10), (4000, 0)])
+        self.assertFalse(rotate([row], 6000, 0, capacity=500, initial=0))
+
     def test_candle_windows(self):
         art = SimpleNamespace(equipped={"candle": 0},
                               rows={"candle_final_damage": 4, "candle_boss_damage": 10})

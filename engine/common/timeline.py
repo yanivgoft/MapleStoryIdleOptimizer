@@ -59,10 +59,13 @@ def synced_impact(skill, at, speed, boundaries=()):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None):
+           potion=0, threshold=80, uses=None, icy=False, balances=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast."""
     time = start
     mp = capacity if initial is None else min(initial, capacity)
+    if balances is not None:
+        balances.append((start, mp))
+    ice_tick = 2000 if capacity and icy else end + 1
     interval = max(1, interval)
     tick = interval if capacity and recovery else end + 1
     check = 1000 if capacity and potion else end + 1
@@ -70,10 +73,14 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
-        while min(tick, check) <= min(time, end - 1):
-            if tick <= check:
+        while min(tick, ice_tick, check) <= min(time, end - 1):
+            clock = min(tick, ice_tick, check)
+            if clock == tick:
                 mp = min(capacity, mp + recovery)
                 tick += interval
+            elif clock == ice_tick:
+                mp = min(capacity, mp + capacity / 100)
+                ice_tick += 2000
             elif mp < capacity and 100 * mp <= capacity * threshold:
                 restored = min(potion, capacity - mp)
                 if uses is not None:
@@ -82,9 +89,11 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 check += 12000
             else:
                 check += 1000
+            if balances is not None and balances[-1][1] != mp:
+                balances.append((clock, mp))
         if time >= end:
             break
-        wake = min(end, check)
+        wake = min(end, check, ice_tick)
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
@@ -98,6 +107,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 continue
             if capacity:
                 mp -= cost
+                if balances is not None and cost:
+                    balances.append((time, mp))
             scale = 1 + speed_at(speed, windows.values(), time) / 100
             release = time + max(1, int(row["duration"] / scale + .5))
             events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
@@ -147,7 +158,12 @@ class Timeline:
         step = min(9, max(0, int(inputs.get("timeline_step") or 0)))
         amount = POTIONS[level - 1][step] if level else 0
         self.potions = []
+        self.balances = []
+        from ..artifacts import resolve_slots
+        slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
+        self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.casts = rotate(self.actions, self.duration, self.speed, capacity=self.capacity,
+                            icy=self.icy, balances=self.balances if self.icy else None,
                             potion=amount, threshold=80 if inputs.get("timeline_threshold") is None else inputs["timeline_threshold"], uses=self.potions,
                             recovery=inputs.get("timeline_recovery") or 0,
                             interval=max(100, round(1000 * (inputs.get("timeline_tick") or 1))), bdi=self.bdi)
