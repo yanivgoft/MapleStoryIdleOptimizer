@@ -138,7 +138,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     strip = m.e_engine
     return dict(
         timeline=m.content.timeline, mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
-        tb0=m.content.boss_appear if m.content.timeline else content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
+        tb0=m.content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
         engine_host=True, bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,

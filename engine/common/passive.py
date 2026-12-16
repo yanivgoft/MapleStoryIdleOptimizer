@@ -2,7 +2,7 @@
 from collections import deque
 
 from .damage import q_roll
-from .impact import landed_time, octopunch_followup
+from .impact import landed_time, boss_followup
 
 
 def activations(attempts, cooldown):
@@ -42,8 +42,8 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         candidates = hits
         if octopunch_boss and branch == "boss":
             # The second operation gets its own first-hit check, with the same ICD.
-            extra = [(follow, key) for at, key in hits if key == "OCTOPUNCH"
-                     if (follow := octopunch_followup(at, split, end)) is not None]
+            extra = [(follow, key) for at, key in hits
+                     if (follow := boss_followup(actions[key]["id"], at, split, end)) is not None]
             candidates = sorted(hits + extra)
         attempts = ((at, probability(key, "normal" if at < split else branch))
                     for at, key in candidates if at < end and (branch == "boss" or not split or at < split))

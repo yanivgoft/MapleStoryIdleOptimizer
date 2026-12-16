@@ -8,9 +8,14 @@ type Props = {timeline?: import("../types").ComputeResult["timeline"]; classId: 
 const seconds = (ms: number) => Number((ms / 1000).toFixed(3));
 const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-function field(label: string, value: number, change: (n: number) => void, max = 10000000, min = 0, step = 1) {
-  return <label>{label}<input type="number" value={value} min={min} max={max} step={step}
-    onChange={e => change(bound(Number(e.target.value), min, max))} /></label>;
+/** A number input that keeps what the user types (no clamping per keystroke): the value is clamped where it is USED and the box is tidied on blur. */
+function Field({label, value, onCommit, max = 10000000, min = 0, step = 1}:
+  {label: string; value: number; onCommit: (n: number) => void; max?: number; min?: number; step?: number}) {
+  const [draft, setDraft] = useState(String(value));
+  const apply = (text: string) => { const n = text.trim() === "" || Number.isNaN(Number(text)) ? min : bound(Number(text), min, max); onCommit(n); return n; };
+  return <label>{label}<input type="number" value={draft} min={min} max={max} step={step}
+    onChange={e => { setDraft(e.target.value); apply(e.target.value); }}
+    onBlur={e => setDraft(String(apply(e.target.value)))} /></label>;
 }
 
 /** The server's scored rotation (``timeline`` of the compute result): activation times, impacts, stuns, MP potions, Peach / Lava / artifact timings. */
@@ -54,8 +59,7 @@ export function CastPlanner(props: Props) {
         {!!t.peach.targets?.length && <p>One removal per wave · {t.peach.targets.map(s =>
           s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2")).join(" or ")}.
           The score assumes a retry for a defensive buff when available on the first qualifying attack.</p>}
-        {t.peach.unresolved ? <p>Buff timing depends on a skill branch. No dispel assumed.</p>
-          : t.peach.dispels.length ? <ul>{t.peach.dispels.map(([at, p]) =>
+        {t.peach.dispels.length ? <ul>{t.peach.dispels.map(([at, p]) =>
             <li key={at}>{seconds(at)}–{seconds(Math.min(t.end_ms, at + 5000))} s · {(100 * p).toFixed(1)}% estimated chance of this window</li>)}</ul>
           : <p>No qualifying buff window reached.</p>}
         {t.peach.world && <WorldPeachPanel world={t.peach.world} saved={t.peach.defense_saved_ms ?? 0} />}
@@ -86,7 +90,7 @@ export function CastPlanner(props: Props) {
         <p>For moving projectiles, enter distance along the path. For distance delays, use the gap
           to the target ignoring the Z axis. Delays shown are added to the affected hits only.
           Hit area, turns, retargeting and pulse timing can change contact. This distance does not change DPS.</p>
-        {field("Distance (mm)", gap, setGap, 100000)}
+        <Field label="Distance (mm)" value={gap} onCommit={setGap} max={100000} />
         <ul>{[...new Set(rows.map(r => r.id))].map(id => {
           const path = travel(id, gap);
           const delay = distanceDelay(id, gap);
@@ -110,7 +114,7 @@ export function CastPlanner(props: Props) {
           <li key={i}>{actor} at {seconds(time)} s · {seconds(length)} s after resistance
             {chance < 1 && <> · {Number((chance * 100).toFixed(1))}% chance</>}</li>)}</ul>
       </>}
-      <div className="table-wrap"><table><thead><tr><th>Time (s)</th><th>Actor</th><th>Skill</th><th>Events (s)</th></tr></thead>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scored rotation table"><table><thead><tr><th>Time (s)</th><th>Actor</th><th>Skill</th><th>Events (s)</th></tr></thead>
         <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{seconds(at)}</td><td>{actor}</td>
           <th>{names.find(s => s.id === id)?.name ?? id}</th><td>{events.map(seconds).join(", ")}</td></tr>)}</tbody></table></div>
       {t.expected_rows.length > 0 && <p>Rows using estimated rates — {t.expected_rows.map(k => k.replaceAll("_", " ").toLowerCase()).join(", ")}.</p>}

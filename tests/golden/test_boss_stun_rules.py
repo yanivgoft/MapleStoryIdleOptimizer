@@ -37,8 +37,11 @@ def test_breakthrough_length_by_chapter():
     for cs in ("39-1", "39-5", "40-3", "45-1"):
         c = _content("Breakthrough", cs)
         assert (c.fight_duration, c.boss_appear) == (36.5, 19), cs
-    assert content_mod.boss_appear_time("Breakthrough", 36.5) == 19 and content_mod.boss_appear_time("Breakthrough", 39) == 19
-    assert content_mod.boss_appear_time("Hero Dungeon", 50) == 30 and content_mod.boss_appear_time("World Boss", 75) == 0
+    # the boss spawn follows the chapter (and a measured walk shortens nothing: it lengthens the fight), never the fight length
+    assert content_mod.boss_appear_time("Breakthrough", 39) == 19 and content_mod.boss_appear_time("Breakthrough", 3) == 19
+    assert content_mod.boss_appear_time("Breakthrough", 2) == 20 and _content("Breakthrough", "2-5").boss_appear == 20
+    assert content_mod.Content("Breakthrough", "40-1", 0, "Equal", walk=12).boss_appear == 19
+    assert content_mod.boss_appear_time("Hero Dungeon") == 30 and content_mod.boss_appear_time("World Boss") == 0
     for ct in ("Hero Dungeon", "World Boss", "Chapter Boss"):                       # other contents do not depend on the chapter
         assert _content(ct, "45").fight_duration == _content(ct, "28").fight_duration
 

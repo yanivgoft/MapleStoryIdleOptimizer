@@ -83,7 +83,7 @@ def _num(v):
 
 def _copy_ctx(c, crit_rate):
     return art_mod.Ctx(c.content_type, c.monster_type, c.fight_duration, c.pvp_len, c.fixed_duration_active, aps=c.aps, startup=c.startup, crit_rate=crit_rate,
-                       attack_speed=c.attack_speed, horn_uptime=c.horn_uptime)
+                       attack_speed=c.attack_speed, horn_uptime=c.horn_uptime, icy_mp=c.icy_mp, bdi=c.bdi, boss_appear=c.boss_appear)
 
 
 def _crit_offset(probe, typed):

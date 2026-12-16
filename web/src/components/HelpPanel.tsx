@@ -56,7 +56,7 @@ function FieldHints({ schema }: { schema: ClassSchema | null }) {
 function ClassTable({ classes }: { classes: ClassInfo[] }) {
   const groups = useMemo(() => groupClasses(classes), [classes]);
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="What each class supports table">
       <table className="help-table">
         <caption className="sr-only">What each class supports</caption>
         <thead>

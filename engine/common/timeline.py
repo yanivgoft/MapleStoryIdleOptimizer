@@ -15,6 +15,13 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
 PLAYERS = json.loads((DATA / "playerCasts.json").read_text())
 ALLIES = json.loads((DATA / "companionCasts.json").read_text())
+
+
+def ms(value):
+    """Milliseconds from a float, rounding HALF UP like the web's ``Math.round`` (Python's ``round`` is banker's: 0.5 -> 0, 2.5 -> 2)."""
+    return math.floor(value + 0.5)
+
+
 POTION_COOLDOWN_MS = 12000        # an MP potion restores to full MP; it can be used again after 12 s (the rotation checks once per second)
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
 EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
@@ -124,7 +131,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             ready[group] = time + row["cd"]
             buff = EFFECTS.get(row["id"], {}).get("AttackSpeed")
             if buff and events:
-                windows[group] = (events[0], events[0] + round(buff[1] * (1 + bdi / 100)), buff[0])
+                windows[group] = (events[0], events[0] + ms(buff[1] * (1 + bdi / 100)), buff[0])
             time = release
             break
         else:
@@ -225,11 +232,11 @@ def player_actions(job, inputs):
         # MP cost scales with the SAME effective skill level the damage uses (tier base 60 / 90 / 120 / (character level - 100) x 3 plus the tier and all-skill bonuses)
         learned = int(input_level(row["job"], level, *(inputs.get(k) or 0 for k in ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all"))))
         cost = row["mp"] if row["fixed"] else row["mp"] * FACTORS[max(0, min(999, learned-1))] // 1000
-        cd = round(1000 * mastered[row["id"]]) if row["id"] in mastered else row["cd"]
+        cd = ms(1000 * mastered[row["id"]]) if row["id"] in mastered else row["cd"]
         if row["id"] in COOLDOWN_OVERRIDES and level >= COOLDOWN_OVERRIDES[row["id"]][0]:
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
-            cd = round(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+            cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
@@ -291,13 +298,13 @@ class Timeline:
 
     def __init__(self, job, inputs, duration, boss_ms=0):
         self.job = job
-        self.duration = round(duration * 1000)
+        self.duration = ms(duration * 1000)
         self.summon = inputs.get("timeline_summon") or 0
         sens = inputs.get("_sens") or {}
         self.speed = (inputs.get("attack_speed") or 0) + sens.get("attack_speed_extra", 0)
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
         self.actions = tuple(player_actions(job, inputs))
-        self.shield_ms = round((inputs.get("timeline_shield") or 0) * 1000)
+        self.shield_ms = ms((inputs.get("timeline_shield") or 0) * 1000)
         # Total MP as the preset page shows it (MP% already inside); 0 = not entered = unlimited.  Stat sweeps add to it through ``_sens["mp_extra"]``.
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
         from ..artifacts import resolve_slots
@@ -337,7 +344,7 @@ class Timeline:
                 continue
             for stat, (amount, length) in self.effect_specs.get(cast.skill, {}).items():
                 if stat != "Weakness":
-                    length = round(length * (1 + self.bdi / 100))
+                    length = ms(length * (1 + self.bdi / 100))
                 start = cast.events[0] + START_DELAY.get(cast.skill, 0)
                 self.effects.setdefault((stat, cast.skill), []).append((start, start + length, amount))
 
@@ -394,8 +401,8 @@ def ally_rotation(choice, level, speed, duration):
 
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
-    speed, _, _ = timeline.snapshot(round(summon * 1000))
-    casts = ally_rotation(choice, level, round(speed, 6), round(duration * 1000))
+    speed, _, _ = timeline.snapshot(ms(summon * 1000))
+    casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
     offsets = {i: [] for i in range(4)}
     for c in casts:
         if c.events:

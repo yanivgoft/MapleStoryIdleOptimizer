@@ -174,9 +174,8 @@ class _Model(model_mod.ModelBase):
         # ---- artifacts (equip effects): slots, the early quantities (Attack% bucket / Hexagon / Charm) and Soul Contract's cooldown decrease ----
         self.eq = eq = sens["eq"] if "eq" in sens else art_mod.resolve_slots(inp.raw("artifacts"))   # (Sensitivity: an equip-toggle what-if may exceed 4 slots)
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
-                                          crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
-        actx.icy_mp = inp.raw("icy_mp")
-        actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
+                                          crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
+                                          icy_mp=inp.raw("icy_mp"), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -380,7 +379,7 @@ class _Model(model_mod.ModelBase):
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen, self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                                                       self.crit_damage + self.crit_damage_bonus + self.art_crit_damage)
         # Hexagon / Charm differ between the two phases of Breakthrough / Hero Dungeon: per-phase timing factor (engine-off rows)
-        self.ph_b, self.ph_n = art_mod.phase_state_ratios(content_type, fight_duration, pre.hex_v, pre.hex_avg, self.attack_bucket_avg,
+        self.ph_b, self.ph_n = art_mod.phase_state_ratios(self.content.boss_appear, fight_duration, pre.hex_v, pre.hex_avg, self.attack_bucket_avg,
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- status engine pass 2: the skills' casts (weight of one cast = its boss damage before any timing factor) ----

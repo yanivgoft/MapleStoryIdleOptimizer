@@ -170,7 +170,7 @@ interface EditorProps {
 export function GearEditor({ meta, state, onState }: EditorProps) {
   const update = (slot: string, type: string, row: GearRowState) => onState(setRow(state, slot, type, row));
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Current potential lines table">
       <table className="cube-table" aria-label="Current potential lines">
         <thead>
           <tr>
@@ -267,7 +267,7 @@ export function CubeResults({
   const [openWhy, setOpenWhy] = useState<string | null>(null);
   if (!rows.length) return null;
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Cube recommendations table">
       <table className="sens-table cube-results" aria-label="Cube recommendations">
         <thead>
           <tr>

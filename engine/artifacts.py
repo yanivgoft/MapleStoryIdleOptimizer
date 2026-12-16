@@ -22,7 +22,6 @@ Every function takes plain numbers and mirrors the operation order of the Excel 
 """
 import math
 
-from .common import content as content_mod
 from .common.damage import defense_reduction, crit_probability
 from .data import artifacts as AD
 from .data import artifacts_extra as AX
@@ -114,10 +113,10 @@ class Ctx:
     """The numbers the artifact effects read from the rest of the model."""
 
     __slots__ = ("content_type", "monster_type", "fight_duration", "pvp_len", "fixed_duration_active", "aps", "startup",
-                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "icy_mp")
+                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "icy_mp", "boss_appear")
 
     def __init__(self, content_type, monster_type, fight_duration, pvp_len, fixed_duration_active, aps=0.0, startup=0.0, crit_rate=0.0,
-                 attack_speed=0.0, horn_uptime=0.0):
+                 attack_speed=0.0, horn_uptime=0.0, icy_mp=None, bdi=0.0, boss_appear=0.0):
         self.content_type = content_type
         self.monster_type = monster_type
         self.fight_duration = fight_duration            # the Inputs "Fixed Fight Duration" (0 = steady state and PvP)
@@ -128,8 +127,9 @@ class Ctx:
         self.crit_rate = crit_rate                      # Inputs Crit Rate (raw, before artifact sources)
         self.attack_speed = attack_speed                # Inputs Attack Speed (base)
         self.horn_uptime = horn_uptime
-        self.icy_mp = None
-        self.bdi = 0.0                                  # Buff Duration Increase % (set by the class): Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
+        self.icy_mp = icy_mp                            # Inputs "Icy Soul Rock MP band" (None / "Estimated average" = estimated)
+        self.bdi = bdi                                  # Buff Duration Increase %: Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
+        self.boss_appear = boss_appear                  # second the boss appears (``Content.boss_appear``; 0 where the content has no normal phase first)
 
     @property
     def pvp(self):
@@ -205,15 +205,11 @@ def old_music_box_uptime(content_type):
     return 0
 
 
-def boss_appear_time(content_type, fight_duration):
-    return content_mod.boss_appear_time(content_type, fight_duration)
-
-
 def chalice_uptimes(c):
     """(normal-branch uptime, boss-branch uptime) of Chalice's 30 s Final Damage window at the END of the fight (steady state: a per-kill
     proc chance at an assumed kill rate)."""
     t = c.fight_duration
-    appear = boss_appear_time(c.content_type, c.fight_duration)
+    appear = c.boss_appear
     normal_phase_end = appear if c.monster_type == "breakthrough" else t
     window = 30 * (1 + c.bdi / 100)                  # the 30 s Final Damage buff scales with Buff Duration Increase (user, 2026-12-08)
     activation_start = max(0, t - window)
@@ -237,13 +233,13 @@ def peach_uptime(aps):
 def sealed_bottle_stacks(c):
     """Sealed Bottle (patch 2026-11-26): every enemy the player or the companion defeats adds a stack (+1 % Normal, +2 % Boss Monster Damage), up to 10 (30 in
     Chapter Breakthrough).  ``(average stacks in the normal-monster branch, stacks in the boss branch)``: continuous hunting fills the 10 stacks within seconds
-    (the Chalice kill rate, ``CHALICE_KILLS_PER_MINUTE``); Breakthrough / Hero Dungeon kill their normal monsters first (the boss appears at ``boss_appear_time``): the
+    (the Chalice kill rate, ``CHALICE_KILLS_PER_MINUTE``); Breakthrough / Hero Dungeon kill their normal monsters first (the boss appears at ``Ctx.boss_appear``): the
     normal phase ramps from 0 at that kill rate, the boss phase starts with whatever was collected; boss-only content and PvP defeat nobody: no stacks."""
     if c.monster_type == "normal":
         return float(AX.SEALED_BOTTLE_STACKS), float(AX.SEALED_BOTTLE_STACKS)
     if c.monster_type == "breakthrough":
         cap = AX.SEALED_BOTTLE_STACKS_BREAKTHROUGH if c.content_type == "Breakthrough" else AX.SEALED_BOTTLE_STACKS
-        appear = boss_appear_time(c.content_type, c.fight_duration)
+        appear = c.boss_appear
         k = AD.CHALICE_KILLS_PER_MINUTE / 60
         reach = cap / k                                           # seconds until the stacks are full
         avg = k * appear / 2 if appear <= reach else (cap * reach / 2 + cap * (appear - reach)) / appear
@@ -297,12 +293,11 @@ def horn_flute_uptime(c, dw, s0, w0, d, period, time_window):
     return min(1, time_window / period)
 
 
-def phase_state_ratios(content_type, fight_duration, hex_v, hex_avg, bucket_avg, charm_v, charm_avg):
+def phase_state_ratios(tb0, fight_duration, hex_v, hex_avg, bucket_avg, charm_v, charm_avg):
     """(boss-phase factor, normal-phase factor) for contents whose normal-monster phase comes first (Breakthrough: boss at 20 s; Hero Dungeon:
     30 s).  The averaged model uses the fight-average Hexagon stacks and Charm duty; each phase has its own: Hexagon adds a stack every 20 s,
     Charm is up 5 s of every 10 s from second 10.  factor = (state of that phase)/(fight average), applied to every damage row of that branch;
     both are 1 where there is no phase split or neither artifact is equipped (``phase_state_ratios`` of the builder)."""
-    tb0 = boss_appear_time(content_type, fight_duration)
     if tb0 <= 0 or (hex_v == 0 and charm_v == 0):
         return 1.0, 1.0
 
@@ -401,7 +396,7 @@ class Effects:
         # ---- Candle ----
         eff_d = c.eff_d
         eff_active = True if pvp else c.fixed_duration_active
-        appear = boss_appear_time(ct, c.fight_duration)
+        appear = c.boss_appear
         # Single-wave estimate. The delayed boss effect shares the parent expiry.
         candle_share = min(1.0, 40 / eff_d) if eff_active and eff_d > 0 else 0
         rows["candle_final_damage"] = val("candle", "candle_final_damage") * candle_share if on("candle") else 0

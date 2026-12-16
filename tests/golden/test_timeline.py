@@ -56,11 +56,12 @@ class TimelineTests(unittest.TestCase):
 
     def test_octopunch(self):
         from engine.classes import buccaneer
-        from engine.common.impact import octopunch_followup
+        from engine.common.impact import boss_followup
         from engine.common.passive import final_attack
-        self.assertIsNone(octopunch_followup(999, 1000, 2000))
-        self.assertIsNone(octopunch_followup(1800, 1000, 2000))
-        self.assertEqual(octopunch_followup(1000, 1000, 2000), 1200)
+        self.assertIsNone(boss_followup(114020, 999, 1000, 2000))
+        self.assertIsNone(boss_followup(114020, 1800, 1000, 2000))
+        self.assertEqual(boss_followup(114020, 1000, 1000, 2000), 1200)
+        self.assertIsNone(boss_followup(114030, 1000, 1000, 2000))
         for content in ("Breakthrough", "World Boss", "EXP Dungeon"):
             model = buccaneer._Model(dict(buccaneer.defaults(content), level=200, timeline_mode="Buffs first"))
             t = model.event_info

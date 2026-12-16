@@ -78,6 +78,7 @@ class ModelBase:
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"), walk=inp("rush_walk"), extensions=inp.raw("exp_extensions"),
                                                 resist_ignore=inp("resist_ignore"))
+        self.notes = ct.notes                       # appended to by the timeline projection; ``result()["notes"]`` when non-empty
         self.monster_type = ct.monster_type
         self.normal_weight = ct.normal_weight
         self.monster_defense = ct.monster_defense
@@ -217,6 +218,7 @@ class ModelBase:
         return dict(
             total_dps=total,
             **({"timeline": self.event_info} if self.content.timeline else {}),
+            **({"notes": list(self.notes)} if self.notes else {}),
             mp_sweet_spot=self.mp_sweet_spot(),
             artifacts=art,
             player_dps=self.player_dps,

@@ -81,8 +81,6 @@ BREAKTHROUGH_PHASES_LATE = (19, 17.5)
 BREAKTHROUGH_SPAWN = 19          # the scheduled boss spawn (chapters 3 and up); a measured walk is added to it
 BREAKTHROUGH_MAX_WALK = 20
 BREAKTHROUGH_LATE_CHAPTER = 39
-# The Breakthrough boss has debuff tolerance: stuns on it last 53 % shorter (user, 2026-12-14; a 4.5 s companion stun lands as 2.115 s)
-BREAKTHROUGH_BOSS_STUN_TOLERANCE = 0.53
 # Boss-only contents whose boss cannot be stunned by skills at all (user, 2026-12-14): it is only stunned / knocked out where the content itself does it
 # (World Boss and Enhancement Dungeon: ``ko_windows``).  Hero Dungeon's boss phase is the same; the Breakthrough boss IS stunnable (reduced).
 BOSS_STUN_IMMUNE_CONTENT = ("Chapter Boss", "Weapon Dungeon", "Enhancement Dungeon", "World Boss")
@@ -114,14 +112,12 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
     }.get(content_type, 0)
 
 
-def boss_appear_time(content_type, fight_duration):
-    """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the first number of the phase
-    split whose total is ``fight_duration`` (so it follows the chapter); Hero Dungeon: 30 s."""
+def boss_appear_time(content_type, chapter=0):
+    """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
+    (``BREAKTHROUGH_SPAWN`` from chapter 3, the legacy 20 s before; a measured walk is added to the fight length, not to the spawn); Hero Dungeon: 30 s.
+    A function of the content and chapter, never inferred from the fight length."""
     if content_type == "Breakthrough":
-        for normal, boss in (BREAKTHROUGH_PHASES_LATE, BREAKTHROUGH_PHASES, BREAKTHROUGH_FALLBACK):
-            if normal + boss == fight_duration:
-                return normal
-        return BREAKTHROUGH_PHASES[0]
+        return BREAKTHROUGH_SPAWN if chapter >= 3 else BREAKTHROUGH_FALLBACK[0]
     return 30 if content_type == "Hero Dungeon" else 0
 
 
@@ -179,6 +175,7 @@ def ko_windows(fight_duration, first=None):
     def windows(start, duration, offsets):
         return [(start + offset, min(fight_duration, start + offset + duration))
                 for offset in offsets if start + offset < fight_duration]
+    first = first or None             # blank and 0 both mean "not entered" (the field's minimum is 1 s): the content's observed start
     return {"World Boss": windows(24 if first is None else first, 10, (0, 35)),
             "Enhancement Dungeon": windows(21 if first is None else first, 4, (0,))}
 
@@ -196,10 +193,11 @@ class Content:
     """Everything the Inputs sheet derives from the content type (and chapter-stage / defense / emphasis inputs)."""
 
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
-                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline")
+                 "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline", "notes")
 
     def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None, resist_ignore=0):
         self.timeline = None
+        self.notes = []                   # user-facing messages about inputs that cannot apply (``result()["notes"]``), never silence
         self.resist_ignore = resist_ignore
         self.content_type = content_type
         self.chapter, self.stage = parse_chapter_stage(chapter_stage_raw)
@@ -215,10 +213,12 @@ class Content:
             raise ValueError(f"rush_walk must be between 0 and {BREAKTHROUGH_MAX_WALK} seconds (got {walk!r})")
         if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
-        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk:        # (chapters 1-2 have no scheduled boss: the walk is ignored there, see the field help)
+        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk:
             self.fight_duration = BREAKTHROUGH_SPAWN + walk
+        elif content_type == "Breakthrough" and walk:                                 # chapters 1-2 have no scheduled boss: say so instead of ignoring it silently
+            self.notes.append(f"Boss walk of {walk:g} s ignored: chapters 1 and 2 have no scheduled rush boss (the walk applies from chapter 3).")
         if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
             self.fight_duration = 22 + 4 * int(str(extensions))
-        self.boss_appear = boss_appear_time(content_type, self.fight_duration)
+        self.boss_appear = boss_appear_time(content_type, self.chapter)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0

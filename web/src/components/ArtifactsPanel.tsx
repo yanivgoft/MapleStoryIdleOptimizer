@@ -1,5 +1,4 @@
-import { PeachGuide } from "./PeachGuide";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useDebounced } from "../hooks";
 import { useSensitivity } from "../lib/useSensitivity";
@@ -14,6 +13,7 @@ import { ARTIFACT_RANKING_TITLE, EquipRanking } from "./EquipRanking";
 import { potentialTables } from "../lib/artifactPotentials";
 import type { CubesMeta } from "../lib/cubes";
 import type { RequestStatus } from "../lib/liveRequest";
+const PeachGuide = lazy(() => import("./PeachGuide").then((m) => ({ default: m.PeachGuide })));   // pulls bossBuffs.json (94 KB): own chunk
 
 // The artifact ranking is the stat values' artifact part (POST .../sensitivity, which=["artifacts"]) shown with the shared EquipRanking table.
 
@@ -113,7 +113,7 @@ export function ArtifactBreakdown({ result, baselineDps, baselineState }: { resu
   return (
     <section className="card art-breakdown" aria-label="Artifact effects in the calculation">
       <h2>What the equipped artifacts do in this calculation</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Artifact effects table">
         <table>
           <thead>
             <tr>
@@ -231,8 +231,10 @@ export function ArtifactsPanel({ schema, classInfo, state, onState, result, busy
       {equipped > 0 && hasResult && <ArtifactBreakdown result={result!} baselineDps={!busy && !stale ? baseline.dps : null} baselineState={baseline.status} />}
       {equipped > 0 && !hasResult && <p className="empty">{busy ? "Calculating..." : "The artifact breakdown appears after the next calculation."}</p>}
 
-      <PeachGuide mode={state.contentType} stage={String(state.contentType === "World Boss"
-        ? inputs?.world_boss_stage || 20 : inputs?.chapter_stage ?? "")} />
+      <Suspense fallback={null}>
+        <PeachGuide mode={state.contentType} stage={String(state.contentType === "World Boss"
+          ? inputs?.world_boss_stage || 20 : inputs?.chapter_stage ?? "")} />
+      </Suspense>
       <RankingSection classId={state.classId} inputs={rankingInputs} supported={classInfo?.status?.stat_values !== false} onOpenHelp={onOpenHelp} />
 
       <ArtifactsAbout art={art} meta={cubesMeta} contentType={state.contentType} />

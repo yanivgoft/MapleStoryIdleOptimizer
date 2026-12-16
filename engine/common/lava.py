@@ -4,7 +4,7 @@ from math import prod
 
 from .passive import activations
 from .peach import battle_cases, encounter, opportunities, TOUGHNESS
-from ..data.timeline_rules import LAVA_DOTS, SUDDEN_RAID_DEBUFF_MS, ARTIFACT_MISS
+from ..data.timeline_rules import LAVA_DOTS, LAVA_QUEUED_DOTS, LAVA_SHIELD, ARTIFACT_MISS
 
 
 def live_states(roll, at, dispel, removed):
@@ -56,11 +56,11 @@ class Lava:
                      LAVA_DOTS
                      for at in events[skill] if at >= split]
         timeline = model.content.timeline
-        for event in events[14030]:
-            at = timeline.queue_time(14030, event)
-            if at is not None and at >= split:
-                self.dots.append((at, at + SUDDEN_RAID_DEBUFF_MS))
-        job = model.DATA.__name__.split(".")[-1]
+        for skill, duration in LAVA_QUEUED_DOTS:
+            for event in events[skill]:
+                at = timeline.queue_time(skill, event)
+                if at is not None and at >= split:
+                    self.dots.append((at, at + duration))
         frost = getattr(model.DATA, "FROST_DEBUFF", None)                  # Ice/Lightning Mage: a chance per hit to leave a 7 s debuff
         self.frost_ms = frost["duration_ms"] if frost else 0
         self.ice_chance = next((c for level, c in frost["chance"] if model.level >= level), 0.) if frost else 0.
@@ -104,14 +104,16 @@ class Lava:
         if not self.shield_ms:
             return False
         if self.shield_only:
-            start = at - self.split - 26000
+            first, period = LAVA_SHIELD["removable"]
+            start = at - self.split - first
             if start < 0:
                 return False
-            elapsed = start % 25000
+            elapsed = start % period
             return elapsed < self.shield_ms and not (hit is not None and at - elapsed <= hit <= at)
         if self.fixed_shield:
-            start = at - self.split - 29300
-            return start >= 0 and start % 24000 < self.shield_ms
+            first, period = LAVA_SHIELD["fixed"]
+            start = at - self.split - first
+            return start >= 0 and start % period < self.shield_ms
         return False
 
     def factor(self, at, weakness, skill_weakness, guaranteed=False):

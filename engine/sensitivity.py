@@ -708,7 +708,7 @@ def summon_time_table(base):
     choice, lvl = m.companion_choice, m.companion_level
     pb, pn, w = m.pb_total, m.pn_total, base.w
     teff = m.pvp_len if m.monster_type == "pvp" else m.fight_duration
-    tb0 = content_mod.boss_appear_time(m.content_type, m.fight_duration)
+    tb0 = m.content.boss_appear
     tbp = max(0.000001, (teff - tb0) if tb0 > 0 else 1)
     results = {x: comp_mod.run(host, choice, lvl, b0 + x) for x in COMPANION_POT_TOTALS}
 

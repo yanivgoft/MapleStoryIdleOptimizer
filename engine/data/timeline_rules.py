@@ -53,5 +53,13 @@ SOURCES = {
 # Flaming Lava's debuff bookkeeping (engine/common/lava.py): the boss-phase skills that leave a damage-taken DoT state, id -> its length (ms); Sudden Raid's own debuff length;
 # Peach / Silver Pendant: (miss chance per hit, window ms) of an enemy that does not get their debuff
 LAVA_DOTS = ((54040, 20000), (94030, 5000), (104030, 5000))
-SUDDEN_RAID_DEBUFF_MS = 10000
+# queued (speed-synchronised) skills whose queued hit leaves the same kind of damage-taken state: id -> its length (ms)
+LAVA_QUEUED_DOTS = ((14030, 10000),)
+# the boss shield cycles Flaming Lava scores (ms after the boss appears): removable shield (chapter 31) = (first appearance, period), fixed shield (chapter 44) likewise
+LAVA_SHIELD = dict(removable=(26000, 25000), fixed=(29300, 24000))
 ARTIFACT_MISS = ((0.8, 5000), (0.85, 30000))
+
+# skills whose EVERY SOURCES row is an attack opportunity for Peach / Silver Pendant (the others count their first row only)
+MULTI_ROW_SOURCES = {24020, 143020}
+# a skill whose second operation needs a boss already hit by the first: skill id -> delay of that follow-up (ms) (engine/common/impact.py ``boss_followup``)
+BOSS_FOLLOWUP_MS = {114020: 200}

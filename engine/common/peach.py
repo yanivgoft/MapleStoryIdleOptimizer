@@ -6,8 +6,9 @@ from math import prod
 import json
 from functools import lru_cache
 
-from .impact import landed_time, octopunch_followup
+from .impact import landed_time, boss_followup
 from .timeline import DATA, SOURCES, SYNC_QUEUE
+from ..data.timeline_rules import MULTI_ROW_SOURCES
 
 
 @lru_cache(maxsize=1)
@@ -15,14 +16,17 @@ def table():
     return json.loads((DATA / "bossBuffs.json").read_text())
 
 
-def encounter(content):
+def encounter_key(content):
+    """The table key of this content's boss encounter ('28-9', '31', stage number)."""
     mode = content.content_type
     if mode == "Breakthrough":
-        key = f"{content.chapter:g}-{content.stage:g}"
-    elif mode == "Chapter Boss":
-        key = f"{content.chapter:g}"
-    else:
-        key = f"{content.stage:g}"
+        return f"{content.chapter:g}-{content.stage:g}"
+    return f"{content.chapter:g}" if mode == "Chapter Boss" else f"{content.stage:g}"
+
+
+def encounter(content):
+    mode = content.content_type
+    key = encounter_key(content)
     ident = table()["encounters"].get(mode, {}).get(key)
     profile = table()["profiles"].get(ident)
     shield = getattr(getattr(content, "timeline", None), "shield_ms", 0)
@@ -51,7 +55,7 @@ def opportunities(timeline, split, end):
             continue
         keys = SOURCES.get(skill, "basic").split()
         for event in cast.events:
-            for key in keys if skill in (24020, 143020) else keys[:1]:
+            for key in keys if skill in MULTI_ROW_SOURCES else keys[:1]:
                 at = landed_time(key, skill, event, split, end)
                 if at is None:
                     continue
@@ -59,13 +63,13 @@ def opportunities(timeline, split, end):
                     at = timeline.queue_time(skill, event)
                 if split <= at < end:
                     yield at
-                    if skill == 114020:
-                        extra = octopunch_followup(at, split, end)
-                        if extra is not None:
-                            yield extra
+                    extra = boss_followup(skill, at, split, end)
+                    if extra is not None:
+                        yield extra
 
 
-# One-stack Toughness from State and ModStatR, in damage fractions.
+# One-stack Toughness from State and ModStatR, in damage fractions.  ``toughness()`` below is exact only for ONE Toughness root per profile (a refresh overrides the
+# preceding cast of the same root); ``tests/golden/test_boss_buffs.py`` pins that every mapped profile satisfies it.
 TOUGHNESS = {"Toughness": .15, "RockSpirit_Toughness": .15, "SnowFro_ToughnessUp": .05}
 
 
@@ -161,8 +165,15 @@ class Peach:
         self.trace = dict(star=star, amount=self.amount, boss=profile["name"],
                           buffs=[b["state"] for b in profile["buffs"]],
                           attempts=len(self.hits), dispels=self.dispels,
-                          unresolved=False, targets=sorted(targets),
+                          targets=sorted(targets),
                           extra_ms=sum(p * min(5000, end - at) for at, p in self.dispels))
+
+    def adopt_schedule(self, dispels, extra_ms, **trace):
+        """World Boss only: the Golem's shared-cast schedule (``world_boss.Golem``) is the AUTHORITATIVE dispel model there and replaces the generic per-skill
+        ``battle_cases`` result computed above (which never sees the Golem's single cast driving both buffs).  ``cases`` is kept for the generic consumers
+        (``boss_mitigation`` / ``Lava``), which read no dispel time on World Boss (it has no Toughness and Lava takes its ``world`` branch)."""
+        self.dispels = dispels
+        self.trace.update(dispels=dispels, extra_ms=extra_ms, **trace)
 
     def regular(self, at):
         if at < self.split:

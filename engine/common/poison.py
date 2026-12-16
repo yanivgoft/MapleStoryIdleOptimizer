@@ -46,11 +46,11 @@ def distribution(events, end):
 
 class Poison:
     def __init__(self, model, events, ticks, split, end, fire=(), random_fire=None):
-        attempts = [(at, False) for skill in (52030, 53020) for at in events[skill]]
-        attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG", "MIST_ERUPTION")
+        attempts = [(at, False) for skill in D.POISON_ATTEMPT_SKILLS for at in events[skill]]
+        attempts.extend((at, False) for key in D.POISON_ATTEMPT_ROWS
                         for at in ticks.get(key, ()))
         if model.level >= REGION["unlock"]:
-            attempts.extend((at, True) for start in events[53030]
+            attempts.extend((at, True) for start in events[D.TOXIN_SKILL]
                             for at in periodic_hits(start, REGION["tick_ms"], REGION["duration_ms"], end))
         factors = [1 + mage_stack_bonus(model.level, n, model.fervent_drain_pct) / 100 for n in range(6)]
         relative = [v / factors[5] for v in factors]
@@ -67,7 +67,7 @@ class Poison:
             phase.extend((at, None) for at in {t + LIFE for t, _ in phase if t + LIFE < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
             rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
-            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030], rolls))
+            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[D.TOXIN_SKILL], rolls))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
             self.empty.append(1.)
