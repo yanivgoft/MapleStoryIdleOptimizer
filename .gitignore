@@ -27,3 +27,6 @@ web/.env.local
 
 # Claude Code local project files (settings, allowlists, locks)
 .claude/
+
+# local virtualenv (a symlink is not matched by a trailing-slash pattern)
+.venv
