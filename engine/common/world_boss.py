@@ -72,10 +72,8 @@ class Golem:
                     n = max(0, last - lo + 1)
                     remaining += n * ((lo + last) / 2 + offset + DURATION - hit)
                     remaining += (hi - lo + 1 - n) * (end - hit)
-            peach.dispels = sorted(probabilities.items())
-            peach.trace.update(dispels=peach.dispels,
-                               extra_ms=sum(p * min(WEAKNESS, end - t) for t, p in peach.dispels),
-                               defense_saved_ms=remaining / self.count)
+            dispels = sorted(probabilities.items())          # authoritative on World Boss (``Peach.adopt_schedule``)
+            peach.adopt_schedule(dispels, sum(p * min(WEAKNESS, end - t) for t, p in dispels), defense_saved_ms=remaining / self.count)
         pre = model.art_effects.pre
         self.hex_step = pre.hex_v
         self.timing = model.content.timeline

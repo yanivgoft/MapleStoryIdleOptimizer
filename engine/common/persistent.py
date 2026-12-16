@@ -1,6 +1,8 @@
 """Persistent player effects. All times are battle milliseconds."""
 from collections import defaultdict
 
+from ..data import fp_mage as D
+
 
 def periodic_hits(start, interval, duration, end, delay=0):
     """First tick after a complete interval. Queued damage may outlive its source."""
@@ -16,7 +18,7 @@ def persistent_hits(model, actions, events, split, end):
     groups = defaultdict(list)
     for key in getattr(model, "periodic_counts", {}):
         if key in actions and key != "CREEPING_TOXIN":
-            group = "mist" if key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG") else key
+            group = "mist" if key in D.MIST_ROWS else key
             groups[group].extend((at, key) for at in events[actions[key]["id"]])
     result = defaultdict(list)
     for group, launches in groups.items():
@@ -28,18 +30,20 @@ def persistent_hits(model, actions, events, split, end):
             duration = round(skill["window"] * 1000)
             if key == "FLAME_HAZE_DOT":
                 # 54041 selects the duration by target at contact.
-                duration = 10000 if start < split or model.monster_type == "normal" else 20000
+                duration = D.FLAME_HAZE_DOT_MS["normal" if start < split or model.monster_type == "normal" else "boss"]
                 if start < split:
                     duration = min(duration, split - start - 1)
             if i + cap < len(launches):
                 duration = min(duration, launches[i + cap][0] - start - 1)
             # Child 54021 fires once at 19.8 s, then reserves damage for
             # 500 ms. A target selected before the wave change is gone.
-            if group == "mist" and model.unlocked("MIST_ERUPTION") and duration >= 19800:
-                fire = start + 19800
-                if fire + 500 < end and not fire < split <= fire + 500:
-                    result["MIST_ERUPTION"].append(fire + 500)
-            delay = 1000 if key == "IFRIT" else 0
+            eruption = D.MIST_ERUPTION
+            if group == "mist" and model.unlocked(eruption["row"]) and duration >= eruption["fire_ms"]:
+                fire = start + eruption["fire_ms"]
+                reserve = eruption["reserve_ms"]
+                if fire + reserve < end and not fire < split <= fire + reserve:
+                    result[eruption["row"]].append(fire + reserve)
+            delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else 0
             for hit in periodic_hits(start, interval, duration, end, delay):
                 if delay and hit - delay < split <= hit:
                     continue
@@ -51,8 +55,6 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
     """Expected Ignite ticks by time, including replacement by the third newer wall."""
     from bisect import bisect_left, bisect_right
     from .passive import activations
-    from ..data import fp_mage as D
-
     icd, tick_ms, lifetime = round(D.IGNITE_ICD * 1000), D.IGNITE_TICK_MS, D.IGNITE_DURATION_MS
     times = [t for t, _ in attempts]
     ready = [bisect_left(times, t + icd) for t in times]
@@ -98,7 +100,7 @@ def fire_hits(actions, events, ticks, split, end):
         if key not in actions:
             continue
         skill = actions[key]["id"]
-        if skill not in (52010, 53010, 54010, 54030, 54040):
+        if skill not in D.FIRE_SOURCE_SKILLS:
             continue
         for event in events[skill]:
             at = landed_time(key, skill, event, split, end)

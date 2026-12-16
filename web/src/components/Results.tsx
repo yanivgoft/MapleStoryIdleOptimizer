@@ -83,6 +83,11 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
           {c && split && <span>Companion buffs to you {formatPercent(ofTotal(c.effects_dps!), 0)}</span>}
         </div>
       </div>
+      {!!result.notes?.length && (
+        <div className="card result-notes" data-testid="result-notes">
+          {result.notes.map((n) => <p key={n} className="note">{n}</p>)}
+        </div>
+      )}
       <MpSweetSpot spot={result.mp_sweet_spot ?? result.timeline?.mp_sweet_spot} totalMp={totalMp} />
       <div className="split">
         <div className="card">
@@ -102,7 +107,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
 
       <div className="card">
         <h2>Breakdown</h2>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Skill breakdown table">
           <table>
             <thead>
               <tr>

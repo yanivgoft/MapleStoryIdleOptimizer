@@ -36,14 +36,14 @@ export function PeachGuide({mode, stage}: {mode: string; stage: string}) {
           const linked = b.skill !== b.root;
           const offset = Number(b.ticks[0] ?? 0);
           const repeat = b.skill === 9107332 ? Number(b.cooldown) : 0;
-          const earliest = Number(b.initial) + offset + repeat;
+          const earliest = Number(b.initial ?? 0) + offset + repeat;
           const latest = Number(b.maximum ?? b.initial) + offset + repeat;
           return <li key={i}><strong>{label(b.state)}</strong> · {b.effect ? effectLabel(b.effect) : "strength unverified"} · skill {b.skill}
             {linked && ` · branch of ${b.root}`}
-            {b.initial &&
+            {b.initial != null &&
               ` · first effect about ${seconds(earliest)}${latest === earliest ? "" : "–" + seconds(latest)} s`}
             {b.duration != null && (b.duration >= 99999999 ? " · long-lived" : ` · lasts ${seconds(b.duration)} s`)}
-            {b.cooldown && ` · ${seconds(Number(b.cooldown))} s cooldown`}
+            {!!b.cooldown && ` · ${seconds(Number(b.cooldown))} s cooldown`}
           </li>;
         })}</ul>}
       {match.buffs.some(b => b.root === 9106810) && <p>Chapter 17 assumes a retry for the boss's buff branch.</p>}

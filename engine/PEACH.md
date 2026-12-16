@@ -29,7 +29,7 @@ King Castle Golem uses skill 9100840 in all 20 stages. Initial cooldown 6–8.9 
 
 ### What Peach changes in the scored rotation
 
-The dispel uses StateSelectPriorityType.Random (0), distinct from First (2). ClearStateByPriority branches to the random path at 0xb6f12a0, shuffles at 0xb6f1418 and trims to the requested count. ListExtension.ShuffleExt draws from the battle random generator at 0x642c230. The order of the two operations in skill 9100840 does not select the winner. With exactly these two eligible states the model assigns 50% to each. The client data cannot identify the result of an individual unobserved fight.
+The dispel uses StateSelectPriorityType.Random (0), distinct from First (2). ClearStateByPriority branches to the random path at 0xb6f12a0, shuffles at 0xb6f1418 and trims to the requested count. ListExtension.ShuffleExt draws from the battle random generator at 0x642c230. The order of the two operations in skill 9100840 does not select the winner. With exactly these two eligible states each has a 50% chance in the game; the headline score takes the best case (Defence Up removed, reached by resetting the fight, like Chalice's "fish for the outcome" rule) and the 50/50 mean is a display-only comparison. The client data cannot identify the result of an individual unobserved fight.
 
 The calculation uses a uniform millisecond range of 8,000 through 10,900 for the first application and the same offset plus 35,000 for repeats. These are nominal times. UseNextSkill passes ignoreCoolTime=false to TryUseSkill (0xb4737ac, 0xb473888 and 0xb473940). Cooldown readiness alone cannot establish an exact action start. Player rotation, animations, knockdowns and the boss's own attack sequence can change observed times.
 

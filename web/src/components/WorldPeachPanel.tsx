@@ -16,11 +16,12 @@ export function WorldPeachPanel({world: w, saved}: {world: WorldPeach; saved: nu
   ] as const;
   return <>
     <h4>World Boss dispel</h4>
-    <p>Peach chooses randomly on the first qualifying attack. With both buffs present each has a 50% chance, and the game offers no re-roll within a fight.
-      The score assumes you reset the fight until Peach removes Defence Up, the same “fish for the one outcome you need” rule used for Chalice procs; the random average is shown for comparison.
+    <p>The score is the best case: Peach removes Defence Up. In the game the choice is random (50% each when both buffs are present) and cannot be re-rolled
+      inside a fight, so you reach the best case by resetting the fight until it lands, the same “fish for the one outcome you need” rule used for Chalice procs.
+      The random average is shown for comparison only and does not enter the Total DPS.
       Both outcomes apply Weakness. Removing Defence Up also avoids about {(saved / 1000).toFixed(2)} s
       of extra defence, which otherwise cuts modeled damage by {((1 - w.defense_factor) * 100).toFixed(2)}% while active.</p>
-    <div className="table-wrap"><table aria-label="World Boss Peach outcomes">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="World Boss Peach outcomes table"><table aria-label="World Boss Peach outcomes">
       <thead><tr><th>Outcome</th><th>Gain over regular Peach</th></tr></thead>
       <tbody>{outcomes.map(([title, value]) => <tr key={title}><td>{title}</td>
         <td>{delta(value - w.regular_only)}</td></tr>)}</tbody>
@@ -36,6 +37,7 @@ export function WorldPeachPanel({world: w, saved}: {world: WorldPeach; saved: nu
         does not delay Peach in the game or change the score.</p>
       <label>Start at {start} s
         <input type="range" min={0} max={gains.length - 1} step={1} value={start}
+          aria-valuetext={`${start} to ${start + 5} seconds, +${delta(gains[start])} of the player's DPS`}
           onChange={event => setSelected(Number(event.target.value))} />
       </label>
       <p aria-live="polite">{start}–{start + 5} s · +{delta(gains[start])} of the player's DPS.

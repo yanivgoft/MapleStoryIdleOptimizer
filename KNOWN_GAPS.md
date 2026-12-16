@@ -2254,7 +2254,7 @@ rows, the Main Stat % flat-attack channel, and the fact that identical typed num
 end-aligned / earliest summon candidates and Horn Flute's window.
 
 * **Chapter Breakthrough from chapter 39 is shorter**: 19 s of normal monsters + 17.5 s of boss = **36.5 s** (the user first said 17 s and corrected it to 17.5 s the same day) (chapters 3–38 now use 19 + 20 = 39 s).  `content.breakthrough_phases(chapter)`; `Content.fight_duration` / `boss_appear`
-  follow the chapter, `content.boss_appear_time(content_type, fight_duration)` is the single place that knows when the boss appears (Hero Dungeon 30 s), used by the artifacts (Chalice / Candle / Sealed Bottle /
+  follow the chapter, `content.boss_appear_time(content_type, chapter)` (= `Content.boss_appear`) is the single place that knows when the boss appears (Hero Dungeon 30 s), used by the artifacts (Chalice / Candle / Sealed Bottle /
   Hexagon + Charm phase factors), the companion model and the summon-time table.  ASSUMED: the short fight holds for every chapter >= 39 (the user named chapter 39 only).
 * **Skill stuns do not stun a boss outside Breakthrough**: in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and the boss phase of Hero Dungeon neither the companion's nor the player's own stunning
   skills (and freezes) stun the boss; it is only stunned / knocked out where the CONTENT does it (`ko_windows`: World Boss 24-34 s and 59-69 s, Enhancement Dungeon an estimated 21–25 s).  `content.boss_stun_factor` = 0
@@ -2461,5 +2461,11 @@ These notes supersede older workbook timings. A configured time describes when a
 * **Corsair proc sources** (owner 2026-12-16): Nautilus Strike - Final Attack counts EVERY animation event of a cast as an attack (Swift Fire 3, Rapid Fire 7) in Average and Timeline alike (`events_per_cast`; Codex's reading, adopted; supersedes the older "one attack per cast" note in the 2026-11 proc section); Corsair Average total DPS +0.8 % at most.  Brain Scrambler stays ONE roll per cast for Majestic Presence in both modes (its two lines are one attack); whether the game rolls per line is a question for Codex in `QUESTIONS_FOR_CODEX.md` (<= 0.09 % of DPS).
 * **Average mode** stays (owner 2026-12-16) for Chapter Hunt (averaged rows x the 600 s steady-state funded shares) and, for now, PvP; the PvP timed model (5-15 s single-target fight) is to be finished properly, after which the option can go for fixed-length content.
 * Enemy Critical Resistance is NOT modelled (PvP only; removed).  Hard-coded skill / class tables of the timeline moved to `engine/data/timeline_rules.py`, `engine/data/mage_rules.py` and the class data (`MP_RULES`, `MP_POTION_FLOOR`,
-  `ELEMENTAL_RESET`, `IGNITE_*`); still literal: the poison / lava constants of `engine/common/poison.py` / `lava.py`.
-
+  `ELEMENTAL_RESET`, `IGNITE_*`; the poison / mist / Ifrit / fire-source ids now `MIST_*`, `POISON_ATTEMPT_*`, `TOXIN_SKILL`, `FIRE_SOURCE_SKILLS`); Lava's queued debuffs and shield cycles, Octopunch's follow-up and the multi-row sources are in `timeline_rules.py`.
+* **Review follow-ups (2026-12-16)**: the boss spawn is `Content.boss_appear` (`boss_appear_time(content_type, chapter)`: 19 s from chapter 3, 20 s before, Hero Dungeon 30 s; a measured walk lengthens the fight and never moves the
+  spawn); it is never inferred from the fight length again (`Ctx.boss_appear` for the artifacts).  Inputs that cannot apply are reported in `result["notes"]` (shown above the MP sweet spot): `rush_walk` in Breakthrough
+  chapters 1-2, a `first_down` at / beyond the fight length, and a Peach Tree / Silver Pendant on content without a boss-buff record (they then keep the averaged estimate).  A blank or 0 `first_down` means "not entered".
+  `Peach.adopt_schedule` makes the Golem's shared-cast schedule the one dispel model of World Boss.  `toughness()` is exact for one Toughness root per profile (pinned over every mapped profile).  Shield lifetime 0 still lets
+  Peach dispel chapter 31's shield (intended and documented on the field; `api/tests/test_timeline.py`).  With an MP limit Icy Soul Rock's +1 % max MP / 2 s clock runs whatever the band: the band overrides only the crit-damage bonuses
+  (by design).  Timeline millisecond rounding is half-up (`timeline.ms`, like the web's `Math.round`).  `data/boss-buffs.csv` columns are `operation_no` / `operation_type`; `bossBuffs.json` carries integer milliseconds and
+  `_generated`.  Tests: `tests/golden/test_quality_followups.py`.

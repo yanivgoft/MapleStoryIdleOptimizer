@@ -7,9 +7,10 @@ from .timed_artifacts import Candle, CriticalWindows, HornFlute, timer_factor
 from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
 from .lava import Lava
-from .peach import encounter, boss_mitigation, equipped_peach, equipped_silver, opportunities
+from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
-from .impact import landed_time, octopunch_followup, DELAY_MS
+from ..data.fp_mage import MIST_ERUPTION as MIST
+from .impact import landed_time, boss_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
 
 
@@ -55,6 +56,8 @@ def project(model, inputs):
     end = base + round(1000 * cr.get("E", 0))
     split = round(1000 * model.content.boss_appear)
     windows = content.ko_windows(model.fight_duration, inputs.get("first_down")).get(model.content_type, [])
+    if inputs.get("first_down") and model.content_type in ("World Boss", "Enhancement Dungeon") and not windows:
+        model.notes.append(f"First boss knockdown at {inputs['first_down']:g} s is not before the fight ends ({model.fight_duration:g} s): no knockdown is scored.")
     status = model.status_effect_damage / 100
     stuns = [(actor, round(at * 1000), round(length * 1000), chance)
              for actor, at, length, chance in cr.get("stun_events", ())]
@@ -67,6 +70,10 @@ def project(model, inputs):
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
+    wanted = [name for key, name in (("peach_tree", "Peach Tree"), ("silver_pendant", "Silver Pendant")) if key in model.art_effects.equipped]
+    if wanted and encounter(model.content) is None:
+        model.notes.append(f"No boss buff record for {model.content_type} {encounter_key(model.content)}: the averaged "
+                           f"estimate is used for {' and '.join(wanted)}, without dispel timing.")
     silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
     reset = None
@@ -187,13 +194,13 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key == "MIST_ERUPTION" and hasattr(model, "mist_boss_hit"):
+        if key == MIST["row"] and hasattr(model, "mist_boss_hit"):
             bd = model.mist_boss_hit
             samples.extend((at, impact_weight(at)) for at in ticks[key] if at >= split)
             boss = sum(w for _, w in samples) * 1000 / max(1, base - split)
             # Keep the normal-monster kill estimate until deaths are timed.
-            normal = funded if any(at < (split or end) for at in events[53020] + (
-                events[54040] if model.unlocked("FLAME_HAZE_FOG") else [])) else 0.
+            normal = funded if any(at < (split or end) for skill, needs in MIST["normal_kill_casts"]
+                                   if needs is None or model.unlocked(needs) for at in events[skill]) else 0.
             if split or model.monster_type == "normal":
                 unmapped.append(key)
         elif key == "ELEMENTAL_DRAIN" and poison:
@@ -244,7 +251,7 @@ def project(model, inputs):
             extra_lines = boss_followup_share(model.DATA, key)           # skills with extra boss-only lines on a second operation (Octopunch: 5 boss lines against 3)
             if extra_lines and model.monster_type in ("boss", "breakthrough"):
                 for at, _ in tuple(samples):
-                    follow = octopunch_followup(at, split, end)
+                    follow = boss_followup(a["id"], at, split, end)
                     if follow is not None:
                         samples.append((follow, extra_lines * impact_weight(follow)))
                         boss += samples[-1][1] / denominator
@@ -264,7 +271,7 @@ def project(model, inputs):
         # hits replace those estimates. Status rows dropped theirs with phi.
         if timers and not model.status_on:
             boss /= model.ph_b
-        if timers and key != "MIST_ERUPTION":
+        if timers and key != MIST["row"]:
             normal /= model.ph_n
         normal /= 1 + status * model.stf_n
         rows[key] = golem.score(bd * boss, samples, key == "ELEMENTAL_DRAIN") if golem else bd * boss, nd * normal

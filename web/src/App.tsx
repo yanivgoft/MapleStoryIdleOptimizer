@@ -1,4 +1,3 @@
-import { CastPlanner } from "./components/CastPlanner";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError, MOCK } from "./api";
 import type { ClassInfo, ClassSchema, ComputeResult, FormState, Profile } from "./types";
@@ -27,6 +26,8 @@ import { noteLastProfile } from "./lib/cloud/bridge";
 import { COMPANION_SECTION_ID, EQUIPPED_SECTION_ID, artifactStarsExtra, artifactsAvailable } from "./lib/artifacts";
 
 // Accounts (Google sign-in + cloud-saved profiles): only when the VITE_FIREBASE_* variables are set; a separate lazy chunk, and the Firebase SDK is a further chunk
+// The server's scored rotation panel (cast tables, Peach / Lava tables): a separate chunk, only fetched once a compute result carries a timeline
+const CastPlanner = lazy(() => import("./components/CastPlanner").then((m) => ({ default: m.CastPlanner })));
 const AccountRoot = CLOUD_ENABLED ? lazy(() => import("./components/account/AccountRoot")) : null;
 
 /** One tabpanel of the tab bar (always in the DOM so the tabs' aria-controls resolve; the content decides itself whether it stays mounted while hidden). */
@@ -331,10 +332,12 @@ export default function App() {
                   {result ? <Results result={result} busy={busy} stale={stale} totalMp={Number(inputs?.total_mp) || 0} /> : <p className="empty">{busy ? (slowCompute ? WAKING : "Calculating...") : "Enter inputs to see results."}</p>}
                 </div>
               </div>
-              {classId && inputs && <CastPlanner key={classId + state.contentType + String(inputs.total_mp) + String(inputs.mp_regen)} classId={classId} inputs={inputs}
-                timeline={result?.timeline} summonAt={result?.companion?.summon_time_s}
-                duration={Number(result?.derived.fight_duration ?? 0) +
-                  (state.contentType === "Breakthrough" ? Number(result?.companion?.details?.E ?? 0) : 0)} />}
+              {classId && inputs && result?.timeline && <Suspense fallback={null}>
+                <CastPlanner key={classId + state.contentType + String(inputs.total_mp) + String(inputs.mp_regen)} classId={classId} inputs={inputs}
+                  timeline={result.timeline} summonAt={result.companion?.summon_time_s}
+                  duration={Number(result.derived.fight_duration ?? 0) +
+                    (state.contentType === "Breakthrough" ? Number(result.companion?.details?.E ?? 0) : 0)} />
+              </Suspense>}
               <AboutNumbers onOpenLimitations={() => openHelp("help-limitations")} />
             </>
           )}

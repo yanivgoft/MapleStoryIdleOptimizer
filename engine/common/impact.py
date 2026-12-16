@@ -1,4 +1,5 @@
 """Shared-skill rows can have separate event clocks after the animation fires."""
+from ..data.timeline_rules import BOSS_FOLLOWUP_MS
 
 # Skill 54040 creates projectile 54041. Its sole fire of 54042 is at +1900 ms.
 # The moving burn uses projectile 54040 instead and depends on target contact.
@@ -41,6 +42,7 @@ def landed_time(key, skill, event, split, end):
     return at
 
 
-def octopunch_followup(event, split, end):
-    """Operation 2 requires a boss already hit by operation 1."""
-    return event + 200 if split <= event and event + 200 < end else None
+def boss_followup(skill, event, split, end):
+    """Time of the second operation of a skill in ``BOSS_FOLLOWUP_MS`` (Octopunch): it requires a boss already hit by operation 1; None otherwise."""
+    delay = BOSS_FOLLOWUP_MS.get(skill)
+    return event + delay if delay and split <= event and event + delay < end else None

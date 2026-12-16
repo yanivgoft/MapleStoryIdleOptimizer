@@ -113,6 +113,8 @@ export interface WorldPeach {
 }
 
 export interface ComputeResult {
+  /** Messages about inputs that could not apply or data that was missing (e.g. a boss walk in chapters 1-2, no Peach record for this stage); absent when there is none */
+  notes?: string[];
   /** Total MP above which more MP adds no DPS (timed content: from the rotation; Chapter Hunt: from the steady state); null elsewhere */
   mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null } | null;
   timeline?: {
@@ -121,7 +123,7 @@ export interface ComputeResult {
     /** Total MP above which more MP adds no DPS: `full` (classes without Element Amplification), `amp` (mages: every attack stays at / above its 35 % MP), `icy` (Icy Soul Rock: stays at / above 75 %); null = not applicable / out of reach */
     mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null };
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
-      targets?: string[]; dispels: [number, number][]; unresolved: boolean; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
+      targets?: string[]; dispels: [number, number][]; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
     lava?: {buff: number; debuff: number; shield: number; shield_ms: number;
       shield_kind: "removable" | "fixed" | null; world: boolean};
     horn_window?: [number, number];

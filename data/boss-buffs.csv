@@ -1,4 +1,4 @@
-content,chapter,dungeon,trial,camp,creature,code,source,path,operation,state,buff,target,stat,values,operation,stack_values_raw,duration_ms,initial_min_ms,initial_max_ms,ticks_ms,cooldown_ms,condition,flags
+content,chapter,dungeon,trial,camp,creature,code,source,path,operation_no,state,buff,target,stat,values,operation_type,stack_values_raw,duration_ms,initial_min_ms,initial_max_ms,ticks_ms,cooldown_ms,condition,flags
 Campaign,1,4,0,1,1010,Monster.Mano,creature,3,1,ImmuneCcBossNoIcon,0,Myself,None,,State,,99999999,,,,,,IsSticky
 Campaign,1,4,0,1,1010,Monster.Mano,creature,12,1,BossAttackPowerUp,0,Myself,None,AttackPower 10,ModStat,,99999999,,,,,,
 Campaign,1,4,0,1,1010,Monster.Mano,creature,9101010>9101011,1,BossDown,0,Myself,None,DefencePower -2000,ModStat,,6000,3000,10000,0,13000,,
