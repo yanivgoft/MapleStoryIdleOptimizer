@@ -7,6 +7,9 @@ from . import content as content_mod
 from . import factors
 from .. import typed_artifacts
 
+MAX_TIMED_FIGHT = 300       # seconds: the longest fight the timeline simulates
+MAX_TIMED_PVP = comp_mod.stl.NB_MAX      # seconds: the longest timed PvP duel = the status strip's bins (75, like World Boss); a longer PvP fight stays on the averaged model
+
 
 class Inputs:
     """Reads like the verify script's ``_in``: a missing / None value is 0 (an empty Excel cell)."""
@@ -78,12 +81,15 @@ class ModelBase:
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"), walk=inp("rush_walk"), extensions=inp.raw("exp_extensions"),
                                                 resist_ignore=inp("resist_ignore"))
+        from .timeline import Timeline, timeline_on
+        pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
+        if ct.content_type == "PvP" and timeline_on(inp("timeline_mode")) and 0 < pvp_len <= MAX_TIMED_PVP:
+            ct.make_timed_pvp(pvp_len)             # timed PvP: a fixed-length single-target fight of its own length (before anything reads the fight length)
         self.monster_type = ct.monster_type
         self.normal_weight = ct.normal_weight
         self.monster_defense = ct.monster_defense
         self.fight_duration = ct.fight_duration
-        from .timeline import Timeline, timeline_on
-        if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= 300:
+        if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= MAX_TIMED_FIGHT:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}

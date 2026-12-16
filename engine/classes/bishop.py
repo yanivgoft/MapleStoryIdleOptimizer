@@ -246,8 +246,8 @@ class _Model(model_mod.ModelBase):
         hf = D.HOLY_FOUNTAIN
         if level >= hf["level"]:
             hf_eff_cd = eff_cooldown(hf["cooldown"], True)
-            if monster_type == "pvp":
-                hf_uptime = min(eff_duration(hf["duration"]), pvp_len) / pvp_len
+            if monster_type == "pvp":                # (averaged PvP: one cast at t = 0; timed PvP: the exact windows of the fixed fight)
+                hf_uptime = fight.buff_uptime(hf["cooldown"], hf["duration"], True)
             else:
                 hf_uptime = min(1.0, eff_duration(hf["duration"]) / hf_eff_cd)
             self.monster_dmg_bonus = hf["pct"] * hf_uptime

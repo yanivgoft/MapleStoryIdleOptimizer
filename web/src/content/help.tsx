@@ -235,7 +235,7 @@ export const LIMITATIONS: ReactNode[] = [
     Enter your Total MP, the MP % of your equipment and your MP recovery per second (leave Total MP at 0 for unlimited MP). You start full and an MP potion (full restore, 12 s cooldown) is used
     at the best moment. The MP sweet spot under the Total DPS is the Total MP after which more MP adds no DPS.
     Scored rotation shows the times used in your result.
-    Event times may precede projectile impacts. Chapter Hunt and PvP keep their existing calculations.
+    Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt keeps its existing calculation.
   </>,
   <>
     <strong>Some skill curves are assumptions.</strong>  Where the game tables give only a level-1 value, the growth shape is assumed.  Bishop's Divine Protection has only its level-1 value (25% Defense) and an assumed

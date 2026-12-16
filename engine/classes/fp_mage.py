@@ -517,8 +517,9 @@ class _Model(model_mod.ModelBase):
                 fire_rate += meteor_proc_rate[branch] * self.q_roll(D.IGNITE_CHANCE, "METEOR_PROC", branch)
             if unlocked("IFRIT"):
                 fire_rate += ifrit_attacks_per_cast * self.cast_rate_py("IFRIT") * self.q_roll(D.IGNITE_CHANCE, "IFRIT", branch)
-            total = pvp_len if monster_type == "pvp" else fight_duration
-            avail = pvp_len if monster_type == "pvp" else max(0.0, fight_duration - self.buff_cast_startup_time)
+            single = fight.single_cast_pvp          # averaged PvP: the fight is ``pvp_len`` s without a startup delay; timed PvP is an ordinary fixed fight
+            total = pvp_len if single else fight_duration
+            avail = pvp_len if single else max(0.0, fight_duration - self.buff_cast_startup_time)
             wait = 1 / fire_rate if fire_rate > 0 else 1e6
             n_ticks = sum(
                 math.floor(max(0.0, avail - (k * wait + (k - 1) * D.IGNITE_ICD)) / IGNITE_TICK + 1e-9)

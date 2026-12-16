@@ -203,8 +203,8 @@ class _Model(model_mod.ModelBase):
         fbw = D.FREEZING_BREATH_WEAKEN
         if level >= fbw["level"]:
             fb_eff_cd = eff_cooldown(fbw["cooldown"], True)
-            if monster_type == "pvp":
-                weaken_uptime = min(eff_duration(fbw["duration"]), pvp_len) / pvp_len
+            if monster_type == "pvp":                # (averaged PvP: one cast at t = 0; timed PvP: the exact windows of the fixed fight)
+                weaken_uptime = fight.buff_uptime(fbw["cooldown"], fbw["duration"], True)
             else:
                 weaken_uptime = min(1.0, eff_duration(fbw["duration"]) / fb_eff_cd)
             self.monster_dmg_bonus = fbw["pct"] * weaken_uptime

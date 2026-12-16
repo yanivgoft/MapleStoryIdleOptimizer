@@ -148,8 +148,8 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": 15,
-  "timeline_mode": null,
-  "timeline_summon": null,
+  "timeline_mode": "Timeline",
+  "timeline_summon": 0,
   "timeline_shield": null
  },
  "EXP Dungeon": {
