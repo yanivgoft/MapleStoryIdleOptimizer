@@ -90,6 +90,15 @@ class TimedArtifactTests(unittest.TestCase):
                 return run(host, name, 10, 40, pin=(6, 0))["own_boss_dps"]
             self.assertGreater(damage(4), damage(0), name)
 
+    def test_horn_activation_and_cleanup(self):
+        from engine.common.timed_artifacts import HornFlute
+        model = SimpleNamespace(content_type="Chapter Boss",
+                                art_effects=SimpleNamespace(horn_full=20, rows={"horn_flute": 6}))
+        horn = HornFlute(model, dict(s=6, W=30.05), 70000)
+        for at, bonus in ((5999, 0), (6000, 10), (6099, 10), (6100, 20), (36199, 20), (36200, 0)):
+            self.assertAlmostEqual(horn.factor(at), (100 + bonus) / 106)
+        self.assertAlmostEqual(HornFlute(model, {}, 70000).factor(6000), 100 / 106)
+
     def test_candle_windows(self):
         art = SimpleNamespace(equipped={"candle": 0},
                               rows={"candle_final_damage": 4, "candle_boss_damage": 10})

@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem
-from .timed_artifacts import Candle, CriticalWindows, timer_factor
+from .timed_artifacts import Candle, CriticalWindows, HornFlute, timer_factor
 from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
 from .lava import Lava
@@ -56,6 +56,7 @@ def project(model, inputs):
     timed_crit = t.icy or {"rainbow_snail_shell", "ring_of_cycles"}.intersection(model.art_effects.equipped)
     critical = CriticalWindows(model, inputs, end) if timed_crit else None
     timers = pre.charm_val or pre.hex_v
+    horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
     silver = equipped_silver(model, peach, split, end)
@@ -102,6 +103,8 @@ def project(model, inputs):
         boss = at >= split
         if critical:
             weight *= critical.factor(at, boss and model.monster_type != "normal", key == basic)
+        if horn:
+            weight *= horn.factor(at)
         if candle:
             weight *= candle.factor(at, candle_bucket if boss else None)
         if boss and lava:
@@ -268,6 +271,8 @@ def project(model, inputs):
         info["peach"] = peach.trace
         if golem:
             info["peach"]["world"] = golem.report(model.player_dps)
+    if horn and horn.stop > horn.start:
+        info["horn_window"] = [horn.start, horn.stop]
     if critical and critical.icy:
         info["icy_stacks"] = critical.icy
     if ticks:

@@ -121,3 +121,21 @@ class CriticalWindows:
             source_factor = (bucket + source) / (bucket + self.mean_source[basic])
         actual = crit_probability(rate - self.mean_rate + chance, self.resist)
         return source_factor * (100 + actual * (self.damage - self.mean_damage + bonus)) / base
+
+
+class HornFlute:
+    """Player-side summon effect 9051900 and the 200 ms cleanup check 9051901."""
+    def __init__(self, model, companion, end):
+        self.mean = model.art_effects.rows["horn_flute"]
+        self.full = model.art_effects.horn_full
+        self.start = round(1000 * companion.get("s", 0))
+        length = round(1000 * companion.get("W", 0))
+        self.stop = min(end, self.start + 200 * ((length + 199) // 200))
+        self.double = model.content_type == "Chapter Boss"
+
+    def factor(self, at):
+        actual = 0.
+        if self.start <= at < self.stop:
+            # The campaign boss-only replacement is queued for 100 ms.
+            actual = self.full / 2 if self.double and at < self.start + 100 else self.full
+        return (100 + actual) / (100 + self.mean)
