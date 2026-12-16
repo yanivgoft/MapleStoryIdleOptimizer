@@ -37,7 +37,7 @@ Meteor 54031 excludes itself, rolls 300/1000 and has a 1000 ms cooldown. Passive
 
 BaseSkillDamageTrigger.InitDamageTrigger stores the damage flags at offset 0x60 (0xb58a354). TriggerSkill passes the receiving skill's flags from offset 0x68 (0xb58cea4, SkillData.get_TriggerFlag at 0xbfb551c). OnAttack.CheckSkillTriggerFlag (0xb58dc78) accepts ordinary damage at this gate. DamageFlag.Dot (1024) requires SkillTriggerFlag.CanTriggerOnDot (262144). Other conditions and cooldowns still apply.
 
-Ignite 52060 requires fire, excludes 52061 and lacks CanTriggerOnDot. Its 500/1000 roll and 2500 ms cooldown remain rate-based. Meteor's passive 54031 deals Dot damage even though it is a single hit. Timed rotations therefore exclude it from Ignite. Direct Meteor Shower 54030 remains eligible. Average retains the workbook's extra rolls. Skills 52020 and 53031 explicitly allow Dot, subject to their own conditions.
+Ignite 52060 requires fire, excludes 52061 and lacks CanTriggerOnDot. Timed rotations evaluate the 500/1000 roll and 2500 ms cooldown on eligible impacts. Meteor's passive 54031 deals Dot damage even though it is a single hit. Timed rotations therefore exclude it from Ignite. Direct Meteor Shower 54030 remains eligible. Average retains the workbook's extra rolls. Skills 52020 and 53031 explicitly allow Dot, subject to their own conditions.
 
 GetDamageR.ProcessDamage (0xb349304–0xb349344) also sets DamageFlag.BaseAttack (128) for either a basic attack or SkillTriggerFlag.ReplaceBaseAttack (8192). This matters for 112030. DamageFlag.NoAttackTrigger uses the same number in a different enum. The damage pipeline tests that flag separately at 0xb5d6a38.
 
@@ -62,3 +62,24 @@ GetDamageR.ProcessDamage reads the line count at 0xb3492f4. The damage loop clam
 * Octopunch 114020 has three immediate lines. A separate operation requires a boss and adds two lines after 200 ms. The timeline scores the second operation only when its original boss target is present and the hit fits. Assuming independent operations, Nautilus has a second opportunity if the first roll failed. At full readiness with no intervening hits this gives 0.30 + 0.70 × 0.30 = 0.51.
 
 Candidate lists, independent per-target rolls and successful use on valid targets remain assumptions. Summon attribution, repeated projectile contacts, same-tick ordering and the full set of passive chains remain open. Default PvP uses the workbook estimate and has no finite timeline.
+
+## FP Mage persistent effects in timed rotations
+
+These rules apply to Buffs first and Table order. Average retains the workbook rates. Continue to interpret a hit as a modeled damage event. Multiple damage lines can share an event.
+
+### Projectile lifetimes
+
+ProjectileContainer.CreateProjectile calls GetMaxProjectileCountExt and TrimProjectileCountOfCreature at 0xba9b6b0 and 0xba9b6c8. The latter sorts at 0xba9bbe8 and removes from the front. The comparer at 0xba9d4cc compares the right and left RunningMs fields in that order (offset 0x148, getter 0xba9d65c). The oldest instance leaves first. The model assumes replacement precedes any tick at the exact same time.
+
+* Poison Mist and Flame Haze fog use projectile 53020. Mastery 50215 halves both 800 ms intervals at level 104. Mastery 50245 enables the second source and raises the shared cap to two at level 118. Ground effects assume continued contact across the wave boundary.
+* Child 54021 fires after 19.8 seconds. Skill 54022 enables the damage operation with a 500 ms reservation. The model assumes the reservation survives natural fog expiry if the target remains. A normal monster selected before boss spawn disappears at the transition. Kill-based eruptions from 54020 still use a normal-monster rate estimate. No enemy deaths are inferred from boss damage.
+* Flame Haze 54041 burns for 10 seconds on normal monsters or 20 on bosses and ticks every 500 ms. Start time approximates contact with the source event. A burn ends when the target leaves. Ifrit fires every four seconds and queues damage for one second. Its pending attack assumes the original target must still exist.
+
+### Expected rolls and stack damage
+
+* Ignite 52060 places a wall for 20 seconds. Each wall ticks every second until expiry or a third newer wall arrives. The timeline propagates successful placement probabilities and then the conditional distribution of three subsequent placements. A failed roll leaves the next attack eligible. Fire basics, direct Meteor Shower, Flame Haze burst and Ifrit are candidates. The model assumes a wall remains in range across waves. Passive Meteor and burns cannot trigger this roll.
+* Elemental Drain 52020 has a 50% OnHit roll on Poison damage and allows DoTs. It excludes itself and 53033. The simulation rolls on Breath, Mist, fog and timed eruptions. The state ArchMagePoison uses OverrideByFiredCreature with a five-stack cap. Skill 50145 unlocks an additional projectile at level 73. Every two seconds during Creeping Toxin it can seed three stacks with 53033 on an unpoisoned target.
+* Each modeled target tracks stack count, expiry, next tick and source coefficient. Burning Magic and Fervent Drain use the expected product of their bonuses at each stack count. The calculation assumes a successful application refreshes the 20-second lifetime, preserves the one-second tick phase and replaces the damage coefficient. The source hit sees pre-application stacks. A new boss starts clean. Normal waves use one representative target, without tracking each monster's death.
+* Skill 53031 listens for fire hits during a funded 15-second region. Skill 53032 requires own poison and applies a 2-second per-target lock. The timeline tracks poison presence jointly with that lock for fire basics, Meteor Shower, Flame Haze burst and burn, and Ifrit. Damage weighting uses the mean stack bonus at that instant. Random Ignite and passive Meteor triggers into Toxin, feedback into Ignite, and secondary chains between nearby monsters remain unresolved.
+
+The planner shows expected stack ticks, wall ticks and toxin activations separately. These values are expectations over repeated rolls. The three probabilistic effects receive no retry adjustment. Target positioning, simultaneous event ordering and refresh clocks still require gameplay validation.
