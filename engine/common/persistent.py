@@ -15,7 +15,7 @@ def persistent_hits(model, actions, events, split, end):
     """Group casts by projectile ID before trimming the oldest active instance."""
     groups = defaultdict(list)
     for key in getattr(model, "periodic_counts", {}):
-        if key in actions:
+        if key in actions and key != "CREEPING_TOXIN":
             group = "mist" if key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG") else key
             groups[group].extend((at, key) for at in events[actions[key]["id"]])
     result = defaultdict(list)
@@ -79,7 +79,7 @@ def wall_ticks(attempts, end):
     return ticks
 
 
-def ignite(model, actions, events, ticks, split, base, end, weight, samples):
+def fire_hits(actions, events, ticks, split, end):
     from .impact import landed_time
 
     fire = [(at, "IFRIT") for at in ticks.get("IFRIT", ())]
@@ -93,9 +93,14 @@ def ignite(model, actions, events, ticks, split, base, end, weight, samples):
             at = landed_time(key, skill, event, split, end)
             if at is not None:
                 fire.append((at, key))
+    return sorted(fire)
+
+
+def ignite(model, actions, events, ticks, split, base, end, weight, samples):
+    fire = fire_hits(actions, events, ticks, split, end)
     attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
-                for at, key in sorted(fire)]
+                for at, key in fire]
     counts = dict(normal=0., boss=0.)
     normal = 0.
     for at, probability in sorted(wall_ticks(attempts, end).items()):

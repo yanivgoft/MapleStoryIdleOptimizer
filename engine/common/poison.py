@@ -40,7 +40,7 @@ def distribution(events, end):
 
 
 class Poison:
-    def __init__(self, model, events, ticks, split, end):
+    def __init__(self, model, events, ticks, split, end, fire=()):
         attempts = [(at, False) for skill in (52030, 53020) for at in events[skill]]
         attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG")
                         for at in ticks.get(key, ()))
@@ -52,7 +52,7 @@ class Poison:
         seed_ratio = model.coeff_pct(80, 21, True, 2) / model.coeff_pct(120, 21, True, 2)
         self.clock = []
         self.bonus = [relative[0]]
-        self.active = [0.]
+        self.toxin = {}
         self.drain = defaultdict(float)
         self.counts = dict(normal=0., boss=0.)
         for start, stop in ([(0, split), (split, end)] if split else [(0, end)]):
@@ -60,14 +60,15 @@ class Poison:
             # Expiries can fall between two attacks. Reset on boss spawn.
             phase.extend((at, None) for at in {t + 20000 for t, _ in phase if t + 20000 < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
+            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030]))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
             self.bonus.append(relative[0])
-            self.active.append(0.)
+
             for (at, _), probs in zip(phase, probabilities):
                 self.clock.append(at)
                 self.bonus.append(sum(p * factor for p, factor in zip(probs, relative)))
-                self.active.append(1 - probs[0])
+
             branch = "normal" if start < split or model.monster_type == "normal" else "boss"
             for (at, n, seeded), p in damage:
                 self.counts[branch] += p * n
@@ -76,3 +77,37 @@ class Poison:
     def factor(self, at):
         # The source attack sees the stacks before its own OnHit roll.
         return self.bonus[bisect_left(self.clock, at)]
+
+
+def toxin_attempts(phase, fires, windows):
+    """One target, with a separate two-second lock after each 53032 hit."""
+    # Keep poison and the lock correlated. A failed poison roll cannot
+    # become a new chance simply because another fire hit arrives.
+    states = {(0, 0): 1.}
+    schedule = [(t, 1, seed) for t, seed in phase if seed is not None]
+    schedule.extend((at, 0, False) for at in set(fires)
+                    if any(start <= at < start + 15000 for start in windows))
+    for at, apply, seed in sorted(schedule):
+        updated = defaultdict(float)
+        hit = 0.
+        for (expiry, ready), p in states.items():
+            if p < 1e-13:
+                continue
+            if expiry <= at:
+                expiry = 0
+            if ready <= at:
+                ready = 0
+            if apply:
+                if not seed:
+                    updated[expiry, ready] += p / 2
+                    updated[at + 20000, ready] += p / 2
+                else:
+                    updated[expiry or at + 20000, ready] += p
+            elif expiry and not ready:
+                hit += p
+                updated[expiry, at + 2000] += p
+            else:
+                updated[expiry, ready] += p
+        states = updated
+        if hit:
+            yield at, hit

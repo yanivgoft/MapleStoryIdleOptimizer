@@ -4,7 +4,7 @@ from collections import defaultdict
 from . import content, companion
 from .world_boss import Golem
 from .poison import Poison
-from .persistent import ignite, persistent_hits
+from .persistent import fire_hits, ignite, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
@@ -110,7 +110,11 @@ def project(model, inputs):
     basic = model.DATA.DPS_ROW_ORDER[0]
     actions = {key: a for a in t.actions for key in ([basic] if a["basic"] else SOURCES.get(a["id"], "").split())}
     ticks = persistent_hits(model, actions, events, split, end)
-    poison = Poison(model, events, ticks, split, end) if hasattr(model, "drain_rate") else None
+    poison = None
+    if hasattr(model, "drain_rate"):
+        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end)]
+        fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
+        poison = Poison(model, events, ticks, split, end, fire)
     rates = model.derived_extra()["basic_attacks_per_second"]
     rows = {}
     unmapped = []
@@ -149,7 +153,11 @@ def project(model, inputs):
             if expected <= 0:
                 rows[key] = (bd * funded, nd * funded)
                 continue
-            if periodic_count is not None:
+            if key == "CREEPING_TOXIN" and poison and periodic_count is not None:
+                procs[key] = dict(normal=sum(p for at, p in poison.toxin.items() if at < split),
+                                  boss=sum(p for at, p in poison.toxin.items() if at >= split))
+                samples.extend((at, p * impact_weight(at)) for at, p in poison.toxin.items())
+            elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
             for event in events[a["id"]] if periodic_count is None else ():
                 at = landed_time(key, a["id"], event, split, end)

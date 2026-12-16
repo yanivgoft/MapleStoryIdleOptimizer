@@ -17,6 +17,13 @@ class PoisonTests(unittest.TestCase):
         self.assertEqual(dict(damage)[1000, 2, False], .25)
         self.assertEqual(dict(damage)[1500, 3, True], .25)
 
+    def test_fire_requires_poison_and_an_active_region(self):
+        from engine.common.poison import toxin_attempts
+        hits = list(toxin_attempts([(100, False)], [100, 200, 300, 2200, 15000], [0]))
+        self.assertEqual(hits, [(200, .5), (2200, .5)])
+        self.assertEqual(list(toxin_attempts([], [1000], [0])), [])
+        self.assertEqual(list(toxin_attempts([(2000, True)], [2100], [0])), [(2100, 1.)])
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
