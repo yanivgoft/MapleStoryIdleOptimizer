@@ -65,9 +65,22 @@ def test_every_runtime_json_is_in_the_image():
     assert not problems, "\n".join(problems)
 
 
+def test_deploy_script_stages_every_dockerfile_web_json():
+    """deploy/deploy_api.sh stages the build context by hand: every web/src/lib/*.json the Dockerfile COPYs must be copied there too (found by a dry run 2026-12-16)."""
+    root = Path(__file__).resolve().parents[2]
+    docker = (root / "api" / "Dockerfile").read_text()
+    script = (root / "deploy" / "deploy_api.sh").read_text()
+    names = set(re.findall(r"web/src/lib/([A-Za-z0-9_]+\.json)", docker))
+    assert names, "the Dockerfile copies no web JSON?"
+    missing = sorted(n for n in names if n not in script)
+    assert not missing, f"deploy_api.sh does not stage {missing}"
+
+
+
 def main():
     test_every_runtime_json_is_in_the_image()
-    print("ok: test_every_runtime_json_is_in_the_image\nOK: 1 checks")
+    test_deploy_script_stages_every_dockerfile_web_json()
+    print("ok: test_every_runtime_json_is_in_the_image\nok: test_deploy_script_stages_every_dockerfile_web_json\nOK: 2 checks")
 
 
 if __name__ == "__main__":

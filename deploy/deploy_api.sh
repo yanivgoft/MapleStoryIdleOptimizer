@@ -50,11 +50,12 @@ cleanup() { [ -z "$ENV_FILE" ] || rm -f "$ENV_FILE"; [ "${KEEP_STAGE:-0}" = "1" 
 trap cleanup EXIT
 
 cd "$REPO_ROOT"
-mkdir -p "$STAGE/api" "$STAGE/src" "$STAGE/data"
+mkdir -p "$STAGE/api" "$STAGE/src" "$STAGE/data" "$STAGE/web/src/lib"
 cp api/*.py api/requirements.txt "$STAGE/api/"            # every API module (tests/ is a subdirectory and is not copied)
 cp -R engine "$STAGE/engine"
 for f in companion_kits.py companion_python_model.py status_timeline.py; do cp "src/$f" "$STAGE/src/$f"; done
 cp data/factor_table.json "$STAGE/data/"
+for f in playerCasts.json companionCasts.json mpFactors.json timedEffects.json bossBuffs.json; do cp "web/src/lib/$f" "$STAGE/web/src/lib/$f"; done      # engine data the web tree owns (api/Dockerfile COPYs the same list)
 if [ -f data/cube_potential_data.json ]; then cp data/cube_potential_data.json "$STAGE/data/"; fi
 find "$STAGE" -name __pycache__ -type d -prune -exec rm -rf {} +
 find "$STAGE" -name '*.pyc' -delete
