@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem
-from .persistent import persistent_hits
+from .persistent import ignite, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
@@ -118,7 +118,9 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key in passives:
+        if key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
+            boss, normal, procs[key] = ignite(model, actions, events, ticks, split, base, end, impact_weight, samples)
+        elif key in passives:
             boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples)

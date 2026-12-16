@@ -102,6 +102,33 @@ class TimelineTests(unittest.TestCase):
         self.assertGreater(t["expected_procs"][key]["boss"], 0)
         self.assertLessEqual(t["expected_procs"][key]["boss"], t["end_ms"] / 1000 + 1)
 
+    def test_ignite_wall_clock_against_all_rolls(self):
+        from engine.common.persistent import wall_ticks
+        from itertools import product
+        from collections import defaultdict
+        times = [0, 100, 2500, 5000, 7500, 8000, 10500]
+        expected = defaultdict(float)
+        for rolls in product((False, True), repeat=len(times)):
+            fires = []
+            for at, success in zip(times, rolls):
+                if success and (not fires or fires[-1] + 2500 <= at):
+                    fires.append(at)
+            for i, start in enumerate(fires):
+                stop = min(start + 20001, fires[i+3] if i+3 < len(fires) else 26000)
+                for tick in range(start + 1000, stop, 1000):
+                    expected[tick] += .5 ** len(times)
+        self.assertEqual(wall_ticks([(at, .5) for at in times], 26000), expected)
+        self.assertEqual(wall_ticks([(0, 1)], 1000), {})
+
+    def test_ignite_uses_funded_attacks(self):
+        from engine.classes import fp_mage
+        m = fp_mage._Model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2",
+                                timeline_mode="Buffs first", level=200))
+        self.assertNotIn("IGNITE", m.event_info["expected_rows"])
+        for branch in ("normal", "boss"):
+            self.assertGreater(m.event_info["expected_procs"]["IGNITE"][branch], 0)
+        self.assertGreater(m.event_rows["IGNITE"][0], 0)
+
     def test_meteor(self):
         from engine.common.passive import activations
         from engine.classes import fp_mage
@@ -111,7 +138,7 @@ class TimelineTests(unittest.TestCase):
         profile = dict(fp_mage.defaults("World Boss"), timeline_mode="Buffs first")
         def trace(level):
             return fp_mage.compute(dict(profile, level=level))["timeline"]
-        self.assertNotIn("expected_procs", trace(112))
+        self.assertNotIn("METEOR_PROC", trace(112)["expected_procs"])
         self.assertGreater(trace(113)["expected_procs"]["METEOR_PROC"]["boss"], 0)
 
     def test_separate_burst_clock(self):

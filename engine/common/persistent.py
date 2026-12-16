@@ -39,3 +39,75 @@ def persistent_hits(model, actions, events, split, end):
                     continue
                 result[key].append(hit)
     return result
+
+
+def wall_ticks(attempts, end):
+    """Expected Ignite ticks by time, including replacement by the third newer wall."""
+    from bisect import bisect_left, bisect_right
+    from .passive import activations
+
+    times = [t for t, _ in attempts]
+    ready = [bisect_left(times, t + 2500) for t in times]
+    ticks = defaultdict(float)
+    for i, (start, placed) in enumerate(activations(attempts, 2500)):
+        if not placed or start + 1000 >= end:
+            continue
+        # Given this success, propagate probability to each subsequent
+        # possible success. A miss leaves the wall eligible at the next hit.
+        stop = bisect_right(times, min(end - 1, start + 20000))
+        first = ready[i]
+        arrivals = defaultdict(float, {first: placed})
+        for _ in range(3):
+            following = defaultdict(float)
+            successes = []
+            available = 0.
+            for j in range(first, stop):
+                available += arrivals.get(j, 0.)
+                chance = available * attempts[j][1]
+                available -= chance
+                following[ready[j]] += chance
+                successes.append((times[j], chance))
+            arrivals = following
+        remaining = placed
+        idx = 0
+        for at in periodic_hits(start, 1000, 20000, end):
+            while idx < len(successes) and successes[idx][0] <= at:
+                remaining -= successes[idx][1]
+                idx += 1
+            if remaining > 1e-12:
+                ticks[at] += remaining
+    return ticks
+
+
+def ignite(model, actions, events, ticks, split, base, end, weight, samples):
+    from .impact import landed_time
+
+    fire = [(at, "IFRIT") for at in ticks.get("IFRIT", ())]
+    for key in ("BASIC_ATTACK", "METEOR_SHOWER_BURST", "FLAME_HAZE_BURST"):
+        if key not in actions:
+            continue
+        skill = actions[key]["id"]
+        if skill not in (52010, 53010, 54010, 54030, 54040):
+            continue
+        for event in events[skill]:
+            at = landed_time(key, skill, event, split, end)
+            if at is not None:
+                fire.append((at, key))
+    attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
+                                 "normal" if at < split or model.monster_type == "normal" else "boss"))
+                for at, key in sorted(fire)]
+    counts = dict(normal=0., boss=0.)
+    normal = 0.
+    for at, probability in sorted(wall_ticks(attempts, end).items()):
+        if at < split or model.monster_type == "normal":
+            counts["normal"] += probability
+            normal += probability * weight(at)
+        else:
+            counts["boss"] += probability
+            samples.append((at, probability * weight(at)))
+
+    def scale(value, branch, duration):
+        expected = model.ignite_ticks_per_s[branch] * duration / 1000
+        return value / expected if expected else 0.
+
+    return scale(sum(w for _, w in samples), "boss", base - split), scale(normal, "normal", split or base), counts
