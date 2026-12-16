@@ -38,6 +38,11 @@ def _ramp_avg_factor(duration, max_stacks, interval, per_pct):
     return (interval * sum(f ** k for k in range(n)) + (duration - n * interval) * f ** n) / duration
 
 
+def _watch_factor(at, maximum, interval, per_pct):
+    """Shiny Watch 9052502 stacks on the supporter's own timer."""
+    return (1 + per_pct / 100) ** min(maximum, int((at + 1e-9) // interval))
+
+
 def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     """host: numeric dict (see HOST_KEYS in companion_model.py; functions avgbuff_snap(charm, extra) and hex_snap(stacks) are
     Python callables).  Returns {'comp_boss_dps', 'comp_norm_dps', 'comp_blend_dps', 'best', ...}."""
@@ -430,6 +435,20 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         ba = casts(timed_basic)
         ba_n = _casts(timed_basic, Wn) if tb0 else ba
         ba_b = ba - ba_n if tb0 else ba
+    watch = h.get("watch_per")
+    watch_avg = _ramp_avg_factor(W, h["watch_max"], h["watch_interval"], watch) if watch else 1.
+    timed_watch = watch and h.get("timeline")
+
+    def watch_count(times, branch):
+        # Normalize against the common multiplier below. Untimed procs keep
+        # the average. Raw cast counts still determine resource and proc rates.
+        return sum((_watch_factor(t, h["watch_max"], h["watch_interval"], watch) if watch else 1.)
+                   for t in times if t < W - 1e-9 and
+                   (tb0 <= 0 or (t < Wn - 1e-9) == (branch == "n"))) / watch_avg
+
+    if timed_watch and timed_basic is not None:
+        ba_b = watch_count(timed_basic["impacts"], "b")
+        ba_n = watch_count(timed_basic["impacts"], "n")
     BAB = ba_b * _bl
     BAN = ba_n * _bl * tbasic
 
@@ -442,8 +461,16 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 continue
             hf = hp_f(r, f)
             if r["kind"] == "hit":
-                hit += hf * casts(r) * phase(r, branch) * r["lines"] * r["pct"] * tg(r)
+                if timed_watch and "impacts" in r:
+                    hit += hf * watch_count(r["impacts"], branch) * r["lines"] * r["pct"] * tg(r)
+                else:
+                    hit += hf * casts(r) * phase(r, branch) * r["lines"] * r["pct"] * tg(r)
             elif r["kind"] == "dot":
+                if h.get("timeline") and "impacts" in r:
+                    times = (at + n * r["tick"] for at in r["impacts"] if at < W
+                             for n in range(1, int(min(W - at, r["dur"]) / r["tick"] + 1e-9) + 1))
+                    dot += hf * watch_count(times, branch) * r["lines"] * r["pct"] * tg(r)
+                    continue
                 ticks = 0
                 for j in range(casts(r)):
                     rem = min(r["dur"], W - _impact(r, j))
@@ -558,8 +585,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         rhoH = (1 + h["horn_full"] / 100) / (1 + h["horn_avg"] / 100)
         core = (rhoA * rhoD * rhoF * rhoH * rc["fdR"] * rc["crR"] * rc["mxR"] * rc["dfR"] * rc["tkR"] * rc["pcR"] * lvlmult
                 * (stm_b if branch == "b" else stm_n))
-        if h.get("watch_per"):          # Shiny Watch (patch 2026-11-26, app only: the frozen workbooks never set it): the companion's own Final Damage ramp (compounding stacks) over its window W
-            core *= _ramp_avg_factor(W, h["watch_max"], h["watch_interval"], h["watch_per"])      # every stack is its own Final Damage factor: they compound
+        if watch:
+            core *= watch_avg
         tf = tf_b if branch == "b" else tf_n
         dmg = h["unit"] * core * (BAS * rc["bdR"] + skratio * rc["sdR"] * (hit + dot + tf * (ech + stn + procs_d)))
         dmg *= (1 if pvp else 1 + pct / 100) * extra

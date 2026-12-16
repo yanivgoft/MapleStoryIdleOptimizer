@@ -74,6 +74,22 @@ class TimedArtifactTests(unittest.TestCase):
         c = clock(95, True)
         self.assertAlmostEqual(c.factor(14999, True) / c.factor(15000, True), 1.4 * 220 / 200)
 
+    def test_watch_increases_only_after_three_seconds(self):
+        from engine.common.companion import cpm
+        for at, n in [(0, 0), (2.999, 0), (3, 1), (29.999, 9), (30, 10), (50, 10)]:
+            self.assertAlmostEqual(cpm._watch_factor(at, 10, 3, 4), 1.04 ** n)
+
+    def test_timed_watch_all_companions(self):
+        from engine.common.companion import COMPANIONS_ORDER, run
+        m = fp_mage._Model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2", level=200,
+                                companion_choice="Blaze Wizard", companion_level=10, timeline_mode="Buffs first",
+                                flat_attack=50000, flat_int=5000, artifacts=[dict(key="shiny_watch", star=0)]))
+        for name in COMPANIONS_ORDER:
+            def damage(per):
+                host = dict(m.comp_host, watch_per=per)
+                return run(host, name, 10, 40, pin=(6, 0))["own_boss_dps"]
+            self.assertGreater(damage(4), damage(0), name)
+
     def test_candle_windows(self):
         art = SimpleNamespace(equipped={"candle": 0},
                               rows={"candle_final_damage": 4, "candle_boss_damage": 10})
