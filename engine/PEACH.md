@@ -102,3 +102,7 @@ The artifact breakdown reports the class baseline. Normal waves, companion contr
 Dispel.OnBegin calls ClearStateByPriority at 0xb346224 and saves the removal count at 0xb346238. The state filter checks StateData.Buff at 0xb6f11b0 and the random path shuffles at 0xb6f1418. StateModifierContainer.RecalculateStat reads StateData.StatType and the StateAction stack row at 0xb6f99dc and 0xb6f9a7c–0xb6f9a88. The raw value of 150 in a ratio stat is 15%. Chapter 38's custom speed state has a Buff tag but no corresponding numeric StateAction in this build.
 
 Regenerate with `python3 data/porting/map_boss_buffs.py <decoded-rows-directory> <boss-content.csv>`. Run `python3 tests/golden/test_boss_buffs.py` to check coverage, rank values, expiry, wave boundaries and scoring.
+
+### Flaming Lava overlap
+
+The [artifact timing audit](COMBAT_EVIDENCE.md#flaming-lava-and-debuff-eligibility) describes the three independent checks. Removing Defence Up on World Boss preserves the non-shield buff bonus through Attack Up. A single removable Attack Up on Weapon Dungeon loses that bonus while the linked Weakness qualifies for the debuff bonus. The measured boss shield lifetime setting affects chapters 31 and 44. Peach only removes the former shield.

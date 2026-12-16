@@ -101,4 +101,30 @@ Timed player hits replace the following ledger averages. Rows without impact tim
 
 GetMotR.OnTick calls GetMpR.ProcessMana at 0xb349ae0. The ratio uses stat 6 (MaxMp), operation value 10 and divisor 1000 at 0xb349bd0–0xb349bf8. The downstream MpRecoverPower modifier (stat 37) is assumed neutral. The projection retains fractional MP. At equal times, natural recovery precedes the item tick, potion check and cast. The 200 ms poll uses the resulting balance. The planner's separate rotation preview does not include this recovery.
 
-Outstanding checks include wave resets, buff-duration scaling on artifact timers, Ring of Cycles rounding and other class-specific crit buffs, Flaming Lava's separate shield and buff conditions, Shiny Watch supporter timing, enemy counts and HP-dependent effects. The [Peach audit](PEACH.md) covers retry policy and separate probabilistic effects.
+Outstanding checks include wave resets, buff-duration scaling on artifact timers, Ring of Cycles rounding and other class-specific crit buffs, exact shield depletion, companion cleanup ordering, enemy counts and HP-dependent effects. The [Peach audit](PEACH.md) covers retry policy and separate probabilistic effects.
+
+### Flaming Lava and debuff eligibility
+
+All eight ranks of skill 9051300 through 9051370 have three independent Final Damage operations. The ExpressionMacro definitions check the following conditions at damage time.
+
+| Condition | Rank 0 | Rank 7 | Interaction with Peach |
+|---|---:|---:|---|
+| IfBuffExceptShield | 4% | 9.6% | Count tagged buffs after subtracting an active Shield. King Castle Golem retains one buff after either removal. |
+| IfDebuff | 8% | 19.2% | Both Peach states count. The linked effect starts before damage and the ordinary roll follows the hit. |
+| IfShield | 60% | 144% | Both Shield and ShieldNotBuff count. Only Shield is a Peach target. |
+
+The damage stack rule compounds independent Final Damage modifiers. For example, a rank-zero hit against a target with all three conditions uses 1.04 × 1.08 × 1.60. The calculation removes the existing assumed debuff bonus from timed boss hits and evaluates the applicable factors, including the joint timing of Toughness and dispel. Other damage rows keep their class estimates.
+
+* Chapter 31 uses 9107150 at 26 s after spawn, repeating every 25 s. Shield initially covers 10% of max HP. A successful dispel removes it before damage on that hit.
+* Chapter 44 uses 9108740 at 29.3 s after spawn, repeating every 24 s. ShieldNotBuff covers 25% of max HP and survives the dispel. Its Attack Up can independently qualify.
+* The Combat timeline field for boss shield lifetime accepts seconds until depletion in the absence of a dispel. Zero gives no shield damage bonus and preserves the long-lived chapter 31 Peach opportunity. A measured lifetime also limits that opportunity. This is a damage modifier estimate. The engine does not subtract shield HP or simulate time to kill.
+
+Elemental Decrease 53060 starts at level 72, has a 25% roll per eligible direct attack and lasts seven seconds. Mastery 50165 doubles the trigger ratio at level 82. The FP Mage projection replaces its constant Weakness estimate at each timed hit. New targets start without the state. The same timer contributes to Ice Mage's Lava eligibility through 43060 and 40165. Venom 93060 and 103060 prevent reapplication for ten seconds. Their 50% chance rises to 60% at level 98.
+
+Other modeled sources include Peach, Silver Pendant's 30-second healing reduction, own poison, direct Flame Haze burn, Puncture, Sudden Raid, timed Weakness effects and tracked stuns. The model approximates independent roll streams. Additional passive burns, other players' effects, untimed companion debuffs and failed applications can change the actual uptime. BossDown alone has no Debuff tag.
+
+### Summon artifact timing
+
+Shiny Watch equips separate skills on the leader and supporter. Skill 9052501 supplies the leader's Attack bonus. Supporter skill 9052500 activates 9052502, which grants one Final Damage stack every three seconds up to ten. Skill 9052504 mirrors the count for display. The existing compounded stack rule is retained. The engine now weights scheduled basic attacks, direct impacts and individual companion ticks by elapsed summon time. Effects without timestamps retain the window average. A delayed summon shifts the whole ramp.
+
+Horn Flute 9051900 applies on summon. The Chapter Boss replacement clears the first state after 100 ms and supplies two stacks. The projection retains the previous doubled-value assumption there. Skill 9051901 checks for despawn every 200 ms. The clock is anchored at the summon and clips to encounter end. Player hits use that window. The companion's own Horn Flute calculation and summon candidate search still use their existing estimates. The exact order of snapshot, summon effects and same-frame attacks needs a live check.
