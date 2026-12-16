@@ -340,6 +340,9 @@ class _Model(model_mod.ModelBase):
         ramp = fight.stack_ramp_avg(poison_rate, 5, g=relative.__getitem__)
         drain = fight.stack_ramp_avg(poison_rate, 5, g=lambda n: relative[n] * n / 5)
         self.ramp_rows = {k: (drain if k == "ELEMENTAL_DRAIN" else ramp, 1.0) for k in D.DPS_ROW_ORDER}
+        if self.content.timeline and self.unlocked("ELEMENTAL_DRAIN"):
+            # Timed hits apply the target's stack distribution instead.
+            self.ramp_rows = {"MIST_ERUPTION": self.ramp_rows["MIST_ERUPTION"]}
         self.elemental_decrease_mult = 1 + (self.ed_pct + eff.agg_enemy_dmg_taken) / 100
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
                                                       self.crit_rate, self.crit_damage)
@@ -417,6 +420,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "ELEMENTAL_DRAIN":
+                self.drain_rate = rate
             if key == "IGNITE":
                 ignite_unit_dps = proc * hd  # damage per wall tick on one target, expected; branch multipliers applied below
             if key == "MIST_ERUPTION" and unlocked("FLAME_HAZE_FOG") and not status_on:

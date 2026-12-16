@@ -1,0 +1,38 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine.common.poison import distribution, Poison
+from engine.classes import fp_mage
+
+
+class PoisonTests(unittest.TestCase):
+    def test_refresh_seed_and_expiry(self):
+        stacks, damage = distribution(((0, False), (500, True), (700, False), (20700, None)), 21000)
+        self.assertEqual(stacks[0][:2], (.5, .5))
+        self.assertEqual(stacks[1], (0, .5, 0, .5, 0, 0))
+        self.assertEqual(stacks[2], (0, .25, .25, .25, .25, 0))
+        self.assertEqual(stacks[3][0], 1)
+        self.assertEqual(dict(damage)[1000, 2, False], .25)
+        self.assertEqual(dict(damage)[1500, 3, True], .25)
+
+    def test_cap_and_cutoff(self):
+        stacks, damage = distribution(((0, False),) * 6, 1000)
+        self.assertAlmostEqual(stacks[-1][5], 7 / 64)
+        self.assertEqual(damage, ())
+
+    def test_boss_starts_clean(self):
+        m = fp_mage._Model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2",
+                                timeline_mode="Buffs first", level=200))
+        clock = Poison(m, {52030:[100], 53020:[], 53030:[]}, {}, 19000, 36500)
+        self.assertGreater(clock.factor(101), clock.factor(100))
+        self.assertEqual(clock.factor(19000), clock.factor(100))
+        self.assertEqual(clock.counts["boss"], 0)
+        self.assertEqual(clock.counts["normal"], 9)
+        self.assertGreater(m.event_info["expected_procs"]["ELEMENTAL_DRAIN"]["boss"], 0)
+        self.assertNotIn("ELEMENTAL_DRAIN", m.event_info["expected_rows"])
+
+
+if __name__ == "__main__":
+    unittest.main()

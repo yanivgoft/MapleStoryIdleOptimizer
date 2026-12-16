@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem
+from .poison import Poison
 from .persistent import ignite, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
 from .passive import final_attack, meteor
@@ -72,13 +73,15 @@ def project(model, inputs):
                 break
             events[c.skill].append(at)
 
-    def impact_weight(at):
+    def impact_weight(at, *, drain=False):
         effects = [(k, v) for k, _, v in t.active(at)]
         if peach:
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         if silver:
             effects.append(("Weakness", silver(at)))
         weight = modifier(effects) / norm
+        if poison and not drain:
+            weight *= poison.factor(at)
         boss = at >= split
         if boss and mitigation:
             weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
@@ -107,6 +110,7 @@ def project(model, inputs):
     basic = model.DATA.DPS_ROW_ORDER[0]
     actions = {key: a for a in t.actions for key in ([basic] if a["basic"] else SOURCES.get(a["id"], "").split())}
     ticks = persistent_hits(model, actions, events, split, end)
+    poison = Poison(model, events, ticks, split, end) if hasattr(model, "drain_rate") else None
     rates = model.derived_extra()["basic_attacks_per_second"]
     rows = {}
     unmapped = []
@@ -118,7 +122,14 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
+        if key == "ELEMENTAL_DRAIN" and poison:
+            procs[key] = poison.counts
+            hits = [(at, mass * impact_weight(at, drain=True)) for at, mass in poison.drain.items()]
+            samples.extend((at, w) for at, w in hits if at >= split)
+            rate = model.drain_rate / 1000
+            boss = sum(w for _, w in samples) / (rate * max(1, base - split)) if rate else 0.
+            normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
+        elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, actions, events, ticks, split, base, end, impact_weight, samples)
         elif key in passives:
             boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
