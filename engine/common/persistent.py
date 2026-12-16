@@ -47,7 +47,7 @@ def persistent_hits(model, actions, events, split, end):
     return result
 
 
-def wall_ticks(attempts, end):
+def wall_ticks(attempts, end, arrivals_by_time=None):
     """Expected Ignite ticks by time, including replacement by the third newer wall."""
     from bisect import bisect_left, bisect_right
     from .passive import activations
@@ -82,6 +82,9 @@ def wall_ticks(attempts, end):
                 idx += 1
             if remaining > 1e-12:
                 ticks[at] += remaining
+                if arrivals_by_time is not None:
+                    # Damage adds across walls. A trigger can fire only once.
+                    arrivals_by_time[at].append(remaining)
     return ticks
 
 
@@ -102,14 +105,19 @@ def fire_hits(actions, events, ticks, split, end):
     return sorted(fire)
 
 
-def ignite(model, actions, events, ticks, split, base, end, weight, samples):
+def ignite_clock(model, actions, events, ticks, split, end):
     fire = fire_hits(actions, events, ticks, split, end)
     attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
                 for at, key in fire]
+    arrivals = defaultdict(list)
+    return wall_ticks(attempts, end, arrivals), arrivals
+
+
+def ignite(model, walls, split, base, weight, samples):
     counts = dict(normal=0., boss=0.)
     normal = 0.
-    for at, probability in sorted(wall_ticks(attempts, end).items()):
+    for at, probability in sorted(walls.items()):
         if at < split or model.monster_type == "normal":
             counts["normal"] += probability
             normal += probability * weight(at)

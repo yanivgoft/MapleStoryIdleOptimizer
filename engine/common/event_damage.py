@@ -4,7 +4,7 @@ from collections import defaultdict
 from . import content, companion
 from .world_boss import Golem
 from .poison import Poison
-from .persistent import fire_hits, ignite, persistent_hits
+from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
@@ -111,10 +111,20 @@ def project(model, inputs):
     actions = {key: a for a in t.actions for key in ([basic] if a["basic"] else SOURCES.get(a["id"], "").split())}
     ticks = persistent_hits(model, actions, events, split, end)
     poison = None
+    walls, random_fire = {}, defaultdict(list)
+    if hasattr(model, "ignite_ticks_per_s") and model.unlocked("IGNITE"):
+        walls, random_fire = ignite_clock(model, actions, events, ticks, split, end)
     if hasattr(model, "drain_rate"):
         fire = [at for at, _ in fire_hits(actions, events, ticks, split, end)]
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
-        poison = Poison(model, events, ticks, split, end, fire)
+        if model.unlocked("METEOR_PROC"):
+            arrivals = {}
+            meteor(model, actions, events, split, base, end, lambda at: 1., arrivals=arrivals)
+            branches = ("normal", "boss") if split else (model.monster_type,)
+            for branch in branches:
+                for at, chance in arrivals.get(branch, ()):
+                    random_fire[at].append(chance)
+        poison = Poison(model, events, ticks, split, end, fire, random_fire)
     rates = model.derived_extra()["basic_attacks_per_second"]
     rows = {}
     unmapped = []
@@ -143,7 +153,7 @@ def project(model, inputs):
             boss = sum(w for _, w in samples) / (rate * max(1, base - split)) if rate else 0.
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
-            boss, normal, procs[key] = ignite(model, actions, events, ticks, split, base, end, impact_weight, samples)
+            boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
         elif key in passives:
             boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):

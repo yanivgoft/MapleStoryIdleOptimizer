@@ -24,6 +24,19 @@ class PoisonTests(unittest.TestCase):
         self.assertEqual(list(toxin_attempts([], [1000], [0])), [])
         self.assertEqual(list(toxin_attempts([(2000, True)], [2100], [0])), [(2100, 1.)])
 
+    def test_random_fire_shares_the_target_lock(self):
+        from engine.common.poison import toxin_attempts
+        from engine.common.persistent import wall_ticks
+        from collections import defaultdict
+        arrivals = defaultdict(list)
+        wall_ticks([(0, .5)], 2000, arrivals)
+        arrivals[1000].append(.3)
+        hits = dict(toxin_attempts([(0, True)], [1100, 3000], [0], arrivals))
+        self.assertAlmostEqual(hits[1000], .65)
+        self.assertAlmostEqual(hits[1100], .35)
+        self.assertAlmostEqual(hits[3000], .65)
+        self.assertEqual(dict(toxin_attempts([(0, True)], [1000], [0], arrivals)), {1000: 1.})
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)

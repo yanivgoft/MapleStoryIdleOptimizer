@@ -2,6 +2,7 @@
 from bisect import bisect_left
 from collections import defaultdict
 from functools import lru_cache
+from math import prod
 
 from .damage import mage_stack_bonus
 from .persistent import periodic_hits
@@ -40,7 +41,7 @@ def distribution(events, end):
 
 
 class Poison:
-    def __init__(self, model, events, ticks, split, end, fire=()):
+    def __init__(self, model, events, ticks, split, end, fire=(), random_fire=None):
         attempts = [(at, False) for skill in (52030, 53020) for at in events[skill]]
         attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG", "MIST_ERUPTION")
                         for at in ticks.get(key, ()))
@@ -60,7 +61,8 @@ class Poison:
             # Expiries can fall between two attacks. Reset on boss spawn.
             phase.extend((at, None) for at in {t + 20000 for t, _ in phase if t + 20000 < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
-            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030]))
+            rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
+            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030], rolls))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
             self.bonus.append(relative[0])
@@ -79,13 +81,17 @@ class Poison:
         return self.bonus[bisect_left(self.clock, at)]
 
 
-def toxin_attempts(phase, fires, windows):
+def toxin_attempts(phase, fires, windows, rolls=None):
     """One target, with a separate two-second lock after each 53032 hit."""
     # Keep poison and the lock correlated. A failed poison roll cannot
     # become a new chance simply because another fire hit arrives.
     states = {(0, 0): 1.}
     schedule = [(t, 1, seed) for t, seed in phase if seed is not None]
-    schedule.extend((at, 0, False) for at in set(fires)
+    # Marginal arrival approximation. Distinct random sources are treated
+    # independently. Direct fire in the same frame guarantees contact.
+    contact = {at: 1 - prod(1 - p for p in chances) for at, chances in (rolls or {}).items()}
+    contact.update(dict.fromkeys(fires, 1.))
+    schedule.extend((at, 0, False) for at in contact
                     if any(start <= at < start + 15000 for start in windows))
     for at, apply, seed in sorted(schedule):
         updated = defaultdict(float)
@@ -104,8 +110,10 @@ def toxin_attempts(phase, fires, windows):
                 else:
                     updated[expiry or at + 20000, ready] += p
             elif expiry and not ready:
-                hit += p
-                updated[expiry, at + 2000] += p
+                success = p * contact[at]
+                hit += success
+                updated[expiry, at + 2000] += success
+                updated[expiry, ready] += p - success
             else:
                 updated[expiry, ready] += p
         states = updated
