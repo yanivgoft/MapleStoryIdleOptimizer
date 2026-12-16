@@ -589,3 +589,7 @@ assert len(trace["stun_events"]) == 4
 ```
 
 The API returns player activations, companion first events, MP spent, potion uses, stun attempts and rows that retain expected rates. Event times are milliseconds. Knockdown windows use seconds. Equipment comparison replays both complete items. Line gains and cube pricing remain marginal estimates. See KNOWN_GAPS.md for the limits of this calculation.
+
+## Combat maintenance
+
+See the [section guides](../docs/combat/README.md) for worked examples, implementation links and regression checks.
