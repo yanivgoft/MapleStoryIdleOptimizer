@@ -118,6 +118,7 @@ export interface ComputeResult {
     potions: [number, number][];
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
       targets?: string[]; dispels: [number, number][]; unresolved: boolean; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
+    icy_stacks?: [number, number][];
     periodic_hits?: Record<string, number[]>;
     expected_procs?: Record<string, {normal: number; boss: number}>;
     proc_target?: "normal" | "boss" | "breakthrough" | "pvp";

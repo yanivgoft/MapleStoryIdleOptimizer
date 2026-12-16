@@ -80,6 +80,13 @@ export function CastPlanner(props: Props) {
             {path.pulse > 0 && ` · checks every ${seconds(path.pulse)} s`}</li>;
         })}</ul>
       </details>}
+      {t.icy_stacks && <details>
+        <summary>Icy Soul Rock · critical damage bonuses</summary>
+        <p>With an MP limit, Estimated average follows current MP. Each bonus lasts 0.3 s and refreshes
+          every 0.2 s at 50% or 75% MP. The stone also restores 1% of maximum MP every 2 s.
+          Enter other MP recovery separately. Choose a fixed MP band to override these bonuses.</p>
+        <ul>{t.icy_stacks.map(([at, stacks]) => <li key={at}>{seconds(at)} s · {stacks} active {stacks === 1 ? "bonus" : "bonuses"}</li>)}</ul>
+      </details>}
       {t.potions.length > 0 && <p>MP potions · {t.potions.map(([at, amount]) => `${seconds(at)} s (+${amount})`).join(", ")}</p>}
       {t.stun_events.length > 0 && <>
         <h4>Boss stun attempts</h4>
