@@ -126,7 +126,16 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key == "ELEMENTAL_DRAIN" and poison:
+        if key == "MIST_ERUPTION" and hasattr(model, "mist_boss_hit"):
+            bd = model.mist_boss_hit
+            samples.extend((at, impact_weight(at)) for at in ticks[key] if at >= split)
+            boss = sum(w for _, w in samples) * 1000 / max(1, base - split)
+            # Keep the normal-monster kill estimate until deaths are timed.
+            normal = funded if any(at < (split or end) for at in events[53020] + (
+                events[54040] if model.unlocked("FLAME_HAZE_FOG") else [])) else 0.
+            if split or model.monster_type == "normal":
+                unmapped.append(key)
+        elif key == "ELEMENTAL_DRAIN" and poison:
             procs[key] = poison.counts
             hits = [(at, mass * impact_weight(at, drain=True)) for at, mass in poison.drain.items()]
             samples.extend((at, w) for at, w in hits if at >= split)

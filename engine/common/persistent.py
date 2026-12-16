@@ -33,6 +33,12 @@ def persistent_hits(model, actions, events, split, end):
                     duration = min(duration, split - start - 1)
             if i + cap < len(launches):
                 duration = min(duration, launches[i + cap][0] - start - 1)
+            # Child 54021 fires once at 19.8 s, then reserves damage for
+            # 500 ms. A target selected before the wave change is gone.
+            if group == "mist" and model.unlocked("MIST_ERUPTION") and duration >= 19800:
+                fire = start + 19800
+                if fire + 500 < end and not fire < split <= fire + 500:
+                    result["MIST_ERUPTION"].append(fire + 500)
             delay = 1000 if key == "IFRIT" else 0
             for hit in periodic_hits(start, interval, duration, end, delay):
                 if delay and hit - delay < split <= hit:

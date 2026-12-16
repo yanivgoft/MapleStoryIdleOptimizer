@@ -42,7 +42,7 @@ def distribution(events, end):
 class Poison:
     def __init__(self, model, events, ticks, split, end, fire=()):
         attempts = [(at, False) for skill in (52030, 53020) for at in events[skill]]
-        attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG")
+        attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG", "MIST_ERUPTION")
                         for at in ticks.get(key, ()))
         if model.level >= 73:
             attempts.extend((at, True) for start in events[53030]

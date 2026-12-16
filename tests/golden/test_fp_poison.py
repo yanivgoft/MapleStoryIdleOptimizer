@@ -29,6 +29,19 @@ class PoisonTests(unittest.TestCase):
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
         self.assertEqual(damage, ())
 
+    def test_eruption_fire_reservation_and_replacement(self):
+        from engine.common.persistent import persistent_hits
+        from types import SimpleNamespace
+        key = "POISON_MIST_DOT"
+        model = SimpleNamespace(periodic_counts=[key], unlocked=lambda k: k == "MIST_ERUPTION",
+                                skills={key: dict(icd=.4, window=20)})
+        def hits(split, starts, end=42000):
+            return persistent_hits(model, {key: dict(id=53020)}, {53020: starts}, split, end)["MIST_ERUPTION"]
+        self.assertEqual(hits(19000, [0]), [20300])
+        self.assertEqual(hits(20000, [0]), [])
+        self.assertEqual(hits(0, [0], 20300), [])
+        self.assertEqual(hits(0, [0, 19000]), [39300])
+
     def test_early_unlocks(self):
         for key, level in fp_mage._Model.EARLY_UNLOCK.items():
             for delta in (-1, 0):

@@ -349,7 +349,7 @@ class _Model(model_mod.ModelBase):
         self.ramp_rows = {k: (drain if k == "ELEMENTAL_DRAIN" else ramp, 1.0) for k in D.DPS_ROW_ORDER}
         if self.content.timeline and self.unlocked("ELEMENTAL_DRAIN"):
             # Timed hits apply the target's stack distribution instead.
-            self.ramp_rows = {"MIST_ERUPTION": self.ramp_rows["MIST_ERUPTION"]}
+            self.ramp_rows = {}
         self.elemental_decrease_mult = 1 + (self.ed_pct + eff.agg_enemy_dmg_taken) / 100
         self.extra_boss, self.extra_norm = eff.extras(actx, self.monster_defense, self.def_pen,
                                                       self.crit_rate, self.crit_damage)
@@ -436,6 +436,8 @@ class _Model(model_mod.ModelBase):
                 fog_eff_cd = fight.eff_cooldown(SKILLS["FLAME_HAZE_FOG"]["cooldown"], False)
                 fog_casts_per_s = (fight.non_buff_casts(fog_eff_cd) / self.fight_duration) if fight.fixed_duration_active else 1 / fog_eff_cd
                 rate += s["hits"] * fog_casts_per_s
+            if self.content.timeline and key == "MIST_ERUPTION":
+                self.mist_boss_hit = hd * self.branch_multipliers(key, s)[0] * self.timing_factors(key)[0]
             if self.content.timeline and s.get("icd"):
                 # Retain the ledger denominator, including fractional final casts.
                 self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
