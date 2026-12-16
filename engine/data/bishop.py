@@ -153,6 +153,6 @@ STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 MP_POTION_FLOOR = 40
 # MP rules of the mages (owner, 2026-12-16).  Element Amplification (skill text): "when current MP is 35 % or higher, increases MP cost by 10 % and also increases final damage"
 # (the Final Damage value is the class model's ``element_amp_pct``: it is counted in the averaged model; the timeline scores it per impact by the MP at that moment).
-# MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215 (owner's reading); ASSUMED base 1.5 % x factor 22 (trunc 2.46 -> 2.4),
-# 2nd-job tier, unlocked with Lv49 like the class's other 2nd-job MP passive.
-MP_RULES = dict(amp=dict(base=150, fidx=22, job_step=3, unlock=75, threshold=35, cost_pct=10), eater=dict(unlock=49, base=15, fidx=22, job_step=2, chance=50, agile=dict(threshold=35, attack_speed=7)))
+# MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215 (owner's reading); base 1.5 % x factor 22 (trunc 2.46 -> 2.4),
+# 2nd-job skill, unlocked at Lv45 (owner); its +7 % Attack Speed mastery comes at Lv49 (``agile``).
+MP_RULES = dict(amp=dict(base=150, fidx=22, job_step=3, unlock=75, threshold=35, cost_pct=10), eater=dict(unlock=45, base=15, fidx=22, job_step=2, chance=50, agile=dict(unlock=49, threshold=35, attack_speed=7)))

@@ -234,7 +234,7 @@ class _Model(model_mod.ModelBase):
         # MP Eater's mastery (owner, 2026-12-16): +7 % Attack Speed while MP is at / above 35 %; conditional on MP, so it is not in the typed Attack Speed and stacks on top of it.  Always on in this
         # closed-form model (it has no MP); the timeline scores it by the MP at each cast
         eater = D.MP_RULES["eater"]
-        if level >= eater["unlock"]:
+        if level >= eater["agile"]["unlock"]:
             as_bonus += eater["agile"]["attack_speed"]
         self.as_bonus = as_bonus
 

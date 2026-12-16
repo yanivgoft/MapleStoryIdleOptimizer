@@ -185,7 +185,7 @@ def mp_rules(job, inputs):
     fraction = 0.0
     if level >= eater["unlock"]:
         fraction = eater["chance"] / 100 * levels.coeff_pct(eater["base"], eater["fidx"], True, eater["job_step"]) / 100
-    agile = (eater["agile"]["threshold"], eater["agile"]["attack_speed"]) if level >= eater["unlock"] and eater.get("agile") else None
+    agile = (eater["agile"]["threshold"], eater["agile"]["attack_speed"]) if eater.get("agile") and level >= eater["agile"]["unlock"] else None      # the +7 % mastery has its own level (49)
     return amp_rule, fraction, agile
 
 

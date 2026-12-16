@@ -168,9 +168,9 @@ STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 MP_POTION_FLOOR = 40
 # MP rules of the mages (owner, 2026-12-16).  Element Amplification (skill text): "when current MP is 35 % or higher, increases MP cost by 10 % and also increases final damage"
 # (the Final Damage value is the class model's ``element_amp_pct``: it is counted in the averaged model; the timeline scores it per impact by the MP at that moment).
-# MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215, 1.5 % at level 1 (owner); factor 22 and the 2nd-job tier are assumed (trunc 2.46 -> 2.4),
-# unlock level 49 assumed.  ``agile``: its mastery gives +7 % Attack Speed while MP is at / above 35 %; it is conditional on MP, so it is NOT in the typed Attack Speed and stacks on top of it (owner, 2026-12-16; every mage has it).
-MP_RULES = dict(amp=dict(base=150, fidx=22, job_step=4, unlock=0, threshold=35, cost_pct=10), eater=dict(unlock=49, base=15, fidx=22, job_step=2, chance=50, agile=dict(threshold=35, attack_speed=7)))
+# MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215, 1.5 % at level 1 (owner); factor 22 (trunc 2.46 -> 2.4); 2nd-job skill, unlocked at Lv45 (owner),
+# ``agile``: its mastery (Lv49) gives +7 % Attack Speed while MP is at / above 35 %; it is conditional on MP, so it is NOT in the typed Attack Speed and stacks on top of it (owner, 2026-12-16; every mage has it).
+MP_RULES = dict(amp=dict(base=150, fidx=22, job_step=4, unlock=0, threshold=35, cost_pct=10), eater=dict(unlock=45, base=15, fidx=22, job_step=2, chance=50, agile=dict(unlock=49, threshold=35, attack_speed=7)))
 
 # Elemental Decrease is a per-impact chance in the timed model (engine/common/poison.py ``ElementalReset``): read by engine/common/event_damage.py
 ELEMENTAL_RESET = True
