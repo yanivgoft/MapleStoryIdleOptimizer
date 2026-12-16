@@ -72,6 +72,7 @@ class CriticalWindows:
         self.boss = eff.cod_crit
         self.shell = (0, 0)
         self.mean_rate = self.mean_damage = 0.
+        self.ring = None
         self.icy = []
         self.per_stack = 0.
         if "rainbow_snail_shell" in eff.equipped:
@@ -79,12 +80,22 @@ class CriticalWindows:
             self.shell = (sv("rainbow_snail_shell_crit_rate", star), sv("rainbow_snail_shell_crit_damage", star))
             self.mean_rate = eff.rows["rainbow_crit_rate"]
             self.mean_damage = eff.rows["rainbow_crit_damage"]
+        if "ring_of_cycles" in eff.equipped:
+            star = eff.equipped["ring_of_cycles"]
+            self.ring = (sv("ring_of_cycles_crit_rate", star), sv("ring_of_cycles_skill_damage", star),
+                         sv("ring_of_cycles_basic_attack_damage_per_point", star))
+            self.threshold = eff.rows["roc_threshold_cr"] - self.mean_rate
+            self.mean_rate += eff.rows["roc_crit_rate"]
+            self.source = (model.skill_damage + getattr(model, "gfe_skill_avg", 0),
+                           model.basic_attack_damage + sum(getattr(model, k, 0)
+                               for k in ("ec_ba_avg", "sd_ba_avg", "gfe_basic_avg")))
+            self.mean_source = (eff.rows["roc_skill_damage"], eff.rows["roc_basic_attack_damage"])
         if t.icy and inputs.get("icy_mp") in (None, "Estimated average"):
             self.icy = icy_windows(t.balances, t.capacity, end)
             self.per_stack = sv("icy_soul_rock_crit_damage", eff.equipped["icy_soul_rock"])
             self.mean_damage += eff.rows["icy_soul_rock"]
 
-    def factor(self, at, boss):
+    def factor(self, at, boss, basic=False):
         from bisect import bisect_right
         from .damage import crit_probability
         rate = self.rate + (self.boss if boss else 0)
@@ -92,5 +103,21 @@ class CriticalWindows:
         chance, bonus = self.shell if at < 15000 else (0, 0)
         if self.icy:
             bonus += self.per_stack * self.icy[bisect_right(self.icy, (at, 2)) - 1][1]
+        source_factor = 1.
+        if self.ring:
+            # The five-second poll clears prior ring states first. The only
+            # modeled changing threshold input, Rainbow, ends on a poll.
+            threshold = round(self.threshold + chance, 9)
+            source = 0.
+            if at >= 5000:
+                crit, skill, per_point = self.ring
+                if threshold < 100:
+                    chance += crit
+                elif not basic:
+                    source = skill
+                elif threshold >= 110:
+                    source = min(100, threshold - 100) * per_point
+            bucket = 100 + self.source[basic]
+            source_factor = (bucket + source) / (bucket + self.mean_source[basic])
         actual = crit_probability(rate - self.mean_rate + chance, self.resist)
-        return (100 + actual * (self.damage - self.mean_damage + bonus)) / base
+        return source_factor * (100 + actual * (self.damage - self.mean_damage + bonus)) / base

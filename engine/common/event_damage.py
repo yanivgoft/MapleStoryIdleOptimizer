@@ -52,7 +52,8 @@ def project(model, inputs):
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
     pre = model.art_pre
-    critical = CriticalWindows(model, inputs, end) if t.icy or "rainbow_snail_shell" in model.art_effects.equipped else None
+    timed_crit = t.icy or {"rainbow_snail_shell", "ring_of_cycles"}.intersection(model.art_effects.equipped)
+    critical = CriticalWindows(model, inputs, end) if timed_crit else None
     timers = pre.charm_val or pre.hex_v
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
@@ -91,7 +92,7 @@ def project(model, inputs):
             weight *= poison.factor(at)
         boss = at >= split
         if critical:
-            weight *= critical.factor(at, boss and model.monster_type != "normal")
+            weight *= critical.factor(at, boss and model.monster_type != "normal", key == basic)
         if candle:
             weight *= candle.factor(at, candle_bucket if boss else None)
         if boss and mitigation:

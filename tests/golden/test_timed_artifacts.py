@@ -58,6 +58,22 @@ class TimedArtifactTests(unittest.TestCase):
         c = CriticalWindows(fixed, manual, 75000)
         self.assertAlmostEqual(c.factor(14999, True) / c.factor(15000, True), 220 / 195)
 
+    def test_ring_polls_and_rainbow_expiry(self):
+        from engine.common.timed_artifacts import CriticalWindows
+        def clock(rate, shell=False):
+            gear = [dict(key="ring_of_cycles", star=0)]
+            if shell:
+                gear.append(dict(key="rainbow_snail_shell", star=0))
+            p = dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first",
+                     crit_rate=rate, crit_damage=100, basic_attack_damage=0, skill_damage=0, artifacts=gear)
+            return CriticalWindows(fp_mage._Model(p), p, 75000)
+        for rate, ratio in [(100, 1), (109.9, 1), (110, 1.06), (220, 1.60)]:
+            c = clock(rate)
+            self.assertAlmostEqual(c.factor(5000, True, True) / c.factor(4999, True, True), ratio)
+            self.assertAlmostEqual(c.factor(5000, True) / c.factor(4999, True), 1.4)
+        c = clock(95, True)
+        self.assertAlmostEqual(c.factor(14999, True) / c.factor(15000, True), 1.4 * 220 / 200)
+
     def test_candle_windows(self):
         art = SimpleNamespace(equipped={"candle": 0},
                               rows={"candle_final_damage": 4, "candle_boss_damage": 10})
