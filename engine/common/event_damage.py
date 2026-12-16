@@ -271,6 +271,11 @@ def project(model, inputs):
         info["peach"] = peach.trace
         if golem:
             info["peach"]["world"] = golem.report(model.player_dps)
+    if lava:
+        info["lava"] = dict(buff=round(lava.buff * 100, 3), debuff=round(lava.debuff * 100, 3),
+                            shield=round(lava.shield * 100, 3), shield_ms=lava.shield_ms,
+                            shield_kind="removable" if lava.shield_only else "fixed" if lava.fixed_shield else None,
+                            world=lava.world)
     if horn and horn.stop > horn.start:
         info["horn_window"] = [horn.start, horn.stop]
     if critical and critical.icy:
@@ -283,6 +288,9 @@ def project(model, inputs):
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
         ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
+        if model.art_effects.watch_per_stack:
+            info["watch_stacks"] = [[round((cr["s"] + k * 3) * 1000), k] for k in range(1, 11)
+                                    if k * 3 < cr["W"]]
         info.update(snapshot_speed=speed, snapshot_attack_bonus=attack, snapshot_final_factor=final,
                     ally_impacts=[(c.skill, round(cr["s"] * 1000) + c.events[0]) for c in ally if c.events])
     model.event_info = info

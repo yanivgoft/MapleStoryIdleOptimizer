@@ -31,6 +31,24 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.horn_window && <p>Horn Flute · player bonus from {seconds(t.horn_window[0])} to {seconds(t.horn_window[1])} s.
+        {props.inputs.content_type === "Chapter Boss" && " The bonus doubles after 0.1 s."}</p>}
+      {t.watch_stacks && <details>
+        <summary>Shiny Watch · up to {t.watch_stacks.length} stacks during this summon</summary>
+        <p>Companion hits use the active stack count. Untimed effects use the average.</p>
+        <ul>{t.watch_stacks.map(([at, n]) => <li key={at}>{seconds(at)} s · {n} {n === 1 ? "stack" : "stacks"}</li>)}</ul>
+      </details>}
+      {t.lava && <details>
+        <summary>Flaming Lava · boss conditions</summary>
+        <p>Final Damage increases independently for a non-shield buff (+{t.lava.buff}%), a debuff (+{t.lava.debuff}%)
+          and a shield (+{t.lava.shield}%). Debuff uptime uses modeled sources and can miss other effects.</p>
+        {t.lava.world && <p>Removing Defence Up leaves Attack Up active, so the buff bonus continues until the cast expires.</p>}
+        {t.lava.shield_kind && <p>{t.lava.shield_kind === "removable"
+          ? "Peach can remove this shield before the triggering hit."
+          : "This shield activates Flaming Lava even though Peach cannot remove it."}{" "}
+          {t.lava.shield_ms ? `Assumed shield lifetime before any dispel · ${seconds(t.lava.shield_ms)} s.`
+            : "Shield bonus excluded. Enter the measured boss shield lifetime in Combat timeline to include it."}</p>}
+      </details>}
       {t.peach && <details>
         <summary>Peach · {t.peach.attempts} boss attacks · {seconds(t.peach.extra_ms)} s expected extra Weakness</summary>
         <p>Each Weakness adds {t.peach.amount}% for 5 s. The regular roll is 20% per eligible attack.

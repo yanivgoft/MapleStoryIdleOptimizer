@@ -118,6 +118,10 @@ export interface ComputeResult {
     potions: [number, number][];
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
       targets?: string[]; dispels: [number, number][]; unresolved: boolean; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
+    lava?: {buff: number; debuff: number; shield: number; shield_ms: number;
+      shield_kind: "removable" | "fixed" | null; world: boolean};
+    horn_window?: [number, number];
+    watch_stacks?: [number, number][];
     icy_stacks?: [number, number][];
     periodic_hits?: Record<string, number[]>;
     expected_procs?: Record<string, {normal: number; boss: number}>;
