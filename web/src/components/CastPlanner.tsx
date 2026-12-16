@@ -45,10 +45,22 @@ export function CastPlanner(props: Props) {
         {t.peach.world && <WorldPeachPanel world={t.peach.world} saved={t.peach.defense_saved_ms ?? 0} />}
       </details>}
       {Object.entries(t.expected_procs ?? {}).map(([key, count]) => <p key={key}>
-        Expected passive hits · {key.replaceAll("_", " ").toLowerCase()} · {t.proc_target === "breakthrough"
+        {key === "IGNITE" ? "Expected wall ticks" : key === "ELEMENTAL_DRAIN" ? "Expected poison stack ticks"
+          : key === "CREEPING_TOXIN" ? "Expected toxin activations" : "Expected passive hits"} · {key.replaceAll("_", " ").toLowerCase()} · {t.proc_target === "breakthrough"
           ? `${count.normal.toFixed(2)} before boss, ${count.boss.toFixed(2)} on boss`
           : (t.proc_target === "normal" ? count.normal : count.boss).toFixed(2)}
       </p>)}
+      {t.periodic_hits && <details>
+        <summary>Persistent damage timing</summary>
+        <p>Assumes targets stay within range. The Mist Eruption schedule shows timed explosions.
+          Extra explosions from normal monster deaths are estimated separately.</p>
+        {Object.entries(t.periodic_hits).filter(([, hits]) => hits.length).map(([key, hits]) =>
+          <details key={key}>
+            <summary>{key.replaceAll("_", " ").toLowerCase()} · {hits.length} events
+              {t.boss_ms > 0 && ` · ${hits.filter(at => at >= t.boss_ms).length} on boss`}</summary>
+            <p>{hits.map(at => seconds(at) + " s").join(" · ")}</p>
+          </details>)}
+      </details>}
       {!!t.delayed_hits?.length && <details><summary>Delayed damage events</summary>
       {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
         {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
