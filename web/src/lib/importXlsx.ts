@@ -6,6 +6,7 @@
 import map from "./xlsx_map.json";
 import type { ArtifactLine, ArtifactSchema, ArtifactsState, ClassSchema, EquippedState, Field, FormState, Scalar, Values } from "../types";
 import { XlsxBook, XlsxError, colLetters, type Cell, type XlsxSheet } from "./xlsx_read";
+import { clampMessage, clampedValue } from "./clampOnLoad";
 import { defaultFor, isApplicable, normalizeState, parseNumber, rangeText, sharedKeys } from "./schemaForm";
 import { NOT_UNLOCKED, NO_STAT, artifactInfo, blankLine, defaultStarFor, emptyArtifacts, lineCount, normalizeSlots, parseStar, EMPTY_SLOT } from "./artifacts";
 import { STATIC_POTENTIAL_TABLES } from "./artifactPotentials";
@@ -166,6 +167,11 @@ function coerce(field: Field, cell: Cell | null, where: string, ct: string | und
     if (!Number.isFinite(n)) {
       ctx.warnings.push(note("not a finite number; default used"));
       return { blank: true };
+    }
+    const clamped = clampedValue(field, n);
+    if (clamped !== null) {
+      ctx.warnings.push(note(clampMessage(field, n, clamped).replace(`${field.label} `, "")));
+      return { blank: false, value: clamped };
     }
     if (field.type === "int" && !Number.isInteger(n)) ctx.warnings.push(note(`${n} is not a whole number (kept as typed; the calculator will flag it)`));
     else if ((field.min != null && n < field.min) || (field.max != null && n > field.max)) {

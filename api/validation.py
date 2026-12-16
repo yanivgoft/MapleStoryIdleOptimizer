@@ -9,7 +9,9 @@ valid).  Rules:
 * unknown keys are rejected (typos must not silently do nothing); ``artifacts`` is accepted when the class models artifacts (others get a clear 422).
 * ``typed_includes_artifacts`` (optional boolean, not a schema field like ``artifacts``): the typed stats already contain the equipped artifacts' effects (the values of
   the in-game preset page).  The API fills it TRUE when a request omits it; ``false`` asks for the workbooks' convention (artifacts added on top of the typed values).
-* numeric ranges are the schema's own ``min`` / ``max``.
+* numeric ranges are the schema's own ``min`` / ``max``, with one exception: Defense Penetration reached 100 in older versions (saved profiles, workbooks, API clients), so a value
+  in (99.9, 100] is CLAMPED to 99.9 instead of rejected and the returned inputs carry a message per clamped field in ``.notes`` (``{"field", "message"}``; the compute route
+  sends them as ``input_notes``).  Anything above 100 is still an error.
 """
 import math
 import re
@@ -20,6 +22,13 @@ CHAPTER_STAGE_RE = re.compile(r"^\d{1,3}(-\d{1,2})?$")
 # Ranges come from the schema (``field["min"]`` / ``field["max"]``, engine/common/schema.py).  A schema snapshot without them (older engine)
 # falls back to these permissive limits.
 FALLBACK_RANGE = (0, 1e13)
+# fields whose value above the schema maximum, up to the limit given here, is clamped to the maximum (with a note) instead of rejected: older versions let Defense Penetration reach 100
+CLAMP_TO_MAX_UP_TO = {"def_pen": 100}
+
+
+class CleanInputs(dict):
+    """The validated inputs (a plain dict for every consumer) plus ``notes``: the adjustments made while validating (clamped values)."""
+    notes = ()
 
 
 def _range(field):
@@ -132,7 +141,8 @@ def validate_inputs(schema, defaults_for, body):
         return None, errors
 
     defaults = defaults_for(ct)
-    clean = {}
+    clean = CleanInputs()
+    notes = []
     for key, field in fields.items():
         if field["computed"]:
             continue
@@ -157,6 +167,11 @@ def validate_inputs(schema, defaults_for, body):
             # blank: numbers read as 0; enum / text fields fall back to the content type's default
             clean[key] = defaults.get(key) if field["type"] in ("enum", "text") else None
             continue
+        limit = CLAMP_TO_MAX_UP_TO.get(key)
+        if limit is not None and _is_number(raw) and math.isfinite(raw) and _range(field)[1] < raw <= limit:
+            hi = _range(field)[1]
+            notes.append({"field": key, "message": f"{raw:g} is above the maximum of {hi:g} (positive defense always reduces damage); used {hi:g}"})
+            raw = hi
         value, msg = _check_field(field, raw)
         if msg:
             errors.append({"field": key, "message": msg})
@@ -169,6 +184,7 @@ def validate_inputs(schema, defaults_for, body):
         if not art_errors:
             clean["artifacts"] = value
     clean[TYPED_FLAG] = typed_flag
+    clean.notes = tuple(notes)
     if body.get(MP_POTENTIALS_KEY) is not None:
         v = body[MP_POTENTIALS_KEY]
         if not _is_number(v) or not 0 <= v <= 100000:

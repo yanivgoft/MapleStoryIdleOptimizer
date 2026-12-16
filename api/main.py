@@ -146,6 +146,8 @@ def create_app(settings=None):
         except Exception as exc:                       # noqa: BLE001 - never leak a stack trace to the client
             log.error('{"event": "compute_failed", "class": "%s"}', class_id, exc_info=exc)
             return JSONResponse(status_code=500, content={"detail": "computation failed for these inputs"})
+        if getattr(clean, "notes", ()):
+            result = dict(result, input_notes=list(clean.notes))         # e.g. Defense Penetration above the 99.9 cap was clamped
         return JSONResponse(_json_safe(result))
 
     @app.get("/api/classes/{class_id}/sensitivity/meta")

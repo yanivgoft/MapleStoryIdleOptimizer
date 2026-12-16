@@ -190,7 +190,7 @@ def test_artifacts_rejected_where_not_modelled(client, cid):
 def test_schema_ranges_drive_validation(client):
     ok = client.post("/api/classes/hero/compute", json={"crit_rate": 150, "chapter_stage": 39, "def_pen": 99.9})        # excess crit rate is legal; bare chapter number
     assert ok.status_code == 200
-    r = client.post("/api/classes/hero/compute", json={"level": 301, "def_pen": 100, "attack_speed": 151, "crit_rate": 501, "min_damage": -1})
+    r = client.post("/api/classes/hero/compute", json={"level": 301, "def_pen": 100.5, "attack_speed": 151, "crit_rate": 501, "min_damage": -1})
     assert r.status_code == 422
     errs = {e["field"]: e["message"] for e in r.json()["errors"]}
     assert set(errs) == {"level", "def_pen", "attack_speed", "crit_rate", "min_damage"}

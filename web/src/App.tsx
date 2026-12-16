@@ -2,6 +2,7 @@ import { CastPlanner } from "./components/CastPlanner";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError, MOCK } from "./api";
 import type { ClassInfo, ClassSchema, ComputeResult, FormState, Profile } from "./types";
+import { clampToMax } from "./lib/clampOnLoad";
 import { buildInputs, defaultsFromSchema, initialState, normalizeState, splitErrors, switchContentType } from "./lib/schemaForm";
 import { useAfterDelay, useDebounced } from "./hooks";
 import { friendlyError } from "./lib/liveRequest";
@@ -53,6 +54,7 @@ export default function App() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>("calc");
   const [storageFailed, setStorageFailed] = useState(false);
+  const [loadNotes, setLoadNotes] = useState<string[]>([]); // values of a loaded profile / draft that were clamped (Defense Penetration above its cap)
   const loadSeq = useRef(0);
   // cube tabs (Cubes, Equipment compare, the Artifacts tab's potential lines): static tables fetched once per class, only once one of them is opened
   const classInfo = classes.find((c) => c.id === classId);
@@ -69,6 +71,7 @@ export default function App() {
     setFatal(null);
     setResult(null);
     setFieldErrors({});
+    setLoadNotes([]);
     try {
       const sch = await api.schema(id);
       const ct = restore?.contentType ?? sch.content_types[0];
@@ -76,6 +79,7 @@ export default function App() {
       if (seq !== loadSeq.current) return;
       setSchema(sch);
       setClassId(id);
+      if (restore) setLoadNotes(clampToMax(sch, restore).notes);
       setState(restore ? normalizeState(sch, restore) : initialState(sch, defs, ct));
     } catch (e) {
       if (seq === loadSeq.current) setFatal(friendlyError(e, "calculator"));
@@ -209,8 +213,10 @@ export default function App() {
   const loadProfile = (p: Profile) => {
     noteLastProfile(p.id);
     setTab("calc");
-    if (p.state.classId === classId && schema) setState(normalizeState(schema, p.state));
-    else void selectClass(p.state.classId, p.state);
+    if (p.state.classId === classId && schema) {
+      setLoadNotes(clampToMax(schema, p.state).notes);
+      setState(normalizeState(schema, p.state));
+    } else void selectClass(p.state.classId, p.state);
   };
 
   // a tab says "soon" when the class does not have what it needs yet (the tab itself explains and links to Help)
@@ -270,6 +276,11 @@ export default function App() {
               Retry
             </button>
           </div>
+        )}
+        {loadNotes.length > 0 && (
+          <p className="notice" role="status" data-testid="load-notes">
+            {loadNotes.join(" ")}
+          </p>
         )}
         {storageFailed && (
           <p className="notice" role="status">

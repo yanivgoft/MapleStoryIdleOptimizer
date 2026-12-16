@@ -2,6 +2,7 @@
 import type { ClassSchema, Field, FormState, Scalar, Values } from "../types";
 import { currentSlots, emptyArtifacts, normalizeArtifacts, normalizeEquipped, requestSlots } from "./artifacts";
 import { dropLockedChoices, effectiveCompanion, legacyCompanions, normalizeCompanions } from "./companions";
+import { clampToMax } from "./clampOnLoad";
 
 export { getCompanionChoice } from "./companions";
 
@@ -283,7 +284,8 @@ export function splitErrors(errors: { field: string; message: string }[], schema
 }
 
 /** Fill keys a stored state lacks (a profile saved before a schema change) with the schema defaults; drop nothing. */
-export function normalizeState(schema: ClassSchema, state: FormState): FormState {
+export function normalizeState(schema: ClassSchema, loaded: FormState): FormState {
+  const state = clampToMax(schema, loaded).state; // Defense Penetration saved above the 99.9 cap (older versions allowed 100) is clamped; the App tells the user (clampOnLoad.ts)
   const sk = new Set(sharedKeys(schema));
   const shared: Values = { ...state.shared };
   const perContent: Record<string, Values> = {};
