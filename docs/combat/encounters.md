@@ -1,0 +1,22 @@
+# Encounter phases, stuns and KO
+
+[content.py](../../engine/common/content.py) resolves stage indexing, defence, fight length, boss appearance, weighting and KO windows. Its phase lengths are seconds. Convert once at the boundary to the millisecond scheduler.
+
+## Chapter Breakthrough
+
+| Chapters | Boss arrival | Time remaining | Modeled end |
+| --- | ---: | ---: | ---: |
+| 1–2 | 20 s | 20 s | 40 s |
+| 3–38 | 19 s | 20 s | 39 s |
+| 39 onward | 19 s | 17.5 s | 36.5 s |
+
+The first two chapters use a fallback because the tagged rush boss was missing. From chapter 3 the spawn is scheduled. Remaining walk time is an estimate. Do not use the total fight duration as the time available to damage the boss. Check chapters 2, 3, 38 and 39 after changing either phase.
+
+## Diagnose a control effect
+
+- Check the target phase at impact. A normal enemy stun before arrival gives no evidence for boss stun uptime.
+- Breakthrough uses a player-reported 53% duration reduction. A 4.5 s stun becomes 2.115 s. This value is specific to this model and should not be generalized to all monsters.
+- Chapter Boss, Weapon Dungeon, Enhancement Dungeon and World Boss suppress ordinary skill stuns. Trace content-driven knockdown separately through `ko_windows` and `down_multiplier`. A damage bonus during KO does not establish a skill-triggered stun.
+- Compare individual landing times with the union of active intervals. Four successful applications can overlap and give less than four full durations.
+
+See [stun rules](../../tests/golden/test_boss_stun_rules.py) and [companion timing](companions.md). For new observations record chapter, stage, boss arrival, first contact, control start/end and whether the boss survived to the endpoint.
