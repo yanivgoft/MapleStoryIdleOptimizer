@@ -30,3 +30,14 @@ class Candle:
             bonus = self.boss if 20000 <= at < 40000 else 0
             result *= (bucket - self.mean_boss + bonus) / bucket
         return result
+
+
+def timer_factor(pre, at, active_attack):
+    """9030100 and 9040200. Replace average Charm and Hexagon at impact."""
+    stacks = min(3, at // 20000)
+    factor = (100 + pre.hex_v * stacks) / (100 + pre.hex_avg)
+    if pre.charm_val:
+        attack = 100 + pre.a0 + active_attack
+        bonus = pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
+        factor *= (attack + bonus) / (attack + pre.charm_avg)
+    return factor

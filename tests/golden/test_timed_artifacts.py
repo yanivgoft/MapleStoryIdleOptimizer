@@ -9,6 +9,14 @@ from engine.classes import fp_mage
 
 
 class TimedArtifactTests(unittest.TestCase):
+    def test_timer_boundaries(self):
+        from engine.common.timed_artifacts import timer_factor
+        pre = SimpleNamespace(hex_v=20, hex_avg=10, charm_val=20, charm_avg=8, a0=10)
+        for at, stacks, charm in [(9999, 0, 0), (10000, 0, 20), (15000, 0, 0),
+                                  (19999, 0, 0), (20000, 1, 20), (40000, 2, 20),
+                                  (60000, 3, 20), (85000, 3, 0)]:
+            self.assertAlmostEqual(timer_factor(pre, at, 30), (100 + stacks * 20) / 110 * (140 + charm) / 148)
+
     def test_candle_windows(self):
         art = SimpleNamespace(equipped={"candle": 0},
                               rows={"candle_final_damage": 4, "candle_boss_damage": 10})

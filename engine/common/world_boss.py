@@ -76,7 +76,6 @@ class Golem:
                                defense_saved_ms=remaining / self.count)
         pre = model.art_effects.pre
         self.hex_step = pre.hex_v
-        self.hex_avg = pre.hex_avg
         self.timing = model.content.timeline
         self.totals = defaultdict(float)
         self.weights = {}
@@ -106,8 +105,7 @@ class Golem:
                     # The Weakness window can extend beyond natural buff expiry.
                     attack += extra * ((hi - lo + 1) / self.count - restored)
                     defense += extra * (hi - lo + 1) / self.count
-        ramp = (100 + self.hex_step * min(3, at // 20000)) / (100 + self.hex_avg)
-        self.weights[at] = tuple(ramp * v for v in (regular, attack, defense, (attack + defense) / 2))
+        self.weights[at] = (regular, attack, defense, (attack + defense) / 2)
         return self.weights[at]
 
     def score(self, dps, samples):
