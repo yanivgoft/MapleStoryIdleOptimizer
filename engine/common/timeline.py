@@ -153,6 +153,7 @@ class Timeline:
         self.speed = (inputs.get("attack_speed") or 0) + sens.get("attack_speed_extra", 0)
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
         self.actions = tuple(player_actions(job, inputs))
+        self.shield_ms = round((inputs.get("timeline_shield") or 0) * 1000)
         self.capacity = inputs.get("timeline_mp") or 0
         level = min(30, max(0, int(inputs.get("timeline_potion") or 0)))
         step = min(9, max(0, int(inputs.get("timeline_step") or 0)))

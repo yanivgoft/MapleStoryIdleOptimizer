@@ -24,7 +24,12 @@ def encounter(content):
     else:
         key = f"{content.stage:g}"
     ident = table()["encounters"].get(mode, {}).get(key)
-    return table()["profiles"].get(ident)
+    profile = table()["profiles"].get(ident)
+    shield = getattr(getattr(content, "timeline", None), "shield_ms", 0)
+    if profile and shield and any(b["state"] == "Shield" for b in profile["buffs"]):
+        return dict(profile, buffs=[dict(b, duration=shield) if b["state"] == "Shield" else b
+                                    for b in profile["buffs"]])
+    return profile
 
 
 # Direct GetDamageR rows plus Flame Haze's stationary explosion. One

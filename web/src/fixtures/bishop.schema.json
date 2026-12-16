@@ -1014,6 +1014,25 @@
    "max": 300
   },
   {
+   "key": "timeline_shield",
+   "label": "Boss shield lifetime",
+   "group": "Combat timeline",
+   "type": "float",
+   "unit": "s",
+   "default": 0,
+   "per_content": true,
+   "applicable": [
+    "Chapter Boss",
+    "Breakthrough"
+   ],
+   "options": null,
+   "computed": false,
+   "help": "Chapters 31 and 44 only. Enter seconds from shield appearance to depletion without Peach. Zero leaves shield damage bonuses unscored. Peach can still dispel chapter 31\u2019s shield.",
+   "default_by_content": null,
+   "min": 0,
+   "max": 300
+  },
+  {
    "key": "timeline_mp",
    "label": "Maximum MP",
    "group": "Combat timeline",

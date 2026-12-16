@@ -45,3 +45,16 @@ def test_automatic_mp_potion_is_optional():
     assert on["mp_spent"] > off["mp_spent"]
     assert all(0 < amount <= 1000 for _, amount in on["potions"])
     assert all(b[0] - a[0] >= 12000 for a, b in zip(on["potions"], on["potions"][1:]))
+
+
+def test_short_shield_can_expire_before_peach():
+    client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
+    def dispels(seconds):
+        response = client.post("/api/classes/fp_mage/compute", json=dict(
+            level=200, content_type="Chapter Boss", chapter_stage="31", timeline_mode="Buffs first",
+            timeline_shield=seconds, artifacts=[dict(key="peach_tree", star=0)]))
+        assert response.status_code == 200
+        return response.json()["timeline"]["peach"]["dispels"]
+    assert dispels(1)
+    assert not dispels(.001)
+    assert dispels(0)
