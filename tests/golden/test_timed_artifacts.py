@@ -1,3 +1,4 @@
+import csv
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,17 @@ from engine.classes import fp_mage
 
 
 class TimedArtifactTests(unittest.TestCase):
+    def test_decoded_rank_values(self):
+        from engine.artifacts import sv
+        with (Path(__file__).resolve().parents[2] / "data/artifact-ranks.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 356)
+        self.assertEqual(len({r["item"] for r in rows}), 32)
+        for r in rows:
+            value = sv(r["coefficient"], int(r["star"]))
+            self.assertAlmostEqual(float(r["decoded"]), value, msg=str(r))
+            self.assertAlmostEqual(float(r["optimizer"]), value, msg=str(r))
+
     def test_timer_boundaries(self):
         from engine.common.timed_artifacts import timer_factor
         pre = SimpleNamespace(hex_v=20, hex_avg=10, charm_val=20, charm_avg=8, a0=10)
