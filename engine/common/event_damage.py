@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem
-from .timed_artifacts import Candle, timer_factor
+from .timed_artifacts import Candle, CriticalWindows, timer_factor
 from .poison import Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
@@ -52,6 +52,7 @@ def project(model, inputs):
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
     pre = model.art_pre
+    critical = CriticalWindows(model, inputs, end) if t.icy or "rainbow_snail_shell" in model.art_effects.equipped else None
     timers = pre.charm_val or pre.hex_v
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
@@ -89,6 +90,8 @@ def project(model, inputs):
         if poison and not drain:
             weight *= poison.factor(at)
         boss = at >= split
+        if critical:
+            weight *= critical.factor(at, boss and model.monster_type != "normal")
         if candle:
             weight *= candle.factor(at, candle_bucket if boss else None)
         if boss and mitigation:
@@ -248,6 +251,8 @@ def project(model, inputs):
         info["peach"] = peach.trace
         if golem:
             info["peach"]["world"] = golem.report(model.player_dps)
+    if critical and critical.icy:
+        info["icy_stacks"] = critical.icy
     if ticks:
         info["periodic_hits"] = dict(ticks)
     if procs:

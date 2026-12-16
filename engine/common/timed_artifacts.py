@@ -41,3 +41,56 @@ def timer_factor(pre, at, active_attack):
         bonus = pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
         factor *= (attack + bonus) / (attack + pre.charm_avg)
     return factor
+
+
+def icy_windows(balances, capacity, end):
+    """Stack changes from 200 ms MP polls with 300 ms refreshable lifetimes."""
+    from bisect import bisect_right
+    times = [t for t, _ in balances]
+    changes = [(0, 0)]
+    until = [0, 0]
+    for at in range(200, end + 200, 200):
+        mp = balances[bisect_right(times, at) - 1][1]
+        for i, threshold in enumerate((50, 75)):
+            if 100 * mp >= threshold * capacity:
+                until[i] = at + 300
+        for clock in (at, at + 100):
+            stacks = sum(t > clock for t in until)
+            if clock < end and stacks != changes[-1][1]:
+                changes.append((clock, stacks))
+    return changes
+
+
+class CriticalWindows:
+    """Replace averaged crit bonuses with their active amounts before capping."""
+    def __init__(self, model, inputs, end):
+        from ..artifacts import sv
+        eff = model.art_effects
+        t = model.content.timeline
+        self.resist = model.crit_resist
+        self.rate, self.damage = eff.crit_totals
+        self.boss = eff.cod_crit
+        self.shell = (0, 0)
+        self.mean_rate = self.mean_damage = 0.
+        self.icy = []
+        self.per_stack = 0.
+        if "rainbow_snail_shell" in eff.equipped:
+            star = eff.equipped["rainbow_snail_shell"]
+            self.shell = (sv("rainbow_snail_shell_crit_rate", star), sv("rainbow_snail_shell_crit_damage", star))
+            self.mean_rate = eff.rows["rainbow_crit_rate"]
+            self.mean_damage = eff.rows["rainbow_crit_damage"]
+        if t.icy and inputs.get("icy_mp") in (None, "Estimated average"):
+            self.icy = icy_windows(t.balances, t.capacity, end)
+            self.per_stack = sv("icy_soul_rock_crit_damage", eff.equipped["icy_soul_rock"])
+            self.mean_damage += eff.rows["icy_soul_rock"]
+
+    def factor(self, at, boss):
+        from bisect import bisect_right
+        from .damage import crit_probability
+        rate = self.rate + (self.boss if boss else 0)
+        base = 100 + crit_probability(rate, self.resist) * self.damage
+        chance, bonus = self.shell if at < 15000 else (0, 0)
+        if self.icy:
+            bonus += self.per_stack * self.icy[bisect_right(self.icy, (at, 2)) - 1][1]
+        actual = crit_probability(rate - self.mean_rate + chance, self.resist)
+        return (100 + actual * (self.damage - self.mean_damage + bonus)) / base

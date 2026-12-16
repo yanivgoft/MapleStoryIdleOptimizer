@@ -518,6 +518,7 @@ class Effects:
         """(extra_boss_mult, extra_normal_mult) of every damage row: Reindeer's Spear's boss/PvP defence correction x Contract of Darkness'
         crit-blend correction x boss-only Final Damage; normal: normal-only Final Damage.  A term whose artifact is not equipped is skipped
         (it is exactly 1 in the workbook up to ~1e-16 rounding noise)."""
+        self.crit_totals = (crit_rate_total, crit_damage_total)
         boss = 1.0
         if self.spear_def_pen:
             extra_mult = 1 if c.pvp else 2        # PvP: 2x total (1 extra), boss: 3x total (2 extra); the 1x is baked into Inputs.def_pen
