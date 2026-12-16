@@ -1,0 +1,41 @@
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine.common.timed_artifacts import Candle
+from engine.classes import fp_mage
+
+
+class TimedArtifactTests(unittest.TestCase):
+    def test_candle_windows(self):
+        art = SimpleNamespace(equipped={"candle": 0},
+                              rows={"candle_final_damage": 4, "candle_boss_damage": 10})
+        c = Candle(SimpleNamespace(art_effects=art))
+        self.assertAlmostEqual(c.factor(19999, 210), 108 / 104 * 200 / 210)
+        self.assertAlmostEqual(c.factor(20000, 210), 108 / 104 * 230 / 210)
+        self.assertAlmostEqual(c.factor(39999, None), 108 / 104)
+        self.assertAlmostEqual(c.factor(40000, 210), 100 / 104 * 200 / 210)
+
+    def test_frozen_orb_penalty_is_outside_the_boss_bucket(self):
+        from engine.classes import ice_lightning_mage as il
+        m = il._Model(dict(il.defaults("World Boss"), level=200, timeline_mode="Buffs first",
+                           boss_damage=100, artifacts=[dict(key="candle", star=7)]))
+        self.assertAlmostEqual(Candle(m).boss_bucket(m, "FROZEN_ORB"),
+                               100 + m.boss_damage + m.monster_dmg_bonus + m.art_boss_damage)
+
+    def test_mastery_and_weakness_overlap(self):
+        m = fp_mage._Model(dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first",
+                                flat_attack=50000, flat_int=5000, boss_damage=100,
+                                artifacts=[dict(key="candle", star=7), dict(key="peach_tree", star=7)]))
+        c = Candle(m)
+        self.assertAlmostEqual(c.final, 19.2)
+        self.assertAlmostEqual(c.boss, 72)
+        for key in ("BASIC_ATTACK", "IFRIT", "IGNITE", "MIST_ERUPTION"):
+            self.assertAlmostEqual(c.boss_bucket(m, key), 100 + m.boss_damage + m.skills[key]["mastery_boss"])
+        self.assertAlmostEqual(m.event_info["peach"]["world"]["remove_defense"], m.player_dps)
+
+
+if __name__ == "__main__":
+    unittest.main()

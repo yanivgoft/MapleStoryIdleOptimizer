@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from . import content, companion
 from .world_boss import Golem
+from .timed_artifacts import Candle
 from .poison import Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
 from .peach import boss_mitigation, equipped_peach, equipped_silver
@@ -50,6 +51,7 @@ def project(model, inputs):
              for actor, at, length, chance in cr.get("stun_events", ())]
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
+    candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
     silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
@@ -83,6 +85,8 @@ def project(model, inputs):
         if poison and not drain:
             weight *= poison.factor(at)
         boss = at >= split
+        if candle:
+            weight *= candle.factor(at, candle_bucket if boss else None)
         if boss and mitigation:
             weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
         if any(a * 1000 <= at < b * 1000 for a, b in windows):
@@ -132,6 +136,7 @@ def project(model, inputs):
     procs = {}
     passives = getattr(model, "timed_passives", {})
     for key in model.DATA.DPS_ROW_ORDER:
+        candle_bucket = candle.boss_bucket(model, key) if candle else None
         value = model.row_dps(key)
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
