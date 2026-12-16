@@ -29,6 +29,15 @@ class PoisonTests(unittest.TestCase):
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
         self.assertEqual(damage, ())
 
+    def test_early_unlocks(self):
+        for key, level in fp_mage._Model.EARLY_UNLOCK.items():
+            for delta in (-1, 0):
+                m = fp_mage._Model(dict(fp_mage.defaults("Chapter Boss"), level=level + delta,
+                                        timeline_mode="Buffs first"))
+                self.assertEqual(m.unlocked(key), delta == 0)
+                if delta:
+                    self.assertEqual(m.event_rows[key], (0, 0))
+
     def test_boss_starts_clean(self):
         m = fp_mage._Model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2",
                                 timeline_mode="Buffs first", level=200))

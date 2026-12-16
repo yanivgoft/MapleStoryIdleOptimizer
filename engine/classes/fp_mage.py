@@ -44,6 +44,13 @@ _MAIN_STAT_FIELDS = [
 
 class _Model(model_mod.ModelBase):
     DATA = D
+    EARLY_UNLOCK = {"IGNITE": 35, "POISON_BREATH": 38, "ELEMENTAL_DRAIN": 50,
+                    "POISON_MIST_BURST": 63, "POISON_MIST_DOT": 63, "CREEPING_TOXIN": 69}
+
+    def unlocked(self, key):
+        if key in self.EARLY_UNLOCK and self.content.timeline:
+            return self.level >= self.EARLY_UNLOCK[key]
+        return super().unlocked(key)
 
     # ------------------------------------------------------------------------------------------------------------------
     # ---- per-hit pipeline ----
@@ -398,7 +405,7 @@ class _Model(model_mod.ModelBase):
         skill_dps = {}
         self.periodic_counts = {}
         branch_unit = {}
-        ignite_unit_dps = None
+        ignite_unit_dps = 0.0
         for key, s in SKILLS.items():
             if key == "BASIC_ATTACK":
                 continue
