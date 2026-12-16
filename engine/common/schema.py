@@ -41,7 +41,7 @@ FIELD_BOUNDS = {
     "companion_summon_time_increase_pct": (0, 10000),
     "max_enemies_hit": (0, 100000),
     "companion_level": (0, 18),
-    "pvp_fight_length": (1, 600),                # the workbook's own validation is >= 1
+    "pvp_fight_length": (1, 30),                 # the game ends a duel at 30 s (owner 2026-12-16)
     "incoming_hit_rate": (0, 100),
 }
 UNIT_BOUNDS = {"%": (0, MAX_PCT), "s": (0, 1e4), "flat": (0, MAX_FLAT), "": (0, MAX_FLAT)}
@@ -168,7 +168,7 @@ def common_fields(main_stat_fields, companion_choices):
         f("companion_level", "Companion Level", "Main companion", "int", "", 0, per_content=False,
           help="Level of the chosen companion (0 = not unlocked, 1-18); set on the Companions tab."),
         f("pvp_fight_length", "PvP Fight Length", "PvP", "float", "s", C.DEFAULT_PVP_FIGHT_LENGTH, applicable=app["pvp_fight_length"],
-          help="How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. Fights over 75 s use the Average rotation."),
+          help="How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. The game ends a duel after 30 s."),
         # calculated from the content type and the chapter / stage
         f("monster_type", "Monster Type", "Computed", "text", "", None, per_content=False, computed=True),
         f("chapter", "Chapter", "Computed", "float", "", None, per_content=False, computed=True),

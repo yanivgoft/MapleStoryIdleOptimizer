@@ -82,13 +82,14 @@ def linear_factor(level, idx):
 
 
 def get_factor(level, idx):
-    level = min(1000, max(1, round(level)))
+    level = max(1, round(level))
     if _LEGACY_CLAMP:
-        return factor_table()[min(300, level)][idx]
+        return factor_table()[min(300, min(1000, level))][idx]
+    if idx in LINEAR_CURVES:
+        return linear_factor(level, idx)             # keeps its last slope past 1000 too (owner 2026-12-16: skill levels that high are never reached; no cap needed)
+    level = min(1000, level)                         # the tabulated curves end at 1000
     if level > 300 and idx in EXTENDED:
         return EXTENDED[idx][level - 301]
-    if idx in LINEAR_CURVES:
-        return linear_factor(level, idx)
     return factor_table()[min(300, level)][idx]
 
 

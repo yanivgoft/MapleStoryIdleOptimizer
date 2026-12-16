@@ -70,10 +70,7 @@ def project(model, inputs):
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)
-    wanted = [name for key, name in (("peach_tree", "Peach Tree"), ("silver_pendant", "Silver Pendant")) if key in model.art_effects.equipped]
-    if wanted and encounter(model.content) is None:
-        model.notes.append(f"No boss buff record for {model.content_type} {encounter_key(model.content)}: the averaged "
-                           f"estimate is used for {' and '.join(wanted)}, without dispel timing.")
+    # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
     reset = None

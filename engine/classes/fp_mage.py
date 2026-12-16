@@ -48,7 +48,7 @@ class _Model(model_mod.ModelBase):
                     "POISON_MIST_BURST": 63, "POISON_MIST_DOT": 63, "CREEPING_TOXIN": 69}
 
     def unlocked(self, key):
-        if key in self.EARLY_UNLOCK and self.content.timeline:
+        if key in self.EARLY_UNLOCK:      # (both modes: owner 2026-12-16, the early unlock levels are right)
             return self.level >= self.EARLY_UNLOCK[key]
         return super().unlocked(key)
 

@@ -32,7 +32,7 @@ def test_formulas_equal_the_table():
 
 def test_extended_tables_and_integer_operations():
     assert F.get_factor(250, 3) == TABLE[250][3] and F.get_factor(1000, 3) == 134367814
-    assert F.get_factor(1001, 20) == 276906 and F.get_factor(1001, 12) == 6000
+    assert F.get_factor(1001, 20) == 276906 and F.get_factor(1001, 12) == F.linear_factor(1001, 12) > F.get_factor(1000, 12)      # linear curves are not capped at 1000 (owner 2026-12-16)
     assert F.operation_value(260, 10, 21) == 270 and F.operation_value(-260, 10, 21) == -270
     with F.legacy_clamp():
         assert F.get_factor(400, 3) == TABLE[300][3]

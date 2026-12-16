@@ -49,19 +49,15 @@ class Notes(unittest.TestCase):
         p = dict(module.defaults(content), level=200, timeline_mode="Timeline", **kwargs)
         return module.compute(p).get("notes", [])
 
-    def test_walk_in_chapters_without_a_rush_boss(self):
-        self.assertTrue(any("walk" in n.lower() for n in self.notes(fp_mage, "Breakthrough", chapter_stage="2-3", rush_walk=5)))
-        self.assertFalse(self.notes(fp_mage, "Breakthrough", chapter_stage="28-9", rush_walk=5))
-
     def test_first_knockdown_beyond_the_fight(self):
         self.assertTrue(any("knockdown" in n for n in self.notes(fp_mage, "World Boss", first_down=75)))
         self.assertFalse(self.notes(fp_mage, "World Boss", first_down=30))
         self.assertEqual(content_mod.ko_windows(75, 0), content_mod.ko_windows(75, None))       # 0 and blank both mean "not entered"
 
-    def test_peach_without_a_boss_record_says_so(self):
+    def test_no_notes_for_early_chapters(self):
+        # owner 2026-12-16: nobody optimises chapters this early - no walk note, no "no boss record" note
         art = [dict(key="peach_tree", star=7)]
-        self.assertTrue(any("Peach Tree" in n for n in self.notes(fp_mage, "Breakthrough", chapter_stage="2-3", artifacts=art)))
-        self.assertFalse(self.notes(fp_mage, "Chapter Boss", chapter_stage="31", artifacts=art))
+        self.assertFalse(self.notes(fp_mage, "Breakthrough", chapter_stage="2-3", rush_walk=5, artifacts=art))
         self.assertNotIn("notes", fp_mage.compute(dict(fp_mage.defaults("Chapter Boss"), level=200, timeline_mode="Average")))
 
 

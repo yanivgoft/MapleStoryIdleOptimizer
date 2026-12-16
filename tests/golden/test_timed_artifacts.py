@@ -67,7 +67,7 @@ class TimedArtifactTests(unittest.TestCase):
             p = dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first",
                      crit_rate=rate, crit_damage=100, basic_attack_damage=0, skill_damage=0, artifacts=gear)
             return CriticalWindows(fp_mage._Model(p), p, 75000)
-        for rate, ratio in [(100, 1), (109.9, 1), (110, 1.06), (220, 1.60)]:
+        for rate, ratio in [(100, 1), (109.9, 1.0594), (110, 1.06), (220, 1.60)]:      # continuous from 100 % (owner 2026-12-16)
             c = clock(rate)
             self.assertAlmostEqual(c.factor(5000, True, True) / c.factor(4999, True, True), ratio)
             self.assertAlmostEqual(c.factor(5000, True) / c.factor(4999, True), 1.4)

@@ -67,14 +67,11 @@ class ModelCap(unittest.TestCase):
         self.assertAlmostEqual(dps(400, "Average", ring=True) / dps(200, "Average", ring=True), 1.0, places=12)
         self.assertGreater(dps(101, "Average", ring=True), dps(100, "Average", ring=True))         # continuous from 100 %
 
-    def test_ring_of_cycles_timed_is_flat_until_110_then_grows_to_200_then_stops(self):
-        flat = [dps(c, "Timeline", ring=True) for c in (100, 102, 105, 109.9)]
-        for v in flat:
-            self.assertAlmostEqual(v / flat[0], 1.0, places=12, msg="timed: nothing between 100 % and 110 % (documented gap against the averaged model)")
-        grow = [dps(c, "Timeline", ring=True) for c in (110, 130, 160, 200)]
+    def test_ring_of_cycles_timed_is_continuous_from_100_then_stops_at_200(self):
+        # owner 2026-12-16: continuous (the game's 10 % steps are averaged), like the averaged model
+        grow = [dps(c, "Timeline", ring=True) for c in (100, 102, 105, 109.9, 110, 130, 160, 200)]
         self.assertEqual(grow, sorted(grow))
         self.assertEqual(len(set(grow)), len(grow))
-        self.assertGreater(grow[0], flat[0])
         self.assertAlmostEqual(dps(300, "Timeline", ring=True) / grow[-1], 1.0, places=12)
 
     def test_ring_below_100_adds_crit_rate_so_it_helps_and_saturates(self):

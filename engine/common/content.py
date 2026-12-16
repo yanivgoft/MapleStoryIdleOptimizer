@@ -215,8 +215,6 @@ class Content:
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
         if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk:
             self.fight_duration = BREAKTHROUGH_SPAWN + walk
-        elif content_type == "Breakthrough" and walk:                                 # chapters 1-2 have no scheduled boss: say so instead of ignoring it silently
-            self.notes.append(f"Boss walk of {walk:g} s ignored: chapters 1 and 2 have no scheduled rush boss (the walk applies from chapter 3).")
         if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
             self.fight_duration = 22 + 4 * int(str(extensions))
         self.boss_appear = boss_appear_time(content_type, self.chapter)

@@ -2417,7 +2417,7 @@
     "level": 55,
     "ratios": {
      "ELEMENTAL_DRAIN": 0.1324,
-     "CREEPING_TOXIN": 0.0
+     "CREEPING_TOXIN": null
     }
    },
    {
@@ -2449,7 +2449,7 @@
     "level": 55,
     "ratios": {
      "ELEMENTAL_DRAIN": 0.1395,
-     "CREEPING_TOXIN": 0.0
+     "CREEPING_TOXIN": null
     }
    },
    {
@@ -2481,7 +2481,7 @@
     "level": 55,
     "ratios": {
      "ELEMENTAL_DRAIN": 0.0931,
-     "CREEPING_TOXIN": 0.0
+     "CREEPING_TOXIN": null
     }
    },
    {
@@ -2521,17 +2521,17 @@
    {
     "crit_rate": 102,
     "averaged": 2.4,
-    "timed": 0.0
+    "timed": 2.4
    },
    {
     "crit_rate": 105,
     "averaged": 6.0,
-    "timed": 0.0
+    "timed": 6.0
    },
    {
     "crit_rate": 109.9,
     "averaged": 11.88,
-    "timed": 0.0
+    "timed": 11.88
    },
    {
     "crit_rate": 110,

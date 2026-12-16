@@ -114,7 +114,7 @@ class CriticalWindows:
                     chance += crit
                 elif not basic:
                     source = skill
-                elif threshold >= 110:
+                else:      # continuous from 100 % like the averaged model (owner 2026-12-16: the game's 10 % steps are averaged for the per-1 % value)
                     source = min(100, threshold - 100) * per_point
             bucket = 100 + self.source[basic]
             source_factor = (bucket + source) / (bucket + self.mean_source[basic])

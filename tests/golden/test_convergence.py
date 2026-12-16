@@ -95,10 +95,9 @@ class Poison(unittest.TestCase):
         self.assertEqual(problems, [], "\n".join(problems))
 
     def test_unlock_gating_below_the_early_unlock_levels(self):
-        """The timed model gates the poison rows at their real unlock levels (Elemental Drain 50, Creeping Toxin 69); the averaged one has them from level 1."""
+        """Both models gate the poison rows at their real unlock levels (Elemental Drain 50, Creeping Toxin 69; owner 2026-12-16): below it both rows are 0 (no ratio)."""
         by = {(e["content"], e["level"]): e["ratios"] for e in DATA["poison"]["entries"]}
-        self.assertEqual(by[("World Boss", 55)]["CREEPING_TOXIN"], 0.0)
-        self.assertLess(by[("World Boss", 55)]["ELEMENTAL_DRAIN"], 0.2)
+        self.assertIsNone(by[("World Boss", 55)]["CREEPING_TOXIN"])
         self.assertGreater(by[("World Boss", 72)]["CREEPING_TOXIN"], 0.5)
 
 
@@ -111,8 +110,8 @@ class RingOfCycles(unittest.TestCase):
             if e["crit_rate"] >= 110:
                 self.assertAlmostEqual(averaged, timed, places=6, msg="from 110 % both models give the same Basic Attack Damage")
             elif e["crit_rate"] > 100:
-                self.assertEqual(round(timed, 9), 0, "timed: nothing between 100 % and 110 %")
-                self.assertGreater(averaged, 0, "averaged: continuous from 100 %")
+                self.assertAlmostEqual(averaged, timed, places=6, msg="continuous from 100 % in both models (owner 2026-12-16)")
+                self.assertGreater(averaged, 0)
 
     def test_both_models_cap_at_100_points_over(self):
         averaged, timed = C.ring_bonus(250)
