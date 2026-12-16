@@ -6,7 +6,8 @@ from .world_boss import Golem
 from .timed_artifacts import Candle, CriticalWindows, timer_factor
 from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
-from .peach import boss_mitigation, equipped_peach, equipped_silver, opportunities
+from .lava import Lava
+from .peach import encounter, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
@@ -86,6 +87,7 @@ def project(model, inputs):
 
     def impact_weight(at, *, drain=False):
         effects = [(k, v) for k, _, v in t.active(at)]
+        skill_weakness = any(k == "Weakness" and v for k, v in effects)
         if peach:
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         if silver:
@@ -102,7 +104,9 @@ def project(model, inputs):
             weight *= critical.factor(at, boss and model.monster_type != "normal", key == basic)
         if candle:
             weight *= candle.factor(at, candle_bucket if boss else None)
-        if boss and mitigation:
+        if boss and lava:
+            weight *= lava.factor(at, sum(v for k, v in effects if k == "Weakness"), skill_weakness, drain)
+        elif boss and mitigation:
             weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
         if any(a * 1000 <= at < b * 1000 for a, b in windows):
             weight *= content.down_multiplier(model.content_type) * (1 + status)
@@ -144,6 +148,11 @@ def project(model, inputs):
                 for at, chance in arrivals.get(branch, ()):
                     random_fire[at].append(chance)
         poison = Poison(model, events, ticks, split, end, fire, random_fire)
+    lava = None
+    if model.art_effects.rows["flaming_lava"] and encounter(model.content):
+        lava = Lava(model, peach, split, end, poison, reset, stuns, events)
+        if golem:
+            golem.lava = lava
     rates = model.derived_extra()["basic_attacks_per_second"]
     rows = {}
     unmapped = []
@@ -235,7 +244,7 @@ def project(model, inputs):
         if timers and key != "MIST_ERUPTION":
             normal /= model.ph_n
         normal /= 1 + status * model.stf_n
-        rows[key] = golem.score(bd * boss, samples) if golem else bd * boss, nd * normal
+        rows[key] = golem.score(bd * boss, samples, key == "ELEMENTAL_DRAIN") if golem else bd * boss, nd * normal
 
     model.event_rows = rows
     model.pb_total = sum(b for b, _ in rows.values())

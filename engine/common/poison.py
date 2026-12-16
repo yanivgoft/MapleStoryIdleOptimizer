@@ -52,6 +52,7 @@ class Poison:
         relative = [v / factors[5] for v in factors]
         seed_ratio = model.coeff_pct(80, 21, True, 2) / model.coeff_pct(120, 21, True, 2)
         self.clock = []
+        self.empty = [1.]
         self.bonus = [relative[0]]
         self.toxin = {}
         self.drain = defaultdict(float)
@@ -65,10 +66,12 @@ class Poison:
             self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030], rolls))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
+            self.empty.append(1.)
             self.bonus.append(relative[0])
 
             for (at, _), probs in zip(phase, probabilities):
                 self.clock.append(at)
+                self.empty.append(probs[0])
                 self.bonus.append(sum(p * factor for p, factor in zip(probs, relative)))
 
             branch = "normal" if start < split or model.monster_type == "normal" else "boss"

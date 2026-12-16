@@ -53,6 +53,7 @@ def defense_factor(defense, penetration):
 
 class Golem:
     def __init__(self, model, peach, end, silver=None, reset=None):
+        self.lava = None
         self.reset = reset
         self.silver = silver
         self.end = end
@@ -83,48 +84,58 @@ class Golem:
         self.extra_ratio = {}
         self.increment = defaultdict(float)
 
-    def factors(self, at):
+    def factors(self, at, drain=False):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
-        if at in self.weights:
-            return self.weights[at]
+        key = (at, drain)
+        if key in self.weights:
+            return self.weights[key]
         active = sum(live_count(at, 8000, 10900, off) for off in range(0, self.end, COOLDOWN))
-        regular = 1 - (1 - self.factor) * active / self.count
+        # Both states share a cast. One remains after either dispel.
+        buff = 1 + self.lava.buff if self.lava else 1.
+        regular = 1 + (self.factor * buff - 1) * active / self.count
         attack = defense = regular
         if self.peach:
             other = sum(v for k, _, v in self.timing.active(at) if k == "Weakness")
+            skill_weakness = bool(other)
             if self.reset:
                 other += self.reset.value(at)
             if self.silver:
                 other += self.silver(at)
             extra = self.peach.amount / (100 + other + self.peach.regular(at))
-            self.extra_ratio[at] = extra
+            if self.lava:
+                # A linked dispel guarantees a Debuff for the entire window.
+                ordinary = self.lava.factor(at, other + self.peach.regular(at), skill_weakness, drain)
+                extra = (1 + extra) / ordinary - 1
+            self.extra_ratio[key] = extra
             for lo, hi, hit, offset in self.cases:
                 if hit is None or at < hit:
                     continue
                 still_up = live_count(at, lo, hi, offset)
-                restored = (1 - self.factor) * still_up / self.count
+                restored = (1 - self.factor) * buff * still_up / self.count
                 defense += restored
                 if at < hit + WEAKNESS:
                     # The Weakness window can extend beyond natural buff expiry.
-                    attack += extra * ((hi - lo + 1) / self.count - restored)
-                    defense += extra * (hi - lo + 1) / self.count
-        self.weights[at] = (regular, attack, defense, (attack + defense) / 2)
-        return self.weights[at]
+                    live_weight = (hi - lo + 1 + (buff - 1) * still_up) / self.count
+                    attack += extra * (live_weight - restored)
+                    defense += extra * live_weight
+        self.weights[key] = (regular, attack, defense, (attack + defense) / 2)
+        return self.weights[key]
 
-    def score(self, dps, samples):
+    def score(self, dps, samples, drain=False):
         total = sum(w for _, w in samples)
         if not total:
             return dps
         result = 0
         for at, w in samples:
             base = dps * w / total
-            regular, attack, defense, _ = self.factors(at)
+            key = (at, drain)
+            regular, attack, defense, _ = self.factors(at, drain)
             self.totals["weakness"] += base * (attack - regular)
             self.totals["defense"] += base * (defense - attack)
             if self.peach:
                 # Keep the regular roll and all independent boss buffs in place.
                 # This isolates moving just the extra Weakness, not the dispel.
-                self.increment[at] += base * regular * self.extra_ratio[at]
+                self.increment[at] += base * regular * self.extra_ratio[key]
             # Retry for Defence Up on the first successful dispel.
             result += base * defense
         return result

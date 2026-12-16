@@ -104,7 +104,7 @@ def skill_cases(buffs, hits, split, end):
         yield (hi - lo) / (stop - low), candidates, (lo, hi, windows)
 
 
-def battle_cases(profile, hits, split, end):
+def battle_cases(profile, hits, split, end, with_rolls=False):
     """Choose a defensive state only among buffs present on the first hit."""
     groups = defaultdict(list)
     for b in profile["buffs"]:
@@ -124,7 +124,8 @@ def battle_cases(profile, hits, split, end):
                 # A fresh cast restores the buff even after a successful dispel.
                 removed = hit if state in targets and lo + start <= hit < lo + expiry else None
                 intervals.append((lo, hi, start, expiry, TOUGHNESS[state], removed))
-        yield prod(p for p, _, _ in rolls), hit, targets, intervals
+        case = prod(p for p, _, _ in rolls), hit, targets, intervals
+        yield (*case, rolls) if with_rolls else case
 
 
 def toughness(case, at):
