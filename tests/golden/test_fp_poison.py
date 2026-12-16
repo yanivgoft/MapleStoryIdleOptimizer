@@ -64,6 +64,18 @@ class PoisonTests(unittest.TestCase):
                 if delta:
                     self.assertEqual(m.event_rows[key], (0, 0))
 
+    def test_reset_refresh_mastery_and_target_change(self):
+        from types import SimpleNamespace
+        from engine.common.poison import ElementalReset
+        for level, chance in ((71, 0), (72, .25), (81, .25), (82, .5)):
+            r = ElementalReset(SimpleNamespace(level=level, ed_pct=12), [100, 200, 8000], 8000)
+            self.assertEqual(r.value(100), 0)
+            self.assertEqual(r.value(201), 12 * (1 - (1 - chance) ** 2))
+            self.assertEqual(r.value(7100), 12 * chance)
+            self.assertEqual(r.value(8000), 0)
+            self.assertEqual(r.value(8001), 12 * chance)
+            self.assertEqual(r.value(15000), 0)
+
     def test_boss_starts_clean(self):
         m = fp_mage._Model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2",
                                 timeline_mode="Buffs first", level=200))

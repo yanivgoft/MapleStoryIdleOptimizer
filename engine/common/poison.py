@@ -119,3 +119,21 @@ def toxin_attempts(phase, fires, windows, rolls=None):
         states = updated
         if hit:
             yield at, hit
+
+
+class ElementalReset:
+    """53060 OnAttack. Each landed direct attack can refresh the target's seven-second state."""
+    def __init__(self, model, hits, split):
+        self.hits = sorted(hits)
+        self.split = split
+        self.amount = model.ed_pct
+        self.chance = .5 if model.level >= 82 else .25 if model.level >= 72 else 0.
+
+    def probability(self, at):
+        from bisect import bisect_right
+        first = max(at - 7000, self.split - 1 if at >= self.split else -1)
+        count = bisect_left(self.hits, at) - bisect_right(self.hits, first)
+        return 1 - (1 - self.chance) ** count
+
+    def value(self, at):
+        return self.amount * self.probability(at)

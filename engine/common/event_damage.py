@@ -4,9 +4,9 @@ from collections import defaultdict
 from . import content, companion
 from .world_boss import Golem
 from .timed_artifacts import Candle, CriticalWindows, timer_factor
-from .poison import Poison
+from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
-from .peach import boss_mitigation, equipped_peach, equipped_silver
+from .peach import boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from .impact import landed_time, octopunch_followup, DELAY_MS
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
@@ -59,12 +59,17 @@ def project(model, inputs):
     peach = equipped_peach(model, split, end)
     silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
-    golem = Golem(model, peach, end, silver) if model.content_type == "World Boss" else None
+    reset = None
+    if hasattr(model, "ed_pct") and model.DATA.__name__.endswith(".fp_mage"):
+        reset = ElementalReset(model, opportunities(t, 0, end), split)
+    golem = Golem(model, peach, end, silver, reset) if model.content_type == "World Boss" else None
     baseline = list(expected_effects(t, base))
     if peach:
         baseline.append(("Weakness", peach.baseline))
     if silver:
         baseline.append(("Weakness", model.art_effects.rows["silver_enemy_dmg_taken"]))
+    if reset:
+        baseline.append(("Weakness", reset.amount))
     norm = modifier(baseline)
     events = defaultdict(list)
     counts = defaultdict(int)
@@ -85,6 +90,8 @@ def project(model, inputs):
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         if silver:
             effects.append(("Weakness", silver(at)))
+        if reset:
+            effects.append(("Weakness", reset.value(at)))
         weight = modifier(effects) / norm
         if timers:
             weight *= timer_factor(pre, at, sum(v for k, v in effects if k == "Attack"))
