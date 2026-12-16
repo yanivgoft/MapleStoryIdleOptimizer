@@ -58,3 +58,19 @@ def test_short_shield_can_expire_before_peach():
     assert dispels(1)
     assert not dispels(.001)
     assert dispels(0)
+
+
+def test_companion_artifact_clocks_share_the_extended_window():
+    client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
+    result = client.post("/api/classes/fp_mage/compute", json=dict(
+        level=200, content_type="Breakthrough", chapter_stage="39-2", timeline_mode="Buffs first",
+        attack_speed=57.3, companion_choice="Blaze Wizard", companion_level=4, timeline_summon=6,
+        companion_summon_time_increase_pct=40, artifacts=[dict(key=k, star=5) for k in (
+            "flaming_lava", "shiny_watch", "horn_flute", "peach_tree", "silver_pendant")]))
+    assert result.status_code == 200
+    t = result.json()["timeline"]
+    assert t["horn_window"] == [6000, 42140]
+    assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
+    assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
+    assert t["lava"]["shield_kind"] is None
+    assert [at for _, at, _, _ in t["stun_events"]] == [20014, 23460, 38519, 39540]
