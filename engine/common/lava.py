@@ -2,6 +2,7 @@
 from bisect import bisect_left, bisect_right
 from math import prod
 
+from .passive import activations
 from .peach import battle_cases, encounter, opportunities, TOUGHNESS
 
 
@@ -50,7 +51,23 @@ class Lava:
         self.shield = self.debuff * 7.5
         self.silver = "silver_pendant" in model.art_effects.equipped
         self.hits = sorted(opportunities(model.content.timeline, split, end))
-        self.burns = [at for at in events[54040] if at >= split]
+        self.dots = [(at, at + duration) for skill, duration in
+                     ((54040, 20000), (94030, 5000), (104030, 5000))
+                     for at in events[skill] if at >= split]
+        timeline = model.content.timeline
+        for event in events[14030]:
+            at = timeline.queue_time(14030, event)
+            if at is not None and at >= split:
+                self.dots.append((at, at + 10000))
+        job = model.DATA.__name__.split(".")[-1]
+        self.ice_chance = 0.
+        if job == "ice_lightning_mage" and model.level >= 72:
+            self.ice_chance = .5 if model.level >= 82 else .25
+        self.venom = []
+        if model.level >= {"night_lord": 74, "shadower": 72}.get(job, float("inf")):
+            chance = .6 if model.level >= 98 else .5
+            # Venom cannot refresh until the previous ten-second state expires.
+            self.venom = list(activations(((at, chance) for at in self.hits), 10000))
         self.shield_ms = model.content.timeline.shield_ms
         profile = encounter(model.content)
         self.shield_only = any(b["state"] == "Shield" for b in profile["buffs"])
@@ -60,9 +77,14 @@ class Lava:
 
 
     def no_debuff(self, at, skill_weakness):
-        if skill_weakness or any(t < at < t + 20000 for t in self.burns):
+        if skill_weakness or any(start < at < stop for start, stop in self.dots):
             return 0.
         none = 1.
+        if self.ice_chance:
+            n = bisect_left(self.hits, at) - bisect_right(self.hits, at - 7000)
+            none *= (1 - self.ice_chance) ** n
+        if self.venom:
+            none *= max(0, 1 - sum(p for t, p in self.venom if at - 10000 < t < at))
         if self.reset:
             none *= 1 - self.reset.probability(at)
         if self.poison:

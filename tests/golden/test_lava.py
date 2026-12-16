@@ -13,7 +13,7 @@ from engine.classes import fp_mage
 def lava(chapter, hits=None, shield=3000):
     timeline = SimpleNamespace(shield_ms=shield, casts=[])
     content = SimpleNamespace(content_type="Chapter Boss", chapter=chapter, timeline=timeline)
-    model = SimpleNamespace(content=content, content_type=content.content_type,
+    model = SimpleNamespace(DATA=SimpleNamespace(__name__="test"), level=200, content=content, content_type=content.content_type,
                             art_effects=SimpleNamespace(rows={"flaming_lava": 8}, equipped={}))
     peach = Peach(encounter(content), 0, hits, 0, 70000, 0) if hits else None
     return Lava(model, peach, 0, 70000, None, None, [], defaultdict(list))
@@ -37,6 +37,16 @@ class LavaTests(unittest.TestCase):
         self.assertAlmostEqual(removed.factor(51000, 12, True), 1.6)
         self.assertAlmostEqual(lava(44, [17000]).factor(29300, 12, True), 1.6)
         self.assertAlmostEqual(lava(44).factor(29300, 12, True), 1.6 * 1.04)
+
+    def test_venom_is_not_refreshed_by_later_hits(self):
+        from engine.classes import night_lord
+        m = night_lord._Model(dict(night_lord.defaults("World Boss"), level=200, timeline_mode="Buffs first",
+                                   artifacts=[dict(key="flaming_lava", star=0)]))
+        l = Lava(m, None, 0, 75000, None, None, [], defaultdict(list))
+        self.assertAlmostEqual(l.venom[0][1], .6)
+        self.assertAlmostEqual(l.venom[1][1], .24)
+        self.assertAlmostEqual(l.no_debuff(l.hits[0], False), 1)
+        self.assertAlmostEqual(l.no_debuff(l.hits[0] + 1, False), .4)
 
     def test_golem_keeps_attack_buff(self):
         from engine.common.world_boss import Golem
