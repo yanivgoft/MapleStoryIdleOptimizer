@@ -99,7 +99,7 @@ class PeachTimelineTests(unittest.TestCase):
         for mode, stage, has_dispel in [('Chapter Boss','31',True), ('Chapter Boss','39',False),
                                         ('World Boss','20',True), ('Breakthrough','39-2',False),
                                         ('Enhancement Dungeon','80',False), ('Weapon Dungeon','80',True)]:
-            p = dict(fp_mage.defaults(mode), level=200, chapter_stage=stage,
+            p = dict(fp_mage.defaults(mode), level=200, chapter_stage=stage, timeline_mode='Average',
                      artifacts=[dict(key='peach_tree', star=7)])
             self.assertNotIn('timeline', fp_mage.compute(p))
             p.update(timeline_mode='Buffs first')

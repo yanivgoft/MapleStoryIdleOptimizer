@@ -428,6 +428,17 @@ it("fills newly introduced fields when restoring an older profile", () => {
   }
   const restored = normalizeState(schema, JSON.parse(JSON.stringify(old)));
   expect(getValue(restored, field("exp_extensions"))).toBe("Estimated");
-  expect(getValue(restored, field("timeline_mode"))).toBe("Average");
-  expect(getValue(restored, field("timeline_mp"))).toBe(0);
+  expect(getValue(restored, field("timeline_mode"))).toBe("Timeline");
+  expect(getValue(restored, field("total_mp"))).toBe(0);
+});
+
+describe("legacy rotation mode names", () => {
+  it("loads profiles saved with Buffs first / Table order as Timeline", () => {
+    const ct = "World Boss";
+    for (const old of ["Buffs first", "Table order"]) {
+      const base = initialState(schema, defaults[ct], ct);
+      const state = normalizeState(schema, { ...base, perContent: { ...base.perContent, [ct]: { ...base.perContent[ct], timeline_mode: old } } });
+      expect(state.perContent[ct].timeline_mode).toBe("Timeline");
+    }
+  });
 });

@@ -196,6 +196,20 @@
    "type": "pct",
    "step": "+1 percentage point",
    "semantics": null
+  },
+  {
+   "key": "mp_flat",
+   "label": "Max MP (flat)",
+   "type": "flat",
+   "step": "+1",
+   "semantics": "average gain per flat MP point over +100, +300, +500 and +1000 Total MP (MP is spent in whole casts, so one point alone rarely changes anything)"
+  },
+  {
+   "key": "mp_pct_equips",
+   "label": "Max MP %",
+   "type": "pct",
+   "step": "+1 percentage point",
+   "semantics": "average gain per percentage point of MP % over +100, +300, +500 and +1000 Total MP; the base MP is Total MP / (1 + MP % of your equipment and potential lines)"
   }
  ],
  "artifacts": [

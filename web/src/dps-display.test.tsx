@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { ALL, WITH_STAT_VALUES, fixtureFor } from "./test/fixtures";
 import { sensFixture } from "./test/sensFixture";
 import { cubesFixture } from "./test/cubesFixture";
+import { WorldPeachPanel } from "./components/WorldPeachPanel";
 import { initialState } from "./lib/schemaForm";
 import { IDLE } from "./lib/sensitivityLoader";
 import { IDLE_STATUS } from "./lib/liveRequest";
@@ -53,7 +54,7 @@ const tokenRe = (s: string) => new RegExp(`(?<![\\d.,])${s.replace(/[.*+?^${}()|
 const count = (html: string, s: string) => (html.match(tokenRe(s)) ?? []).length;
 
 /** "12 DPS", "3.4Qa DPS", "1,000 DPS" (a number directly followed by the word DPS; "+1% DPS" is a percentage and fine). */
-const NUMBER_DPS = /\d\s*(?:K|M|B|T|Qa|Qi|Sx|Sp)?\s+DPS\b/;
+const NUMBER_DPS = /\d\s*(?:K|M|B|T|Qa|Qi|Sx|Sp)?\s+(?:player\s+)?DPS\b/;
 
 function expectNoAbsolute(label: string, html: string, fixtures: unknown[], allowed: Map<string, number> = new Map()) {
   const numbers = new Set<number>();
@@ -181,6 +182,14 @@ describe("every other tab shows no absolute DPS", () => {
     const nums = new Set<number>();
     dpsNumbers(cubes.result, "", false, nums);
     for (const v of nums) expect(lines.join("\n")).not.toContain(String(v));
+  });
+
+  it("the World Boss Peach panel shows percentages only", () => {
+    const world = { regular_only: 807211, remove_attack: 830000, remove_defense: 851234, expected: 840617, weakness_gain: 23456, defense_gain: 44023, defense_factor: 0.88,
+                    hex_step: 20, overlap_ms: [5000, 0], window_gains: [0, 20500, 45123, 30999] };
+    const html = strip(renderToString(<WorldPeachPanel world={world} saved={14100} />));
+    expectNoAbsolute("World Boss Peach panel", html, [world]);
+    expect(html).toMatch(/\+?\d+\.\d\d%/);
   });
 
 });

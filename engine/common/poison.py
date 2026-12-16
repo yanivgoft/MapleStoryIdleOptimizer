@@ -6,6 +6,10 @@ from math import prod
 
 from .damage import mage_stack_bonus
 from .persistent import periodic_hits
+from ..data import fp_mage as D
+
+LIFE, TICK, LOCK = D.POISON_STACK_LIFE_MS, D.POISON_TICK_MS, D.POISON_TOXIN_LOCK_MS      # the timed poison model is Fire/Poison Mage's (class data)
+REGION = D.POISON_REGION
 
 
 @lru_cache(maxsize=64)
@@ -21,17 +25,17 @@ def distribution(events, end):
                 continue
             while n and tick <= min(at, expiry, end - 1):
                 damage[tick, n, seeded] += p
-                tick += 1000
+                tick += TICK
             if expiry <= at:
                 n = tick = expiry = 0
                 seeded = False
             if seed is None or (seed and n):
                 updated[n, expiry, tick, seeded] += p
             elif seed:
-                updated[3, at + 20000, at + 1000, True] += p
+                updated[3, at + LIFE, at + TICK, True] += p
             else:
                 updated[n, expiry, tick, seeded] += p / 2
-                updated[min(5, n + 1), at + 20000, tick or at + 1000, False] += p / 2
+                updated[min(5, n + 1), at + LIFE, tick or at + TICK, False] += p / 2
         states = updated
         probabilities = [0.] * 6
         for (n, _, _, _), p in states.items():
@@ -45,9 +49,9 @@ class Poison:
         attempts = [(at, False) for skill in (52030, 53020) for at in events[skill]]
         attempts.extend((at, False) for key in ("POISON_MIST_DOT", "FLAME_HAZE_FOG", "MIST_ERUPTION")
                         for at in ticks.get(key, ()))
-        if model.level >= 73:
+        if model.level >= REGION["unlock"]:
             attempts.extend((at, True) for start in events[53030]
-                            for at in periodic_hits(start, 2000, 15000, end))
+                            for at in periodic_hits(start, REGION["tick_ms"], REGION["duration_ms"], end))
         factors = [1 + mage_stack_bonus(model.level, n, model.fervent_drain_pct) / 100 for n in range(6)]
         relative = [v / factors[5] for v in factors]
         seed_ratio = model.coeff_pct(80, 21, True, 2) / model.coeff_pct(120, 21, True, 2)
@@ -60,7 +64,7 @@ class Poison:
         for start, stop in ([(0, split), (split, end)] if split else [(0, end)]):
             phase = [(at, seed) for at, seed in attempts if start <= at < stop]
             # Expiries can fall between two attacks. Reset on boss spawn.
-            phase.extend((at, None) for at in {t + 20000 for t, _ in phase if t + 20000 < stop})
+            phase.extend((at, None) for at in {t + LIFE for t, _ in phase if t + LIFE < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
             rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
             self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[53030], rolls))
@@ -95,7 +99,7 @@ def toxin_attempts(phase, fires, windows, rolls=None):
     contact = {at: 1 - prod(1 - p for p in chances) for at, chances in (rolls or {}).items()}
     contact.update(dict.fromkeys(fires, 1.))
     schedule.extend((at, 0, False) for at in contact
-                    if any(start <= at < start + 15000 for start in windows))
+                    if any(start <= at < start + REGION["duration_ms"] for start in windows))
     for at, apply, seed in sorted(schedule):
         updated = defaultdict(float)
         hit = 0.
@@ -109,13 +113,13 @@ def toxin_attempts(phase, fires, windows, rolls=None):
             if apply:
                 if not seed:
                     updated[expiry, ready] += p / 2
-                    updated[at + 20000, ready] += p / 2
+                    updated[at + LIFE, ready] += p / 2
                 else:
-                    updated[expiry or at + 20000, ready] += p
+                    updated[expiry or at + LIFE, ready] += p
             elif expiry and not ready:
                 success = p * contact[at]
                 hit += success
-                updated[expiry, at + 2000] += success
+                updated[expiry, at + LOCK] += success
                 updated[expiry, ready] += p - success
             else:
                 updated[expiry, ready] += p
@@ -130,11 +134,12 @@ class ElementalReset:
         self.hits = sorted(hits)
         self.split = split
         self.amount = model.ed_pct
-        self.chance = .5 if model.level >= 82 else .25 if model.level >= 72 else 0.
+        self.window = D.ELEMENTAL_DECREASE["duration_ms"]
+        self.chance = next((c for level, c in D.ELEMENTAL_DECREASE["chance"] if model.level >= level), 0.)
 
     def probability(self, at):
         from bisect import bisect_right
-        first = max(at - 7000, self.split - 1 if at >= self.split else -1)
+        first = max(at - self.window, self.split - 1 if at >= self.split else -1)
         count = bisect_left(self.hits, at) - bisect_right(self.hits, first)
         return 1 - (1 - self.chance) ** count
 

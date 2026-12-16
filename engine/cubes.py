@@ -54,12 +54,14 @@ SLOT_SPECIFIC_KEY = {"shoulders": "shoulder", "neck": "necklace"}      # CUBE_SL
 CDR_STAT = "Skill Cooldown Decrease (seconds)"
 COMPANION_STAT = "Companion Summoning Time Increase %"
 BUFF_STAT = "Buff Duration Increase %"
+MP_STAT = "Max MP %"
 NONE_STAT = "(none)"
 # Stats whose DPS is a step / capped function of the TOTAL, priced by exact full-model evaluation (``ExactCurve``) when the pricing carries one: stat -> (default
 # Sensitivity / Inputs key, note key reported when the gear's lines of that stat exceed the typed total, how the two content branches blend).  Cooldown Decrease
 # is blended like the other two (time-weighted relative growth of the boss and normal branches, user decision 2026-11-26; the old CDR milestone table used the
 # DOLLAR-blended Total).  Companion Summoning Time has its own exact model (``CompanionPricing``, summon time -> cast counts, weighted) and its own note.
-EXACT_STATS = {CDR_STAT: ("skill_cooldown_decrease", "cdr_lines_exceed_inputs", "weighted"), BUFF_STAT: ("buff_duration_increase_pct", "buff_lines_exceed_inputs", "weighted")}
+EXACT_STATS = {CDR_STAT: ("skill_cooldown_decrease", "cdr_lines_exceed_inputs", "weighted"), BUFF_STAT: ("buff_duration_increase_pct", "buff_lines_exceed_inputs", "weighted"),
+               MP_STAT: ("mp_pct_equips", "mp_lines_exceed_inputs", "weighted")}
 COMPANION_NOTE = "companion_lines_exceed_inputs"
 CSV_COLUMNS = (["Slot", "PotentialType", "Rarity", "Pity", "CurrentValue", "CurrentValue%", "SmallestNPositive", "NFor50PctChance", "NFor75PctChance"]
                + [f"EV@{n}" for n in CUBE_MILESTONES] + [f"EV%@{n}" for n in CUBE_MILESTONES])
@@ -725,6 +727,11 @@ def csv_row(row, milestones=None):
              row["smallest_n"], row["n_for_50pct"], row["n_for_75pct"]] + [row["milestone_ev"][n] for n in ms] + [row["milestone_ev_pct"][n] for n in ms])
 
 
+def stat_lines_pct(gear_rows, stat):
+    """Total of a potential-line stat (e.g. ``MP_STAT``) on the gear's current lines."""
+    return sum(float(v or 0) for r in gear_rows for ln in (r.get("lines") or []) for s, v in [(ln["stat"], ln.get("value")) if isinstance(ln, dict) else ln] if s == stat)
+
+
 def companion_lines_pct(gear_rows):
     """Total Companion Summoning Time Increase % on the gear's current lines (feed it to ``sensitivity.run`` as ``companion_potential_lines_pct``: the
     summoning-time baseline b0 excludes exactly these lines)."""
@@ -741,7 +748,7 @@ POTENTIAL_STAT_TO_SWEEP_KEY = {
     "Critical Rate %": "crit_rate", "Critical Damage %": "crit_damage", "Attack Speed %": "attack_speed", "Damage %": "damage",
     "Final Damage %": "final_damage", "Min Damage Multiplier %": "min_damage", "Max Damage Multiplier %": "max_damage",
     "Defense Penetration": "def_pen", "Basic Attack Damage %": "basic_attack_damage", "Skill Damage %": "skill_damage",
-    "Skill Cooldown Decrease (seconds)": "skill_cooldown_decrease", "Buff Duration Increase %": "buff_duration_increase_pct",
+    "Skill Cooldown Decrease (seconds)": "skill_cooldown_decrease", "Buff Duration Increase %": "buff_duration_increase_pct", "Max MP %": "mp_pct_equips",
     "All Skill Level": "skill_lvl_all", "Basic Attack Target Increase": "basic_attack_target_increase", "Int %": "int_pct", "Int": "flat_int",
 }
 
@@ -848,6 +855,14 @@ def _exact_curves(inputs, runner, spec, mapping, w, cdr_typed):
     out = {}
     for stat in EXACT_STATS:
         key = mapping.get(stat)
+        if stat == MP_STAT:
+            total = float(inputs.get("total_mp") or 0)
+            if not total or key is None:
+                continue
+            held = float(inputs.get("mp_pct_equips") or 0) + float(inputs.get("mp_pct_potentials") or 0)      # Total MP contains both (the lines of the gear are inside it)
+            base_mp = total / (1 + held / 100)
+            out[stat] = ExactCurve(lambda x, base_mp=base_mp: runner("total_mp", base_mp * (1 + x / 100)), held, w, EXACT_STATS[stat][2])
+            continue
         if key is None or key not in keys:
             continue
         typed = cdr_typed if (stat == CDR_STAT and cdr_typed is not None) else float(inputs.get(key) or 0)

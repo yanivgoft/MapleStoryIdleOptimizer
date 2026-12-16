@@ -113,9 +113,13 @@ export interface WorldPeach {
 }
 
 export interface ComputeResult {
+  /** Total MP above which more MP adds no DPS (timed content: from the rotation; Chapter Hunt: from the steady state); null elsewhere */
+  mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null } | null;
   timeline?: {
     end_ms: number; boss_ms: number; mp_spent: number; casts: Record<number, number>;
     potions: [number, number][];
+    /** Total MP above which more MP adds no DPS: `full` (classes without Element Amplification), `amp` (mages: every attack stays at / above its 35 % MP), `icy` (Icy Soul Rock: stays at / above 75 %); null = not applicable / out of reach */
+    mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null };
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
       targets?: string[]; dispels: [number, number][]; unresolved: boolean; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
     lava?: {buff: number; debuff: number; shield: number; shield_ms: number;

@@ -168,7 +168,9 @@
    "Final Damage %": 515642869373365.4,
    "Basic Attack Damage %": 148944641268396.78,
    "Skill Damage %": 136269610099630.4,
-   "Attack Speed %": 141107179266614.78
+   "Attack Speed %": 141107179266614.78,
+   "Max MP (flat)": 0.0,
+   "Max MP %": 0.0
   }
  }
 }

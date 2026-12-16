@@ -73,6 +73,13 @@ export interface GearRowState {
 /** The PotentialCubes sheet: one entry per (slot, potential type) the user touched (`gearKey`); a missing one is blank (normal, pity 0, no lines). */
 export type CubesState = Record<string, GearRowState>;
 
+/** Total of one stat over every potential line the user entered on the Cubes tab (e.g. "Max MP %": the MP % that is part of Total MP besides the typed "MP % from equipment"). */
+export function linesTotal(state: CubesState | undefined, stat: string): number {
+  let total = 0;
+  for (const row of Object.values(state ?? {})) for (const line of row?.lines ?? []) if (line?.stat === stat && typeof line.value === "number") total += line.value;
+  return total;
+}
+
 export interface CubeRow {
   slot: string;
   potential_type: string;

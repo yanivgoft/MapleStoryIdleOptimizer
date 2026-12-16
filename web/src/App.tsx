@@ -20,6 +20,7 @@ import { CompanionsPanel } from "./components/CompanionsPanel";
 import { HelpPanel } from "./components/HelpPanel";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { useCubesMeta } from "./lib/useLive";
+import { linesTotal } from "./lib/cubes";
 import { CLOUD_ENABLED } from "./lib/cloud/config";
 import { noteLastProfile } from "./lib/cloud/bridge";
 import { COMPANION_SECTION_ID, EQUIPPED_SECTION_ID, artifactStarsExtra, artifactsAvailable } from "./lib/artifacts";
@@ -129,7 +130,9 @@ export default function App() {
   // debounced auto-compute
   const inputs = useMemo(() => (schema && state ? buildInputs(schema, state) : null), [schema, state]);
   // Stat values (the equip ranking part) also get the star of EVERY artifact from the Artifacts table, not only of the equipped ones
-  const statInputs = useMemo(() => (inputs && schema?.artifacts_modelled && schema.artifacts ? { ...inputs, ...artifactStarsExtra(schema.artifacts, state?.artifacts) } : inputs), [inputs, schema, state?.artifacts]);
+  const mpFromLines = linesTotal(state?.cubes, "Max MP %");       // part of Total MP: needed to split flat MP from MP % when pricing (hidden request key)
+  const withMp = useMemo(() => (inputs && mpFromLines > 0 ? { ...inputs, mp_pct_potentials: mpFromLines } : inputs), [inputs, mpFromLines]);
+  const statInputs = useMemo(() => (withMp && schema?.artifacts_modelled && schema.artifacts ? { ...withMp, ...artifactStarsExtra(schema.artifacts, state?.artifacts) } : withMp), [withMp, schema, state?.artifacts]);
   const inputsKey = inputs ? JSON.stringify(inputs) : "";
   const debouncedKey = useDebounced(inputsKey, 350);
   const stale = inputsKey !== debouncedKey;
@@ -314,10 +317,10 @@ export default function App() {
                       )}
                     </div>
                   )}
-                  {result ? <Results result={result} busy={busy} stale={stale} /> : <p className="empty">{busy ? (slowCompute ? WAKING : "Calculating...") : "Enter inputs to see results."}</p>}
+                  {result ? <Results result={result} busy={busy} stale={stale} totalMp={Number(inputs?.total_mp) || 0} /> : <p className="empty">{busy ? (slowCompute ? WAKING : "Calculating...") : "Enter inputs to see results."}</p>}
                 </div>
               </div>
-              {classId && inputs && <CastPlanner key={classId + state.contentType} classId={classId} inputs={inputs}
+              {classId && inputs && <CastPlanner key={classId + state.contentType + String(inputs.total_mp) + String(inputs.mp_regen)} classId={classId} inputs={inputs}
                 timeline={result?.timeline} summonAt={result?.companion?.summon_time_s}
                 duration={Number(result?.derived.fight_duration ?? 0) +
                   (state.contentType === "Breakthrough" ? Number(result?.companion?.details?.E ?? 0) : 0)} />}
@@ -396,7 +399,7 @@ export default function App() {
             <EquipmentPanel
               onOpenHelp={() => openHelp("help-modelled")}
               classId={classId}
-              inputs={inputs}
+              inputs={withMp}
               supported={cubesSupported}
               active={tab === "equip"}
               meta={cubesMeta}

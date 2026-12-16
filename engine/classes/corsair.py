@@ -32,6 +32,7 @@ from ..common import damage as dmg
 from ..common import factors
 from ..common import fight as fight_mod
 from ..common import model as model_mod
+from ..common.timeline import events_per_cast
 from ..common import schema as schema_mod
 from ..common import sens as sens_mod
 from ..common import status as status_mod
@@ -73,7 +74,7 @@ class _Model(model_mod.ModelBase):
             * self.attack_bucket_mult * (1 + self.art_damage / 100)
         )
         return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
-                                self.crit_damage + self.crit_damage_bonus, resistance=self.crit_resist)
+                                self.crit_damage + self.crit_damage_bonus)
 
     def skill_hit(self, s):
         """Expected damage of one hit of a damage skill (before the boss/normal branch multipliers)."""
@@ -154,7 +155,6 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base)
         actx.icy_mp = inp.raw("icy_mp")
-        actx.crit_resist = self.crit_resist
         actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(art_eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
@@ -316,8 +316,8 @@ class _Model(model_mod.ModelBase):
                 if unlocked(k):
                     t = D.DAMAGE_SKILLS[k]
                     eff = eff_cd_of(k, t["cooldown"], t["costs_action"])
-                    # Brain Scrambler has two lines in one OnAttack operation.
-                    rolls = 1 if self.content.timeline is not None and k == "BRAIN_SCRAMBLER" else t["hits"]
+                    # Brain Scrambler has two lines in one OnAttack operation: one attack = one roll per enemy hit (user rule 2026-11-04), in Average and Timeline alike.
+                    rolls = 1 if k == "BRAIN_SCRAMBLER" else t["hits"]
                     rate = (fight.non_buff_total_hits(eff, rolls, None, None) / fight_duration) if fixed_duration_active else rolls / eff
                     pre_sources.append((rate, t["targets"]))
             cap = fight.max_enemies_hit
@@ -504,7 +504,8 @@ class _Model(model_mod.ModelBase):
                 if unlocked(k):
                     timed_targets[k] = SKILLS[k]["targets"]
                     cd = eff_cd_of(k, SKILLS[k]["cooldown"], SKILLS[k]["costs_action"])
-                    sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)), SKILLS[k]["targets"]))
+                    # every animation event of a cast is its own attack (Swift Fire 3, Rapid Fire 7; the timed model counts them the same way)
+                    sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)) * events_per_cast("corsair", k), SKILLS[k]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
                 self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], 124031, timed_targets)

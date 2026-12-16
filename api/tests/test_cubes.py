@@ -90,7 +90,7 @@ def test_meta_matches_engine_tables(client):
     assert m["milestones"] == cubes.CUBE_MILESTONES and m["csv_columns"] == cubes.CSV_COLUMNS and len(m["csv_columns"]) == 57
     assert "Companion Summoning Time Increase %" in m["stats_by_slot"]["boots"] and "Companion Summoning Time Increase %" not in m["stats_by_slot"]["head"]
     assert "Skill Cooldown Decrease (seconds)" in m["stats_by_slot"]["head"]
-    assert m["equipment"]["stats"] == equipment.DROPDOWN_STATS and len(m["equipment"]["stats"]) == 21 and m["equipment"]["lines"] == 5
+    assert m["equipment"]["stats"] == equipment.DROPDOWN_STATS and len(m["equipment"]["stats"]) == 23 and m["equipment"]["lines"] == 5
     ap = m["artifact_potentials"]
     assert ap["rarities"] == potentials.RARITIES and ap["line_min_star"] == {"Epic": [2, 4], "Unique": [1, 3], "Legendary": [1, 3, 5]} and len(ap["artifacts"]) == len(artifact_data.ARTIFACT_LABELS)
     assert {a["lines"] for a in ap["artifacts"]} == {2, 3} and ap["values"]["Damage %"]["Legendary"] == 14
@@ -275,7 +275,7 @@ def test_cache_disabled():
 
 
 # ---- cubes: step stats priced on the real model (Summoning Time, Cooldown Decrease, Buff Duration) -----------------------------------------------
-BT = {"content_type": "Breakthrough", "companion_choice": "Blaze Wizard", "companion_level": 10, "companion_summon_time_increase_pct": 10}
+BT = {"content_type": "Breakthrough", "companion_choice": "Blaze Wizard", "companion_level": 10, "companion_summon_time_increase_pct": 10, "timeline_mode": "Average"}
 S_STAT, C_STAT, B_STAT = cubes.COMPANION_STAT, cubes.CDR_STAT, cubes.BUFF_STAT
 
 

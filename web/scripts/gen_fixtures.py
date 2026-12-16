@@ -55,10 +55,13 @@ def sample_inputs(cid):
     """The sample character of a class: its workbook golden's case ``CASE`` when the class has a golden, else the generic one of ``snapshot_common`` (engine-native classes)."""
     golden = ROOT / "tests" / "golden" / f"{cid}_golden.json"
     if golden.exists():
-        return json.loads(golden.read_text())[CASE]["inputs"]
-    sys.path.insert(0, str(ROOT / "tests" / "golden"))
-    import snapshot_common
-    return snapshot_common.sample_inputs(cid)
+        base = json.loads(golden.read_text())[CASE]["inputs"]
+    else:
+        sys.path.insert(0, str(ROOT / "tests" / "golden"))
+        import snapshot_common
+        base = snapshot_common.sample_inputs(cid)
+    # the mock-mode fixtures stand for the closed-form model (the web ports of the Equipment compare / cube formulas are linear); the app default (Timeline) is exercised by the API tests
+    return {**base, "timeline_mode": "Average"}
 
 
 def selected(cid):

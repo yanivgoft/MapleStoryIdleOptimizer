@@ -40,6 +40,14 @@ def expected_effects(t, end):
             yield stat, value * uptime
 
 
+def boss_followup_share(data, key):
+    """Extra boss-only lines of a skill as a share of its ordinary lines: ``hits=("boss", n_boss, n_other)`` in the class data -> (n_boss - n_other) / n_other, else 0."""
+    hits = getattr(data, "DAMAGE_SKILLS", {}).get(key, {}).get("hits")
+    if isinstance(hits, tuple) and hits and hits[0] == "boss" and hits[2]:
+        return (hits[1] - hits[2]) / hits[2]
+    return 0.0
+
+
 def project(model, inputs):
     t = model.content.timeline
     cr = model.companion_result or {}
@@ -62,7 +70,7 @@ def project(model, inputs):
     silver = equipped_silver(model, peach, split, end)
     mitigation = boss_mitigation(model, peach, split, end)
     reset = None
-    if hasattr(model, "ed_pct") and model.DATA.__name__.endswith(".fp_mage"):
+    if hasattr(model, "ed_pct") and getattr(model.DATA, "ELEMENTAL_RESET", False):
         reset = ElementalReset(model, opportunities(t, 0, end), split)
     golem = Golem(model, peach, end, silver, reset) if model.content_type == "World Boss" else None
     baseline = list(expected_effects(t, base))
@@ -86,6 +94,15 @@ def project(model, inputs):
                 break
             events[c.skill].append(at)
 
+    # Element Amplification: its Final Damage (counted in the averaged model) only applies while the MP at that moment is at / above its threshold
+    amp_rule = t.amp if t.capacity else None
+    amp_times = [b[0] for b in t.balances]
+
+    def amp_factor(at):
+        from bisect import bisect_right
+        mp = t.balances[bisect_right(amp_times, at) - 1][1] if amp_times and amp_times[0] <= at else t.capacity
+        return 1.0 if 100 * mp >= amp_rule[0] * t.capacity else 1 / (1 + amp_rule[2] / 100)
+
     def impact_weight(at, *, drain=False):
         effects = [(k, v) for k, _, v in t.active(at)]
         skill_weakness = any(k == "Weakness" and v for k, v in effects)
@@ -96,6 +113,8 @@ def project(model, inputs):
         if reset:
             effects.append(("Weakness", reset.value(at)))
         weight = modifier(effects) / norm
+        if amp_rule:
+            weight *= amp_factor(at)
         if timers:
             weight *= timer_factor(pre, at, sum(v for k, v in effects if k == "Attack"))
         if poison and not drain:
@@ -222,11 +241,12 @@ def project(model, inputs):
             # Equal shares approximate the damage of individual animation events.
             denominator = expected * max(1, len(a["events"]))
             boss = sum(w for at, w in samples if at >= split) / denominator
-            if a["id"] == 114020 and model.monster_type in ("boss", "breakthrough"):
+            extra_lines = boss_followup_share(model.DATA, key)           # skills with extra boss-only lines on a second operation (Octopunch: 5 boss lines against 3)
+            if extra_lines and model.monster_type in ("boss", "breakthrough"):
                 for at, _ in tuple(samples):
                     follow = octopunch_followup(at, split, end)
                     if follow is not None:
-                        samples.append((follow, (2 / 3) * impact_weight(follow)))
+                        samples.append((follow, extra_lines * impact_weight(follow)))
                         boss += samples[-1][1] / denominator
                         delayed.append((key, at, follow))
             normal = sum(w for at, w in samples if not split or at < split) / denominator
@@ -267,6 +287,8 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if not model.sens:                       # (not inside a Sensitivity block: the search simulates the rotation ~100 times)
+        info["mp_sweet_spot"] = t.sweet_spots()
     if peach:
         info["peach"] = peach.trace
         if golem:

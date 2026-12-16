@@ -78,6 +78,8 @@ def compute_monster_defense(content_type, chapter, stage, defense):
 BREAKTHROUGH_FALLBACK = (20, 20)
 BREAKTHROUGH_PHASES = (19, 20)
 BREAKTHROUGH_PHASES_LATE = (19, 17.5)
+BREAKTHROUGH_SPAWN = 19          # the scheduled boss spawn (chapters 3 and up); a measured walk is added to it
+BREAKTHROUGH_MAX_WALK = 20
 BREAKTHROUGH_LATE_CHAPTER = 39
 # The Breakthrough boss has debuff tolerance: stuns on it last 53 % shorter (user, 2026-12-14; a 4.5 s companion stun lands as 2.115 s)
 BREAKTHROUGH_BOSS_STUN_TOLERANCE = 0.53
@@ -209,10 +211,14 @@ class Content:
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
         self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)
-        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk <= 20:
-            self.fight_duration = 19 + walk
-        if content_type == "EXP Dungeon" and extensions in ("0", "1", "2", "3", "4", "5"):
-            self.fight_duration = 22 + 4 * int(extensions)
+        if walk and not 0 <= walk <= BREAKTHROUGH_MAX_WALK:
+            raise ValueError(f"rush_walk must be between 0 and {BREAKTHROUGH_MAX_WALK} seconds (got {walk!r})")
+        if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
+            raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
+        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk:        # (chapters 1-2 have no scheduled boss: the walk is ignored there, see the field help)
+            self.fight_duration = BREAKTHROUGH_SPAWN + walk
+        if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
+            self.fight_duration = 22 + 4 * int(str(extensions))
         self.boss_appear = boss_appear_time(content_type, self.fight_duration)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0

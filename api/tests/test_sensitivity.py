@@ -119,7 +119,7 @@ def test_meta(client):
     assert r.status_code == 200
     m = r.json()
     assert m["parts"] == ["stats", "artifacts", "companions", "summon_time", "cdr"]
-    assert [s["key"] for s in m["stats"]] == [s["key"] for s in sensitivity.STAT_SWEEP] and len(m["stats"]) == 27
+    assert [s["key"] for s in m["stats"]] == [s["key"] for s in sensitivity.STAT_SWEEP + sensitivity.engine_stat_sweep()] and len(m["stats"]) == 27 + 2       # + the engine-only MP rows
     assert {"key", "label", "type", "step", "semantics"} <= set(m["stats"][0])
     assert len(m["artifacts"]) == len(artifact_data.ARTIFACT_LABELS) and {"key", "label", "rank", "no_dps_effect", "reason"} <= set(m["artifacts"][0])
     assert m["cdr_values"][0] == 0.5 and "LOWER" in m["metric"]["units_per_1pct"]

@@ -47,7 +47,7 @@ export const STAT_GROUPS: readonly StatGroup[] = [
       "Companion Summoning Time Increase %",
     ],
   },
-  { label: "Defense and health", stats: ["Defense %", "Defense (flat)", "Max HP %", "Max MP %", "Damage Taken Decrease %"] },
+  { label: "Defense and health", stats: ["Defense %", "Defense (flat)", "Max HP %", "Max MP %", "Max MP (flat)", "Damage Taken Decrease %"] },
 ];
 
 /** `stats` split into the groups above, groups in their fixed order and the stats inside a group in the group's order (empty groups left out); stats that

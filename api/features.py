@@ -404,11 +404,11 @@ class PricingService:
             return ctx
 
     # -- the cube optimizer's Pricing ---------------------------------------------------------------------------------------------------------
-    def pricing_key(self, class_id, clean, companion_pct):
-        return cache_key("pricing", class_id, clean, companion_pct)
+    def pricing_key(self, class_id, clean, companion_pct, mp_pct=0.0):
+        return cache_key("pricing", class_id, clean, companion_pct, mp_pct)
 
-    def cubes_pricing(self, entry, clean, companion_pct):
-        key = self.pricing_key(entry.id, clean, companion_pct)
+    def cubes_pricing(self, entry, clean, companion_pct, mp_pct=0.0):
+        key = self.pricing_key(entry.id, clean, companion_pct, mp_pct)
         hit = self.pricing.get(key)
         if hit is not None:
             return hit
@@ -416,7 +416,8 @@ class PricingService:
             hit = self.pricing.get(key)
             if hit is not None:
                 return hit
-            inputs = dict(clean, companion_potential_lines_pct=companion_pct)    # b0 of the summoning-time model excludes exactly the gear's own boots lines
+            # b0 of the summoning-time model excludes exactly the gear's own boots lines; the MP % of the gear's lines is part of Total MP (the base MP is Total / (1 + MP %))
+            inputs = dict(clean, companion_potential_lines_pct=companion_pct, mp_pct_potentials=mp_pct)
             sens = entry.sensitivity(dict(inputs), which=["stats", "cdr", "summon_time"])
             pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), entry.module, stat_to_key=_map(entry.id, "cubes"),
                                                      sub_stat_pct_lines=_map(entry.id, "cubes_sub_stat_pct"))
@@ -425,8 +426,16 @@ class PricingService:
             return pricing
 
 
+# the engine-only MP stats: no workbook (and so no per-class Sensitivity spec) knows them, every class prices them the same way
+MP_STAT_KEYS = {"cubes": {"Max MP %": "mp_pct_equips"}, "equipment": {"Max MP %": "mp_pct_equips", "Max MP (flat)": "mp_flat"}}
+
+
 def _map(class_id, feature):
-    return (STAT_TO_KEY_BY_CLASS.get(class_id) or {}).get(feature)
+    own = (STAT_TO_KEY_BY_CLASS.get(class_id) or {}).get(feature)
+    extra = MP_STAT_KEYS.get(feature)
+    if extra is None or own is None:
+        return own                      # None = the engine's default table, which already lists the MP stats
+    return {**own, **extra}
 
 
 def _crit_facts(entry, clean):
@@ -446,11 +455,15 @@ def companion_pct(gear):
     return cubes.companion_lines_pct(gear)
 
 
+def mp_pct(gear):
+    return cubes.stat_lines_pct(gear, cubes.MP_STAT)
+
+
 def cubes_row_key(class_id, clean, gear, i):
     """Cache key of ONE gear row's result: the inputs, the gear's total summoning-time % (it moves the pricing's b0), the row's own state and the summoning time on
     the OTHER rows (the only cross-row dependency).  Rows are cached one by one, so recalculating after editing one slot hits the cache for every other slot and a
     slot-by-slot request series shares work with a full call."""
-    return cache_key("cubes-row", class_id, clean, companion_pct(gear), gear[i], cubes.CubeModel.row_companion_base(gear[i], gear), _exact_held_part(class_id, clean, gear))
+    return cache_key("cubes-row", class_id, clean, companion_pct(gear), mp_pct(gear), gear[i], cubes.CubeModel.row_companion_base(gear[i], gear), _exact_held_part(class_id, clean, gear))
 
 
 def _exact_held_part(class_id, clean, gear):
@@ -461,6 +474,8 @@ def _exact_held_part(class_id, clean, gear):
     for stat in cubes.EXACT_STATS:
         key = mapping.get(stat)
         typed = float(clean.get(key) or 0) if key else 0.0
+        if stat == cubes.MP_STAT:
+            typed = float(clean.get("mp_pct_equips") or 0) + mp_pct(gear)        # the exact curve's typed total includes the gear's own MP % lines
         held = sum(v for g in gear for s, v in g["lines"] if s == stat)
         out.append(held if held > typed + 1e-9 else None)
     return out
@@ -482,7 +497,7 @@ def run_cubes(service, entry, clean, gear, indices, cache=None, class_id=None):
     """Compute the gear rows ``indices`` (``engine.cubes.recommend(..., only=...)``) and, with a ``cache``, store each row's entry
     ``{"row", "baseline_total", "backend", "notes"}``.  Returns ``{row index: entry}``."""
     pct = companion_pct(gear)
-    pricing = service.cubes_pricing(entry, clean, pct)
+    pricing = service.cubes_pricing(entry, clean, pct, mp_pct(gear))
     model = cubes.CubeModel(pricing)
     rows = cubes.recommend(gear, pricing, only=set(indices), model=model, sort=False, include_curve=True)     # gear order = ascending index
     notes = sorted(model.notes)
@@ -511,7 +526,8 @@ def run_equipment(service, entry, clean, current, new):
         raise ValueError("Total DPS is 0")
     out = equipment.compare(current, new, ctx["rates"], total, ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"],
                             stat_to_key=_map(entry.id, "equipment"))
-    if clean.get("timeline_mode") in ("Buffs first", "Table order") and entry.module.model(clean).content.timeline:
+    from engine.common.timeline import timeline_on
+    if timeline_on(clean.get("timeline_mode")) and entry.module.model(clean).content.timeline:
         from engine.sensitivity import timeline_equipment
         timeline_equipment(entry.module, clean, out, _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY)
     capped = ctx["crit_rate_total"] >= 100 and not ctx["ring_of_cycles_equipped"] and not ctx["book_of_ancient_equipped"]

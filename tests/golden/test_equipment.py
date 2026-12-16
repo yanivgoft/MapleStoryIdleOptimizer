@@ -72,8 +72,9 @@ def test_tables_match_builder():
     spec = importlib.util.spec_from_file_location("build_fp_mage_workbook_equip_test", HERE.parents[1] / "src" / "build_fp_mage_workbook.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert equipment.STAT_TO_SWEEP_KEY == mod.EQUIP_COMPARE_STAT_TO_SWEEP_KEY
-    assert equipment.DROPDOWN_STATS == mod.EQUIP_COMPARE_DROPDOWN_STATS and len(equipment.DROPDOWN_STATS) == 21
+    workbook_part = {k: v for k, v in equipment.STAT_TO_SWEEP_KEY.items() if k not in equipment.ENGINE_ONLY_STATS}      # the engine adds the two MP stats on top
+    assert workbook_part == mod.EQUIP_COMPARE_STAT_TO_SWEEP_KEY
+    assert [s for s in equipment.DROPDOWN_STATS if s not in equipment.ENGINE_ONLY_STATS] == mod.EQUIP_COMPARE_DROPDOWN_STATS and len(equipment.DROPDOWN_STATS) == 21 + 2
     assert equipment.N_LINES == len(mod.EQUIP_COMPARE_LINE_ROWS)
 
 

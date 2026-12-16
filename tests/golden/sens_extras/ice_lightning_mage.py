@@ -60,7 +60,9 @@ def test_static():
     # the stat maps of cubes / equipment / artifact potentials are the engine's INT defaults (so the spec carries none)
     from engine import cubes, equipment, potentials
     assert not SPEC.stat_to_key
-    assert bm.POTENTIAL_STAT_TO_SWEEP_KEY == cubes.POTENTIAL_STAT_TO_SWEEP_KEY and bm.EQUIP_COMPARE_STAT_TO_SWEEP_KEY == equipment.STAT_TO_SWEEP_KEY
+    engine_only = {"Max MP %", "Max MP (flat)"}           # the engine adds the MP stats on top of the workbook's maps
+    assert bm.POTENTIAL_STAT_TO_SWEEP_KEY == {k: v for k, v in cubes.POTENTIAL_STAT_TO_SWEEP_KEY.items() if k not in engine_only}
+    assert bm.EQUIP_COMPARE_STAT_TO_SWEEP_KEY == {k: v for k, v in equipment.STAT_TO_SWEEP_KEY.items() if k not in engine_only}
     assert bm.ARTIFACT_POTENTIAL_STAT_TO_SWEEP_KEY == potentials.STAT_TO_KEY and bm.POTENTIAL_SUB_STAT_PCT_LINES == {}
     assert SPEC.mainstat.flat == "flat_int" and SPEC.mainstat.pct == "int_pct" and not SPEC.mainstat.subs
     # the three block wirings the Dark Knight port found missing, all present here (a builder change flips these, then flip the spec flag and regenerate the golden)

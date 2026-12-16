@@ -1,17 +1,6 @@
 import { expect, test } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CastPlanner, Schedule } from "./CastPlanner";
-import { kits } from "../lib/mana";
-
-test("every class can render its MP and activation plan with a companion", () => {
-  for (const classId of Object.keys(kits)) {
-    const inputs = {level: 200, companion_choice: "Buccaneer", companion_level: 2};
-    const html = renderToStaticMarkup(<Schedule classId={classId} inputs={inputs} duration={37} />);
-    expect(html).toContain("MP needed");
-    expect(html).toContain("Buccaneer");
-    expect(html).not.toMatch(/NaN|>Infinity<\/td>|value="Infinity"/);
-  }
-});
+import { CastPlanner } from "./CastPlanner";
 
 test("passive estimates distinguish wave hits from alternate target scenarios", () => {
   const timeline = {
@@ -38,4 +27,8 @@ test("passive estimates distinguish wave hits from alternate target scenarios", 
   expect(render("breakthrough")).toContain("6.50 before boss, 3.25 on boss");
   expect(render("boss")).not.toContain("6.50");
   expect(render("normal")).not.toContain("3.25");
+});
+
+test("without a scored rotation nothing is rendered (no separate planner any more)", () => {
+  expect(renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} />)).not.toContain("MP and cast timing");
 });

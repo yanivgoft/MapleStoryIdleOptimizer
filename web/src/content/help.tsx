@@ -204,7 +204,7 @@ export const CONVENTIONS: HelpSection = {
           A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  The calculator compares a few summon times starting at <strong>6 s</strong>. In Combat timeline, set your own summon time for World Boss or another timed fight. Zero leaves the choice to the calculator.
         </li>
         <li>
-          We estimate a 0.3 s startup. In Buffs first and Table order the companion keeps the attack speed you had at summon, including active Nimble Feet.
+          We estimate a 0.3 s startup. In Timeline mode the companion keeps the attack speed you had at summon, including active Nimble Feet.
           Cooldown starts on activation. Animation length and other skills can delay the next cast. Average mode uses fixed intervals for most companions.
         </li>
         <li>
@@ -231,9 +231,10 @@ export const CONVENTIONS: HelpSection = {
 /** Genuinely important assumptions (at most ~12), condensed from KNOWN_GAPS.md. */
 export const LIMITATIONS: ReactNode[] = [
   <>
-    <strong>MP and cast timing.</strong> In Combat timeline, choose Buffs first or Table order to use individual casts for DPS and equipment comparisons.
-    Set maximum MP to zero for unlimited MP. Otherwise you start full and can add recovery ticks and automatic potions.
-    Scored rotation shows the times used in your result. The separate MP planner lets you try changes without changing your score.
+    <strong>MP and cast timing.</strong> In Combat timeline, choose Timeline to use individual casts for DPS and equipment comparisons.
+    Enter your Total MP, the MP % of your equipment and your MP recovery per second (leave Total MP at 0 for unlimited MP). You start full and an MP potion (full restore, 12 s cooldown) is used
+    at the best moment. The MP sweet spot under the Total DPS is the Total MP after which more MP adds no DPS.
+    Scored rotation shows the times used in your result.
     Event times may precede projectile impacts. Chapter Hunt and PvP keep their existing calculations.
   </>,
   <>

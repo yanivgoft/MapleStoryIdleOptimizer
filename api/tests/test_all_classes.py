@@ -230,7 +230,7 @@ def test_compute_matches_golden(client, cid, case_id, case):
     if missing:
         SKIPPED.append((cid, case_id, f"golden inputs not exposed by the form: {missing}"))
         pytest.skip(f"keys not in the API schema: {missing}")
-    r = client.post(f"/api/classes/{cid}/compute", json=case["inputs"])
+    r = client.post(f"/api/classes/{cid}/compute", json={**case["inputs"], "timeline_mode": "Average"})       # the goldens pin the closed-form model (the app default is Timeline)
     if r.status_code == 422:
         fields_bad = [e["field"] for e in r.json()["errors"]]
         SKIPPED.append((cid, case_id, f"inputs outside the schema's permissive ranges: {fields_bad}"))
@@ -271,7 +271,7 @@ def test_engine_native_sensitivity_and_cube_tabs(client, cid):
     out = r.json()
     assert out["class_id"] == cid and out["baseline_total"] > 0 and {"stats", "artifacts", "companions", "summon_time", "cdr"} <= set(out)
     meta = client.get(f"/api/classes/{cid}/sensitivity/meta").json()
-    assert [x["key"] for x in out["stats"]["rows"]] == [x["key"] for x in meta["stats"]] and len(out["artifacts"]["rows"]) == len(artifact_data.ARTIFACT_LABELS) and len(out["companions"]["rows"]) == 16
+    assert [x["key"] for x in out["stats"]["rows"]] == [x["key"] for x in meta["stats"] if x["key"] not in ("mp_flat", "mp_pct_equips")] and len(out["artifacts"]["rows"]) == len(artifact_data.ARTIFACT_LABELS) and len(out["companions"]["rows"]) == 16
     assert "NaN" not in r.text
     assert client.get(f"/api/classes/{cid}/cubes/meta").status_code == 200
     gear = [{"slot": "head", "potential_type": "Potential", "rarity": "epic", "pity": 12, "lines": [{"stat": "Damage %", "value": 12}, {"stat": "Critical Rate %", "value": 3}]}]

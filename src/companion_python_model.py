@@ -194,7 +194,7 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
             tot = 0.0
             for r in stunners("b"):
                 if "impacts" in r:
-                    for offset in r["impacts"][:_casts(r, W0)]:
+                    for offset in r["impacts"][r["stun_skip"]:_casts(r, W0)]:         # (a stunning skill that skips its first cast(s) does not stun with them)
                         t = s0 + offset
                         tot += r["stun_p"] * max(0.0, min(i + 1, t + stun_dur(r) * fb) - max(i, t))
                     continue
@@ -539,9 +539,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         cdd = stat_sum("crit_dmg", gr, ba=ba, atkc=atkc)
         if "crit_probability" in h:
             prob = h["crit_probability"]
-            resist = h.get("crit_resist", 0)
-            crR = ((1 + prob(h["cr_total"] + crr, resist) * (h["cd_total"] + cdd) / 100)
-                   / (1 + prob(h["cr_total"], resist) * h["cd_total"] / 100))
+            crR = ((1 + prob(h["cr_total"] + crr) * (h["cd_total"] + cdd) / 100)
+                   / (1 + prob(h["cr_total"]) * h["cd_total"] / 100))
         else:
             crR = ((1 + min(1.0, (h["cr_total"] + crr) / 100) * (h["cd_total"] + cdd) / 100)
                    / (1 + min(1.0, h["cr_total"] / 100) * h["cd_total"] / 100))

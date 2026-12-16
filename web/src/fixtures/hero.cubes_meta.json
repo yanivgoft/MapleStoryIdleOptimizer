@@ -4860,7 +4860,9 @@
    "Final Damage %",
    "Basic Attack Damage %",
    "Skill Damage %",
-   "Attack Speed %"
+   "Attack Speed %",
+   "Max MP (flat)",
+   "Max MP %"
   ],
   "lines": 5,
   "attack_stat": "Attack (flat)",

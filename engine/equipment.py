@@ -39,8 +39,11 @@ STAT_TO_SWEEP_KEY = {
     "Basic Attack Damage %": "basic_attack_damage",
     "Skill Damage %": "skill_damage",
     "Attack Speed %": "attack_speed",
+    "Max MP (flat)": "mp_flat",
+    "Max MP %": "mp_pct_equips",
 }
-DROPDOWN_STATS = list(STAT_TO_SWEEP_KEY)        # the 21 stats of the dropdown
+ENGINE_ONLY_STATS = ("Max MP (flat)", "Max MP %")          # not in the workbook's dropdown
+DROPDOWN_STATS = list(STAT_TO_SWEEP_KEY)        # the 21 stats of the workbook's dropdown + the two engine-only MP stats
 N_LINES = 5                                     # dropdown lines per equip (rows 6-10; row 5 is the fixed Attack line)
 
 

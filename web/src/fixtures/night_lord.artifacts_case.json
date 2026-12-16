@@ -19,6 +19,7 @@
  ],
  "result": {
   "total_dps": 7.55802451624946e+16,
+  "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
     {

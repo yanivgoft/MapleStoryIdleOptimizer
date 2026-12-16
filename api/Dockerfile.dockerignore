@@ -16,3 +16,4 @@ api/tests
 !web/src/lib/companionCasts.json
 !web/src/lib/mpFactors.json
 !web/src/lib/timedEffects.json
+!web/src/lib/bossBuffs.json

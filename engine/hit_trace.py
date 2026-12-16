@@ -24,7 +24,7 @@ def trace(attack, base, level=1, graph=0, *, defense=0, penetration=0, ignore_de
           toughness=0, source_toughness=0, type_toughness=0, ignore_toughness=False,
           defense_power=0, supporter=False, supporter_damage=0, supporter_weakness=0,
           accuracy=0, avoidance=0, ignore_avoid=False, hit_roll=None,
-          crit_rate=0, crit_resist=0, crit_damage=0, crit_mode="normal", crit_roll=None,
+          crit_rate=0, crit_damage=0, crit_mode="normal", crit_roll=None,
           variance=100, controlled=False, status_damage=0, servant_ratio=100):
     """Expected damage by default. Supply rolls in [0, 999] for one realization.
 
@@ -68,7 +68,7 @@ def trace(attack, base, level=1, graph=0, *, defense=0, penetration=0, ignore_de
     apply("Hit", 1 - avoid / 1000 if hit_roll is None else int(hit_roll >= avoid))
     if hit_roll is not None and hit_roll < avoid:
         return stages
-    probability = crit_probability(crit_rate, crit_resist)
+    probability = crit_probability(crit_rate)
     critical = probability if crit_roll is None else int(crit_roll < round(probability * 1000))
     if crit_mode != "normal":
         critical = int(crit_mode == "forced")

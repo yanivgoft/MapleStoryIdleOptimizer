@@ -65,6 +65,13 @@ from . import sens_specs
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 _FP_SPEC = sens_specs.get("fp_mage")
 STAT_LIST = [tuple(e) for e in _FP_SPEC.stat_list]
+# Engine-only stat rows (not in the frozen workbooks' STAT_SWEEP): MP.  The model sees only Total MP; a flat point adds (1 + MP%/100) to it and one percentage point of MP %
+# adds Total / (1 + MP%/100) / 100 (``_stat_sens`` -> ``_sens["mp_extra"]``).  Shown only when Total MP is entered.
+ENGINE_STATS = (("mp_flat", "Max MP (flat)", "flat"), ("mp_pct_equips", "Max MP %", "pct"))
+# MP is spent in whole casts, so DPS is a staircase of MP: the per-unit value is the AVERAGE of the gain per unit at +100, +300, +500 and +1000 Total MP (owner, 2026-12-16)
+MP_PROBES = (100, 300, 500, 1000)
+ENGINE_SEMANTICS = {"mp_flat": "average gain per flat MP point over +100, +300, +500 and +1000 Total MP (MP is spent in whole casts, so one point alone rarely changes anything)",
+                    "mp_pct_equips": "average gain per percentage point of MP % over +100, +300, +500 and +1000 Total MP; the base MP is Total MP / (1 + MP % of your equipment and potential lines)"}
 STEP_TEXT = {"flat": "+1", "pct": "+1 percentage point", "level": "+1 skill level", "mult": "x1.01 (multiplicative source)",
              "dr150": "+1 combined by diminishing returns (factor 150)", "dr100": "+1 combined by diminishing returns (factor 100)"}
 # what differs between a block and a plain re-run of compute() with the value changed (documentation, exposed to the UI)
@@ -86,6 +93,11 @@ def stat_sweep(class_module_or_spec):
     """The class's sweep metadata [{key, label, type, step, semantics}] (what the UI renders; the order of the builder's STAT_SWEEP stat entries)."""
     spec = _spec_of(class_module_or_spec)
     return [dict(key=k, label=lab, type=t, step=STEP_TEXT[t], semantics=spec.semantics.get(k)) for k, lab, t in spec.stat_list]
+
+
+def engine_stat_sweep():
+    """The engine-only MP stat rows' metadata (appended to ``meta()`` / the API's sensitivity meta; ``stat_sweep`` stays the workbooks' list)."""
+    return [dict(key=k, label=lab, type=t, step=STEP_TEXT[t], semantics=ENGINE_SEMANTICS.get(k)) for k, lab, t in ENGINE_STATS]
 
 
 STAT_SWEEP = stat_sweep(_FP_SPEC)
@@ -138,7 +150,7 @@ def supports(class_module):
 def meta(class_module):
     """Static metadata of a class's tables (what a UI needs without computing)."""
     spec = _spec_of(class_module)
-    return dict(class_id=spec.class_id, parts=list(PARTS), stats=stat_sweep(spec), artifacts=list(ARTIFACT_TOGGLES), cdr_values=list(CDR_SWEEP_VALUES))
+    return dict(class_id=spec.class_id, parts=list(PARTS), stats=stat_sweep(spec) + engine_stat_sweep(), artifacts=list(ARTIFACT_TOGGLES), cdr_values=list(CDR_SWEEP_VALUES))
 
 
 def _add(sens, key, value):
@@ -201,6 +213,9 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
+        if "timeline_hold" not in self.inputs:
+            from .common.placement import choose_hold
+            self.inputs["timeline_hold"] = choose_hold(self.module.model, self.inputs)          # every block compares the same phase placement
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -262,10 +277,41 @@ class _Base:
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # stat table
 # ----------------------------------------------------------------------------------------------------------------------------------------------
+def _mp_row(base, key, label, kind, cur):
+    """A stat row of the MP stats: the gain per UNIT (flat MP point / percentage point of MP %) averaged over the probes ``MP_PROBES`` (Total MP added), each probe being the
+    full rotation re-run with that much more MP.  ``new`` = ``cur`` + 1 unit, ``dps_gain`` / ``pct_gain`` = the averaged per-unit gain."""
+    inp = base.inputs
+    p = _num(inp.get("mp_pct_equips")) + _num(inp.get("mp_pct_potentials"))
+    per_unit = (1 + p / 100) if key == "mp_flat" else _mp_base(inp) / 100            # Total MP one unit adds
+    gains, boss_gains, normal_gains = [], [], []
+    for amount in MP_PROBES:
+        total, boss, normal = base.block_rel({}, {"mp_extra": amount}, rebuild=True, full_search=True)
+        ratio = base.weighted_ratio(boss, normal)
+        units = amount / per_unit
+        gains.append((ratio - 1) / units)
+        boss_gains.append((_ratio_div(boss, base.boss_only) - 1) / units)
+        normal_gains.append((_ratio_div(normal, base.normal_only) - 1) / units)
+    mean = lambda xs: sum(xs) / len(xs)
+    ratio = 1 + mean(gains)
+    gain = base.total * (ratio - 1)
+    d = 100 * (ratio - 1)
+    return dict(key=key, label=label, type=kind, current=cur, new=cur + 1, baseline_total=base.total, new_total=base.total * ratio, dps_gain=gain, pct_gain=ratio * 100,
+                dps_per_1=gain, units_per_1pct=(1 / d if d != 0 else None), new_boss_total=base.boss_only * (1 + mean(boss_gains)), new_normal_total=base.normal_only * (1 + mean(normal_gains)),
+                boss_ratio=1 + mean(boss_gains), normal_ratio=1 + mean(normal_gains), semantics=ENGINE_SEMANTICS[key], strip_reused=False, summon_time_pinned=False)
+
+
+def _mp_base(inputs):
+    """Base (flat) MP: Total MP without the MP % of the equipment (typed) and of the potential lines (``mp_pct_potentials``, set by the API from the Cubes tab)."""
+    return _num(inputs.get("total_mp")) / (1 + (_num(inputs.get("mp_pct_equips")) + _num(inputs.get("mp_pct_potentials"))) / 100)
+
+
 def _stat_sens(base, key, cur, new):
     """Block-only terms of a stat sweep (see the module docstring)."""
     inp, spec = base.inputs, base.spec
     sens = {}
+    if key in ("mp_flat", "mp_pct_equips") and _num(inp.get("total_mp")) > 0:
+        p = _num(inp.get("mp_pct_equips")) + _num(inp.get("mp_pct_potentials"))
+        sens["mp_extra"] = (1 + p / 100) * (new - cur) if key == "mp_flat" else _mp_base(inp) * (new - cur) / 100
     eq, stars = base.eq, base.stars
     ms = spec.mainstat
     sub_ratio = dict(ms.subs)
@@ -337,10 +383,14 @@ def _gain_fields(base, new_total, new_boss, new_normal):
 def stat_table(base):
     rows = []
     spec = base.spec
-    for key, label, kind in spec.stat_list:
+    has_mp = _num(base.inputs.get("total_mp")) > 0
+    for key, label, kind in tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ()):
         cur = _num(base.inputs.get(key))
         extra = _num(getattr(base.model, dict(spec.mult_extra)[key])) if (kind == "mult" and key in dict(spec.mult_extra)) else 0.0
         new = _new_value(kind, cur, extra)
+        if key in ("mp_flat", "mp_pct_equips"):
+            rows.append(_mp_row(base, key, label, kind, cur))
+            continue
         sens = _stat_sens(base, key, cur, new)
         total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
@@ -463,7 +513,7 @@ def line_steps(base, art, entry):
     s2k = (base.spec.stat_to_key or {}).get("potentials")
     star = potentials.resolve_star(entry["star"] if "star" in entry else base.stars[art])
     mins = potentials.line_min_star(art)
-    kinds = {k: kind for k, _label, kind in base.spec.stat_list}
+    kinds = {k: kind for k, _label, kind in tuple(base.spec.stat_list) + ENGINE_STATS}
     points = {}
     for i, ln in enumerate(entry.get("lines") or []):
         rarity, stat = ((ln.get("rarity") or potentials.DEFAULT_RARITY, ln.get("stat") or potentials.NONE_STAT) if isinstance(ln, dict) else tuple(ln))
@@ -748,7 +798,7 @@ def semantic_differences(class_module, inputs):
 def timeline_equipment(module, inputs, comparison, mapping):
     """Re-evaluate a whole item. Line gains remain marginal estimates for display."""
     base = _Base(inputs, class_module=module)
-    kinds = {k: kind for k, _, kind in base.spec.stat_list}
+    kinds = {k: kind for k, _, kind in tuple(base.spec.stat_list) + ENGINE_STATS}
     extras = dict(base.spec.mult_extra)
     for side in ("current", "new"):
         item = comparison[side]

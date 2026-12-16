@@ -142,7 +142,7 @@ describe("the real FP-Mage fixture (dumped from the engine through the API)", ()
     expect(fx.result.stats!.rows).toHaveLength(27);
     expect(fx.result.artifacts!.rows.length).toBeGreaterThanOrEqual(36);      // (36 of the workbooks + the artifacts added by the 2026-11-26 patch)
     expect(fx.result.companions!.rows).toHaveLength(16);
-    expect(fx.meta.stats.map((s) => s.key)).toEqual(fx.result.stats!.rows.map((r) => r.key));
+    expect(fx.meta.stats.map((s) => s.key).filter((k) => !k.startsWith("mp_"))).toEqual(fx.result.stats!.rows.map((r) => r.key));      // the MP rows only appear once Total MP is entered
     for (const r of fx.result.stats!.rows) {
       expect(Number.isFinite(r.pct_gain) && Number.isFinite(r.dps_gain)).toBe(true);
       expect(r.units_per_1pct === null || Number.isFinite(r.units_per_1pct)).toBe(true);

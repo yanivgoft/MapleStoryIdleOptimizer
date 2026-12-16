@@ -6,7 +6,8 @@ import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
-from . import content as content_mod  # noqa: E402
+from . import content as content_mod
+from ..data.timeline_rules import MAELSTROM  # noqa: E402
 from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
@@ -31,16 +32,16 @@ def run(host, choice, lvl, inc, pin=None):
     if timeline:
         from .timeline import timed_stuns, snapshot_multiplier
         host["pst"] = list(timed_stuns(timeline, host.get("pst") or []))
-        if "crit_resist" in host:
+        if host.get("engine_host"):
             host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
                 timeline, round(s * 1000), host["avgbuff_snap"], charm, extra)
     if timeline and choice != "None" and lvl >= 1:
         from .timeline import schedule_rows
         host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
-    elif host.get("maelstrom_events") and choice == "Blaze Wizard" and host["content"] == "Breakthrough" and host["T"]:
+    elif host.get("maelstrom_events") and choice == MAELSTROM["companion"] and host["content"] == MAELSTROM["content"] and host["T"]:
         def schedule(rows, s, duration):
             offsets = host["maelstrom_events"](lvl, duration, s)
-            return [dict(r, impacts=offsets) if ck.cast_root(r) == "a2" else r for r in rows]
+            return [dict(r, impacts=offsets) if ck.cast_root(r) == MAELSTROM["cast_root"] else r for r in rows]
         host["schedule_rows"] = schedule
     return cpm.run(host, choice, lvl, inc, pin=pin)
 
@@ -138,7 +139,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     return dict(
         timeline=m.content.timeline, mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
         tb0=m.content.boss_appear if m.content.timeline else content_mod.boss_appear_time(m.content_type, m.fight_duration), boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
-        crit_resist=m.crit_resist, bad=m.basic_attack_damage + m.art_basic_attack_damage,
+        engine_host=True, bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,
         chalice_avg_boss=eff.rows["chalice_boss"], chalice_avg_norm=eff.rows["chalice_normal"], chalice_full=eff.chalice_full,

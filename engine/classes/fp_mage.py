@@ -69,7 +69,7 @@ class _Model(model_mod.ModelBase):
             base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100)
             * (1 + self.damage_amp / 100) * dmg_reduction * final_mult * (1 + source_pct / 100) * extra_mult
         )
-        return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate, self.crit_damage, resistance=self.crit_resist)
+        return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate, self.crit_damage)
 
     # ---- targets and branch blending ----
     def enemies_hit(self, key):
@@ -150,7 +150,6 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, self.monster_type, self.fight_duration, self.pvp_len, self.fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base)
         actx.icy_mp = inp.raw("icy_mp")
-        actx.crit_resist = self.crit_resist
         actx.bdi = self.fight.bdi                      # Chalice's 30 s window is a buff on the player: Buff Duration Increase applies (Peach Tree / Silver Pendant are target debuffs: no)
         pre = self.art_pre = art_mod.Pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
@@ -233,6 +232,11 @@ class _Model(model_mod.ModelBase):
                 final_damage_mult *= 1 + avg_pct / 100
         # Artifact Attack% (Old Music Box, Secret Map, Reindeer's Spear, Alliance Badge, Bottle of Emotion, Charm's average) joins the same additive bucket
         self.avg_buff_mult = (1 + (attack_bucket_sum + pre.agg_attack_pct) / 100) * final_damage_mult
+        # MP Eater's mastery (owner, 2026-12-16): +7 % Attack Speed while MP is at / above 35 %; conditional on MP, so it is not in the typed Attack Speed and stacks on top of it.  Always on in this
+        # closed-form model (it has no MP); the timeline scores it by the MP at each cast
+        eater = D.MP_RULES["eater"]
+        if level >= eater["unlock"]:
+            as_bonus += eater["agile"]["attack_speed"]
         self.as_bonus = as_bonus
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----

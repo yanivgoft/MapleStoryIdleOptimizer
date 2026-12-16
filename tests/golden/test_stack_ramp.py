@@ -60,7 +60,7 @@ def test_arcane_aim_ramp_in_the_classes():
     import importlib
     for cid in ("fp_mage", "ice_lightning_mage", "bishop"):
         m = importlib.import_module(f"engine.classes.{cid}")
-        base = dict(level=150, flat_attack=200000, attack_pct=300)
+        base = dict(level=150, flat_attack=200000, attack_pct=300, timeline_mode="Average")
         hunt = m.model(dict(m.defaults("Chapter Hunt"), **base))
         boss = m.model(dict(m.defaults("Chapter Boss"), **base))
         bt = m.model(dict(m.defaults("Breakthrough"), **base))
@@ -71,7 +71,7 @@ def test_arcane_aim_ramp_in_the_classes():
 
 def test_concentration_ramp():
     from engine.classes import bowmaster
-    base = dict(level=150, flat_attack=200000, attack_pct=300, crit_rate=80, crit_damage=150)
+    base = dict(level=150, flat_attack=200000, attack_pct=300, crit_rate=80, crit_damage=150, timeline_mode="Average")
     hunt = bowmaster.model(dict(bowmaster.defaults("Chapter Hunt"), **base))
     boss = bowmaster.model(dict(bowmaster.defaults("Chapter Boss"), **base))
     assert boss.crit_damage_bonus < hunt.crit_damage_bonus < boss.crit_damage_bonus + 6      # a few Crit Damage points lost to the ramp, not the whole buff
@@ -106,7 +106,7 @@ def test_refresh_together_stationary_matches_a_simulation():
 
 def test_hero_combo_ramp():
     from engine.classes import hero
-    base = dict(level=150, flat_attack=200000, attack_pct=300)
+    base = dict(level=150, flat_attack=200000, attack_pct=300, timeline_mode="Average")
     hunt = hero.model(dict(hero.defaults("Chapter Hunt"), **base))
     boss = hero.model(dict(hero.defaults("Chapter Boss"), **base))
     assert hunt.combo_stacks == 8 and hunt.combo_excess == 3                       # continuous hunting: the maximum (8 stacks from Lv118)
@@ -116,7 +116,7 @@ def test_hero_combo_ramp():
 
 def test_fp_poison_ilm_frost_nw_momentum():
     from engine.classes import fp_mage, ice_lightning_mage, night_walker
-    base = dict(level=150, flat_attack=200000, attack_pct=300)
+    base = dict(level=150, flat_attack=200000, attack_pct=300, timeline_mode="Average")
     fb = fp_mage.model(dict(fp_mage.defaults("Chapter Boss"), **base))
     fh = fp_mage.model(dict(fp_mage.defaults("Chapter Hunt"), **base))
     assert fh.poison_stacks_avg == 5 and 3.5 < fb.poison_stacks_avg < 5                                  # packs keep the maximum, one boss ramps

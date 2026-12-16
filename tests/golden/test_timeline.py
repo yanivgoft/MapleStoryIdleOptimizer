@@ -10,7 +10,7 @@ class TimelineTests(unittest.TestCase):
     def test_ignite_excludes_meteor_dot(self):
         from unittest.mock import patch
         from engine.classes import fp_mage
-        profile = dict(fp_mage.defaults("World Boss"), level=200)
+        profile = dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Average")
         original = fp_mage._Model.q_roll
         with patch.object(fp_mage._Model, "q_roll", autospec=True, side_effect=original) as roll:
             fp_mage.compute(profile)
@@ -81,7 +81,7 @@ class TimelineTests(unittest.TestCase):
         for cls, skill in ((buccaneer, 114031), (corsair, 124031)):
             self.assertEqual(impact_time(key, skill, 123), 623)
             self.check_final_attack(cls, key)
-        t = corsair.compute(dict(corsair.defaults("World Boss"), timeline_mode="Table order", level=200))["timeline"]
+        t = corsair.compute(dict(corsair.defaults("World Boss"), timeline_mode="Timeline", level=200))["timeline"]
         self.assertNotIn("BLACKBOOT_BILL", t["expected_rows"])
         self.assertGreater(t["casts"][123020], 0)
 
@@ -181,15 +181,16 @@ class TimelineTests(unittest.TestCase):
 
     def test_snapshot(self):
         t = Timeline("fp_mage", dict(level=200, attack_speed=57.3), 48)
-        # Magic Guard 12 x 1.24 and Meditation 20 x 1.36. Infinity starts at
-        # 2221 ms, then has three complete 1 s ticks at the 6 s summon.
-        self.assertEqual(t.snapshot(6000), (66.57, 42.08, 1.396))
-        for ms, value in [(2220, 1), (2221, 1.33), (3220, 1.33), (3221, 1.352),
-                          (12221, 1.55), (17220, 1.55), (17221, 1)]:
+        # Magic Guard 12 x 1.24 and Meditation 20 x 1.36. Infinity starts at 2205 ms (the casts run 7 % faster: MP Eater's mastery, +7 % Attack Speed on top of the typed value
+        # while MP is at / above 35 %; unlimited MP here), then has three complete 1 s ticks at the 6 s summon.
+        self.assertEqual(t.snapshot(6000), (70.4634, 42.08, 1.396))
+        for ms, value in [(2204, 1), (2205, 1.33), (3204, 1.33), (3205, 1.352),
+                          (12205, 1.55), (17204, 1.55), (17205, 1)]:
             self.assertAlmostEqual(t.snapshot(ms)[2], value)
         self.assertAlmostEqual(t.snapshot(20000)[1], 27.2)
-        self.assertEqual(t.snapshot(20500), (57.3, 0, 1))
-        self.assertEqual([c.events[0] for c in t.casts if c.skill == 52030], [1441, 20014, 38519])
+        self.assertAlmostEqual(t.snapshot(20500)[0], 61.626)                      # 57.3 typed + 7 % MP Eater
+        self.assertEqual(t.snapshot(20500)[1:], (0, 1))
+        self.assertEqual([c.events[0] for c in t.casts if c.skill == 52030], [1409, 19523, 37534])
 
     def test_breakthrough(self):
         from engine.classes import fp_mage
@@ -199,8 +200,10 @@ class TimelineTests(unittest.TestCase):
         result = fp_mage.compute(profile)["companion"]
         self.assertAlmostEqual(result["details"]["E"], 5.64)
         self.assertAlmostEqual(result["window_s"], 36.14)
-        profile["timeline_mode"] = "Table order"
-        self.assertLess(fp_mage.compute(profile)["companion"]["details"]["E"], 5.64)
+        # the pre-2026-12-16 names are aliases of the one timed mode (there is no table-order rotation any more: buffs are always cast first)
+        for mode in ("Timeline", "Table order"):
+            profile["timeline_mode"] = mode
+            self.assertAlmostEqual(fp_mage.compute(profile)["companion"]["details"]["E"], 5.64)
 
     def test_dps_and_equipment(self):
         import json
@@ -212,9 +215,9 @@ class TimelineTests(unittest.TestCase):
         result = fp_mage.compute(p)
         self.assertGreater(result["player_dps"], 0)
         self.assertAlmostEqual(sum(r["share"] for r in result["skills"]), 1)
-        empty = fp_mage.compute(dict(p, timeline_mp=1))
+        empty = fp_mage.compute(dict(p, total_mp=1))
         self.assertEqual(empty["player_dps"], 0)
-        restored = fp_mage.compute(dict(p, timeline_mp=5000, timeline_recovery=5000))
+        restored = fp_mage.compute(dict(p, total_mp=5000, mp_regen=5000))
         self.assertAlmostEqual(restored["player_dps"] / result["player_dps"], 1)
         out = equipment.compare({}, dict(lines=[("Attack Speed %", 10)]), {}, result["total_dps"])
         sensitivity.timeline_equipment(fp_mage, p, out, equipment.STAT_TO_SWEEP_KEY)
@@ -250,8 +253,7 @@ class TimelineTests(unittest.TestCase):
             self.assertTrue(all(t < 30000 for c in casts for t in c.events))
 
     def test_potion_clock(self):
-        from engine.common.timeline import rotate, POTIONS
-        self.assertEqual((len(POTIONS), POTIONS[0][0], POTIONS[-1][-1]), (30, 250, 132747))
+        from engine.common.timeline import rotate
         action = dict(id=1, cost=250, duration=2000, events=[0], cd=0)
         uses = []
         casts = rotate([action], 25000, 0, capacity=250, potion=250, uses=uses)
@@ -262,13 +264,30 @@ class TimelineTests(unittest.TestCase):
         rotate([action], 2000, 0, capacity=250, potion=250, recovery=250, uses=uses)
         self.assertEqual(uses, [])
 
+    def test_potion_threshold_search(self):
+        from engine.common.timeline import rotate, rotate_with_potion, potion_floor
+        self.assertEqual((potion_floor("hero"), potion_floor("fp_mage"), potion_floor("ice_lightning_mage"), potion_floor("bishop")), (10, 40, 40, 40))
+        actions = [dict(id=1, cost=30, duration=1000, events=[0], cd=0), dict(id=2, cost=180, duration=1500, events=[0], cd=5000)]
+        end, capacity = 60000, 1000
+        for job in ("hero", "fp_mage"):
+            casts, uses, _, threshold = rotate_with_potion(job, actions, end, 0, capacity, 20, 0, False)
+            spent = sum(c.cost for c in casts)
+            self.assertGreaterEqual(threshold, potion_floor(job))
+            for other in range(potion_floor(job), 101, 10):                        # the chosen threshold funds at least as much as any other
+                alternative = rotate(actions, end, 0, capacity=capacity, potion=capacity, threshold=other, recovery=20, interval=1000)
+                self.assertGreaterEqual(spent, sum(c.cost for c in alternative))
+            self.assertTrue(all(b[0] - a[0] >= 12000 for a, b in zip(uses, uses[1:])))
+        self.assertEqual(rotate_with_potion("hero", actions, end, 0, 0, 0, 0, False)[3], 0)       # unlimited MP: no potion
+
     def test_resource_clock(self):
         for job in PLAYERS:
-            t = Timeline(job, dict(level=200, timeline_mp=1000, timeline_recovery=100), 40)
+            t = Timeline(job, dict(level=200, total_mp=1000, mp_regen=100), 40)
             spent = 0
             for cast in t.casts:
                 spent += cast.cost
-                self.assertLessEqual(spent, 1000 + cast.start // 1000 * 100)
+                # pool + recovery + every potion drunk so far (a full-restore potion each 12 s at most)
+                drunk = sum(restored for at, restored in t.potions if at <= cast.start)
+                self.assertLessEqual(spent, 1000 + cast.start // 1000 * 100 + drunk)
             self.assertTrue(t.casts)
             self.assertTrue(all(a.release <= b.start for a,b in zip(t.casts, t.casts[1:])))
 

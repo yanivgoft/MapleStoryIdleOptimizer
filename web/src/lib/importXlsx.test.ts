@@ -51,7 +51,7 @@ describe("xlsx_map.json matches the engine schemas", () => {
     const m = XLSX_MAP[c.schema.class_id];
     expect(m, "class in map").toBeTruthy();
     expect(m.inputs.contentTypes).toEqual(c.schema.content_types);
-    const appOnly = ["first_down", "world_boss_stage", "resist_ignore", "crit_resist", "icy_mp", "rush_walk", "exp_extensions", "timeline_mode", "timeline_summon", "timeline_shield", "timeline_mp", "timeline_recovery", "timeline_tick", "timeline_potion", "timeline_step", "timeline_threshold", "timeline_skill_level"];
+    const appOnly = ["first_down", "world_boss_stage", "resist_ignore", "icy_mp", "rush_walk", "exp_extensions", "timeline_mode", "timeline_summon", "timeline_shield", "total_mp", "mp_pct_equips", "mp_regen"];
     const keys = c.schema.fields.filter(f => !f.computed && f.key !== "content_type" && f.per_content && !appOnly.includes(f.key)).map(f => f.key);
     expect(Object.keys(m.inputs.perContent).sort()).toEqual(keys.sort());
     expect(m.inputs.slotRows).toHaveLength(4);                                    // the WORKBOOK has 4 slot rows; the app allows max_slots (5)

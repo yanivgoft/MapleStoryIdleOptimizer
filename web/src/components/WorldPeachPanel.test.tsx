@@ -8,8 +8,9 @@ test("compares conditional outcomes and isolates hypothetical Weakness timing", 
     weakness_gain: 20, defense_gain: 30, defense_factor: .88,
     hex_step: 20, overlap_ms: [5000, 0], window_gains: [0, 20, 45, 30],
   }} />);
-  expect(html).toContain("Remove Defence Up · scored retry");
+  expect(html).toContain("Remove Defence Up · scored (you reset until it lands)");
   expect(html).toContain("3.50%");
+  expect(html).not.toMatch(/\d\s*(?:K|M|B|T|Qa|Qi)?\s+(?:player )?DPS\b/);
   expect(html).toContain("14.10 s");
   expect(html).toContain("2–7 s");
   expect(html).toContain("0 stacks → 5.00 s");

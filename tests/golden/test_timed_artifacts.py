@@ -46,7 +46,7 @@ class TimedArtifactTests(unittest.TestCase):
     def test_crit_windows_and_band_override(self):
         from engine.common.timed_artifacts import CriticalWindows
         p = dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first",
-                 crit_rate=95, crit_damage=100, timeline_mp=5000, icy_mp="Estimated average",
+                 crit_rate=95, crit_damage=100, total_mp=5000, icy_mp="Estimated average",
                  artifacts=[dict(key="icy_soul_rock", star=0), dict(key="rainbow_snail_shell", star=0)])
         m = fp_mage._Model(p)
         c = CriticalWindows(m, p, 75000)

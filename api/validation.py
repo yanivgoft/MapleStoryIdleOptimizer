@@ -15,6 +15,7 @@ import math
 import re
 
 TYPED_FLAG = "typed_includes_artifacts"       # engine.typed_artifacts.FLAG (not imported: the validation module stays engine-free)
+MP_POTENTIALS_KEY = "mp_pct_potentials"       # optional hidden input: Max MP % of the Cubes tab's lines (part of Total MP; splits flat from % MP when pricing)
 CHAPTER_STAGE_RE = re.compile(r"^\d{1,3}(-\d{1,2})?$")
 # Ranges come from the schema (``field["min"]`` / ``field["max"]``, engine/common/schema.py).  A schema snapshot without them (older engine)
 # falls back to these permissive limits.
@@ -116,7 +117,7 @@ def validate_inputs(schema, defaults_for, body):
     for key in body:
         if key == "artifacts" and not art_schema:
             errors.append({"field": key, "message": "artifacts are not modelled for this class yet"})
-        elif key not in fields and key not in ("artifacts", TYPED_FLAG):
+        elif key not in fields and key not in ("artifacts", TYPED_FLAG, MP_POTENTIALS_KEY):
             errors.append({"field": key, "message": "unknown field"})
     typed_flag = body.get(TYPED_FLAG, True)
     if not isinstance(typed_flag, bool):
@@ -143,6 +144,8 @@ def validate_inputs(schema, defaults_for, body):
             clean[key] = None
             continue
         raw = body.get(key, defaults.get(key))
+        if key == "timeline_mode" and raw in ("Buffs first", "Table order"):
+            raw = "Timeline"                       # the pre-2026-12-16 names of the one timed mode (saved profiles / old clients)
         if key == "max_enemies_hit" and (raw is None or raw == 0):
             # blank / 0 = "not entered" = uncapped (the engine itself, like the workbook, reads 0 as "0 enemies are hit": 0 DPS in normal-only
             # content, a division by zero in Ice/Lightning Mage and Bishop)
@@ -166,6 +169,12 @@ def validate_inputs(schema, defaults_for, body):
         if not art_errors:
             clean["artifacts"] = value
     clean[TYPED_FLAG] = typed_flag
+    if body.get(MP_POTENTIALS_KEY) is not None:
+        v = body[MP_POTENTIALS_KEY]
+        if not _is_number(v) or not 0 <= v <= 100000:
+            errors.append({"field": MP_POTENTIALS_KEY, "message": "must be a number between 0 and 100000"})
+        else:
+            clean[MP_POTENTIALS_KEY] = float(v)
     return (clean if not errors else None), errors
 
 

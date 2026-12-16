@@ -1,11 +1,12 @@
 """Average-mode bridge to the shared companion rotation for FP Mage Breakthrough."""
 from .damage import actions_per_second
+from ..data.timeline_rules import MAELSTROM
 
 
 def maelstrom_events(level, duration, speed):
     from .timeline import ally_rotation
-    casts = ally_rotation("Blaze Wizard", level, round(speed, 6), round(duration * 1000))
-    return tuple(c.events[0] / 1000 for c in casts if c.skill == 815430 and c.events)
+    casts = ally_rotation(MAELSTROM["companion"], level, round(speed, 6), round(duration * 1000))
+    return tuple(c.events[0] / 1000 for c in casts if c.skill == MAELSTROM["skill"] and c.events)
 
 
 def snapshot(base, bonus, duration, cooldown):

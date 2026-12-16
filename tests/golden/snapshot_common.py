@@ -128,6 +128,8 @@ def make_inputs(module, content, stats="late", comp=False, level=None, artifacts
     """Engine inputs: the class's defaults for ``content`` + a stat set (only fields that exist and apply to the content type) + the companion + artifacts."""
     schema = module.schema()
     d = dict(module.defaults(content))
+    if "timeline_mode" in d:
+        d["timeline_mode"] = "Average"          # the snapshots / sweeps pin the closed-form model; the app default (Timeline) has its own tests
     if stats != "default":
         for k, v in stat_values(schema, stats).items():
             if k not in d or d[k] is None:

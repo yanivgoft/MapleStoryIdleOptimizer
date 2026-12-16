@@ -86,12 +86,12 @@ class CombatAudit(unittest.TestCase):
         self.assertEqual(rows["p2"]["boost_src"], "-")
         self.assertEqual(rows["p4"]["boost_src"], "a1_c")
 
-    def test_critical_resistance(self):
+    def test_critical_chance_truncates_to_per_mille(self):
         from engine.common.damage import crit_probability
-        self.assertEqual(crit_probability(110, 20), .9)
-        self.assertEqual(crit_probability(1, 10), 0)
-        self.assertEqual(crit_probability(60.11, 10.09), .501)
+        self.assertEqual(crit_probability(50.05), .5)
+        self.assertEqual(crit_probability(99.99), .999)
         self.assertEqual(crit_probability(120), 1)
+        self.assertEqual(crit_probability(-3), 0)
 
     def test_icy_mp_and_candle(self):
         from engine.classes import hero

@@ -23,7 +23,7 @@ from engine import cubes, equipment, potentials, sensitivity
 from engine.classes import (bishop, bowmaster, buccaneer, corsair, dark_knight, hero, ice_lightning_mage, marksman, night_lord, paladin,
                             shadower)
 
-_BASE = {"content_type": "World Boss", "companion_choice": "Blaze Wizard", "companion_level": 10}
+_BASE = {"content_type": "World Boss", "companion_choice": "Blaze Wizard", "companion_level": 10, "timeline_mode": "Average"}      # the workbook-comparable closed-form model
 _TAIL = {"flat_attack": 250000, "attack_pct": 1800, "crit_rate": 60, "status_effect_damage": 30}
 _DEF = {"defense": 12000, "defense_pct": 15}
 
@@ -165,11 +165,11 @@ def test_meta_is_the_class_own_sweep(client, cid):
     c = CLASSES[cid]
     m = client.get(f"/api/classes/{cid}/sensitivity/meta").json()
     keys = {s["key"] for s in m["stats"]}
-    assert m["class_id"] == cid and [s["key"] for s in m["stats"]] == [s["key"] for s in sensitivity.stat_sweep(c.module)] and len(m["stats"]) == c.n_stats
+    assert m["class_id"] == cid and [s["key"] for s in m["stats"]] == [s["key"] for s in sensitivity.stat_sweep(c.module) + sensitivity.engine_stat_sweep()] and len(m["stats"]) == c.n_stats + 2
     assert keys >= c.has and not keys & c.lacks
     if c.fp_meta:
         fp = client.get("/api/classes/fp_mage/sensitivity/meta").json()
-        assert len(fp["stats"]) == 27 and fp["stats"][0]["key"] == "flat_int"
+        assert len(fp["stats"]) == 27 + 2 and fp["stats"][0]["key"] == "flat_int"
     assert any(s["key"] == c.semantic and s["semantics"] and (c.semantic_has is None or c.semantic_has in s["semantics"]) for s in m["stats"])
 
 

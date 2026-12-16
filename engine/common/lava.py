@@ -4,6 +4,7 @@ from math import prod
 
 from .passive import activations
 from .peach import battle_cases, encounter, opportunities, TOUGHNESS
+from ..data.timeline_rules import LAVA_DOTS, SUDDEN_RAID_DEBUFF_MS, ARTIFACT_MISS
 
 
 def live_states(roll, at, dispel, removed):
@@ -52,22 +53,24 @@ class Lava:
         self.silver = "silver_pendant" in model.art_effects.equipped
         self.hits = sorted(opportunities(model.content.timeline, split, end))
         self.dots = [(at, at + duration) for skill, duration in
-                     ((54040, 20000), (94030, 5000), (104030, 5000))
+                     LAVA_DOTS
                      for at in events[skill] if at >= split]
         timeline = model.content.timeline
         for event in events[14030]:
             at = timeline.queue_time(14030, event)
             if at is not None and at >= split:
-                self.dots.append((at, at + 10000))
+                self.dots.append((at, at + SUDDEN_RAID_DEBUFF_MS))
         job = model.DATA.__name__.split(".")[-1]
-        self.ice_chance = 0.
-        if job == "ice_lightning_mage" and model.level >= 72:
-            self.ice_chance = .5 if model.level >= 82 else .25
+        frost = getattr(model.DATA, "FROST_DEBUFF", None)                  # Ice/Lightning Mage: a chance per hit to leave a 7 s debuff
+        self.frost_ms = frost["duration_ms"] if frost else 0
+        self.ice_chance = next((c for level, c in frost["chance"] if model.level >= level), 0.) if frost else 0.
         self.venom = []
-        if model.level >= {"night_lord": 74, "shadower": 72}.get(job, float("inf")):
-            chance = .6 if model.level >= 98 else .5
-            # Venom cannot refresh until the previous ten-second state expires.
-            self.venom = list(activations(((at, chance) for at in self.hits), 10000))
+        venom = getattr(model.DATA, "VENOM", None)                          # Night Lord / Shadower: Venom's refreshable state
+        if venom and model.level >= venom["unlock"]:
+            chance = next(c for level, c in venom["chance"] if model.level >= level)
+            # Venom cannot refresh until the previous state expires.
+            self.venom_ms = venom["lifetime_ms"]
+            self.venom = list(activations(((at, chance) for at in self.hits), self.venom_ms))
         self.shield_ms = model.content.timeline.shield_ms
         profile = encounter(model.content)
         self.shield_only = any(b["state"] == "Shield" for b in profile["buffs"])
@@ -81,10 +84,10 @@ class Lava:
             return 0.
         none = 1.
         if self.ice_chance:
-            n = bisect_left(self.hits, at) - bisect_right(self.hits, at - 7000)
+            n = bisect_left(self.hits, at) - bisect_right(self.hits, at - self.frost_ms)
             none *= (1 - self.ice_chance) ** n
         if self.venom:
-            none *= max(0, 1 - sum(p for t, p in self.venom if at - 10000 < t < at))
+            none *= max(0, 1 - sum(p for t, p in self.venom if at - self.venom_ms < t < at))
         if self.reset:
             none *= 1 - self.reset.probability(at)
         if self.poison:
@@ -92,7 +95,7 @@ class Lava:
         for _, start, duration, chance in self.stuns:
             if start < at < start + duration:
                 none *= 1 - chance
-        for equipped, miss, duration in ((self.peach, .8, 5000), (self.silver, .85, 30000)):
+        for equipped, (miss, duration) in zip((self.peach, self.silver), ARTIFACT_MISS):
             if equipped:
                 none *= miss ** (bisect_left(self.hits, at) - bisect_right(self.hits, at - duration))
         return none

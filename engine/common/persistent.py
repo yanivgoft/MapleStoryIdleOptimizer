@@ -51,19 +51,21 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
     """Expected Ignite ticks by time, including replacement by the third newer wall."""
     from bisect import bisect_left, bisect_right
     from .passive import activations
+    from ..data import fp_mage as D
 
+    icd, tick_ms, lifetime = round(D.IGNITE_ICD * 1000), D.IGNITE_TICK_MS, D.IGNITE_DURATION_MS
     times = [t for t, _ in attempts]
-    ready = [bisect_left(times, t + 2500) for t in times]
+    ready = [bisect_left(times, t + icd) for t in times]
     ticks = defaultdict(float)
-    for i, (start, placed) in enumerate(activations(attempts, 2500)):
-        if not placed or start + 1000 >= end:
+    for i, (start, placed) in enumerate(activations(attempts, icd)):
+        if not placed or start + tick_ms >= end:
             continue
         # Given this success, propagate probability to each subsequent
         # possible success. A miss leaves the wall eligible at the next hit.
-        stop = bisect_right(times, min(end - 1, start + 20000))
+        stop = bisect_right(times, min(end - 1, start + lifetime))
         first = ready[i]
         arrivals = defaultdict(float, {first: placed})
-        for _ in range(3):
+        for _ in range(D.IGNITE_WALLS):
             following = defaultdict(float)
             successes = []
             available = 0.
@@ -76,7 +78,7 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
             arrivals = following
         remaining = placed
         idx = 0
-        for at in periodic_hits(start, 1000, 20000, end):
+        for at in periodic_hits(start, tick_ms, lifetime, end):
             while idx < len(successes) and successes[idx][0] <= at:
                 remaining -= successes[idx][1]
                 idx += 1

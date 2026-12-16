@@ -252,7 +252,7 @@ def _live(content, typed_cdr=1.5, typed_buff=20.0, typed_sum=0.0, gear=None, com
     inp = fp_mage.defaults(content)
     inp.update(level=140, flat_attack=1_209_199, flat_int=60000, int_pct=150, luk=3000, crit_rate=80, crit_damage=150, damage=200, skill_cooldown_decrease=typed_cdr,
                buff_duration_increase_pct=typed_buff, companion_choice=companion, companion_level=10, companion_summon_time_increase_pct=typed_sum,
-               companion_potential_lines_pct=cubes.companion_lines_pct(gear or []))
+               companion_potential_lines_pct=cubes.companion_lines_pct(gear or []), timeline_mode="Average")
     inp.update(over)
     sens = sensitivity.run(fp_mage, dict(inp), which=["stats", "cdr", "summon_time"])
     return inp, sens, cubes.pricing_from_sensitivity(sens, dict(inp), fp_mage), sensitivity._Base(dict(inp), class_module=fp_mage)

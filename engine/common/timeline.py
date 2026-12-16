@@ -1,26 +1,23 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
+import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
 from .fight import eff_cooldown
-from .factors import SkillLevels
+from .factors import SkillLevels, input_level
 from .damage import actions_per_second
+from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
+                                    NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
 PLAYERS = json.loads((DATA / "playerCasts.json").read_text())
 ALLIES = json.loads((DATA / "companionCasts.json").read_text())
-POTIONS = json.loads((ROOT / "engine/data/mp_potion.json").read_text())
+POTION_COOLDOWN_MS = 12000        # an MP potion restores to full MP; it can be used again after 12 s (the rotation checks once per second)
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
 EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
-
-
-INFINITY = {44050, 54050, 64050}
-MAGE_ATTACK = {41030: 1, 51030: 1, 61030: 1, 42040: 2, 52040: 2, 62030: 2}
-START_DELAY = {skill: 200 for skill in (*MAGE_ATTACK, 24050, 32040, 64040)}
-START_DELAY.update({skill: 1500 for skill in INFINITY})
 
 
 @dataclass(frozen=True)
@@ -31,6 +28,7 @@ class Cast:
     events: tuple
     cost: int
     basic: bool
+    amped: bool = False          # cast while Element Amplification was active (MP at / above its threshold): the cost already includes its increase
 
 
 def speed_at(base, windows, time):
@@ -40,7 +38,6 @@ def speed_at(base, windows, time):
     return max(0, min(150, base))
 
 
-SYNC_QUEUE = {14030: 1000, 163040: 300, 815420: 200}
 
 
 def synced_impact(skill, at, speed, boundaries=()):
@@ -59,8 +56,11 @@ def synced_impact(skill, at, speed, boundaries=()):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None):
-    """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast."""
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None):
+    """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
+    ``amp`` = (MP %, cost increase %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification);
+    ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
+    ``agile`` = (MP %, Attack Speed %): while the current MP is at / above that share the cast speed gets the bonus (MP Eater's mastery; always with unlimited MP)."""
     time = start
     mp = capacity if initial is None else min(initial, capacity)
     if balances is not None:
@@ -69,7 +69,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     interval = max(1, interval)
     tick = interval if capacity and recovery else end + 1
     check = 1000 if capacity and potion else end + 1
-    ready, windows, casts = {}, {}, []
+    ready, windows, casts = dict(holds or {}), {}, []           # holds: {cooldown group: first moment it may be cast} (phase-aware placement)
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
@@ -86,7 +86,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if uses is not None:
                     uses.append((check, restored))
                 mp += restored
-                check += 12000
+                check += POTION_COOLDOWN_MS
             else:
                 check += 1000
             if balances is not None and balances[-1][1] != mp:
@@ -101,18 +101,26 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 wake = min(wake, at)
                 continue
             cost = row.get("cost", 0)
+            amped = bool(amp and capacity and 100 * mp >= amp[0] * capacity)
+            if amped and cost:
+                cost = int(cost * (1 + amp[1] / 100) + .5)
             if capacity and cost > mp:
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
                 continue
             if capacity:
                 mp -= cost
-                if balances is not None and cost:
+                if eater and row.get("attack"):
+                    mp = min(capacity, mp + eater * capacity)
+                if balances is not None and (cost or eater):
                     balances.append((time, mp))
-            scale = 1 + speed_at(speed, windows.values(), time) / 100
+            now = speed
+            if agile and (not capacity or 100 * mp >= agile[0] * capacity):
+                now = 100 * (actions_per_second(speed, agile[1]) - 1)
+            scale = 1 + speed_at(now, windows.values(), time) / 100
             release = time + max(1, int(row["duration"] / scale + .5))
             events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
-            casts.append(Cast(row["id"], time, release, events, cost, not row["cd"]))
+            casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped))
             ready[group] = time + row["cd"]
             buff = EFFECTS.get(row["id"], {}).get("AttackSpeed")
             if buff and events:
@@ -124,28 +132,164 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     return tuple(casts)
 
 
+TIMELINE_MODES = ("Timeline", "Buffs first", "Table order")      # "Buffs first" / "Table order" are the pre-2026-12-16 names: both now mean "Timeline"
+
+
+def timeline_on(mode):
+    return mode in TIMELINE_MODES
+
+
+@lru_cache(maxsize=None)
+def class_cooldowns(job, level):
+    """Base cooldown (s, before Skill Cooldown Decrease) of every cast-driven skill as the class model resolves it at ``level``, keyed by skill id.  The cast table holds the
+    unmastered cooldown; the class data holds the level-gated reductions (Rush -30 % at 100, Phoenix 60 -> 36 s at 104 ...), and the rotation must cast with the same ones the
+    averaged rows use.  Built once per (class, level) from a throw-away Average-mode model."""
+    from importlib import import_module
+    module = import_module(f"engine.classes.{job}")
+    model = module.model(dict(module.defaults("Chapter Boss"), level=level, skill_cooldown_decrease=0, timeline_mode="Average"))
+    out = {}
+    for skill, keys in SOURCES.items():
+        for key in keys.split():
+            row = getattr(model, "skills", {}).get(key)
+            if row and row.get("cooldown"):
+                out[skill] = row["cooldown"]
+                break
+    return out
+
+
+def potion_floor(job):
+    """Lowest MP % (in 10 % steps) the potion is first drunk at: 10 %, but the mages (Element Amplification) use ``MP_POTION_FLOOR`` = 40 % of their class data."""
+    from importlib import import_module
+    return int(getattr(import_module(f"engine.data.{job}"), "MP_POTION_FLOOR", 10))
+
+
+def mp_rules(job, inputs):
+    """``(amp, eater, agile)`` of the class at this character level: ``amp`` = (MP %, cost increase %, Final Damage %) or None (Element Amplification), ``eater`` = share of maximum MP one attacking cast
+    recovers on average (MP Eater: chance x amount), ``agile`` = (MP %, Attack Speed %) of MP Eater's mastery or None - all from the mage's ``MP_RULES`` class data, None / 0 for the other classes."""
+    from importlib import import_module
+    rules = getattr(import_module(f"engine.data.{job}"), "MP_RULES", None)
+    if not rules:
+        return None, 0.0, None
+    level = inputs["level"]
+    amp = rules["amp"]
+    levels = SkillLevels(level, *(inputs.get("skill_lvl_" + tier) or 0 for tier in ("1st", "2nd", "3rd", "4th", "all")))
+    amp_rule = (amp["threshold"], amp["cost_pct"], levels.coeff_pct(amp["base"], amp["fidx"], True, amp["job_step"])) if level >= amp["unlock"] else None
+    eater = rules["eater"]
+    fraction = 0.0
+    if level >= eater["unlock"]:
+        fraction = eater["chance"] / 100 * levels.coeff_pct(eater["base"], eater["fidx"], True, eater["job_step"]) / 100
+    agile = (eater["agile"]["threshold"], eater["agile"]["attack_speed"]) if level >= eater["unlock"] and eater.get("agile") else None
+    return amp_rule, fraction, agile
+
+
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None):
+    """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
+    steps - every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest: drink as late as
+    possible).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
+    def run(threshold):
+        uses, balances = [], ([] if capacity else None)
+        casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile)
+        fd = 1 + amp[2] / 100 if amp else 1.0
+        base = 1 + amp[1] / 100 if amp else 1.0
+        # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
+        return sum((c.cost / base * fd) if c.amped else c.cost for c in casts), casts, uses, balances
+    if not capacity:
+        _, casts, uses, balances = run(0)
+        return casts, uses, balances, 0
+    best = None
+    for threshold in ([potion_floor(job)] if only_floor else range(potion_floor(job), 101, 10)):
+        result = run(threshold)
+        if best is None or result[0] > best[0][0]:
+            best = (result, threshold)
+    (_, casts, uses, balances), threshold = best
+    return casts, uses, balances, threshold
+
+
+def events_per_cast(job, key):
+    """Animation events (attacks that can roll a proc) one cast of the damage row ``key`` makes: Swift Fire 3, Rapid Fire 7 (Corsair; owner, 2026-12-16: every animation event is an attack)."""
+    for row in PLAYERS[job]:
+        if not row["basic"] and key in SOURCES.get(row["id"], "").split():
+            return max(1, len(row["events"]))
+    return 1
+
+
 def player_actions(job, inputs):
     level = inputs["level"]
+    mastered = class_cooldowns(job, int(level))
     kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"])]
     basic = next((s for s in reversed(kit) if s["basic"]), None)
-    # Open with self buffs, preserving table order within each priority tier.
-    if inputs.get("timeline_mode") != "Table order":
-        kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
+    # Always cast the self buffs first (user, 2026-12-16: no table-order rotation), preserving table order within each tier.
+    kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
     for row in [s for s in kit if not s["basic"]] + ([basic] if basic else []):
-        tier = ("", "1st", "2nd", "3rd", "4th")[row["job"]]
-        learned = int(inputs.get("timeline_skill_level") or 1)
-        learned += int(inputs.get("skill_lvl_all") or 0) + int(inputs.get("skill_lvl_" + tier) or 0)
+        # MP cost scales with the SAME effective skill level the damage uses (tier base 60 / 90 / 120 / (character level - 100) x 3 plus the tier and all-skill bonuses)
+        learned = int(input_level(row["job"], level, *(inputs.get(k) or 0 for k in ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all"))))
         cost = row["mp"] if row["fixed"] else row["mp"] * FACTORS[max(0, min(999, learned-1))] // 1000
-        cd = 24500 if row["id"] == 53020 and level >= 90 else row["cd"]
-        if row["id"] in (41030, 51030, 61030) and level >= 21:
-            cd = 21000
+        cd = round(1000 * mastered[row["id"]]) if row["id"] in mastered else row["cd"]
+        if row["id"] in COOLDOWN_OVERRIDES and level >= COOLDOWN_OVERRIDES[row["id"]][0]:
+            cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = round(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
-        yield dict(row, cost=cost, cd=cd)
+        yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
 class Timeline:
-    def __init__(self, job, inputs, duration):
+    def sweet_spots(self):
+        """The Total MP above which MORE MP adds no DPS (owner, 2026-12-16), found by bisection on the rotation (each candidate is simulated with the best potion timing):
+        ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule: the pool is empty right as the potion is
+        used); ``amp`` = the mages: the least MP that keeps every attack cast at / above Element Amplification's threshold (the pool goes down to exactly 35 % before the next
+        potion); ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
+        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, agile=self.agile))
+        attack_ids = {a["id"] for a in self.actions if a["attack"]}
+
+        def run(capacity):
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, agile=self.agile)
+            return casts, balances
+
+        def mp_before(balances, time):
+            level = balances[0][1] if balances else 0
+            for at, value in balances:
+                if at >= time:
+                    break
+                level = value
+            return level
+
+        def funded(casts, balances, capacity):
+            return len(casts) >= reference
+
+        def amped(casts, balances, capacity):
+            return funded(casts, balances, capacity) and all(c.amped for c in casts if c.skill in attack_ids or c.basic)
+
+        def high(casts, balances, capacity):
+            return funded(casts, balances, capacity) and all(100 * mp_before(balances, c.start) >= 75 * capacity for c in casts if c.cost)
+
+        def search(ok):
+            lo, hi = 1, max(2000, int(sum(a["cost"] for a in self.actions)))
+            for _ in range(24):                                  # double until the condition holds (or give up: out of reach)
+                casts, balances = run(hi)
+                if ok(casts, balances, hi):
+                    break
+                lo, hi = hi, hi * 2
+            else:
+                return None
+            while hi - lo > max(1, hi // 100):
+                mid = (lo + hi) // 2
+                casts, balances = run(mid)
+                if ok(casts, balances, mid):
+                    hi = mid
+                else:
+                    lo = mid
+            return hi
+        out = {"full": None, "amp": None, "icy": None}
+        if self.amp:
+            out["amp"] = search(amped)
+        else:
+            out["full"] = search(funded)
+        if self.icy_equipped:
+            out["icy"] = search(high)
+        return out
+
+    def __init__(self, job, inputs, duration, boss_ms=0):
         self.job = job
         self.duration = round(duration * 1000)
         self.summon = inputs.get("timeline_summon") or 0
@@ -154,20 +298,19 @@ class Timeline:
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
         self.actions = tuple(player_actions(job, inputs))
         self.shield_ms = round((inputs.get("timeline_shield") or 0) * 1000)
-        self.capacity = inputs.get("timeline_mp") or 0
-        level = min(30, max(0, int(inputs.get("timeline_potion") or 0)))
-        step = min(9, max(0, int(inputs.get("timeline_step") or 0)))
-        amount = POTIONS[level - 1][step] if level else 0
-        self.potions = []
-        self.balances = []
+        # Total MP as the preset page shows it (MP% already inside); 0 = not entered = unlimited.  Stat sweeps add to it through ``_sens["mp_extra"]``.
+        self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
         from ..artifacts import resolve_slots
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
-        self.casts = rotate(self.actions, self.duration, self.speed, capacity=self.capacity,
-                            icy=self.icy, balances=self.balances if self.icy else None,
-                            potion=amount, threshold=80 if inputs.get("timeline_threshold") is None else inputs["timeline_threshold"], uses=self.potions,
-                            recovery=inputs.get("timeline_recovery") or 0,
-                            interval=max(100, round(1000 * (inputs.get("timeline_tick") or 1))), bdi=self.bdi)
+        self.icy_equipped = "icy_soul_rock" in slots
+        self._regen = inputs.get("mp_regen") or 0
+        self.amp, self.eater, self.agile = mp_rules(job, inputs)             # (the Element Amplification Final Damage only matters once a Total MP is entered: ``amp_rule`` in event_damage)
+        # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
+        self.holds = {a.get("group", a["id"]): boss_ms for a in self.actions if a["id"] in set(inputs.get("timeline_hold") or ())} if boss_ms else {}
+        self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
+            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile)
+        self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))
         self.effect_specs = {}
@@ -178,13 +321,13 @@ class Timeline:
             for stat, (value, length) in EFFECTS.get(skill, {}).items():
                 if skill in MAGE_ATTACK:
                     value = levels.coeff_pct(value * 10, 21, True, MAGE_ATTACK[skill])
-                    if MAGE_ATTACK[skill] == 2 and inputs["level"] >= 44:
-                        length = 19500
+                    if MAGE_ATTACK[skill] == 2 and inputs["level"] >= LONG_MEDITATION[0]:
+                        length = LONG_MEDITATION[1]
                 if skill in INFINITY:
                     value = levels.coeff_pct(150, 21, True, 4)
                     # The class ledger uses a constant average for this ramp.
-                    self.full_values[skill] = (levels.coeff_pct(216.67, 21, True, 4)
-                                               if job == "fp_mage" else value * 64 / 45)
+                    self.full_values[skill] = (levels.coeff_pct(INFINITY_FULL_VALUE[job], 21, True, 4)
+                                               if job in INFINITY_FULL_VALUE else value * INFINITY_RAMP_RATIO)
                 else:
                     self.full_values[skill] = value
                 self.effect_specs.setdefault(skill, {})[stat] = (value, length)
@@ -218,8 +361,17 @@ class Timeline:
                     yield stat, skill, value
                     break
 
+    def mp_at(self, time):
+        """The MP at ``time`` (the maximum without an MP limit)."""
+        from bisect import bisect_right
+        if not self.capacity or not self.balances or self.balances[0][0] > time:
+            return self.capacity
+        return self.balances[bisect_right([b[0] for b in self.balances], time) - 1][1]
+
     def snapshot(self, time):
         speed, attack, final = self.speed, 0, 1
+        if self.agile and (not self.capacity or 100 * self.mp_at(time) >= self.agile[0] * self.capacity):
+            speed = 100 * (actions_per_second(speed, self.agile[1]) - 1)         # MP Eater's mastery: the speed bonus while MP is at / above its threshold
         for stat, _, value in self.active(time):
             if stat == "AttackSpeed":
                 speed = 100 * (actions_per_second(speed, value) - 1)
@@ -235,9 +387,9 @@ def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
     casts = rotate(kit, duration, speed, start=300)
-    return [replace(c, events=tuple(hit for at in c.events
-                                    if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
-            if c.skill in SYNC_QUEUE else c for c in casts]
+    return tuple(replace(c, events=tuple(hit for at in c.events
+                                         if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
+                 if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
 
 
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):
@@ -251,7 +403,7 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     result = []
     for row in rows:
         key = root(row)
-        slot = {"basic": 0, "vortex": 1, "pinpoint": 2, "song": 3}.get(key)
+        slot = ALLY_SLOT_OF.get(key)
         if key[:2] in ("a1", "a2", "a3"):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
@@ -259,32 +411,7 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
         result.append(row)
     return result
 
-# Player damage rows driven directly by a cast. Passive triggers retain their class formulas.
-SOURCES = {
-    12020: "FLASH_SLASH", 13020: "BEAM_BLADE", 13030: "RUSH", 14030: "PUNCTURE PUNCTURE_WOUND",
-    14040: "MAGIC_CRASH", 22020: "CLOSE_COMBAT", 23020: "RUSH", 23040: "NOBLE_DEMAND",
-    24020: "DIVINE_MARK_MAIN DIVINE_MARK_DETONATION", 24030: "HEAVENS_HAMMER", 24040: "MAGIC_CRASH",
-    33020: "RUSH", 34020: "GUNGNIRS_DESCENT", 34040: "MAGIC_CRASH",
-    42030: "THUNDER_BOLT", 43020: "GLACIER_WALL", 43030: "THUNDER_SPHERE", 44020: "FREEZING_BREATH",
-    44030: "BLIZZARD", 44040: "FROZEN_ORB", 44060: "ELQUINES",
-    52030: "POISON_BREATH", 53020: "POISON_MIST_BURST POISON_MIST_DOT", 53030: "CREEPING_TOXIN",
-    54030: "METEOR_SHOWER_BURST", 54040: "FLAME_HAZE_BURST FLAME_HAZE_DOT FLAME_HAZE_FOG", 54060: "IFRIT",
-    64020: "ANGEL_RAY ANGEL_RAY_BOSS_PROC", 64030: "GENESIS", 64060: "BAHAMUT",
-    72020: "COVERING_FIRE", 73030: "PHOENIX", 73040: "ARROW_PLATTER", 74020: "HURRICANE",
-    82020: "COVERING_FIRE", 83020: "FROSTPREY", 83030: "BOLT_BURST", 84020: "SNIPE", 84040: "ARROW_ILLUSION",
-    92020: "GUST_CHARM", 93020: "TRIPLE_THROW", 93040: "DARK_FLARE", 94020: "QUAD_STAR",
-    94030: "SUDDEN_RAID_BURST SUDDEN_RAID_DOT", 103020: "PHASE_DASH", 103040: "DARK_FLARE",
-    104020: "ASSASSINATE", 104030: "SUDDEN_RAID_BURST SUDDEN_RAID_DOT",
-    113020: "CORKSCREW_BLOW", 114020: "OCTOPUNCH", 114030: "NAUTILUS_STRIKE",
-    122020: "SWIFT_FIRE", 122030: "SCURVY_SUMMONS ALL_ABOARD", 123020: "BLACKBOOT_BILL",
-    123030: "SIEGE_BOMBER",
-    124020: "BRAIN_SCRAMBLER", 124030: "NAUTILUS_STRIKE", 124040: "RAPID_FIRE",
-    124050: "BROADSIDE_BURST BROADSIDE_SUSTAINED", 132020: "SHADOW_SPARK SHADOW_SPARK_EXPLOSION",
-    134040: "SHADOW_STITCH", 142020: "SPIRALING_VORTEX", 143020: "PINPOINT_PIERCE_ARROW1 PINPOINT_PIERCE_ARROW2",
-    144020: "SONG_OF_HEAVEN", 152020: "FLAME_VORTEX", 153020: "FLAME_TEMPEST", 153030: "CINDER_MAELSTROM",
-    162030: "COSMIC_MATTER COSMIC_MATTER_BLAST", 163020: "COSMIC_SHOWER", 163030: "SOL_RUSH SOL_RUSH_ENHANCED",
-    163040: "TRUE_SIGHT", 164040: "IMPALING_RAYS IMPALING_RAYS_PIERCE", 164070: "COSMIC_BURST",
-}
+# (SOURCES: engine/data/timeline_rules.py)
 
 
 def timed_stuns(timeline, entries):
@@ -314,6 +441,69 @@ def snapshot_multiplier(timeline, at, original, charm, extra):
         effects = EFFECTS.get(skill, {})
         if "Attack" in effects:
             extra -= timeline.full_values[skill]
-        if "FinalDamage" in effects and skill != 134030:
+        if "FinalDamage" in effects and skill not in NO_FD_SNAPSHOT:
             divisor *= 1 + effects["FinalDamage"][0] / 100
     return original(charm, extra) / divisor
+
+
+STEADY_WINDOW_S = 600       # long enough that the full pool the character starts with is a small part of the MP it spends
+STEADY_KEYS = ("level", "total_mp", "mp_regen", "attack_speed", "buff_duration_increase_pct", "skill_cooldown_decrease", "skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
+
+
+def _steady_run(job, inputs, capacity, window_s):
+    actions = tuple(player_actions(job, inputs))
+    speed = inputs.get("attack_speed") or 0
+    bdi = inputs.get("buff_duration_increase_pct") or 0
+    amp, eater, agile = mp_rules(job, inputs)
+    end = window_s * 1000
+    reference = rotate(actions, end, speed, bdi=bdi, agile=agile)
+    casts, _, _, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, False, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S))
+    from collections import Counter
+    ref, got = Counter(c.skill for c in reference), Counter(c.skill for c in casts)
+    funded = {skill: min(1.0, got.get(skill, 0) / n) for skill, n in ref.items() if n}
+    attacks = [c for c in casts if c.basic or c.skill in SOURCES]
+    amped = (sum(1 for c in attacks if c.amped) / len(attacks)) if (attacks and amp) else 1.0
+    basics = [a["id"] for a in actions if a["basic"]]
+    return dict(funded=funded, amped=amped, amp_fd=(amp[2] if amp else 0.0), has_amp=bool(amp), basic_id=(basics[-1] if basics else None))
+
+
+@lru_cache(maxsize=256)
+def _steady_cached(job, key):
+    inputs = dict(key)
+    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S)
+
+
+def steady_mp(job, inputs):
+    """Continuous content (Chapter Hunt): the share of each cast the character can pay for in steady state (``funded`` {skill id: 0..1}), and the share of attacks cast while
+    Element Amplification is active (``amped``) - from a long simulation of the same rotation with the same MP rules.  None while no Total MP is entered."""
+    if not inputs.get("total_mp"):
+        return None
+    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS))
+
+
+@lru_cache(maxsize=64)
+def _steady_sweet_cached(job, key):
+    inputs = dict(key)
+    window = 240
+
+    def ok(capacity):
+        run = _steady_run(job, inputs, capacity, window)
+        return min(run["funded"].values(), default=1.0) >= 0.999 and run["amped"] >= 0.999
+    first = _steady_run(job, inputs, 10 ** 9, window)
+    lo, hi = 1, 2000
+    for _ in range(24):
+        if ok(hi):
+            break
+        lo, hi = hi, hi * 2
+    else:
+        return None
+    while hi - lo > max(1, hi // 100):
+        mid = (lo + hi) // 2
+        lo, hi = (lo, mid) if ok(mid) else (mid, hi)
+    return dict(full=None if first["has_amp"] else hi, amp=hi if first["has_amp"] else None, icy=None)
+
+
+def steady_sweet_spot(job, inputs):
+    """Chapter Hunt's MP sweet spot: the least Total MP that pays for every cast of the unlimited rotation in steady state (mages: and keeps every attack at / above Element
+    Amplification's threshold).  Icy Soul Rock is not evaluated for continuous content."""
+    return _steady_sweet_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS))

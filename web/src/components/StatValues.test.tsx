@@ -138,13 +138,13 @@ describe("mock mode serves the fixture", () => {
     const some = await api.sensitivity("fp_mage", {}, ["cdr"]);
     expect(some.cdr).toBeDefined();
     expect(some.stats).toBeUndefined();
-    expect((await api.sensitivityMeta("fp_mage")).stats).toHaveLength(27);
+    expect((await api.sensitivityMeta("fp_mage")).stats).toHaveLength(29);
     expect(WITH_STAT_VALUES.length).toBeGreaterThan(0);
     expect(NO_STAT_VALUES.length).toBeGreaterThan(0);
     for (const c of WITH_STAT_VALUES) {       // classes.json says stat values are modelled -> the generator dumped both sensitivity fixtures
       const r = await api.sensitivity(c.info.id, {}, ["stats"]);
       expect(r.stats!.rows.length, c.info.id).toBeGreaterThan(0);
-      expect((await api.sensitivityMeta(c.info.id)).stats.length, c.info.id).toBe(r.stats!.rows.length);
+      expect((await api.sensitivityMeta(c.info.id)).stats.length, c.info.id).toBe(r.stats!.rows.length + 2);      // + the two MP rows the meta always lists (the table shows them once Total MP is entered)
     }
     for (const c of NO_STAT_VALUES) {
       await expect(api.sensitivity(c.info.id, {}, ["stats"])).rejects.toBeInstanceOf(ApiError);

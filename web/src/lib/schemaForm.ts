@@ -299,6 +299,8 @@ export function normalizeState(schema: ClassSchema, state: FormState): FormState
       if (f.computed || f.key === "content_type" || sk.has(f.key)) continue;
       if (!(f.key in v)) v[f.key] = defaultFor(f, ct);
     }
+    // the rotation modes saved before 2026-12-16 ("Buffs first" / "Table order") are the one timed mode "Timeline" now
+    if (v.timeline_mode === "Buffs first" || v.timeline_mode === "Table order") v.timeline_mode = "Timeline";
     perContent[ct] = v;
   }
   // owned companions + levels: profiles saved before the Companions tab keep their chosen companion(s) at the old shared level

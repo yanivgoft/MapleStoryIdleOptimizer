@@ -114,7 +114,7 @@ class Ctx:
     """The numbers the artifact effects read from the rest of the model."""
 
     __slots__ = ("content_type", "monster_type", "fight_duration", "pvp_len", "fixed_duration_active", "aps", "startup",
-                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "crit_resist", "icy_mp")
+                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "icy_mp")
 
     def __init__(self, content_type, monster_type, fight_duration, pvp_len, fixed_duration_active, aps=0.0, startup=0.0, crit_rate=0.0,
                  attack_speed=0.0, horn_uptime=0.0):
@@ -129,7 +129,6 @@ class Ctx:
         self.attack_speed = attack_speed                # Inputs Attack Speed (base)
         self.horn_uptime = horn_uptime
         self.icy_mp = None
-        self.crit_resist = 0
         self.bdi = 0.0                                  # Buff Duration Increase % (set by the class): Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
 
     @property
@@ -526,8 +525,8 @@ class Effects:
             boss *= defense_reduction(monster_defense, def_pen_boss) / defense_reduction(monster_defense, def_pen)
         if self.cod_crit:
             lo, hi = 1.0, 1.0 * (1 + crit_damage_total / 100)        # L, M of any row: M = L x (1 + crit damage); only the ratio matters
-            cr_base = crit_probability(crit_rate_total, c.crit_resist)
-            cr_boss = crit_probability(crit_rate_total + self.cod_crit, c.crit_resist)
+            cr_base = crit_probability(crit_rate_total)
+            cr_boss = crit_probability(crit_rate_total + self.cod_crit)
             boss *= (lo * (1 - cr_boss) + hi * cr_boss) / (lo * (1 - cr_base) + hi * cr_base)
         if self.agg_fd_boss_only:
             boss = boss * (1 + self.agg_fd_boss_only / 100)

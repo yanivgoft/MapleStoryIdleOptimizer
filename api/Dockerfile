@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -r /app/api/requirements.txt
 
 # engine is stdlib-only; it imports exactly these three modules from src/ (through engine/_src.py) and reads data/factor_table.json
 COPY engine/ /app/engine/
-COPY web/src/lib/playerCasts.json web/src/lib/companionCasts.json web/src/lib/mpFactors.json web/src/lib/timedEffects.json /app/web/src/lib/
+COPY web/src/lib/playerCasts.json web/src/lib/companionCasts.json web/src/lib/mpFactors.json web/src/lib/timedEffects.json web/src/lib/bossBuffs.json /app/web/src/lib/
 COPY src/companion_kits.py src/companion_python_model.py src/status_timeline.py /app/src/
 COPY data/factor_table.json /app/data/factor_table.json
 COPY data/cube_potential_data.json /app/data/cube_potential_data.json

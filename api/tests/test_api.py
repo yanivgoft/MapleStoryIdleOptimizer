@@ -58,7 +58,7 @@ GOLDEN_IDS = list(GOLDEN)[:6] + [k for k in GOLDEN if "PvP" in k][:1] + [k for k
 @pytest.mark.parametrize("case_id", GOLDEN_IDS)
 def test_compute_matches_golden(client, case_id):
     case = GOLDEN[case_id]
-    r = client.post("/api/classes/fp_mage/compute", json=case["inputs"])
+    r = client.post("/api/classes/fp_mage/compute", json={**case["inputs"], "timeline_mode": "Average"})       # the goldens pin the closed-form model (the app default is Timeline)
     assert r.status_code == 200, r.json()
     body = r.json()
     assert math.isclose(body["total_dps"], case["out"]["total_dps"], rel_tol=1e-12), case_id

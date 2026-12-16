@@ -175,3 +175,6 @@ STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] i
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 # rows with a Cooldown(s) that is a trigger-rate surrogate (CDR must not shrink it)
 CDR_EXEMPT = ["VENOM", "MARK_OF_ASSASSIN"]
+
+# Venom's refreshable state (engine/common/lava.py): from Lv74, a 10 s state that cannot refresh before it expires; 50 % chance per hit, 60 % from Lv98 (highest level first)
+VENOM = dict(unlock=74, lifetime_ms=10000, chance=((98, 0.6), (0, 0.5)))

@@ -36,5 +36,6 @@
  "content_type": "Chapter Boss",
  "chapter_stage": "37",
  "companion_choice": "Blaze Wizard",
- "companion_level": 10
+ "companion_level": 10,
+ "timeline_mode": "Average"
 }

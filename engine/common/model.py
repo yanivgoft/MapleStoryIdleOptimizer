@@ -40,6 +40,10 @@ class ModelBase:
         self.typed_info = None
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
+        if "timeline_hold" not in inputs and not inputs.get("_sens"):
+            from .placement import choose_hold
+            hold = choose_hold(type(self), inputs)               # held long-cooldown skills (phase-aware placement); () when the content has no boss phase / no timeline
+            inputs = dict(inputs, timeline_hold=hold)
         self._build(Inputs(inputs))
         if self.content.timeline:
             from .event_damage import project
@@ -65,11 +69,11 @@ class ModelBase:
         level = self.level = inp.raw("level")
         if level is None:
             raise ValueError("inputs['level'] is required")
-        self.crit_resist = inp("crit_resist")
         self.content_type = inp.raw("content_type")
         if self.content_type not in content_mod.CONTENT_TYPES:
             raise ValueError(f"unknown content_type {self.content_type!r}")
         self.sens = inp.d.get("_sens") or {}
+        self.raw_inputs = inp.d
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"), walk=inp("rush_walk"), extensions=inp.raw("exp_extensions"),
@@ -78,10 +82,10 @@ class ModelBase:
         self.normal_weight = ct.normal_weight
         self.monster_defense = ct.monster_defense
         self.fight_duration = ct.fight_duration
-        if inp("timeline_mode") in ("Buffs first", "Table order") and 0 < ct.fight_duration <= 300:
-            from .timeline import Timeline
+        from .timeline import Timeline, timeline_on
+        if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= 300:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
-                                   ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0))
+                                   ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
@@ -104,7 +108,39 @@ class ModelBase:
             self.companion_dps = self.companion_result["comp_blend_dps"]
 
     # ---- boss / normal branch timing ----
+    def mp_sweet_spot(self):
+        """The Total MP above which more MP adds no DPS (timed content: from the rotation, Chapter Hunt: from the steady state; None elsewhere / inside Sensitivity blocks)."""
+        if self.sens:
+            return None
+        if self.content.timeline:
+            return self.event_info.get("mp_sweet_spot")
+        if self.monster_type == "normal" and not self.fight_duration and self.__dict__.get("event_info") is None:
+            from .timeline import steady_sweet_spot
+            return steady_sweet_spot(self.DATA.__name__.split(".")[-1], self.raw_inputs)
+        return None
+
+    def mp_steady_factor(self, key):
+        """Chapter Hunt (continuous content, Total MP entered): the share of this row's casts the character can pay for in steady state, times Element Amplification's Final
+        Damage averaged over the attacks cast while its MP condition holds (relative to the always-on value the row already contains).  1.0 everywhere else."""
+        if self.monster_type != "normal" or self.fight_duration or not self.raw_inputs.get("total_mp"):
+            return 1.0
+        steady = self.__dict__.get("_mp_steady")
+        if steady is None:
+            from .timeline import steady_mp, SOURCES
+            steady = self._mp_steady = (steady_mp(self.DATA.__name__.split(".")[-1], dict(self.raw_inputs, total_mp=self.raw_inputs["total_mp"] + self.sens.get("mp_extra", 0))), {k: sid for sid, keys in SOURCES.items() for k in keys.split()})
+        data, by_key = steady
+        if data is None:
+            return 1.0
+        factor = data["amped"] + (1 - data["amped"]) / (1 + data["amp_fd"] / 100) if data["amp_fd"] else 1.0
+        sid = data["basic_id"] if key == self.DATA.DPS_ROW_ORDER[0] else by_key.get(key)        # the basic attack costs MP too: it is the row the poor character falls back on
+        return factor * (data["funded"].get(sid, 1.0) if sid is not None else 1.0)
+
     def timing_factors(self, key):
+        b, n = self._timing_factors(key)
+        f = self.mp_steady_factor(key)
+        return (b, n) if f == 1.0 else (b * f, n * f)
+
+    def _timing_factors(self, key):
         """(boss-branch, normal-branch) timing factor of a damage row: the engine's phi (rows it casts), phi_unif (uniformly spread rows)
         or, with the engine off, the uniform 1 + Status Effect Damage x stunned share.  Normal branch: always the uniform stun factor."""
         rb, rn = self.ramp_b, self.ramp_n
@@ -181,6 +217,7 @@ class ModelBase:
         return dict(
             total_dps=total,
             **({"timeline": self.event_info} if self.content.timeline else {}),
+            mp_sweet_spot=self.mp_sweet_spot(),
             artifacts=art,
             player_dps=self.player_dps,
             boss_dps=boss,

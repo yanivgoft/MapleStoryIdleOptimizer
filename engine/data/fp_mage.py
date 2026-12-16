@@ -129,6 +129,7 @@ CDR_EXEMPT = ["IGNITE", "ELEMENTAL_DRAIN"]   # rate-surrogate cooldowns, not rea
 
 # Ignite (game table skillIndex 52060): 50% per enemy hit to create a wall (2.5 s ICD after each success), up to 3 walls ticking every second
 IGNITE_CHANCE, IGNITE_ICD, IGNITE_WALLS = 0.5, 2.5, 3
+IGNITE_TICK_MS, IGNITE_DURATION_MS = 1000, 20000       # a wall ticks every second for 20 s (timed model, engine/common/persistent.py)
 
 # ---- player's own stun (patch 2026-11-26): Poison Breath stuns for 1.5 s, cast on cooldown from the start (its cooldown tier is the row's own) ----
 PLAYER_STUN = [dict(id="BREATH", key="POISON_BREATH", typ="cast", dur=1.5, p=1.0)]
@@ -161,3 +162,21 @@ for _gid, _cast, _ents in STATUS_GROUPS:
 # rows whose hits/s come from the engine's effective cast count (last DoT window / eruption truncated by the fight end)
 STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] in ("dot", "end")]
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
+
+# The timed rotation drinks its (full-restore) MP potion at 40 % MP or below at the latest: the potion check works in 10 % steps and Element Amplification needs 35 %
+# (owner, 2026-12-16).  Other classes: 10 %.
+MP_POTION_FLOOR = 40
+# MP rules of the mages (owner, 2026-12-16).  Element Amplification (skill text): "when current MP is 35 % or higher, increases MP cost by 10 % and also increases final damage"
+# (the Final Damage value is the class model's ``element_amp_pct``: it is counted in the averaged model; the timeline scores it per impact by the MP at that moment).
+# MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215, 1.5 % at level 1 (owner); factor 22 and the 2nd-job tier are assumed (trunc 2.46 -> 2.4),
+# unlock level 49 assumed.  ``agile``: its mastery gives +7 % Attack Speed while MP is at / above 35 %; it is conditional on MP, so it is NOT in the typed Attack Speed and stacks on top of it (owner, 2026-12-16; every mage has it).
+MP_RULES = dict(amp=dict(base=150, fidx=22, job_step=4, unlock=0, threshold=35, cost_pct=10), eater=dict(unlock=49, base=15, fidx=22, job_step=2, chance=50, agile=dict(threshold=35, attack_speed=7)))
+
+# Elemental Decrease is a per-impact chance in the timed model (engine/common/poison.py ``ElementalReset``): read by engine/common/event_damage.py
+ELEMENTAL_RESET = True
+
+# Timed poison model (engine/common/poison.py): a pile lives 20 s and every application refreshes it, ticks every second, the Toxin lock after a hit is 2 s, Poison Region rolls
+# every 2 s for 15 s from Lv73; Elemental Decrease lasts 7 s with a per-hit chance of 25 % from Lv72 and 50 % from Lv82 (highest level first)
+POISON_STACK_LIFE_MS, POISON_TICK_MS, POISON_TOXIN_LOCK_MS = 20000, 1000, 2000
+POISON_REGION = dict(unlock=73, tick_ms=2000, duration_ms=15000)
+ELEMENTAL_DECREASE = dict(duration_ms=7000, chance=((82, 0.5), (72, 0.25)))

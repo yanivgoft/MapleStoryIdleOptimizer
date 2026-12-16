@@ -20,7 +20,23 @@ function titleCase(key: string) {
   return key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
-export function Results({ result, busy, stale }: { result: ComputeResult; busy: boolean; stale: boolean }) {
+const mp = (n: number) => Math.round(n).toLocaleString("en-US");       // MP amounts (not DPS) are shown in full
+
+/** The Total MP after which more MP adds no DPS (the rotation's own search, see engine/common/timeline.py ``sweet_spots``). */
+export function MpSweetSpot({ spot, totalMp }: { spot?: { full: number | null; amp: number | null; icy: number | null }; totalMp: number }) {
+  if (!spot || (spot.full == null && spot.amp == null && spot.icy == null)) return null;
+  const mine = totalMp > 0 ? ` You have ${mp(totalMp)}.` : "";
+  return (
+    <div className="card mp-sweet" data-testid="mp-sweet-spot">
+      <div className="label">MP sweet spot</div>
+      {spot.full != null && <p>More than <strong>{mp(spot.full)}</strong> Total MP adds no DPS: the pool is just empty when the potion is used.{mine}</p>}
+      {spot.amp != null && <p>More than <strong>{mp(spot.amp)}</strong> Total MP adds no DPS: the pool goes down to exactly 35% (Element Amplification) before the next potion.{mine}</p>}
+      {spot.icy != null && <p>Staying at 75% MP or more for Icy Soul Rock takes <strong>{mp(spot.icy)}</strong> Total MP.</p>}
+    </div>
+  );
+}
+
+export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeResult; busy: boolean; stale: boolean; totalMp?: number }) {
   // No companion chosen: the block can still carry a stun effect (e.g. Hero's Rush lengthening the boss phase); it is not a companion.
   const c = result.companion;
   const hasCompanion = !!c && c.choice !== "None";
@@ -67,6 +83,7 @@ export function Results({ result, busy, stale }: { result: ComputeResult; busy: 
           {c && split && <span>Companion buffs to you {formatPercent(ofTotal(c.effects_dps!), 0)}</span>}
         </div>
       </div>
+      <MpSweetSpot spot={result.mp_sweet_spot ?? result.timeline?.mp_sweet_spot} totalMp={totalMp} />
       <div className="split">
         <div className="card">
           <div className="label">Boss only (% of Total DPS)</div>

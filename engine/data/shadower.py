@@ -159,3 +159,6 @@ for _gid, _cast, _ents in STATUS_GROUPS:
 # rows whose hits/s come from the engine's effective cast count (last DoT window truncated by the fight end)
 STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] in ("dot", "end")]
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
+
+# Venom's refreshable state (engine/common/lava.py): from Lv72, a 10 s state that cannot refresh before it expires; 50 % chance per hit, 60 % from Lv98 (highest level first)
+VENOM = dict(unlock=72, lifetime_ms=10000, chance=((98, 0.6), (0, 0.5)))

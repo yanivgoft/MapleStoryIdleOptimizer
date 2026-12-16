@@ -166,14 +166,14 @@ describe("Equipment compare tab", () => {
   const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
   const view = (over: Partial<Parameters<typeof EquipmentView>[0]> = {}) =>
     strip(renderToString(<EquipmentView meta={meta} metaStatus={IDLE_STATUS} state={eqState} onState={noop} result={fx.equipment.result} status={IDLE_STATUS} {...over} />));
-  it("two editors with the 21-stat dropdown, the fixed Attack line and 5 lines each", () => {
+  it("two editors with the 23-stat dropdown, the fixed Attack line and 5 lines each", () => {
     const html = view({ result: null });
     for (const side of ["Current equip", "New equip"]) {
       expect(html).toContain(`aria-label="${side} attack"`);
       for (let i = 1; i <= 5; i++) expect(html).toContain(`aria-label="${side} line ${i} stat"`);
     }
     const select = html.match(/<select aria-label="Current equip line 1 stat"[\s\S]*?<\/select>/)![0];
-    expect((select.match(/<option /g) ?? []).length).toBe(22); // (none) + 21 stats
+    expect((select.match(/<option /g) ?? []).length).toBe(24); // (none) + 21 workbook stats + the 2 engine-only MP stats
     expect(html).toContain("Waiting for the first comparison");
     expect(html).toContain('value="1500"');
   });

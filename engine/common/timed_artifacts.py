@@ -67,7 +67,6 @@ class CriticalWindows:
         from ..artifacts import sv
         eff = model.art_effects
         t = model.content.timeline
-        self.resist = model.crit_resist
         self.rate, self.damage = eff.crit_totals
         self.boss = eff.cod_crit
         self.shell = (0, 0)
@@ -99,7 +98,7 @@ class CriticalWindows:
         from bisect import bisect_right
         from .damage import crit_probability
         rate = self.rate + (self.boss if boss else 0)
-        base = 100 + crit_probability(rate, self.resist) * self.damage
+        base = 100 + crit_probability(rate) * self.damage
         chance, bonus = self.shell if at < 15000 else (0, 0)
         if self.icy:
             bonus += self.per_stack * self.icy[bisect_right(self.icy, (at, 2)) - 1][1]
@@ -119,7 +118,7 @@ class CriticalWindows:
                     source = min(100, threshold - 100) * per_point
             bucket = 100 + self.source[basic]
             source_factor = (bucket + source) / (bucket + self.mean_source[basic])
-        actual = crit_probability(rate - self.mean_rate + chance, self.resist)
+        actual = crit_probability(rate - self.mean_rate + chance)
         return source_factor * (100 + actual * (self.damage - self.mean_damage + bonus)) / base
 
 
