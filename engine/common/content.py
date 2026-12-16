@@ -222,3 +222,11 @@ class Content:
         self.boss_appear = boss_appear_time(content_type, self.chapter)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)
         self.fixed_duration_active = self.monster_type != "pvp" and self.fight_duration > 0
+
+    def make_timed_pvp(self, pvp_len):
+        """PvP through the timeline (owner, 2026-12-16): the fight is a fixed-length single-target duel of ``pvp_len`` seconds, so it runs like every other fixed-length content
+        (exact cast counts, the rotation search, buffs cast first); the monster type stays "pvp" (one enemy, no Boss / Normal Monster Damage%, the PvP-only rules).  The averaged
+        PvP model (every cooldown skill cast once, ``fixed_duration_active`` off) is what stays when the timeline is off."""
+        self.fight_duration = pvp_len
+        self.fixed_duration_active = True
+        self.boss_appear = 0

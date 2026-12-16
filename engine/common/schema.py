@@ -168,7 +168,7 @@ def common_fields(main_stat_fields, companion_choices):
         f("companion_level", "Companion Level", "Main companion", "int", "", 0, per_content=False,
           help="Level of the chosen companion (0 = not unlocked, 1-18); set on the Companions tab."),
         f("pvp_fight_length", "PvP Fight Length", "PvP", "float", "s", C.DEFAULT_PVP_FIGHT_LENGTH, applicable=app["pvp_fight_length"],
-          help="Shorter fights count fewer damage-over-time and summon ticks and less buff uptime."),
+          help="How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. Fights over 75 s use the Average rotation."),
         # calculated from the content type and the chapter / stage
         f("monster_type", "Monster Type", "Computed", "text", "", None, per_content=False, computed=True),
         f("chapter", "Chapter", "Computed", "float", "", None, per_content=False, computed=True),
@@ -204,7 +204,7 @@ def default_inputs(fields, content_type="Chapter Boss"):
 
 
 def timeline_fields():
-    timed = [c for c in C.CONTENT_TYPES if c not in ("PvP", "Chapter Hunt")]
+    timed = [c for c in C.CONTENT_TYPES if c != "Chapter Hunt"]          # (PvP is timed since 2026-12-16: a single-target fight of its own length)
 
     def option(key, label, kind, unit, default, **kwargs):
         return field("timeline_" + key, label, "Combat timeline", kind, unit, default, applicable=timed, **kwargs)

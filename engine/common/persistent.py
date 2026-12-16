@@ -30,7 +30,7 @@ def persistent_hits(model, actions, events, split, end):
             duration = round(skill["window"] * 1000)
             if key == "FLAME_HAZE_DOT":
                 # 54041 selects the duration by target at contact.
-                duration = D.FLAME_HAZE_DOT_MS["normal" if start < split or model.monster_type == "normal" else "boss"]
+                duration = D.FLAME_HAZE_DOT_MS["normal" if start < split or getattr(model, "monster_type", "") in ("normal", "pvp") else "boss"]      # (PvP: the opponent is not a boss, the class model's own 10 s window)
                 if start < split:
                     duration = min(duration, split - start - 1)
             if i + cap < len(launches):
@@ -38,7 +38,7 @@ def persistent_hits(model, actions, events, split, end):
             # Child 54021 fires once at 19.8 s, then reserves damage for
             # 500 ms. A target selected before the wave change is gone.
             eruption = D.MIST_ERUPTION
-            if group == "mist" and model.unlocked(eruption["row"]) and duration >= eruption["fire_ms"]:
+            if group == "mist" and model.unlocked(eruption["row"]) and duration >= eruption["fire_ms"] and getattr(model, "monster_type", "") != "pvp":      # (PvP: no explosions, the class model's own rule)
                 fire = start + eruption["fire_ms"]
                 reserve = eruption["reserve_ms"]
                 if fire + reserve < end and not fire < split <= fire + reserve:

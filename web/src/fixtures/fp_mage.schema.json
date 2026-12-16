@@ -858,7 +858,7 @@
    ],
    "options": null,
    "computed": false,
-   "help": "Shorter fights count fewer damage-over-time and summon ticks and less buff uptime.",
+   "help": "How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. Fights over 75 s use the Average rotation.",
    "default_by_content": null,
    "min": 1,
    "max": 600
@@ -986,6 +986,7 @@
    "applicable": [
     "Chapter Boss",
     "Breakthrough",
+    "PvP",
     "EXP Dungeon",
     "Equipment Dungeon",
     "Weapon Dungeon",
@@ -1014,6 +1015,7 @@
    "applicable": [
     "Chapter Boss",
     "Breakthrough",
+    "PvP",
     "EXP Dungeon",
     "Equipment Dungeon",
     "Weapon Dungeon",

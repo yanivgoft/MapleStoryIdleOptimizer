@@ -170,7 +170,7 @@ class _Model(model_mod.ModelBase):
         fight, m = self.fight, self.mark_max
         life, tick = D.MARK["duration"], D.MARK["tick"]
         d, cd = self.de_window, self.de_cd_eff
-        if fight.monster_type == "pvp":                        # one cast at t = 0 in a fight of ``pvp_len`` s
+        if fight.single_cast_pvp:                              # averaged PvP: one cast at t = 0 in a fight of ``pvp_len`` s
             T = fight.pvp_len
             a, b = _window_integrals(lam, d, T, m)
             return a / tick / T, b / T

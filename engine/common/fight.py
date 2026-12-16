@@ -141,6 +141,11 @@ class Fight:
         # Extra % cooldown decrease applied multiplicatively AFTER the 0.1 s floor, to every row's effective cooldown (Soul Contract, Chapter Hunt only)
         self.cd_extra_pct = 0.0
 
+    @property
+    def single_cast_pvp(self):
+        """The AVERAGED PvP model: one cast of every cooldown skill at t = 0 in a fight of ``pvp_len`` s.  False in timed PvP (``Content.make_timed_pvp``: an ordinary fixed-length fight)."""
+        return self.monster_type == "pvp" and not self.fixed_duration_active
+
     # ---- thin bindings of the pure functions ----
     def capped_window(self, window):
         return capped_window(window, self.monster_type, self.pvp_len)
@@ -149,7 +154,8 @@ class Fight:
         # `costs_action` is kept for call-site compatibility with the verify scripts (CDR no longer depends on it)
         if self.cd_extra_pct and not exempt:
             cooldown *= 1 - self.cd_extra_pct / 100
-        return eff_cooldown(cooldown, self.monster_type, self.pvp_len, self.cdr, exempt)
+        # averaged PvP: every cooldown skill is cast once (the fight length stands in for the cooldown); timed PvP is a fixed-length fight with the ordinary cooldowns
+        return eff_cooldown(cooldown, "" if getattr(self, "fixed_duration_active", False) else self.monster_type, self.pvp_len, self.cdr, exempt)
 
     def eff_duration(self, duration):
         return eff_duration(duration, self.bdi)

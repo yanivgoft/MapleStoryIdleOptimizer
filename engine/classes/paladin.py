@@ -126,10 +126,11 @@ class _Model(model_mod.ModelBase):
 
     def weaken_avg(self, pct, duration, cooldown):
         """Steady-state duty-cycle average of a Weaken-style debuff (always the simple duration / cooldown ratio, no CastsInFight branching)."""
-        if self.monster_type == "pvp":
-            scaled_duration = min(duration * (1 + self.fight.bdi / 100), self.pvp_len)
-            return pct * scaled_duration / self.pvp_len
         scaled_duration = duration * (1 + self.fight.bdi / 100)
+        if self.fight.single_cast_pvp:                      # averaged PvP: one cast at t = 0
+            return pct * min(scaled_duration, self.pvp_len) / self.pvp_len
+        if self.monster_type == "pvp":                      # timed PvP: the exact windows of the fixed fight (``cooldown`` is already the effective one)
+            return pct * self.fight.exact_buff_uptime(cooldown, scaled_duration) / self.fight_duration
         return pct * min(1.0, scaled_duration / cooldown)
 
     def engine_buff(self, bid, F):

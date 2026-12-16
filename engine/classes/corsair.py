@@ -263,8 +263,8 @@ class _Model(model_mod.ModelBase):
         if level >= af["level"]:
             # uptime_fraction_steady: steady-state duty cycle (NOT the fixed-duration-exact one)
             scaled_duration = af["duration"] * (1 + buff_duration_increase_pct / 100)
-            if monster_type == "pvp":
-                ahoy_uptime = min(scaled_duration, pvp_len) / pvp_len
+            if monster_type == "pvp":                # (averaged PvP: one cast at t = 0; timed PvP: the exact windows of the fixed fight)
+                ahoy_uptime = fight.buff_uptime(af["cooldown"], af["duration"], True)
             else:
                 ahoy_uptime = min(1.0, scaled_duration / eff_cooldown(af["cooldown"], True))
             self.ahoy_mateys_proc_fd = ahoy_mateys_proc_fd = af["pct"] * ahoy_uptime
