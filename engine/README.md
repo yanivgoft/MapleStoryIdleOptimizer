@@ -528,7 +528,7 @@ Rule: the `src/verify_<class>_workbook.py` scripts stay untouched and remain the
 
 ## Cubes / Equipment / Potentials (Phase 4b)
 
-* `engine/cubes.py` - the cube optimizer of `src/potential_cubes_ev.py` as pure functions: `recommend(gear_rows, pricing)` -> one dict per (slot, potential type) with the
+* `engine/cubes.py` - slots: `WORKBOOK_CUBE_SLOTS` (the frozen workbooks' 15) + `ENGINE_ONLY_CUBE_SLOTS` (`neck2` = Necklace 2, 2026-12-17) = `CUBE_SLOTS`; every comparison with a workbook / builder / Excel import uses the workbook subset (like `artifacts.MAX_SLOTS` vs 4); `default_gear(slots=None)`.  The cube optimizer of `src/potential_cubes_ev.py` as pure functions: `recommend(gear_rows, pricing)` -> one dict per (slot, potential type) with the
   CSV columns (`current_value`, `smallest_n`, `n_for_50pct` / `n_for_75pct`, `milestone_ev` / `milestone_ev_pct` at the 24 milestones, CSV order via `sort=True`; `csv_row`; `include_curve=True` adds `ev_pct_by_cubes`, the EV % for every cube count 0..max_cubes, which the API sends).
   `Pricing` = baseline DPS + stat-name -> DPS per unit + CDR curve (+ optional exact-CDR callable) + optional `CompanionPricing` (summoning-time model);
   `Pricing.from_dict` for classes without a sensitivity module, `pricing_from_sensitivity(sens_result, inputs)` (FP-Mage: `sensitivity.run(..., which=["stats","cdr","summon_time"])`)

@@ -37,10 +37,10 @@ def pick_lines(slot, rarity, seed):
 
 
 def gear_grid():
-    """15 slots x 2 potential types x 6 rarities = 180 rows; pity rotates through 0 / cap//2 / cap-1."""
+    """the workbooks' 15 slots x 2 potential types x 6 rarities = 180 rows (``WORKBOOK_CUBE_SLOTS``: the golden is workbook-derived, engine-only slots are tested apart); pity rotates through 0 / cap//2 / cap-1."""
     rates = cubes.rarity_rates()
     rows = []
-    for si, slot in enumerate(cubes.CUBE_SLOTS):
+    for si, slot in enumerate(cubes.WORKBOOK_CUBE_SLOTS):
         for ti, pt in enumerate(cubes.POTENTIAL_TYPES):
             for ri, rarity in enumerate(cubes.RARITY_ORDER):
                 cap = int(rates[pt][rarity]["max"])
@@ -63,9 +63,9 @@ def gear_pity_extra():
 
 
 def gear_cdr_companion():
-    """The blank 30-row sheet with CDR lines on the head rows and Companion Summoning Time lines on the boots rows (so those rows are priced against
+    """The blank workbook sheet (``WORKBOOK_CUBE_SLOTS`` x 2 potential types) with CDR lines on the head rows and Companion Summoning Time lines on the boots rows (so those rows are priced against
     their own baselines: CDR on top of the OTHER lines' CDR, summoning time on top of the other row's)."""
-    g = cubes.default_gear()
+    g = cubes.default_gear(cubes.WORKBOOK_CUBE_SLOTS)
     by = {(r["slot"], r["potential_type"]): r for r in g}
     C, S = cubes.CDR_STAT, cubes.COMPANION_STAT
     by[("head", "Potential")].update(rarity="legendary", pity=100, lines=[(C, 1.5), ("Damage %", 15.0), (C, 1.0)])

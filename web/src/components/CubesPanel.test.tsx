@@ -95,7 +95,7 @@ describe("Cubes tab: 'Cubes you have' (typed count)", () => {
     const ranked86 = order(html, "Potential");
     const expected86 = rows.filter((r) => r.potential_type === "Potential").sort((a, b) => evPctAt(b, 86) - evPctAt(a, 86) || (a.smallest_n ?? 1e9) - (b.smallest_n ?? 1e9)).map((r) => `${r.slot}|${r.potential_type}`);
     expect(ranked86).toEqual(expected86);
-    expect(ranked86).toHaveLength(15);
+    expect(ranked86).toHaveLength(meta.slots.length);
     // a changed count re-ranks instantly: the same rows, no new request, and 86 differs from 5 (the order of the two is not the same list of percentages)
     const ranked5 = order(view({ run: doneRun, cubes: 5, countText: "5" }), "Potential");
     expect([...ranked5].sort()).toEqual([...ranked86].sort());
@@ -119,7 +119,7 @@ describe("Cubes tab: 'Cubes you have' (typed count)", () => {
   it("falls back to the preset milestones when a row has no per-count curve (old cached rows, mock fixtures)", () => {
     const plain = rows.map(({ ev_pct_by_cubes: _drop, ...r }) => r as CubeRow);
     const html = strip(renderToString(<CubeResults rows={plain} meta={meta} cubes={86} sort="ev" />));
-    expect((html.match(/data-verdict="/g) ?? []).length).toBe(30);
+    expect((html.match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
     expect(html).toContain("Average gain after 86 cubes");
     const p = plain.find((r) => r.potential_type === "Potential")!;
     expect(evPctAt(p, 86)).toBe(p.milestone_ev_pct["80"]); // the largest preset count not above 86
@@ -136,7 +136,7 @@ describe("Cubes tab: results table wording and the verdict reason", () => {
   it("the verdict chip is a focusable button that keeps its short label; its reason is reachable without hovering", () => {
     const html = strip(renderToString(<CubeResults rows={rows} meta={meta} cubes={100} sort="ev" />));
     const chips = [...html.matchAll(/<button type="button" class="verdict (yes|maybe|marginal|no)"[^>]*aria-expanded="false"[^>]*>(Yes|Maybe|Marginal|No)<\/button>/g)];
-    expect(chips).toHaveLength(30);
+    expect(chips).toHaveLength(meta.slots.length * meta.potential_types.length);
     for (const c of chips) expect(c[1].charAt(0).toUpperCase() + c[1].slice(1)).toBe(c[2]);
     expect(html).toContain("title=\"On average +"); // hover text stays too
     expect(html).not.toContain("verdict-why"); // collapsed until pressed

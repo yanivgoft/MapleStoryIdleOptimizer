@@ -3,9 +3,12 @@ import { ApiError } from "../api";
 import { CubesRunner, type CubesFetcher, type RunState } from "./cubesRunner";
 import type { CubeRow, GearPayloadRow, RowRef } from "./cubes";
 import { CUBES_CHUNK_ROWS } from "./cubes";
+import { cubesFixture } from "../test/cubesFixture";
 
-const SLOTS = ["head", "cape", "chest", "shoulders", "legs", "belt", "gloves", "boots", "ring", "neck", "eye-accessory", "ring2", "face", "earrings", "pocket"];
-const ALL: RowRef[] = SLOTS.flatMap((slot) => ["Potential", "Bonus Potential"].map((potential_type) => ({ slot, potential_type })));
+const meta = cubesFixture().meta;
+const ALL: RowRef[] = meta.slots.flatMap(({ key: slot }) => meta.potential_types.map((potential_type) => ({ slot, potential_type })));
+const N = ALL.length; // every slot x track of the engine (the workbooks' 15 slots + the engine-only ones)
+const CHUNKS = Array.from({ length: Math.ceil(N / CUBES_CHUNK_ROWS) }, (_v, i) => Math.min(CUBES_CHUNK_ROWS, N - i * CUBES_CHUNK_ROWS));
 const row = (r: RowRef): CubeRow => ({ ...r, rarity: "normal", pity: 0, lines: [], current_value: 0, current_value_pct: 0, smallest_n: 1, n_for_50pct: 2, n_for_75pct: 3, milestone_ev: {}, milestone_ev_pct: {} });
 const GEAR: GearPayloadRow[] = [];
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -23,23 +26,23 @@ describe("CubesRunner", () => {
     const seen: RunState[] = [];
     const r = new CubesRunner(okFetcher(log), (s) => seen.push(s));
     await r.run("fp_mage", {}, GEAR, ALL, "k");
-    expect(log.map((c) => c.length)).toEqual([6, 6, 6, 6, 6]);
+    expect(log.map((c) => c.length)).toEqual(CHUNKS);
     expect(CUBES_CHUNK_ROWS).toBe(6);
-    expect(r.requests).toBe(5);
-    expect(r.state).toMatchObject({ phase: "done", done: 30, total: 30, baseline: 1000, key: "k" });
-    expect(r.state.rows).toHaveLength(30);
+    expect(r.requests).toBe(CHUNKS.length);
+    expect(r.state).toMatchObject({ phase: "done", done: N, total: N, baseline: 1000, key: "k" });
+    expect(r.state.rows).toHaveLength(N);
     expect(r.state.notes).toEqual(["above"]);
     const progress = seen.filter((s) => s.phase === "running").map((s) => s.done);
     expect(progress[0]).toBe(0);
     expect([...progress].sort((a, b) => a - b)).toEqual(progress); // never goes backwards
-    expect(new Set(progress)).toEqual(new Set([0, 6, 12, 18, 24, 30]));
-    expect(Math.max(...progress)).toBe(30);
+    expect(new Set(progress)).toEqual(new Set([0, ...CHUNKS.map((_c, i) => Math.min(N, (i + 1) * CUBES_CHUNK_ROWS))]));
+    expect(Math.max(...progress)).toBe(N);
   });
   it("rows keep their per-count curve through the chunk merge", async () => {
     const curve = Array.from({ length: 1001 }, (_v, n) => n / 100);
     const r = new CubesRunner(async (_c, _i, _g, only) => ({ class_id: "x", baseline_total: 1, milestones: [], csv_columns: [], backend: "python", rows: only.map((x) => ({ ...row(x), ev_pct_by_cubes: curve })), notes: [] }));
     await r.run("fp_mage", {}, GEAR, ALL, "k");
-    expect(r.state.rows).toHaveLength(30);
+    expect(r.state.rows).toHaveLength(N);
     expect(r.state.rows.every((x) => x.ev_pct_by_cubes?.length === 1001 && x.ev_pct_by_cubes[86] === 0.86)).toBe(true);
   });
   it("a smaller selection is one request; zero rows is a finished empty run", async () => {

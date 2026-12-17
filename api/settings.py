@@ -33,9 +33,9 @@ class Settings:
     sens_workers: int = 2                                   # MSI_SENS_WORKERS: sensitivity calls evaluated at the same time (the rest wait for a worker)
     rate_limit_cubes_per_minute: int = 20                   # MSI_RATE_LIMIT_CUBES_PER_MIN: per client IP on POST .../cubes (the UI sends ~5 requests per Calculate); 0 disables
     rate_limit_compare_per_minute: int = 60                 # MSI_RATE_LIMIT_COMPARE_PER_MIN: per client IP on POST .../equipment-compare and .../artifact-potentials; 0 disables
-    cubes_cache_entries: int = 256                          # MSI_CUBES_CACHE_ENTRIES: LRU size of the per-ROW cube result cache (a full call = 30 rows) and switch of the pricing caches; 0 disables
+    cubes_cache_entries: int = 256                          # MSI_CUBES_CACHE_ENTRIES: LRU size of the per-ROW cube result cache (a full call = 32 rows) and switch of the pricing caches; 0 disables
     cubes_cache_ttl_s: int = 600                            # MSI_CUBES_CACHE_TTL_S: lifetime of a cached cube result / pricing
-    cubes_timeout_s: int = 45                               # MSI_CUBES_TIMEOUT_S: request guard of /cubes (504 after this; a full 30-row call is ~3-6 s)
+    cubes_timeout_s: int = 45                               # MSI_CUBES_TIMEOUT_S: request guard of /cubes (504 after this; a full 32-row call is ~3-6 s)
     cubes_workers: int = 2                                  # MSI_CUBES_WORKERS: cube evaluations running at the same time
 
     @classmethod

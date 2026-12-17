@@ -42,6 +42,7 @@ except Exception:                                        # noqa: BLE001
 SLOT_LABELS = {
     "head": "Head", "cape": "Cape", "chest": "Chest", "shoulders": "Shoulders", "legs": "Legs", "belt": "Belt", "gloves": "Gloves", "boots": "Boots",
     "ring": "Ring", "neck": "Necklace", "eye-accessory": "Eye accessory", "ring2": "Ring 2", "face": "Face accessory", "earrings": "Earrings", "pocket": "Pocket",
+    "neck2": "Necklace 2",
 }
 RARITY_LABELS = {"normal": "Normal", "rare": "Rare", "epic": "Epic", "unique": "Unique", "legendary": "Legendary", "mystic": "Mystic"}
 MAX_PITY = 10000
@@ -119,7 +120,7 @@ def _validate_lines(raw, name, errors, stats, n):
 
 def validate_gear(raw):
     """``(full gear rows, errors)``.  ``raw`` = list of ``{slot, potential_type, rarity, pity, lines: [{stat, value} x <=3]}`` (every key but ``slot`` optional;
-    a (slot, potential type) pair may appear once).  The result always holds all 15 slots x 2 potential types in ``cubes.default_gear()`` order: pairs the client
+    a (slot, potential type) pair may appear once).  The result always holds every slot of ``cubes.CUBE_SLOTS`` (the 15 of the workbooks + the engine-only ``neck2``) x 2 potential types in ``cubes.default_gear()`` order: pairs the client
     did not send stay at the blank state (normal, pity 0, no lines) - the other rows' lines matter for cross-row baselines (summoning time), so the engine
     always sees the whole gear."""
     errors = []
@@ -129,7 +130,7 @@ def validate_gear(raw):
     if not isinstance(raw, list):
         return None, [{"field": "gear", "message": "must be a list of {slot, potential_type, rarity, pity, lines}"}]
     if len(raw) > len(rows):
-        errors.append({"field": "gear", "message": f"at most {len(rows)} rows (15 slots x Potential / Bonus Potential)"})
+        errors.append({"field": "gear", "message": f"at most {len(rows)} rows ({len(cubes.CUBE_SLOTS)} slots x Potential / Bonus Potential)"})
         return None, errors
     stats = set(cubes.all_potential_stats())
     seen = set()
@@ -231,6 +232,7 @@ def cubes_meta():
             by_slot[slot] = sorted(have)
         _META = {
             "slots": [{"key": s, "label": SLOT_LABELS.get(s, s)} for s in cubes.CUBE_SLOTS],
+            "workbook_slots": list(cubes.WORKBOOK_CUBE_SLOTS),           # the slots of the Excel workbooks' PotentialCubes table (the rest are engine-only, e.g. neck2)
             "potential_types": list(cubes.POTENTIAL_TYPES),
             "rarities": [{"key": r, "label": RARITY_LABELS.get(r, r.title())} for r in cubes.RARITY_ORDER],
             "none_stat": cubes.NONE_STAT,

@@ -15,7 +15,7 @@ Per class id the map holds (sheet / row / column coordinates, 1-based; columns a
                    workbooks keep 4 Inputs rows, so the 5th slot is never imported), the companion choice row
   artifacts        ArtifactsInput: Star Level column + artifact key -> {name, row} + the (rarity, stat) column pairs of potential lines 1-3 (`lineCols`)
   companions       CompanionsInput: level column + companion name -> row
-  cubes            PotentialCubes (the 15 slots x {Potential, Bonus Potential} gear table): header / first / last data row, the Slot / Potential Type / Rarity / Pity
+  cubes            PotentialCubes (the workbooks' 15 slots x {Potential, Bonus Potential} gear table; the engine-only slots, e.g. neck2, have no row): header / first / last data row, the Slot / Potential Type / Rarity / Pity
                    columns and the (stat, value) column pairs of lines 1-3.  Read from the builder's own constants and source (headers list, column writes) and
                    cross-checked against the engine's cube meta fixtures; `--check` also compares the header row of every committed workbook that exists.
                    Equipment Compare is NOT imported (the user's decision), so it has no entry.
@@ -56,7 +56,8 @@ SHARED_KEYS = ("level", "content_type")
 
 # cube meta keys copied into the map's `cubeTables` (fixture key -> map key)
 CUBE_TABLE_KEYS = {"slots": "slots", "potential_types": "potentialTypes", "rarities": "rarities", "none_stat": "noneStat", "stats": "stats",
-                   "stats_by_slot": "statsBySlot", "pity_caps": "pityCaps", "roll_values": "rollValues"}
+                   "stats_by_slot": "statsBySlot", "pity_caps": "pityCaps", "roll_values": "rollValues",
+                   "workbook_slots": "workbookSlots"}
 
 
 def cube_tables(problems: list[str]) -> dict:
@@ -101,8 +102,10 @@ def cubes_layout(cid: str, m, tables: dict, problems: list[str]) -> dict:
             problems.append(f"PotentialCubes layout changed: expected {what}")
     if 'create_sheet("PotentialCubes")' not in body:
         problems.append("PotentialCubes sheet name changed")
-    if list(m.CUBE_SLOTS) != [s["key"] for s in tables["slots"]]:
-        problems.append("builder CUBE_SLOTS differ from the engine's cube slots")
+    # the workbooks are frozen at their 15 slots; the engine may have slots the game added later (engine-only, listed after them: Necklace 2)
+    wb_slots = tables["workbookSlots"]
+    if list(m.CUBE_SLOTS) != wb_slots or [s["key"] for s in tables["slots"]][:len(wb_slots)] != wb_slots:
+        problems.append("builder CUBE_SLOTS differ from the engine's workbook cube slots (engine.cubes.WORKBOOK_CUBE_SLOTS)")
     if list(m.POTENTIAL_TYPES) != tables["potentialTypes"]:
         problems.append("builder POTENTIAL_TYPES differ from the engine's potential types")
     if list(m.RARITY_ORDER) != [r["key"] for r in tables["rarities"]]:

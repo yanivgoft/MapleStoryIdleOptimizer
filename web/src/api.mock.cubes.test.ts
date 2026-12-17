@@ -37,7 +37,8 @@ describe("mock mode, cube tabs", () => {
     expect(r.baseline_total).toBe(fx.cubes.result.baseline_total);
     expect(r.notes[0]).toContain("mock mode");
     const all = await api.cubes("fp_mage", inputs, [], fx.cubes.result.rows.map((x) => ({ slot: x.slot, potential_type: x.potential_type })));
-    expect(all.rows).toHaveLength(30);
+    expect(all.rows).toHaveLength(fx.cubes.result.rows.length);
+    expect(all.rows).toHaveLength(fx.meta.slots.length * fx.meta.potential_types.length);
   });
   it("cubes honours an abort", async () => {
     const { api } = await mockApi();

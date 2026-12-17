@@ -48,8 +48,13 @@ MAX_CUBES = 1000
 CUBE_MILESTONES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500, 1000]
 RARITY_ORDER = ["normal", "rare", "epic", "unique", "legendary", "mystic"]
 POTENTIAL_TYPES = ("Potential", "Bonus Potential")
-CUBE_SLOTS = ["head", "cape", "chest", "shoulders", "legs", "belt", "gloves", "boots",
-              "ring", "neck", "eye-accessory", "ring2", "face", "earrings", "pocket"]
+# The 15 slots of the (frozen) workbooks' PotentialCubes table, in sheet order: every comparison with a workbook / builder / Excel import uses THIS list.
+WORKBOOK_CUBE_SLOTS = ["head", "cape", "chest", "shoulders", "legs", "belt", "gloves", "boots",
+                       "ring", "neck", "eye-accessory", "ring2", "face", "earrings", "pocket"]
+# Slots the game added after the workbooks (engine-only, LAST so the first 15 rows keep their order): "neck2" = Necklace 2 (2026-12-17 game update; its special
+# potential line is Final Damage %, the same table as the face accessory).  The workbooks stay at 15 slots, like the 4 artifact slots vs ``artifacts.MAX_SLOTS``.
+ENGINE_ONLY_CUBE_SLOTS = ["neck2"]
+CUBE_SLOTS = WORKBOOK_CUBE_SLOTS + ENGINE_ONLY_CUBE_SLOTS
 SLOT_SPECIFIC_KEY = {"shoulders": "shoulder", "neck": "necklace"}      # CUBE_SLOTS id -> the JSON's own slot id
 CDR_STAT = "Skill Cooldown Decrease (seconds)"
 COMPANION_STAT = "Companion Summoning Time Increase %"
@@ -70,6 +75,7 @@ CSV_COLUMNS = (["Slot", "PotentialType", "Rarity", "Pity", "CurrentValue", "Curr
 SLOT_SPECIAL_BLOCKS = {
     "ring2": ("Basic Attack Damage %", {"epic": 8, "unique": 14, "legendary": 21, "mystic": 30}),
     "face": ("Final Damage %", {"epic": 3, "unique": 5, "legendary": 8, "mystic": 12}),
+    "neck2": ("Final Damage %", {"epic": 3, "unique": 5, "legendary": 8, "mystic": 12}),         # Necklace 2 (2026-12-17): same line as the face accessory
     "earrings": ("Skill Damage %", {"epic": 8, "unique": 14, "legendary": 21, "mystic": 30}),
     "ring": ("All Skill Level", {"epic": 5, "unique": 8, "legendary": 12, "mystic": 16}),
     "necklace": ("All Skill Level", {"epic": 5, "unique": 8, "legendary": 12, "mystic": 16}),
@@ -161,9 +167,10 @@ def all_potential_stats():
     return list(_load_data()[2])
 
 
-def default_gear():
-    """The PotentialCubes sheet's blank state: every slot x potential type at ``normal``, pity 0, no lines."""
-    return [dict(slot=s, potential_type=t, rarity="normal", pity=0, lines=[(NONE_STAT, 0.0)] * 3) for s in CUBE_SLOTS for t in POTENTIAL_TYPES]
+def default_gear(slots=None):
+    """The PotentialCubes sheet's blank state: every slot x potential type at ``normal``, pity 0, no lines (``slots`` = the slot ids, default every
+    ``CUBE_SLOTS`` slot; ``WORKBOOK_CUBE_SLOTS`` = the frozen workbooks' 15-slot table)."""
+    return [dict(slot=s, potential_type=t, rarity="normal", pity=0, lines=[(NONE_STAT, 0.0)] * 3) for s in (CUBE_SLOTS if slots is None else slots) for t in POTENTIAL_TYPES]
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------

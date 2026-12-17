@@ -15,8 +15,11 @@ const mkRow = (over: Partial<CubeRow> = {}, ev: Record<number, number> = {}): Cu
 });
 
 describe("meta (real engine tables)", () => {
-  it("15 slots x 2 tracks, 6 rarities, separate pity caps", () => {
-    expect(meta.slots).toHaveLength(15);
+  it("every slot x 2 tracks, 6 rarities, separate pity caps; Necklace 2 (engine-only) comes last after the workbooks' slots", () => {
+    expect(meta.workbook_slots).toBeDefined();
+    expect(meta.slots.map((s) => s.key).slice(0, meta.workbook_slots!.length)).toEqual(meta.workbook_slots);
+    expect(meta.slots.slice(meta.workbook_slots!.length)).toEqual([{ key: "neck2", label: "Necklace 2" }]);
+    expect(meta.slots.length).toBe(meta.workbook_slots!.length + 1);
     expect(meta.potential_types).toEqual(["Potential", "Bonus Potential"]);
     expect(meta.rarities.map((r) => r.key)).toEqual(["normal", "rare", "epic", "unique", "legendary", "mystic"]);
     expect(pityCap(meta, "Potential", "normal")).toBe(30);
@@ -76,6 +79,39 @@ describe("slot-exclusive stats", () => {
     expect(statChoices(statOptions(meta, "head"), "Skill Cooldown Decrease (seconds)", NOT_ROLLABLE_ON_SLOT).some((x) => x.warn)).toBe(false);
     expect(statChoices(statOptions(meta, "belt"), "Buff Duration Increase %", NOT_ROLLABLE_ON_SLOT).some((x) => x.warn)).toBe(false);
     expect(statChoices(statOptions(meta, "head"), "Buff Duration Increase %", NOT_ROLLABLE_ON_SLOT).some((x) => x.warn)).toBe(true);
+  });
+});
+
+describe("Necklace 2 (engine-only slot, game update 2026-12-17)", () => {
+  it("rolls Final Damage % like the face accessory (same stats, same values); Final Damage % is offered on cape / legs / face / Necklace 2 only", () => {
+    const only = (stat: string) => meta.slots.map((s) => s.key).filter((k) => statOptions(meta, k).includes(stat));
+    expect(only("Final Damage %")).toEqual(["cape", "legs", "face", "neck2"]);
+    expect(statOptions(meta, "neck2")).toEqual(statOptions(meta, "face"));
+    for (const rarity of ["epic", "unique", "legendary", "mystic"]) {
+      expect(rollValueOptions(meta, "neck2", rarity, 1, "Final Damage %")).toEqual(rollValueOptions(meta, "face", rarity, 1, "Final Damage %"));
+    }
+    expect(rollValueOptions(meta, "neck2", "legendary", 1, "Final Damage %").map((o) => o.value)).toEqual(rollValueOptions(meta, "face", "legendary", 1, "Final Damage %").map((o) => o.value));
+    expect(rollValueOptions(meta, "neck2", "legendary", 1, "Final Damage %")[0].value).toBe(8);
+    expect(rollValueOptions(meta, "neck2", "normal", 1, "Final Damage %")).toEqual([]);
+  });
+  it("a profile saved with the old 15 slots still loads: Necklace 2 is simply a blank row", () => {
+    const old: CubesState = Object.fromEntries(
+      (meta.workbook_slots ?? []).flatMap((s) => meta.potential_types.map((t) => [gearKey(s, t), { ...blankRow(), rarity: "epic", pity: 4 }] as const)),
+    );
+    const n = normalizeCubesState(old);
+    expect(Object.keys(n)).toHaveLength(Object.keys(old).length);
+    expect(Object.keys(n).some((k) => k.startsWith("neck2|"))).toBe(false);
+    for (const t of meta.potential_types) {
+      expect(getRow(n, "neck2", t)).toEqual(blankRow());
+      expect(isConfigured(getRow(n, "neck2", t))).toBe(false);
+    }
+    expect(rowsToCalculate(meta, n, false).some((r) => r.slot === "neck2")).toBe(false);
+    expect(rowsToCalculate(meta, n, true).filter((r) => r.slot === "neck2")).toHaveLength(meta.potential_types.length);
+  });
+  it("a Necklace 2 row round-trips through normalize and the request payload", () => {
+    const st = setRow({}, "neck2", "Potential", { rarity: "legendary", pity: 9, lines: [{ stat: "Final Damage %", value: 8 }, { stat: NONE_STAT, value: null }, { stat: NONE_STAT, value: null }] });
+    expect(normalizeCubesState(st)).toEqual(st);
+    expect(gearPayload(meta, st)).toEqual([{ slot: "neck2", potential_type: "Potential", rarity: "legendary", pity: 9, lines: [{ stat: "Final Damage %", value: 8 }] }]);
   });
 });
 
@@ -207,12 +243,12 @@ describe("gear state", () => {
   function emptyL() {
     return { stat: NONE_STAT, value: null };
   }
-  it("rowsToCalculate: configured rows in sheet order, or all 30", () => {
+  it("rowsToCalculate: configured rows in sheet order, or every slot x track", () => {
     expect(rowsToCalculate(meta, state, false)).toEqual([
       { slot: "head", potential_type: "Potential" },
       { slot: "boots", potential_type: "Bonus Potential" },
     ]);
-    expect(rowsToCalculate(meta, state, true)).toHaveLength(30);
+    expect(rowsToCalculate(meta, state, true)).toHaveLength(meta.slots.length * meta.potential_types.length);
     expect(rowsToCalculate(meta, undefined, false)).toEqual([]);
   });
   it("gearPayload: only configured rows, '(none)' lines dropped, blanks as 0, whole pity", () => {

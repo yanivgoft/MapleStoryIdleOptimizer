@@ -166,7 +166,7 @@ interface EditorProps {
   onState: (s: CubesState) => void;
 }
 
-/** The gear editor: 15 slots x {Potential, Bonus Potential}, rarity + pity + 3 lines each. */
+/** The gear editor: every slot of `meta.slots` (the workbooks' 15 + Necklace 2) x {Potential, Bonus Potential}, rarity + pity + 3 lines each. */
 export function GearEditor({ meta, state, onState }: EditorProps) {
   const update = (slot: string, type: string, row: GearRowState) => onState(setRow(state, slot, type, row));
   return (

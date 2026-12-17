@@ -261,7 +261,7 @@ def class_case(cid):
                 pos.append("")                                          # (none) / a repeat / an unknown name: that slot stays empty
         loadouts[ct] = eq
         slots[ct] = pos + [""] * (max_slots - len(pos))                 # the app's slots of that content type: slot i = the workbook's Slot i, the 5th is free
-    order = [a["key"] for a in schema["artifacts"]["artifacts"]]
+    order = [a["key"] for a in schema["artifacts"]["artifacts"] if a["key"] in cm["artifacts"]["rows"]]      # the artifacts the game added after the workbooks have no row
     table = {k: {"star": None if stars[k] == "Not Unlocked" else stars[k], "lines": [{"rarity": r, "stat": st} for r, st in lines[k]]} for k in order}
     expected["loadouts"] = loadouts                      # content type -> equipped artifact keys (schema order is applied by the app)
     expected["slots"] = slots                            # content type -> the app's slots (artifact key or "" per slot, max_slots entries)
@@ -290,11 +290,11 @@ def class_case(cid):
 
 
 def cubes_case(cid, idx, wb):
-    """PotentialCubes: the 30-row gear table with planted rows (see the comments), written at the map's coordinates.  Returns the expected import: `state` (the
+    """PotentialCubes: the workbook's gear table (workbook slots x 2 tracks) with planted rows (see the comments), written at the map's coordinates.  Returns the expected import: `state` (the
     app's `FormState.cubes`), counts, how many warnings the planted problems must give and message hints.  The planted slots rotate with the class index."""
     cc = MAP[cid]["cubes"]
     T = CUBE_TABLES
-    slots = [s_["key"] for s_ in T["slots"]]
+    slots = list(T["workbookSlots"])         # the workbooks' 15 slots (the engine-only ones, e.g. neck2, have no row in the sheet)
     labels = {s_["key"]: s_["label"] for s_ in T["slots"]}
     ws = wb.create_sheet(cc["sheet"])
     ws["A1"] = "Potential Cubes — Current Gear State"

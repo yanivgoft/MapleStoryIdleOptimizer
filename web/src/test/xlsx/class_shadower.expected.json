@@ -111,7 +111,7 @@
    "max_enemies_hit": null,
    "incoming_hit_rate": 70.0,
    "companion_choice": "Hero",
-   "pvp_fight_length": 74.0
+   "pvp_fight_length": 30
   },
   "EXP Dungeon": {
    "chapter_stage": "90",

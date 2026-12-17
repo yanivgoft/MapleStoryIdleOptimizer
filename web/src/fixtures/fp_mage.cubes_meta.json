@@ -59,7 +59,28 @@
   {
    "key": "pocket",
    "label": "Pocket"
+  },
+  {
+   "key": "neck2",
+   "label": "Necklace 2"
   }
+ ],
+ "workbook_slots": [
+  "head",
+  "cape",
+  "chest",
+  "shoulders",
+  "legs",
+  "belt",
+  "gloves",
+  "boots",
+  "ring",
+  "neck",
+  "eye-accessory",
+  "ring2",
+  "face",
+  "earrings",
+  "pocket"
  ],
  "potential_types": [
   "Potential",
@@ -401,6 +422,25 @@
    "Luk",
    "Luk %",
    "Main Stat % per 4 Levels",
+   "Max Damage Multiplier %",
+   "Max HP %",
+   "Max MP %",
+   "Min Damage Multiplier %",
+   "Str",
+   "Str %"
+  ],
+  "neck2": [
+   "Attack Speed %",
+   "Critical Rate %",
+   "Damage %",
+   "Defense %",
+   "Dex",
+   "Dex %",
+   "Final Damage %",
+   "Int",
+   "Int %",
+   "Luk",
+   "Luk %",
    "Max Damage Multiplier %",
    "Max HP %",
    "Max MP %",
@@ -4709,6 +4749,136 @@
      ]
     }
    }
+  },
+  "neck2": {
+   "epic": {
+    "1": {
+     "Final Damage %": [
+      [
+       3,
+       true
+      ]
+     ]
+    },
+    "2": {
+     "Final Damage %": [
+      [
+       3,
+       true
+      ]
+     ]
+    },
+    "3": {
+     "Final Damage %": [
+      [
+       3,
+       true
+      ]
+     ]
+    }
+   },
+   "unique": {
+    "1": {
+     "Final Damage %": [
+      [
+       5,
+       true
+      ]
+     ]
+    },
+    "2": {
+     "Final Damage %": [
+      [
+       5,
+       true
+      ],
+      [
+       3,
+       false
+      ]
+     ]
+    },
+    "3": {
+     "Final Damage %": [
+      [
+       5,
+       true
+      ],
+      [
+       3,
+       false
+      ]
+     ]
+    }
+   },
+   "legendary": {
+    "1": {
+     "Final Damage %": [
+      [
+       8,
+       true
+      ]
+     ]
+    },
+    "2": {
+     "Final Damage %": [
+      [
+       8,
+       true
+      ],
+      [
+       5,
+       false
+      ]
+     ]
+    },
+    "3": {
+     "Final Damage %": [
+      [
+       8,
+       true
+      ],
+      [
+       5,
+       false
+      ]
+     ]
+    }
+   },
+   "mystic": {
+    "1": {
+     "Final Damage %": [
+      [
+       12,
+       true
+      ]
+     ]
+    },
+    "2": {
+     "Final Damage %": [
+      [
+       12,
+       true
+      ],
+      [
+       8,
+       false
+      ]
+     ]
+    },
+    "3": {
+     "Final Damage %": [
+      [
+       12,
+       true
+      ],
+      [
+       8,
+       false
+      ]
+     ]
+    }
+   }
   }
  },
  "pity_caps": {
@@ -4833,7 +5003,7 @@
   "EV%@500",
   "EV%@1000"
  ],
- "max_rows": 30,
+ "max_rows": 32,
  "limits": {
   "max_pity": 10000,
   "max_line_value": 1000000.0

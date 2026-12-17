@@ -83,7 +83,7 @@ export const HOW_TO_USE: HelpSection = {
           <strong>Stat values</strong> - what one more step of each stat is worth for your current build (% gained per step and "units per +1% DPS").
         </li>
         <li>
-          <strong>Cubes</strong> - enter the potential and bonus-potential lines of your 15 equipment slots (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
+          <strong>Cubes</strong> - enter the potential and bonus-potential lines of your equipment slots, Necklace 2 included (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
           worth rolling.
         </li>
         <li>

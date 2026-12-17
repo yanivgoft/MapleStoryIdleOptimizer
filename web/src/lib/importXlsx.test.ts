@@ -65,12 +65,13 @@ describe("xlsx_map.json matches the engine schemas", () => {
     expect(new Set(Object.values(m.inputs.perContent)).size).toBe(Object.keys(m.inputs.perContent).length);
     expect(Object.values(m.inputs.perContent).some((r) => m.inputs.slotRows.includes(r))).toBe(false);
   });
-  it("every class has the PotentialCubes layout of its builder (15 slots x 2 tracks = 30 rows, 3 lines)", () => {
+  it("every class has the PotentialCubes layout of its builder (the workbooks' slots x 2 tracks, 3 lines; engine-only slots have no row)", () => {
     for (const c of WITH_LAYOUT) {
       const cc = XLSX_MAP[c.schema.class_id].cubes;
       expect(cc.sheet).toBe("PotentialCubes");
       expect([cc.headerRow, cc.firstRow, cc.lastRow]).toEqual([5, 6, 35]);
-      expect(cc.lastRow - cc.firstRow + 1).toBe(CUBE_TABLES.slots.length * CUBE_TABLES.potentialTypes.length);
+      expect(cc.lastRow - cc.firstRow + 1).toBe(CUBE_TABLES.workbookSlots.length * CUBE_TABLES.potentialTypes.length);
+      expect(CUBE_TABLES.slots.map((s) => s.key).slice(0, CUBE_TABLES.workbookSlots.length)).toEqual(CUBE_TABLES.workbookSlots);
       expect([cc.slotCol, cc.typeCol, cc.rarityCol, cc.pityCol]).toEqual([1, 2, 3, 4]);
       expect(cc.lineCols).toEqual([[5, 6], [7, 8], [9, 10]]);
     }
@@ -360,15 +361,18 @@ describe("cube gear import details", () => {
     expect(cubeSlotKey("Eye accessory")).toBe("eye-accessory");
     expect(cubeSlotKey(" EYE_ACCESSORY ")).toBe("eye-accessory");
     expect(cubeSlotKey("Necklace")).toBe("neck");
+    expect(cubeSlotKey("Necklace 2")).toBe("neck2");              // engine-only slot: no workbook row, but a sheet that has one (typed by hand) still imports
+    expect(cubeSlotKey("neck2")).toBe("neck2");
     expect(cubeSlotKey("Ring 2")).toBe("ring2");
     expect(cubeSlotKey("Face accessory")).toBe("face");
     expect(cubeSlotKey("tail")).toBeNull();
   });
   it("only rows with something are stored; the others stay blank for the Cubes tab", () => {
     const keys = Object.keys(r.state.cubes!);
-    expect(keys.length).toBeLessThan(30);
+    expect(keys.length).toBeLessThan(CUBE_TABLES.workbookSlots.length * CUBE_TABLES.potentialTypes.length);
+    expect(keys.some((k) => k.startsWith("neck2|"))).toBe(false);
     const meta = cubesFixture().meta;
-    expect(rowsToCalculate(meta, r.state.cubes, true)).toHaveLength(30);
+    expect(rowsToCalculate(meta, r.state.cubes, true)).toHaveLength(meta.slots.length * meta.potential_types.length);
     expect(rowsToCalculate(meta, r.state.cubes, false)).toHaveLength(keys.length);
     const blank = meta.slots.flatMap((s) => meta.potential_types.map((t) => [s.key, t] as const)).find(([s, t]) => !keys.includes(`${s}|${t}`))!;
     expect(getRow(r.state.cubes, blank[0], blank[1]).lines.every((l) => l.stat === "(none)")).toBe(true);

@@ -15,7 +15,7 @@ and ``<id>.sensitivity_meta.json`` (GET /sensitivity/meta).
 
     .venv/bin/python web/scripts/gen_fixtures.py --sensitivity-only    # only the sensitivity fixtures (+ the stat_values flags in classes.json)
 
-For the same classes the cube tabs' fixtures: ``<id>.cubes_meta.json`` (GET /cubes/meta), ``<id>.cubes_case.json`` ({gear, result}: POST /cubes, all 30 rows, for a sample
+For the same classes the cube tabs' fixtures: ``<id>.cubes_meta.json`` (GET /cubes/meta), ``<id>.cubes_case.json`` ({gear, result}: POST /cubes, every slot x track row, for a sample
 gear), ``<id>.equipment_case.json`` ({request, result}: POST /equipment-compare) and ``<id>.potentials_case.json`` ({request, result, rate_by_stat}: POST /artifact-potentials;
 rate_by_stat = DPS per unit of every artifact-potential stat, so mock mode can recompute edits).  The full cube call takes ~6 s without numpy.
 

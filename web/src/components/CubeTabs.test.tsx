@@ -25,7 +25,7 @@ const state: CubesState = {
   [gearKey("head", "Potential")]: { rarity: "epic", pity: 12, lines: [{ stat: "Damage %", value: 12 }, { stat: "(none)", value: null }, { stat: "(none)", value: null }] },
   [gearKey("boots", "Bonus Potential")]: { ...blankRow(), rarity: "unique" },
 };
-const doneRun: RunState = { ...IDLE_RUN, phase: "done", done: 30, total: 30, rows: fx.cubes.result.rows, baseline: fx.cubes.result.baseline_total, notes: ["above"], key: "k" };
+const doneRun: RunState = { ...IDLE_RUN, phase: "done", done: fx.cubes.result.rows.length, total: fx.cubes.result.rows.length, rows: fx.cubes.result.rows, baseline: fx.cubes.result.baseline_total, notes: ["above"], key: "k" };
 
 function cubesView(over: Partial<Parameters<typeof CubesView>[0]> = {}) {
   return strip(
@@ -37,9 +37,9 @@ function cubesView(over: Partial<Parameters<typeof CubesView>[0]> = {}) {
 }
 
 describe("Cubes tab", () => {
-  it("gear editor: 15 slots x 2 tracks, rarity / pity / 3 lines, pity caps per track, saved values shown", () => {
+  it("gear editor: every slot x 2 tracks, rarity / pity / 3 lines, pity caps per track, saved values shown", () => {
     const html = strip(renderToString(<GearEditor meta={meta} state={state} onState={noop} />));
-    expect((html.match(/data-row="/g) ?? []).length).toBe(30);
+    expect((html.match(/data-row="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
     for (const s of meta.slots) expect(html).toContain(`>${s.label}</td>`);
     expect(html).toContain('aria-label="Head Potential rarity"');
     expect(html).toContain('aria-label="Head Potential pity count"');
@@ -93,24 +93,25 @@ describe("Cubes tab", () => {
     expect(html).toContain("Ring of Cycles");
     expect(html).toContain("Calculate (2 rows)");
     expect(html).not.toContain("Recommendations");
-    expect(cubesView({ includeBlank: true })).toContain("Calculate (30 rows)");
+    expect(cubesView({ includeBlank: true })).toContain(`Calculate (${meta.slots.length * meta.potential_types.length} rows)`);
     expect(cubesView({ state: {} })).toContain("Fill in at least one row");
     expect(cubesView({ state: {} })).toMatch(/<button[^>]*disabled[^>]*>Calculate \(0 rows\)/);
   });
   it("progress bar while running (with Cancel), done / cancelled / stopped wording", () => {
-    const running = cubesView({ run: { ...doneRun, phase: "running", done: 12, total: 30, rows: fx.cubes.result.rows.slice(0, 12) } });
+    const total = doneRun.total;
+    const running = cubesView({ run: { ...doneRun, phase: "running", done: 12, total, rows: fx.cubes.result.rows.slice(0, 12) } });
     expect(running).toContain(">Cancel<");
     expect(running).toContain('aria-valuenow="12"');
-    expect(running).toContain('aria-valuemax="30"');
-    expect(running).toContain("12 / 30 rows");
-    expect(running).toContain("width:40%");
+    expect(running).toContain(`aria-valuemax="${total}"`);
+    expect(running).toContain(`12 / ${total} rows`);
+    expect(running).toContain(`width:${Math.round((12 / total) * 100)}%`);
     expect(cubesView({ run: { ...doneRun, phase: "cancelled" } })).toContain("(cancelled)");
     expect(cubesView({ run: { ...doneRun, phase: "error", status: { ...IDLE_STATUS, error: "boom" } } })).toContain("(stopped)");
     expect(cubesView({ run: doneRun })).toContain("(done)");
   });
   it("ranked recommendations: every row, the columns, verdict chips with their reason, EV at the chosen milestone", () => {
     const html = cubesView({ run: doneRun, cubes: 200, countText: "200", onCsv: noop });
-    expect((html.match(/data-verdict="/g) ?? []).length).toBe(30);
+    expect((html.match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
     for (const h of ["Worth now (% of Total DPS)", "Cubes until rolling pays off", "Cubes for 50% chance of an upgrade", "Cubes for 75% chance of an upgrade", "Average gain after 200 cubes", "Worth rolling?"]) expect(html).toContain(h);
     for (const old of ["Cubes to positive EV: ", "N for 50%: ", "N for 75%: ", "EV @ 200 cubes: "]) expect(html).toContain(`title="${old}`); // the old wording stays in the tooltips
     expect(html).toMatch(/data-verdict="(yes|maybe|marginal|no)"/);
@@ -129,7 +130,7 @@ describe("Cubes tab", () => {
       const first = blocks[i].match(/data-row="([^"]+)" data-verdict/)![1];
       const best = fx.cubes.result.rows.filter((r) => r.potential_type === type).sort((a, b) => evPctAt(b, 200) - evPctAt(a, 200))[0];
       expect(first).toBe(`${best.slot}|${type}`);
-      expect((blocks[i].match(/data-verdict="/g) ?? []).length).toBe(15);
+      expect((blocks[i].match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length);
       expect(blocks[i]).not.toContain(type === "Potential" ? "|Bonus Potential" : "|Potential\"");
     }
   });

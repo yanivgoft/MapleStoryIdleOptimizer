@@ -114,11 +114,40 @@ def test_roll_table_matches_builder():
     table = {}
     for slot, rarity, line, entry in mod._iter_potential_line_entries():
         table.setdefault((slot, rarity, line), []).append((entry["stat"], float(entry["value"]), float(entry["weight"])))
-    assert table == cubes.roll_table()
-    assert list(mod.CUBE_SLOTS) == cubes.CUBE_SLOTS and list(mod.RARITY_ORDER) == cubes.RARITY_ORDER
+    engine_table = cubes.roll_table()
+    only = set(cubes.ENGINE_ONLY_CUBE_SLOTS)                       # slots the game added after the (frozen) workbooks: not in the builder, tested in test_engine_only_slots
+    assert {k: v for k, v in engine_table.items() if k[0] not in only} == table
+    assert {k[0] for k in engine_table if k[0] in only} == only
+    assert list(mod.CUBE_SLOTS) == cubes.WORKBOOK_CUBE_SLOTS == cubes.CUBE_SLOTS[:len(mod.CUBE_SLOTS)] and list(mod.RARITY_ORDER) == cubes.RARITY_ORDER
     assert list(mod.CUBE_MILESTONES) == cubes.CUBE_MILESTONES
     assert sorted(mod.ALL_POTENTIAL_STATS) == cubes.all_potential_stats()
     assert mod.RARITY_UPGRADE_RATES == cubes.rarity_rates()
+
+
+def test_engine_only_slots():
+    """Necklace 2 (``neck2``, game update 2026-12-17): engine-only (the workbooks keep 15 slots), listed LAST, rolls Final Damage % exactly like the face accessory
+    (the same table) and no other slot gained or lost a line."""
+    assert cubes.ENGINE_ONLY_CUBE_SLOTS == ["neck2"]
+    assert cubes.CUBE_SLOTS == cubes.WORKBOOK_CUBE_SLOTS + cubes.ENGINE_ONLY_CUBE_SLOTS and len(set(cubes.CUBE_SLOTS)) == len(cubes.CUBE_SLOTS)
+    assert [r["slot"] for r in cubes.default_gear()] == [s for s in cubes.CUBE_SLOTS for _t in cubes.POTENTIAL_TYPES]
+    assert [r["slot"] for r in cubes.default_gear(cubes.WORKBOOK_CUBE_SLOTS)] == [s for s in cubes.WORKBOOK_CUBE_SLOTS for _t in cubes.POTENTIAL_TYPES]
+    table = cubes.roll_table()
+    for rarity in cubes.RARITY_ORDER:
+        for line in (1, 2, 3):
+            assert table.get(("neck2", rarity, line)) == table.get(("face", rarity, line)), (rarity, line)
+    fd = {r: {v for s, v, _w in table.get(("neck2", r, 1), []) if s == "Final Damage %"} for r in cubes.RARITY_ORDER}
+    assert fd == {"normal": set(), "rare": set(), "epic": {3.0}, "unique": {5.0}, "legendary": {8.0}, "mystic": {12.0}}
+    # Final Damage % is rolled on face / cape / legs / neck2 (generic pool: none), and nowhere else as a slot-specific line
+    rolled_by = {s for (s, _r, _l), entries in table.items() if s != "ALL" and any(st == "Final Damage %" for st, _v, _w in entries)}
+    assert rolled_by == {"face", "cape", "legs", "neck2"}
+    assert not any(st == "Final Damage %" for (s, _r, _l), entries in table.items() if s == "ALL" for st, _v, _w in entries)
+    p = cubes.Pricing.from_dict(dict(baseline_dps=1e6, dps_per_unit=cubes.dps_per_unit_table(cc.SYNTH_RATES, level=150)))
+    for rarity, line in (("legendary", ("Final Damage %", 8.0)), ("unique", ("Final Damage %", 5.0)), ("epic", ("Final Damage %", 3.0))):
+        for pt in cubes.POTENTIAL_TYPES:
+            base = dict(potential_type=pt, rarity=rarity, pity=7, lines=[line, (cubes.NONE_STAT, 0.0), (cubes.NONE_STAT, 0.0)])
+            a, b = (cubes.recommend([dict(base, slot=s)], p, backend="python")[0] for s in ("neck2", "face"))
+            assert {k: v for k, v in a.items() if k != "slot"} == {k: v for k, v in b.items() if k != "slot"}
+            assert a["current_value"] > 0 and a["milestone_ev"][1000] > 0
 
 
 def test_separate_pity_caps():
@@ -387,7 +416,7 @@ def test_exact_stats_leave_everything_else_alone():
         assert close(a["current_value"], b["current_value"], 1e-11, 1e-3) and a["smallest_n"] == b["smallest_n"]
         for n in (5, 40):
             assert close(a["milestone_ev"][n], b["milestone_ev"][n], 1e-9, 1e-3), (a["slot"], a["potential_type"], n)
-    # model evaluations stay small (memoised per total) for a full 30-row sheet
+    # model evaluations stay small (memoised per total) for a full sheet
     full = cubes.default_gear()
     for r in full:
         r.update(rarity="legendary")
@@ -411,7 +440,7 @@ if __name__ == "__main__":
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
     t0 = time.time()
-    for fn in (test_roll_table_matches_builder, test_separate_pity_caps, test_dps_per_unit_table_matches_workbook, test_properties, test_ev_curve_for_every_cube_count,
+    for fn in (test_roll_table_matches_builder, test_engine_only_slots, test_separate_pity_caps, test_dps_per_unit_table_matches_workbook, test_properties, test_ev_curve_for_every_cube_count,
                test_adapter_from_sensitivity, test_exact_companion_held_line_and_threshold, test_exact_cdr_and_buff_duration_lines, test_exact_stats_leave_everything_else_alone):
         fn()
         print(f"ok: {fn.__name__}", flush=True)

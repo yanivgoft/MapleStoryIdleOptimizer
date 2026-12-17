@@ -42,6 +42,8 @@ export type RollValues = Record<string, Record<string, Record<string, Record<str
 export interface CubesMeta {
   class_id: string;
   slots: SlotMeta[];
+  /** the slots of the Excel workbooks' PotentialCubes table (a prefix of `slots`); the rest are engine-only slots the game added later (Necklace 2).  Absent in an old cached meta. */
+  workbook_slots?: string[];
   potential_types: string[];
   rarities: RarityMeta[];
   none_stat: string;
@@ -265,7 +267,7 @@ export function rarityLabel(meta: CubesMeta | null, rarity: string): string {
 }
 
 // ---- request building ---------------------------------------------------------------------------------------------------------------------------
-/** Rows to calculate: the configured ones (or, with `includeBlank`, all 15 slots x 2 types), in sheet order. */
+/** Rows to calculate: the configured ones (or, with `includeBlank`, every slot x 2 types), in sheet order. */
 export function rowsToCalculate(meta: CubesMeta, state: CubesState | undefined, includeBlank: boolean): RowRef[] {
   const out: RowRef[] = [];
   for (const s of meta.slots) {
@@ -301,7 +303,7 @@ export function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** Rows per request of a Calculate run: 6 rows (3 slots) = 5 requests for the whole sheet, comfortably under the API's 20 per minute for cube calls. */
+/** Rows per request of a Calculate run: 6 rows (3 slots) = 6 requests for the whole 32-row sheet, comfortably under the API's 20 per minute for cube calls. */
 export const CUBES_CHUNK_ROWS = 6;
 
 /** Parse a line / pity / attack input: blank = null, otherwise a non-negative number (the API's own bounds are re-checked server side). */

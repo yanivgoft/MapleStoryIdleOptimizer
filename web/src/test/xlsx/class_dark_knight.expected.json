@@ -111,7 +111,7 @@
    "boss_normal_weight_choice": null,
    "max_enemies_hit": null,
    "companion_choice": "Hero",
-   "pvp_fight_length": 74.0
+   "pvp_fight_length": 30
   },
   "EXP Dungeon": {
    "chapter_stage": "90",

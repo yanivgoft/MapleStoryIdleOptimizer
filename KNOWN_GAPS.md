@@ -2500,3 +2500,13 @@ These notes supersede older workbook timings. A configured time describes when a
 * **Skill-level growth past 1000**: the linear curves (12, 21, 22, 23) keep their last slope without a cap (levels above 1000 are never reached in practice); the tabulated curves still end at 1000.
 * **Icy Soul Rock**: its MP recovery runs whatever the current MP; the MP only sets the crit-damage band (owner).  **Early chapters**: no notes or Peach special cases for content before about chapter 10 (nobody optimises there): the Breakthrough chapter 1-2 walk note and the "no boss buff record" note were removed.
 * **Brain Scrambler** roll count and Corsair event counting: see `QUESTIONS_FOR_CODEX.md` / "Corsair proc sources" above.
+
+## Necklace 2 equipment slot (2026-12-17, engine / API / web only - the frozen workbooks keep 15 slots)
+
+The game added an equipment slot "Necklace 2" (id `neck2`).  Its special potential line is Final Damage % with the same tiers as the face accessory (epic 3 / unique 5 / legendary 8 / mystic 12; `SLOT_SPECIAL_BLOCKS["neck2"]`); the generic pool is shared with every slot.  Assumption: the rest of its potential data (roll weights, pity caps, the lines' fallback to the previous tier) is that of the other special slots; it was not measured separately.  Not changed: Necklace 1 keeps All Skill Level.
+
+* Engine-only, like the 5th artifact slot: `cubes.WORKBOOK_CUBE_SLOTS` (the 15 the builders / `potential_cubes_ev.py` / workbook goldens know) vs `cubes.CUBE_SLOTS` (+ `neck2`, listed last).  The builders, verify scripts and workbook-derived goldens (`cubes_golden.json`) are untouched; `tests/golden/test_cubes.py` compares the roll table with the builder's for the workbook slots only and checks neck2 == face apart (`test_engine_only_slots`).
+* An Excel import cannot fill Necklace 2 (the sheets have no row for it; a hand-typed "Necklace 2" row would still be read); an older saved profile / client request with 15 slots validates and Necklace 2 is a blank row.
+* Equipment compare has no slot concept (an equip = Attack + up to 5 lines), so nothing changed there: a Necklace 2 piece is just a Final Damage % line.
+* Engine-native snapshots (cube pricing over all slots) were refreshed: only neck2 rows were added.
+

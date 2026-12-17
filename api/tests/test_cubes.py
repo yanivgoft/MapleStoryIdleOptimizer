@@ -81,7 +81,10 @@ def test_meta_matches_engine_tables(client):
     r = client.get(CUBES + "/meta")
     assert r.status_code == 200
     m = r.json()
-    assert [s["key"] for s in m["slots"]] == cubes.CUBE_SLOTS and len(m["slots"]) == 15
+    assert [s["key"] for s in m["slots"]] == cubes.CUBE_SLOTS and len(m["slots"]) == len(cubes.WORKBOOK_CUBE_SLOTS) + len(cubes.ENGINE_ONLY_CUBE_SLOTS)
+    assert [s["key"] for s in m["slots"]][:len(cubes.WORKBOOK_CUBE_SLOTS)] == cubes.WORKBOOK_CUBE_SLOTS              # the workbook slots keep their order, engine-only ones come last
+    assert m["workbook_slots"] == cubes.WORKBOOK_CUBE_SLOTS and m["max_rows"] == len(m["slots"]) * len(m["potential_types"])
+    assert m["slots"][-1] == {"key": "neck2", "label": "Necklace 2"} and len(m["slots"]) == 16
     assert m["potential_types"] == ["Potential", "Bonus Potential"]
     assert [x["key"] for x in m["rarities"]] == cubes.RARITY_ORDER
     assert m["stats"] == cubes.all_potential_stats()
@@ -231,15 +234,15 @@ def test_only_selects_rows_and_types(client):
     assert rows[0]["rarity"] == "legendary" and rows[0]["pity"] == 100
 
 
-def test_full_call_has_30_rows():
+def test_full_call_has_a_row_per_slot_and_track():
     c = make_client()
     t0 = time.perf_counter()
     r = c.post(CUBES, json={**CASE, "gear": GEAR})
     assert r.status_code == 200, r.text
     rows = r.json()["rows"]
-    assert len(rows) == 30 and {(x["slot"], x["potential_type"]) for x in rows} == {(s, t) for s in cubes.CUBE_SLOTS for t in cubes.POTENTIAL_TYPES}
+    assert len(rows) == len(cubes.CUBE_SLOTS) * len(cubes.POTENTIAL_TYPES) and {(x["slot"], x["potential_type"]) for x in rows} == {(s, t) for s in cubes.CUBE_SLOTS for t in cubes.POTENTIAL_TYPES}
     # CSV order: Potential first, then Bonus Potential, each by smallest N ascending (never-positive last)
-    assert [x["potential_type"] for x in rows] == ["Potential"] * 15 + ["Bonus Potential"] * 15
+    assert [x["potential_type"] for x in rows] == ["Potential"] * len(cubes.CUBE_SLOTS) + ["Bonus Potential"] * len(cubes.CUBE_SLOTS)
     for t in cubes.POTENTIAL_TYPES:
         ns = [x["smallest_n"] if x["smallest_n"] is not None else math.inf for x in rows if x["potential_type"] == t]
         assert ns == sorted(ns)
@@ -382,7 +385,7 @@ def test_cubes_validation_errors(client):
 
 def test_rarity_is_case_insensitive_and_defaults_fill_in(client):
     rows, errors = features.validate_gear([{"slot": "cape", "rarity": " Epic "}])
-    assert not errors and len(rows) == 30 and next(r for r in rows if r["slot"] == "cape" and r["potential_type"] == "Potential")["rarity"] == "epic"
+    assert not errors and len(rows) == len(cubes.CUBE_SLOTS) * len(cubes.POTENTIAL_TYPES) and next(r for r in rows if r["slot"] == "cape" and r["potential_type"] == "Potential")["rarity"] == "epic"
     assert [(r["slot"], r["potential_type"]) for r in rows] == [(g["slot"], g["potential_type"]) for g in cubes.default_gear()]
     full, errors = features.validate_gear(None)
     assert not errors and full == [dict(g, lines=list(g["lines"]), pity=0) for g in cubes.default_gear()]
@@ -616,3 +619,48 @@ def test_sensitivity_endpoint_is_untouched_by_the_new_extras(client):
     # include_potentials is deliberately NOT part of /sensitivity (see api/README): an unknown key is still rejected there
     r = client.post("/api/classes/fp_mage/sensitivity", json={**CASE, "include_potentials": True})
     assert r.status_code == 422 and r.json()["errors"][0]["field"] == "include_potentials"
+
+
+# ---- Necklace 2 (engine-only slot, game update 2026-12-17) -----------------------------------------------------------------------------------
+def test_neck2_meta_and_rolls_final_damage_like_the_face_accessory(client):
+    m = client.get(CUBES + "/meta").json()
+    assert "neck2" in [s["key"] for s in m["slots"]]
+    fd_slots = [s for s in cubes.CUBE_SLOTS if "Final Damage %" in m["stats_by_slot"][s]]
+    assert fd_slots == ["cape", "legs", "face", "neck2"]                        # in slot order; unchanged for the three older slots
+    assert m["stats_by_slot"]["neck2"] == m["stats_by_slot"]["face"]
+    assert m["roll_values"]["neck2"] == m["roll_values"]["face"]
+    assert {r: m["roll_values"]["neck2"][r]["1"]["Final Damage %"][0][0] for r in ("epic", "unique", "legendary", "mystic")} == {"epic": 3, "unique": 5, "legendary": 8, "mystic": 12}
+
+
+def test_neck2_row_prices_like_the_same_line_on_the_face(client):
+    line = {"stat": "Final Damage %", "value": 8}
+    rows = {}
+    for slot in ("neck2", "face"):
+        r = client.post(CUBES, json={**CASE, "gear": [{"slot": slot, "potential_type": "Potential", "rarity": "legendary", "pity": 10, "lines": [line]}], "only": [slot]})
+        assert r.status_code == 200, r.text
+        rows[slot] = r.json()["rows"]
+        assert [(x["slot"], x["potential_type"]) for x in rows[slot]] == [(slot, "Potential"), (slot, "Bonus Potential")]
+    for a, b in zip(rows["neck2"], rows["face"]):
+        assert {k: v for k, v in a.items() if k != "slot"} == {k: v for k, v in b.items() if k != "slot"}
+    assert rows["neck2"][0]["current_value"] > 0
+
+
+def test_old_fifteen_row_requests_still_validate_and_get_the_blank_new_slot(client):
+    """A client (saved profile / older web build) that sends only the workbook's 15 slots: accepted, the neck2 rows are filled in blank."""
+    old = [{"slot": s, "potential_type": t, "rarity": "unique", "pity": 3, "lines": [{"stat": "Damage %", "value": 9}]} for s in cubes.WORKBOOK_CUBE_SLOTS for t in cubes.POTENTIAL_TYPES]
+    rows, errors = features.validate_gear(old)
+    assert not errors and len(rows) == len(old) + len(cubes.ENGINE_ONLY_CUBE_SLOTS) * len(cubes.POTENTIAL_TYPES)
+    blank = [r for r in rows if r["slot"] in cubes.ENGINE_ONLY_CUBE_SLOTS]
+    assert blank and all(r["rarity"] == "normal" and r["pity"] == 0 and list(r["lines"]) == [(cubes.NONE_STAT, 0.0)] * 3 for r in blank)
+    r = client.post(CUBES, json={**CASE, "gear": old, "only": ["neck2"]})
+    assert r.status_code == 200 and {x["slot"] for x in r.json()["rows"]} == {"neck2"}
+    over = old + [{"slot": "neck2", "potential_type": t} for t in cubes.POTENTIAL_TYPES] + [{"slot": "head", "potential_type": "Potential"}]
+    assert features.validate_gear(over)[0] is None                                # more rows than slots x tracks: still refused
+
+
+def test_equipment_compare_takes_a_final_damage_line_of_a_necklace_2_piece(client):
+    """Equipment compare has no slot field (a piece is attack + up to 5 lines): a Necklace 2 line is just a Final Damage % line."""
+    body = {**CASE, "current": {"attack": 0, "lines": []}, "new": {"attack": 0, "lines": [{"stat": "Final Damage %", "value": 8}]}}
+    r = client.post(EQUIP, json=body)
+    assert r.status_code == 200, r.text
+    assert r.json()["delta_pct"] > 0

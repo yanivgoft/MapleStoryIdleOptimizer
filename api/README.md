@@ -69,16 +69,16 @@ Same capability gate as `/sensitivity` (`registry.SENSITIVITY_CLASSES`, today FP
 are the compute inputs (same validator, incl. `artifacts`) plus extra keys (anything else is a compute input; 422 `{detail: "Invalid inputs", errors: [{field, message}]}` as everywhere).
 The code is `api/features.py` (validation, meta, pricing caches, the three computations); the maths is `engine/cubes.py`, `equipment.py`, `potentials.py`.
 
-* `GET .../cubes/meta` (static, cheap, not rate limited with the others): `slots` [{key, label}] (15), `potential_types`, `rarities` [{key, label}] (`normal` .. `mystic`), `stats` (every stat selectable on a line),
+* `GET .../cubes/meta` (static, cheap, not rate limited with the others): `slots` [{key, label}] (every slot of `engine.cubes.CUBE_SLOTS`: the workbooks' 15 + the engine-only `neck2` "Necklace 2", last), `workbook_slots` (the 15 of the frozen workbooks), `max_rows`, `potential_types`, `rarities` [{key, label}] (`normal` .. `mystic`), `stats` (every stat selectable on a line),
   `stats_by_slot` (what the slot can roll; Skill Cooldown Decrease only on the hat, Buff Duration Increase only on the belt, like the other slot-exclusive lines), `roll_values` {`ALL` | slot: {rarity: {line `1`..`3`: {stat: [[value, prime], ...]}}}} (the values a line can show, prime first then descending: the pool shared by every slot once + each slot's own additions, ~18 KB / ~2 KB gzipped; a client merges `ALL` and the slot), `pity_caps` {Potential | Bonus Potential: {rarity: cap}} (**separate tables**, CLAUDE.md item 17), `upgrade_rates`, `milestones` (24 cube counts), `max_cubes`,
   `csv_columns`, `limits`, `equipment` {stats (21), lines (5)} and `artifact_potentials` {rarities, stats, values {stat: {rarity: value}}, line_min_star, artifacts [{key, label, rank, lines, default_star}]}.
 * `POST .../cubes`: extra keys `gear` = list of `{slot, potential_type: "Potential"|"Bonus Potential", rarity: normal|rare|epic|unique|legendary|mystic (case-insensitive), pity: whole number >= 0,
   lines: [{stat, value} x <= 3]}` (any row may be omitted = normal, pity 0, no lines; a (slot, type) pair once; stats from `meta.stats` or "(none)"; values 0 .. 1e6) and `only` = which rows to compute (slot ids
-  = both tracks, and / or `{slot, potential_type}` objects; default all 30).  The engine always sees the whole gear (the other rows' summoning-time lines move the pricing), `only` just limits the work, so the UI
+  = both tracks, and / or `{slot, potential_type}` objects; default all slots x 2 tracks).  The engine always sees the whole gear (the other rows' summoning-time lines move the pricing), `only` just limits the work, so the UI
   asks a few slots at a time and shows rows as they arrive.  Answer: `{class_id, baseline_total, milestones, csv_columns, backend, notes, rows: [engine.cubes.recommend row: slot, potential_type, rarity, pity, lines,
   current_value(_pct), line_loss[3] / line_loss_pct[3] / row_loss(_pct) (real DPS lost by removing one held line / the row's lines), smallest_n, n_for_50pct, n_for_75pct, milestone_ev{n}, milestone_ev_pct{n}, ev_pct_by_cubes[0..max_cubes]]}` in the script's CSV order (Potential first, then Bonus Potential, each by smallest N, never-positive last);
   `ev_pct_by_cubes` (added 2026-11-24, 6 significant digits, index n = EV as % of Total DPS after n cubes) lets the web app price an exact typed cube count without another request (~8 KB per row: a 6-row chunk grows from ~9 KB to ~57 KB, gzip from ~3.7 KB to ~24.5 KB; clients fall back to the milestones when it is absent).  `null` = not reached within `max_cubes`.  A character's prices (sensitivity stats + CDR + summon-time parts, ~1 s) are built once and cached, so every later chunk of the same character costs only its own rows
-  (~0.2 s per row without numpy; the full 30 rows ~3-6 s).  Results are cached PER ROW (key = hash of class, validated inputs, the gear's total summoning-time %, the row's own state and the summoning time on the
+  (~0.2 s per row without numpy; the full 32 rows ~3-7 s).  Results are cached PER ROW (key = hash of class, validated inputs, the gear's total summoning-time %, the row's own state and the summoning time on the
   other rows) in an LRU+TTL cache: `X-Cache: HIT` (all rows cached) / `PARTIAL` / `MISS`; editing one slot re-computes only that slot.
 * `POST .../equipment-compare`: extra keys `current` / `new` = `{attack: number >= 0 (the fixed Attack line), lines: [{stat, value} x <= 5]}` (stats from `meta.equipment.stats` or "(none)").  Answer: the engine's
   `compare` (`current` / `new` {rows (6: stat, value, gain, first, group, factor), total_gain, pct}, `delta_pct`, `delta_dps`, `better`) + `baseline_total`, `crit_rate_total`, `crit_priced_as_crit_damage`
@@ -108,7 +108,7 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 | `MSI_SENS_WORKERS` | 2 | sensitivity evaluations running at the same time |
 | `MSI_RATE_LIMIT_CUBES_PER_MIN` | 20 | per-IP limit of `POST .../cubes` (same window); 0 disables |
 | `MSI_RATE_LIMIT_COMPARE_PER_MIN` | 60 | per-IP limit of `POST .../equipment-compare` and `.../artifact-potentials`; 0 disables |
-| `MSI_CUBES_CACHE_ENTRIES` | 256 | LRU size of the per-row cube result cache (a full call = 30 rows); 0 disables it and the pricing caches |
+| `MSI_CUBES_CACHE_ENTRIES` | 256 | LRU size of the per-row cube result cache (a full call = 32 rows); 0 disables it and the pricing caches |
 | `MSI_CUBES_CACHE_TTL_S` | 600 | lifetime of a cached cube row / character pricing |
 | `MSI_CUBES_TIMEOUT_S` | 45 | request guard of `/cubes` (504 after this) |
 | `MSI_CUBES_WORKERS` | 2 | cube evaluations running at the same time |
