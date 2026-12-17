@@ -245,7 +245,7 @@ def test_adapter_from_sensitivity():
     inp.update(level=140, flat_attack=1_209_199, flat_int=60000, int_pct=150, luk=3000, crit_rate=80, crit_damage=150, damage=200, skill_cooldown_decrease=1.5,
                companion_choice="Blaze Wizard", companion_level=10, companion_summon_time_increase_pct=20, companion_potential_lines_pct=12)
     sens = sensitivity.run(fp_mage, inp, which=["stats", "cdr", "summon_time"])
-    p = cubes.pricing_from_sensitivity(sens, inp)
+    p = cubes.pricing_from_sensitivity(sens, inp, exact_stats="legacy")      # (legacy = the 2026-11-25 pricing: the lines-mode default is tested in test_line_removal_pricing.py)
     rates = cubes.sweep_rates(sens)
     assert p.baseline_dps == sens["baseline_total"] and p.cdr_current == 1.5
     assert p.dps_per_unit["Damage %"] == rates["damage"] and p.dps_per_unit["Main Stat Per Level"] == rates["flat_int"] * 140
@@ -260,11 +260,11 @@ def test_adapter_from_sensitivity():
     # crit cap: raise the crit total above 100 -> priced as Critical Damage; Ring of Cycles equipped -> the literal rate again
     inp2 = dict(inp, crit_rate=100)
     sens2 = sensitivity.run(fp_mage, inp2, which=["stats", "cdr"])
-    p2 = cubes.pricing_from_sensitivity(sens2, inp2, cdr_exact=None)
+    p2 = cubes.pricing_from_sensitivity(sens2, inp2, cdr_exact=None, exact_stats="legacy")
     assert p2.dps_per_unit["Critical Rate %"] == cubes.sweep_rates(sens2)["crit_damage"]
     inp3 = dict(inp2, artifacts=[{"key": "ring_of_cycles", "star": 5}])
     sens3 = sensitivity.run(fp_mage, inp3, which=["stats", "cdr"])
-    p3 = cubes.pricing_from_sensitivity(sens3, inp3, cdr_exact=None)
+    p3 = cubes.pricing_from_sensitivity(sens3, inp3, cdr_exact=None, exact_stats="legacy")
     assert p3.dps_per_unit["Critical Rate %"] == cubes.sweep_rates(sens3)["crit_rate"]
     # end to end: a few rows priced with the real pricing
     gear = cubes.default_gear()
@@ -284,7 +284,7 @@ def _live(content, typed_cdr=1.5, typed_buff=20.0, typed_sum=0.0, gear=None, com
                companion_potential_lines_pct=cubes.companion_lines_pct(gear or []), timeline_mode="Average")
     inp.update(over)
     sens = sensitivity.run(fp_mage, dict(inp), which=["stats", "cdr", "summon_time"])
-    return inp, sens, cubes.pricing_from_sensitivity(sens, dict(inp), fp_mage), sensitivity._Base(dict(inp), class_module=fp_mage)
+    return inp, sens, cubes.pricing_from_sensitivity(sens, dict(inp), fp_mage, exact_stats="legacy"), sensitivity._Base(dict(inp), class_module=fp_mage)
 
 
 def _g(base, key, total_with, total_without):

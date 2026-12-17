@@ -5,6 +5,9 @@
                             {"attack": 2200, "lines": [("Final Damage %", 6), ("Min Damage %", 15)]}, rates, total_dps)
     out["delta_pct"]            # new % of Total DPS - current % of Total DPS
 
+NOTE (2026-12-17): the app no longer prices equipment with this module - ``line_pricing.equipment_exact`` evaluates both items on the real model (the typed stats contain the
+current item: it is REMOVED, the new one added).  What follows is the workbook's sheet (``rate x value``), kept as the frozen reference (``tests/golden/test_equipment.py``).
+
 Each equip = a fixed ``Attack (flat)`` line plus up to 5 lines whose stat comes from the 21-stat dropdown (``DROPDOWN_STATS``) + a typed value.  The gain of a line
 is ``value x DPS per unit of its stat`` (``rates`` = {sweep key: DPS of +1} = the Sensitivity sheet's column H, ``cubes.sweep_rates(sens_result)``); lines
 on the SAME stat add (including a dropdown line on "Attack (flat)", which merges into the fixed Attack line), different stats compound multiplicatively:
@@ -41,9 +44,14 @@ STAT_TO_SWEEP_KEY = {
     "Attack Speed %": "attack_speed",
     "Max MP (flat)": "mp_flat",
     "Max MP %": "mp_pct_equips",
+    "Skill Cooldown Decrease (seconds)": "skill_cooldown_decrease",
+    "Buff Duration Increase %": "buff_duration_increase_pct",
+    "Companion Summoning Time Increase %": "companion_summon_time_increase_pct",
 }
-ENGINE_ONLY_STATS = ("Max MP (flat)", "Max MP %")          # not in the workbook's dropdown
-DROPDOWN_STATS = list(STAT_TO_SWEEP_KEY)        # the 21 stats of the workbook's dropdown + the two engine-only MP stats
+# not in the workbook's dropdown: the MP stats and, since 2026-12-17 (lines priced on the real model), the three step stats a piece of gear can carry (Cooldown Decrease on a hat, Buff Duration
+# on a belt, Companion Summoning Time on boots): each is evaluated as a whole-item model run, never by a rate
+ENGINE_ONLY_STATS = ("Max MP (flat)", "Max MP %", "Skill Cooldown Decrease (seconds)", "Buff Duration Increase %", "Companion Summoning Time Increase %")
+DROPDOWN_STATS = list(STAT_TO_SWEEP_KEY)        # the 21 stats of the workbook's dropdown + the engine-only ones
 N_LINES = 5                                     # dropdown lines per equip (rows 6-10; row 5 is the fixed Attack line)
 
 

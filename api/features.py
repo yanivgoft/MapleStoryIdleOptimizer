@@ -378,8 +378,10 @@ class PricingService:
         kw = {} if clock is None else {"clock": clock}
         self.rates = TTLCache(rates_entries, ttl_s, **kw)
         self.pricing = TTLCache(pricing_entries, ttl_s, **kw)
+        self.runners = TTLCache(pricing_entries, ttl_s, **kw)
         self._rates_lock = threading.Lock()
         self._pricing_lock = threading.Lock()
+        self._runner_lock = threading.Lock()
         self.rates_builds = self.pricing_builds = 0           # (tests / diagnostics)
 
     # -- Sensitivity column H + the crit-cap facts ---------------------------------------------------------------------------------------------
@@ -407,7 +409,8 @@ class PricingService:
 
     # -- the cube optimizer's Pricing ---------------------------------------------------------------------------------------------------------
     def pricing_key(self, class_id, clean, companion_pct, mp_pct=0.0):
-        return cache_key("pricing", class_id, clean, companion_pct, mp_pct)
+        # (lines mode, 2026-12-17: the summoning-time lines of the gear no longer move the pricing - the typed total contains them and every row removes its OWN lines from it)
+        return cache_key("pricing", class_id, clean, mp_pct)
 
     def cubes_pricing(self, entry, clean, companion_pct, mp_pct=0.0):
         key = self.pricing_key(entry.id, clean, companion_pct, mp_pct)
@@ -418,9 +421,10 @@ class PricingService:
             hit = self.pricing.get(key)
             if hit is not None:
                 return hit
-            # b0 of the summoning-time model excludes exactly the gear's own boots lines; the MP % of the gear's lines is part of Total MP (the base MP is Total / (1 + MP %))
-            inputs = dict(clean, companion_potential_lines_pct=companion_pct, mp_pct_potentials=mp_pct)
-            sens = entry.sensitivity(dict(inputs), which=["stats", "cdr", "summon_time"])
+            # the MP % of the gear's lines is part of Total MP (the base MP is Total / (1 + MP %)); every stat with a non-linear response is priced on the real model by removal /
+            # replacement (``engine.cubes`` lines mode), so only the stat rates of the Sensitivity run are needed here (no cooldown table, no summoning-time table)
+            inputs = dict(clean, mp_pct_potentials=mp_pct)
+            sens = entry.sensitivity(dict(inputs), which=["stats"])
             pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), entry.module, stat_to_key=_map(entry.id, "cubes"),
                                                      sub_stat_pct_lines=_map(entry.id, "cubes_sub_stat_pct"))
             self.pricing_builds += 1
@@ -428,8 +432,26 @@ class PricingService:
             return pricing
 
 
+    # -- Equipment compare: the character's model runner (the typed state, the empty-slot state ... are shared between edits of the two items) ---------------------------------------
+    def equipment_runner(self, entry, clean):
+        key = cache_key("equip-runner", entry.id, clean)
+        hit = self.runners.get(key)
+        if hit is not None:
+            return hit
+        with self._runner_lock:
+            hit = self.runners.get(key)
+            if hit is None:
+                from engine import sensitivity
+                from engine.line_pricing import LineRunner
+                hit = LineRunner(sensitivity._Base(dict(clean), class_module=entry.module))
+                self.runners.put(key, hit)
+        return hit
+
+
 # the engine-only MP stats: no workbook (and so no per-class Sensitivity spec) knows them, every class prices them the same way
-MP_STAT_KEYS = {"cubes": {"Max MP %": "mp_pct_equips"}, "equipment": {"Max MP %": "mp_pct_equips", "Max MP (flat)": "mp_flat"}}
+MP_STAT_KEYS = {"cubes": {"Max MP %": "mp_pct_equips"},
+                "equipment": {"Max MP %": "mp_pct_equips", "Max MP (flat)": "mp_flat", "Skill Cooldown Decrease (seconds)": "skill_cooldown_decrease",
+                              "Buff Duration Increase %": "buff_duration_increase_pct", "Companion Summoning Time Increase %": "companion_summon_time_increase_pct"}}
 
 
 def _map(class_id, feature):
@@ -465,21 +487,25 @@ def cubes_row_key(class_id, clean, gear, i):
     """Cache key of ONE gear row's result: the inputs, the gear's total summoning-time % (it moves the pricing's b0), the row's own state and the summoning time on
     the OTHER rows (the only cross-row dependency).  Rows are cached one by one, so recalculating after editing one slot hits the cache for every other slot and a
     slot-by-slot request series shares work with a full call."""
-    return cache_key("cubes-row", class_id, clean, companion_pct(gear), mp_pct(gear), gear[i], cubes.CubeModel.row_companion_base(gear[i], gear), _exact_held_part(class_id, clean, gear))
+    return cache_key("cubes-row", class_id, clean, mp_pct(gear), gear[i], _exact_held_part(class_id, clean, gear))
 
 
 def _exact_held_part(class_id, clean, gear):
-    """Cooldown Decrease / Buff Duration lines on the WHOLE gear, but only when they exceed the typed total (then b0 clamps at 0 and a row's baseline stops being
-    ``typed - own``): in the normal case a row depends on the Inputs and its own lines only, so editing the hat does not invalidate the other rows."""
-    mapping = _map(class_id, "cubes") or cubes.POTENTIAL_STAT_TO_SWEEP_KEY
+    """The gear-wide lines of every stat priced on the real model, but only where they exceed the typed total (then the base of a row stops being ``typed - own`` and depends on the
+    other rows): in the normal case a row depends on the Inputs and its own lines only, so editing the hat does not invalidate the other rows."""
+    mapping = dict(_map(class_id, "cubes") or cubes.POTENTIAL_STAT_TO_SWEEP_KEY)
+    mapping.setdefault(cubes.COMPANION_STAT, "companion_summon_time_increase_pct")
+    totals = {}
+    for g in gear:
+        for s, v in g["lines"]:
+            if s in mapping and mapping[s] in cubes.HELD_CHECK_KEYS:
+                totals[mapping[s]] = totals.get(mapping[s], 0.0) + v
     out = []
-    for stat in cubes.EXACT_STATS:
-        key = mapping.get(stat)
-        typed = float(clean.get(key) or 0) if key else 0.0
-        if stat == cubes.MP_STAT:
-            typed = float(clean.get("mp_pct_equips") or 0) + mp_pct(gear)        # the exact curve's typed total includes the gear's own MP % lines
-        held = sum(v for g in gear for s, v in g["lines"] if s == stat)
-        out.append(held if held > typed + 1e-9 else None)
+    for key in sorted(totals):
+        typed = float(clean.get(key) or 0)
+        if key == "mp_pct_equips":
+            typed += mp_pct(gear)                      # the exact curve's typed total includes the gear's own MP % lines
+        out.append((key, totals[key]) if totals[key] > typed + 1e-9 else None)
     return out
 
 
@@ -522,19 +548,17 @@ def cubes_payload(class_id, entries):
 
 
 def run_equipment(service, entry, clean, current, new):
+    """Equipment compare on the real model (``engine.line_pricing.equipment_exact``): the typed stats contain the CURRENT item, which is removed; both items are one model run each
+    with every line applied together.  ``rate_by_stat`` (the Stat values' marginal rates) is only informational now."""
     ctx = service.rates_context(entry, clean)
     total = ctx["total_dps"]
     if not total or total <= 0:
         raise ValueError("Total DPS is 0")
-    out = equipment.compare(current, new, ctx["rates"], total, ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"],
-                            stat_to_key=_map(entry.id, "equipment"))
-    from engine.common.timeline import timeline_on
-    if timeline_on(clean.get("timeline_mode")) and entry.module.model(clean).content.timeline:
-        from engine.sensitivity import timeline_equipment
-        timeline_equipment(entry.module, clean, out, _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY)
-    capped = ctx["crit_rate_total"] >= 100 and not ctx["ring_of_cycles_equipped"] and not ctx["book_of_ancient_equipped"]
-    rbs = equipment.stat_rates(ctx["rates"], ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"], _map(entry.id, "equipment"))
-    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=capped, rate_by_stat=rbs)
+    from engine.line_pricing import equipment_exact
+    mapping = _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY
+    out = equipment_exact(entry.module, clean, current, new, mapping, runner=service.equipment_runner(entry, clean))
+    rbs = equipment.stat_rates(ctx["rates"], ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"], mapping)
+    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=False, timeline=False, rate_by_stat=rbs)
 
 
 def run_potentials(service, entry, clean, state):

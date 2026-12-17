@@ -1,0 +1,209 @@
+"""Lines priced by REMOVAL / REPLACEMENT on the real model (2026-12-17, owner report).
+
+A potential / equipment line that is already worn is worth what happens when it is REMOVED (``f(typed)`` against ``f(typed - own lines)``), and a candidate roll is worth what
+happens when it REPLACES the worn lines (``f(typed - own + candidate)`` against ``f(typed)``), where ``f`` is the whole class model (``engine.sensitivity._Base.block``)
+and ``typed`` the character the user entered (its Inputs already contain every worn line).  The old pricing (``rate x value``, the marginal gain of adding that much more at
+the CURRENT total) is exact only for stats whose DPS is linear in their total; it misses every threshold / cap / dependent effect:
+
+* Companion Summoning Time (a 2nd stun cast), Skill Cooldown Decrease and Buff Duration (whole casts), Max MP % (whole casts), skill levels (steps),
+* Critical Rate (Ring of Cycles' Basic Attack Damage keeps growing to 200 % total, Book of Ancient / Rainbow Snail Shell dependents, the 100 % hit cap),
+* Min / Max Damage (the effective minimum is capped by the maximum), Defense Penetration and Attack Speed (diminishing returns, whole casts), Final Damage (multiplicative).
+
+This module holds the pieces both ``engine.cubes`` and ``engine.sensitivity`` (Equipment compare) share:
+
+* the stat KINDS (how lines of one stat combine into the typed total: additive points, diminishing returns, multiplicative);
+* ``LineRunner``: the class model at several changed typed totals at once, with the Sensitivity block-only terms (``sensitivity._stat_sens``: Book of Ancient's dependent
+  Crit Damage, the main stat's flat-Attack channel, passive levels, ...) applied exactly as the Stat values table does, memoised per set of totals;
+* ``equipment_exact``: Equipment compare of two items on the real model (what the web tab shows).
+"""
+
+KIND_ADD = "add"
+DR100, DR150, MULT = "dr100", "dr150", "mult"
+_DR = {DR100: 100.0, DR150: 150.0}
+
+
+def kind_of(sens_type):
+    """Line-combination kind of a sweep type (``flat`` / ``pct`` / ``level`` add; ``dr100`` / ``dr150`` / ``mult`` combine multiplicatively)."""
+    return sens_type if sens_type in (DR100, DR150, MULT) else KIND_ADD
+
+
+def fold(kind, a, b):
+    """Two sets of lines of one stat combined into one equivalent amount (``a`` and ``b`` are points; ``fold(kind, 0, b) == b``)."""
+    if kind in _DR:
+        d = _DR[kind]
+        return (1 - (1 - a / d) * (1 - b / d)) * d
+    if kind == MULT:
+        return ((1 + a / 100) * (1 + b / 100) - 1) * 100
+    return a + b
+
+
+def compose(kind, total, points):
+    """The typed total after ADDING ``points`` of lines to ``total``."""
+    return fold(kind, total, points)
+
+
+def remove(kind, total, points):
+    """The typed total after REMOVING ``points`` of lines (the inverse of ``compose``), floored at 0 (a line larger than the typed total cannot be taken out)."""
+    if not points:
+        return total
+    if kind in _DR:
+        d = _DR[kind]
+        left = 1 - points / d
+        return max(0.0, (1 - (1 - total / d) / left) * d) if left > 0 else 0.0
+    if kind == MULT:
+        return max(0.0, ((1 + total / 100) / (1 + points / 100) - 1) * 100)
+    return max(0.0, total - points)
+
+
+def _num(v):
+    return 0.0 if v is None else float(v)
+
+
+class _View:
+    """``base`` (an ``engine.sensitivity._Base``) with some typed Inputs replaced: the stat-sweep hooks read the typed values of the OTHER keys through ``inputs``, so changing
+    several stats one after the other (each hook seeing the previous ones already applied) telescopes exactly (main stat flat + %, several skill-level keys)."""
+
+    def __init__(self, base):
+        self._base = base
+        self.inputs = dict(base.inputs)
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+
+def _merge(sens, new):
+    """Merge ``_stat_sens`` terms: ratios / factors multiply, numbers add, anything else (tuples) is replaced."""
+    for k, v in new.items():
+        old = sens.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and isinstance(old, (int, float)):
+            sens[k] = old * v if k.endswith(("_ratio", "_factor")) else old + v
+        else:
+            sens[k] = v
+
+
+class LineRunner:
+    """The class model at changed typed totals: ``run({sweep key: typed total})`` -> ``(Total, boss-only, normal-only)`` DPS, memoised per set of totals (``evaluations``
+    counts the model runs).  ``base`` = ``sensitivity._Base`` built from the (artifact-stripped) typed inputs.  Every key is applied with the Sensitivity block-only terms of the
+    Stat values table (``_stat_sens``), so a Critical Rate total carries Book of Ancient's dependent Crit Damage, a main-stat total the flat-Attack channel, ...; ``weighted``
+    blends two runs by the time weight like every Sensitivity gain (CLAUDE.md bug 9)."""
+
+    def __init__(self, base):
+        self.base = base
+        self._cache = {}
+        self.evaluations = 0
+
+    def typed(self, key):
+        return _num(self.base.inputs.get(key))
+
+    def run(self, totals):
+        key = tuple(sorted((k, round(float(v), 6)) for k, v in totals.items()))
+        hit = self._cache.get(key)
+        if hit is None:
+            self.evaluations += 1
+            hit = self._cache[key] = tuple(float(x) for x in self._run(key))
+        return hit
+
+    def _run(self, key):
+        from . import sensitivity as S
+        base = self.base
+        view = _View(base)
+        sens, overrides = {}, {}
+        for k, new in key:
+            cur = _num(view.inputs.get(k))
+            if k in ("mp_flat", "mp_pct_equips") and not _num(base.inputs.get("total_mp")) > 0:
+                continue                                    # no Total MP entered: the MP stats do not exist
+            _merge(sens, S._stat_sens(view, k, cur, new))
+            view.inputs[k] = new
+            if k not in ("mp_flat", "mp_pct_equips"):               # the MP stats reach the model only through ``mp_extra`` (the typed MP % is just the split of Total MP)
+                overrides[k] = new
+        return base.block(overrides or None, sens)
+
+    def ratio(self, state, reference):
+        """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""
+        (_t1, b1, n1), (_t0, b0, n0) = state, reference
+        w = self.base.w
+        return (1 - w) * (b1 / b0 if b0 else 1.0) + w * (n1 / n0 if n0 else 1.0)
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------
+# Equipment compare on the real model
+# ----------------------------------------------------------------------------------------------------------------------------------------------
+def _same(a, b):
+    return str(a).casefold() == str(b).casefold()
+
+
+def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (flat)", none_stat="(none)", n_lines=5, runner=None):
+    """Equipment compare of two items on the real model (``engine.equipment.compare``'s result shape).  ``current`` / ``new`` = ``{"attack": float, "lines": [(stat, value) x <=5]}``;
+    ``mapping`` = the class's dropdown stat -> sweep key map (a stat without a key has no DPS effect).
+
+    The typed Inputs contain the CURRENT item, so ``B`` = typed minus its lines (the slot empty); the current item is ``B + current`` (= typed) and the new one ``B + new``,
+    each ONE model run with every changed stat applied together (caps, dependents, Ring of Cycles / Book of Ancient, whole casts, the min / max pair ... included).  Growth is
+    measured from the current character, each branch blended by the time weight (bug 9): a side's ``pct`` is what that item adds over the empty slot in % of Total DPS (the current
+    one: what removing it takes off), so ``delta_pct`` = new - current is the change of Total DPS by swapping the items.  Per line: ``gain`` = what removing that line alone takes
+    off its item; ``group`` = the same for every line of its stat together (the first line of a stat carries it, the others read "same stat")."""
+    from . import sensitivity as S
+    if runner is None:
+        runner = LineRunner(S._Base(inputs, class_module=module))
+    base = runner.base
+    total = base.total
+    if not total or total <= 0:
+        raise ValueError("Total DPS must be positive")
+    kinds = {k: kind_of(t) for k, _l, t in tuple(base.spec.stat_list) + S.ENGINE_STATS}
+
+    def items_of(side):
+        items = [(attack_stat, float(side.get("attack") or 0))]
+        for stat, val in list(side.get("lines") or [])[:n_lines]:
+            items.append((stat if stat else none_stat, float(val or 0)))
+        while len(items) < 1 + n_lines:
+            items.append((none_stat, 0.0))
+        return items
+
+    def key_of(stat):
+        key = mapping.get(stat)
+        return key if key in kinds else None
+
+    def points_of(items, skip=()):
+        """{sweep key: equivalent points of the lines of that key} (lines at the indices in ``skip`` left out)."""
+        out = {}
+        for i, (stat, val) in enumerate(items):
+            key = key_of(stat)
+            if key is not None and val and i not in skip:
+                out[key] = fold(kinds[key], out.get(key, 0.0), val)
+        return out
+
+    sides = {"current": items_of(current), "new": items_of(new)}
+    cur_pts = points_of(sides["current"])
+    keys = set(cur_pts) | set(points_of(sides["new"]))
+
+    def state(plus):
+        """The model with the slot's typed lines (the current item's) replaced by ``plus``."""
+        totals = {k: compose(kinds[k], remove(kinds[k], runner.typed(k), cur_pts.get(k, 0.0)), plus.get(k, 0.0)) for k in keys | set(plus)}
+        return runner.run(totals)
+
+    reference = state(cur_pts)
+    g_empty = runner.ratio(state({}), reference)
+
+    def growth(plus):
+        return runner.ratio(state(plus), reference)
+
+    out = {}
+    for name, items in sides.items():
+        plus = points_of(items)
+        g_side = growth(plus)
+        rows = []
+        for i, (stat, val) in enumerate(items):
+            key = key_of(stat)
+            gain = (g_side - growth(points_of(items, skip={i}))) * total if (key is not None and val) else 0.0
+            rows.append(dict(stat=stat, value=val, gain=gain))
+        for i, r in enumerate(rows):
+            r["first"] = True if i == 0 else (r["stat"] != none_stat and not any(_same(rows[j]["stat"], r["stat"]) for j in range(i)))
+            key = key_of(r["stat"])
+            same = {j for j, o in enumerate(rows) if _same(o["stat"], r["stat"])}
+            r["group"] = (g_side - growth(points_of(items, skip=same))) * total if (key is not None and r["value"] and r["first"]) else (r["gain"] if r["first"] else 0.0)
+            r["factor"] = 1 + r["group"] / total if r["first"] else 1
+        pct = (g_side - g_empty) * 100
+        out[name] = dict(rows=rows, total_gain=pct / 100 * total, pct=pct)
+    delta = out["new"]["pct"] - out["current"]["pct"]
+    out.update(delta_pct=delta, delta_dps=out["new"]["total_gain"] - out["current"]["total_gain"], better="new" if delta > 0 else "current" if delta < 0 else "equal",
+               baseline_total=total, evaluations=runner.evaluations, exact=True)
+    return out

@@ -36,6 +36,8 @@ import json
 import math
 from pathlib import Path
 
+from . import line_pricing as LP
+
 try:  # optional: the numpy backend (same algorithm as the script); the engine package stays stdlib-only otherwise
     import numpy as _np
 except ImportError:  # pragma: no cover
@@ -210,14 +212,18 @@ class CompanionPricing:
 
 
 class ExactCurve:
-    """Exact DPS-vs-TOTAL curve of one additive Inputs stat (Skill Cooldown Decrease, Buff Duration Increase %): ``run(x)`` is the full class model at a TOTAL ``x`` of
-    the stat (``(total, boss-only, normal-only)`` DPS, e.g. ``sensitivity._Base.block``), ``typed`` = the Inputs value (it INCLUDES every line of that stat on the gear),
-    ``w`` = the normal-branch time weight.  ``factor(extra, base)`` = relative growth of ``extra`` on top of ``base`` evaluated on the real model at both totals,
-    memoised per total (``evaluations`` counts the runs): ``blend="weighted"`` = each branch's own growth blended by w (CLAUDE.md bug 9, the convention of every
-    Sensitivity gain), ``"total"`` = the ratio of the dollar-blended Totals."""
+    """Exact DPS-vs-TOTAL curve of one Inputs stat (Skill Cooldown Decrease, Buff Duration Increase %, Critical Rate, Defense Penetration, ...): ``run(x)`` is the full class
+    model at a TOTAL ``x`` of the stat (``(total, boss-only, normal-only)`` DPS, e.g. ``sensitivity._Base.block`` / ``line_pricing.LineRunner.run``), ``typed`` = the Inputs value
+    (it INCLUDES every line of that stat on the gear), ``w`` = the normal-branch time weight.  ``factor(extra, base)`` = relative growth of ``extra`` points of lines on top of
+    the total ``base`` evaluated on the real model at both totals, memoised per total (``evaluations`` counts the runs): ``blend="weighted"`` = each branch's own growth blended by
+    w (CLAUDE.md bug 9, the convention of every Sensitivity gain), ``"total"`` = the ratio of the dollar-blended Totals.  ``kind`` says how lines combine into the total
+    (``line_pricing``: additive points by default; ``dr100`` / ``dr150`` combine multiplicatively like Defense Penetration / Attack Speed)."""
+    components = (None,)
+    heavy = True                 # every distinct total is a model run (lines mode prices multi-line combinations of a generic stat from single lines: ``CubeModel.lines_factor``)
 
-    def __init__(self, run, typed, w, blend="weighted"):
+    def __init__(self, run, typed, w, blend="weighted", kind=LP.KIND_ADD, cid=None):
         self._run, self.typed, self.w, self.blend = run, float(typed), float(w), blend
+        self.kind, self.cid = kind, cid
         self._cache = {}
         self.evaluations = 0
 
@@ -232,10 +238,121 @@ class ExactCurve:
     def factor(self, extra, base):
         if not extra:
             return 1.0
-        (t0, b0, n0), (t1, b1, n1) = self.at(base), self.at(base + extra)
+        (t0, b0, n0), (t1, b1, n1) = self.at(base), self.at(base + extra if self.kind == LP.KIND_ADD else LP.compose(self.kind, base, extra))
         if self.blend == "total":
             return t1 / t0 if t0 != 0 else 1.0
         return (1 - self.w) * (b1 / b0 if b0 != 0 else 1.0) + self.w * (n1 / n0 if n0 != 0 else 1.0)
+
+    # ---- the interface the removal pricing (``CubeModel`` lines mode) uses -----------------------------------------------------------------
+    def fold(self, comp, a, b):
+        return LP.fold(self.kind, a, b)
+
+    def row_base(self, own, held):
+        """``(total WITHOUT this row's own lines, held lines exceed the typed total?)``: the typed total minus the row's own points (every other row's lines stay); additive
+        stats whose held lines exceed the typed total are clamped (the typed value cannot contain them: ``max(typed, held) - own``)."""
+        o, h = own.get(None, 0.0), held.get(None, 0.0)
+        if self.kind == LP.KIND_ADD:
+            return max(self.typed, h) - o, bool(o > 0 and h > self.typed + 1e-9)
+        return LP.remove(self.kind, self.typed, o), False
+
+    def typed_base(self):
+        return self.typed
+
+    def group_factor(self, comps, base):
+        return self.factor(comps.get(None, 0.0), base)
+
+
+class SmoothCurve(ExactCurve):
+    """A curve whose response is a polynomial of degree 2 in the stat's total - the main stat (flat and %) reaches the model through two linear channels (flat Attack and the
+    Stat Damage bucket), so DPS is their product.  Three model runs fix the parabola, a fourth at an off-grid total CHECKS it (relative deviation < 1e-9 for the total and both
+    branches); a class / character where the check fails falls back to a model run per total, like ``ExactCurve``.  Saves ~80 runs per stat per sheet."""
+    heavy = False
+
+    def __init__(self, run, typed, w, blend="weighted", kind=LP.KIND_ADD, cid=None, h=20.0):
+        super().__init__(run, typed, w, blend, kind, cid)
+        self._h, self._poly = float(h), None
+
+    def _fit(self):
+        t, h = self.typed, self._h
+        xs = [t - h, t, t + h] if t >= h else [t, t + h, t + 2 * h]
+        ys = [ExactCurve.at(self, x) for x in xs]
+        poly = []
+        for i in range(3):                                               # Lagrange form per component (total, boss, normal)
+            poly.append(tuple(y[i] for y in ys))
+        check = t + 0.37 * h
+        want = ExactCurve.at(self, check)
+        self._poly = (xs, poly)
+        got = self._eval(check)
+        ok = all(abs(g - x) <= 1e-9 * max(abs(x), 1e-300) for g, x in zip(got, want))
+        self._poly = (xs, poly) if ok else False
+
+    def _eval(self, x):
+        xs, poly = self._poly
+        out = []
+        for ys in poly:
+            v = 0.0
+            for i in range(3):
+                term = ys[i]
+                for j in range(3):
+                    if j != i:
+                        term *= (x - xs[j]) / (xs[i] - xs[j])
+                v += term
+            out.append(v)
+        return tuple(out)
+
+    def at(self, x):
+        if self._poly is None:
+            self._poly = False
+            self._fit()
+        if self._poly is False or x < 0:
+            return ExactCurve.at(self, x)
+        key = round(float(x), 6)
+        hit = self._cache.get(key)
+        if hit is None:
+            hit = self._eval(key)
+        return hit
+
+
+class MultCurve(ExactCurve):
+    """Final Damage: the model multiplies by ``1 + FD / 100`` (every Final Damage source multiplies), so the curve is analytic (no model run; ``tests/golden/test_line_removal_pricing.py``
+    checks it against the full model in every class)."""
+    heavy = False
+
+    def __init__(self, typed, cid="final_damage"):
+        super().__init__(None, typed, 0.0, "weighted", LP.MULT, cid)
+
+    def factor(self, extra, base):
+        if not extra:
+            return 1.0
+        return (1 + LP.compose(LP.MULT, base, extra) / 100) / (1 + base / 100)
+
+
+class PairCurve(ExactCurve):
+    """Min Damage / Max Damage: the damage spread is ``(min(min, max) + max) / 2`` (``engine.common.damage.expected_hit``), a joint effect of the two stats - the effective minimum
+    is capped by the maximum, so a Min Damage line is worth 0 while min >= max and a Max Damage line moves both.  Analytic on the model's EFFECTIVE min / max (``off_*`` = effective
+    - typed: class passives / Athena's Gloves), validated against the full model in every class by the tests.  Components ``"min"`` / ``"max"``; a base is the pair (min, max)."""
+    components = ("min", "max")
+    heavy = False
+
+    def __init__(self, typed_min, typed_max, off_min=0.0, off_max=0.0, cid="min_max_damage"):
+        super().__init__(None, 0.0, 0.0, "weighted", LP.KIND_ADD, cid)
+        self.typed_min, self.typed_max, self.off_min, self.off_max = float(typed_min), float(typed_max), float(off_min), float(off_max)
+
+    def _spread(self, mn, mx):
+        mn, mx = mn + self.off_min, mx + self.off_max
+        return (min(mn, mx) + mx) / 2
+
+    def group_factor(self, comps, base):
+        bm, bM = base
+        s0 = self._spread(bm, bM)
+        return self._spread(bm + comps.get("min", 0.0), bM + comps.get("max", 0.0)) / s0 if s0 else 1.0
+
+    def row_base(self, own, held):
+        om, oM, hm, hM = own.get("min", 0.0), own.get("max", 0.0), held.get("min", 0.0), held.get("max", 0.0)
+        return (max(self.typed_min, hm) - om, max(self.typed_max, hM) - oM), bool((om > 0 and hm > self.typed_min + 1e-9) or (oM > 0 and hM > self.typed_max + 1e-9))
+
+    def typed_base(self):
+        return (self.typed_min, self.typed_max)
 
 
 class Pricing:
@@ -250,15 +367,21 @@ class Pricing:
     ``companion``     optional CompanionPricing (None = linear rate of ``dps_per_unit["Companion Summoning Time Increase %"]``).
     ``exact``         optional {stat name (``EXACT_STATS``): ExactCurve}: those stats are priced on the real model at every achievable total (``cdr_table`` /
                       ``cdr_exact`` / the linear rate are then not used for them).
+    ``line_curves``   optional {line stat name: (curve, component, points per unit of the line's value)} = LINES MODE (2026-12-17, ``pricing_from_sensitivity`` default with the
+                      character's inputs): every stat with a non-linear DPS response is priced BY REMOVAL / REPLACEMENT on the real model - a row's worn lines are worth
+                      f(typed) against f(typed - own), a candidate f(typed - own + candidate) against f(typed), ``CubeModel.lines_factor`` / ``row_bases``; the stats without a
+                      curve keep the linear rate (own-aware).  ``exact`` / ``companion`` / the CDR table are not used then.  ``runner`` = the ``LineRunner`` behind the curves.
     """
 
-    def __init__(self, baseline_dps, dps_per_unit, cdr_current=0.0, cdr_table=None, cdr_exact=None, companion=None, exact=None):
+    def __init__(self, baseline_dps, dps_per_unit, cdr_current=0.0, cdr_table=None, cdr_exact=None, companion=None, exact=None, line_curves=None, runner=None):
         self.baseline_dps = float(baseline_dps)
         self.dps_per_unit = dict(dps_per_unit)
         self.cdr_current = float(cdr_current)
         self.cdr_exact = cdr_exact
         self.companion = companion
         self.exact = dict(exact or {})
+        self.line_curves = None if line_curves is None else dict(line_curves)
+        self.runner = runner
         self.cdr_points = None
         if cdr_table:
             pts = {float(x): float(t) for x, t in cdr_table}
@@ -267,6 +390,8 @@ class Pricing:
 
     def model_evaluations(self):
         """Full-model runs the exact curves / the companion model have made so far (diagnostics: they are memoised per total)."""
+        if self.line_curves is not None:
+            return self.runner.evaluations if self.runner is not None else 0
         return sum(c.evaluations for c in self.exact.values()) + (self.companion.evaluations if self.companion is not None else 0)
 
     @classmethod
@@ -296,6 +421,9 @@ class CubeModel:
         self.backend = backend
         self.cdr_points = [tuple(p) for p in self.pricing.cdr_points] if self.pricing.cdr_points else None
         self.exact = self.pricing.exact          # {stat: ExactCurve}: priced on the real model at every total (the CDR table / rate below are then unused for it)
+        self.lines_mode = self.pricing.line_curves is not None      # removal / replacement pricing of every non-linear stat (``Pricing.line_curves``)
+        self._lc = self.pricing.line_curves or {}
+        self._curves = {curve.cid: curve for curve, _comp, _per in self._lc.values()}
         self._cdr_exact_failed = set()
         self.notes = set()
         self._dist_cache = {}
@@ -379,10 +507,94 @@ class CubeModel:
         """Summoning time (%) on every OTHER row's current lines, i.e. what stays equipped while this row is rerolled."""
         return sum(v for other in all_rows if other is not state for stat, v in other["lines"] if stat == COMPANION_STAT)
 
+    # ---- LINES MODE: removal / replacement pricing on the real model ---------------------------------------------------------------------------
+    def lines_factor(self, stat_value_pairs, bases=None, special=None):
+        """G = the character's DPS WITH these lines over the DPS of the row's BASE state (``bases`` = ``row_bases``: the typed character minus the row's own lines), as a product
+        over independent stats: the lines of one stat combine first (same-stat lines add / combine by the stat's kind), a stat with a curve is read off the real model at
+        base -> base + lines (the min / max pair jointly), every other stat is linear: ``1 + lines x rate / (Total - own x rate)`` (own = this row's current lines of that stat).
+        ``special`` (reroll enumeration only): the slot's own special stat; two or three lines of ANOTHER model-run stat in one roll (about 1 % of the rolls, each
+        combination a model run of its own) are priced as the product of their single lines instead of a run per sum."""
+        total = self.pricing.baseline_dps
+        bases = bases or {}
+        lin, cur, singles = {}, {}, {}
+        for stat, value in stat_value_pairs:
+            if not stat or stat == NONE_STAT or not value:
+                continue
+            spec = self._lc.get(stat)
+            if spec is None:
+                lin[stat] = lin.get(stat, 0.0) + value
+                continue
+            curve, comp, per = spec
+            d = cur.setdefault(curve.cid, {})
+            pts = value * per
+            d[comp] = curve.fold(comp, d[comp], pts) if comp in d else pts
+            if special is not None and curve.heavy and stat != special:
+                singles.setdefault(curve.cid, []).append((comp, pts))
+        f = 1.0
+        for stat, extra in lin.items():
+            rate = self.dps_per_unit(stat)
+            if rate:
+                den = total - bases.get(("lin", stat), 0.0) * rate
+                f *= 1.0 + extra * rate / (den if den > 0 else total)
+        for cid, comps in cur.items():
+            curve = self._curves[cid]
+            base = bases[cid] if cid in bases else curve.typed_base()
+            lines = singles.get(cid)
+            if lines is not None and len(lines) > 1:
+                for comp, pts in lines:
+                    f *= curve.group_factor({comp: pts}, base)
+            else:
+                f *= curve.group_factor(comps, base)
+        return f
+
+    def row_bases(self, state, all_rows):
+        """The row's base state for lines mode: {curve id: total of that stat WITHOUT this row's own lines (``curve.row_base``: typed - own; every other row's lines stay)},
+        {("lin", stat): the row's own points of a linear stat}, ``"_scale"`` = the DPS of that base state = Total / G(own lines).  Held lines above the typed total are noted."""
+        own, held = {}, {}
+        lin_own = {}
+
+        def add(target, curve, comp, pts):
+            d = target.setdefault(curve.cid, {})
+            d[comp] = curve.fold(comp, d[comp], pts) if comp in d else pts
+        for stat, v in state["lines"]:
+            if not v or stat == NONE_STAT:
+                continue
+            spec = self._lc.get(stat)
+            if spec is None:
+                lin_own[stat] = lin_own.get(stat, 0.0) + v
+            else:
+                add(own, spec[0], spec[1], v * spec[2])
+        for r in all_rows:
+            for stat, v in r["lines"]:
+                spec = self._lc.get(stat) if v and stat != NONE_STAT else None
+                if spec is not None:
+                    add(held, spec[0], spec[1], v * spec[2])
+        bases = {}
+        for cid, curve in self._curves.items():
+            o = own.get(cid, {})
+            if not o and not held.get(cid):
+                continue
+            base, exceeds = curve.row_base(o, held.get(cid, {}))
+            bases[cid] = base
+            if exceeds:
+                self.notes.add(f"{self.EXCEED_TAGS.get(cid, 'lines')}_lines_exceed_inputs:{state['slot']}/{state['potential_type']}")
+        for stat, o in lin_own.items():
+            bases[("lin", stat)] = o
+        g_own = self.lines_factor(state["lines"], bases)
+        bases["_scale"] = self.pricing.baseline_dps / g_own if g_own > 0 else self.pricing.baseline_dps
+        return bases
+
+    # curve id -> the note prefix of "<tag>_lines_exceed_inputs:slot/potential type" (the tags the web knows)
+    EXCEED_TAGS = {"skill_cooldown_decrease": "cdr", "buff_duration_increase_pct": "buff", "companion_summon_time_increase_pct": "companion", "mp_pct_equips": "mp"}
+
     def combined_dps_gain(self, stat_value_pairs, cdr_baseline=None, companion_base=0.0, exact_bases=None):
         """Absolute DPS delta of a set of lines: same-stat lines add before any DPS math, different stats multiply (1.01 x 1.01 - 1), CDR via the milestone
         curve on top of ``cdr_baseline`` (default: all current CDR), Companion Summoning Time via the companion model on top of ``companion_base``; a stat with an
-        exact curve (``pricing.exact``) is priced on the real model on top of ``exact_bases[stat]`` (default: the typed total)."""
+        exact curve (``pricing.exact``) is priced on the real model on top of ``exact_bases[stat]`` (default: the typed total).  Lines mode (``Pricing.line_curves``):
+        ``exact_bases`` = ``row_bases`` and the result is ``scale x (G - 1)``, the DPS the lines add to the row's base state (``lines_factor``)."""
+        if self.lines_mode:
+            bases = exact_bases or {}
+            return bases.get("_scale", self.pricing.baseline_dps) * (self.lines_factor(stat_value_pairs, bases) - 1.0)
         grouped = {}
         for stat, value in stat_value_pairs:
             if not stat or stat == NONE_STAT:
@@ -416,7 +628,9 @@ class CubeModel:
 
     @staticmethod
     def _bases_key(exact_bases):
-        return None if not exact_bases else tuple(sorted((k, round(v, 6)) for k, v in exact_bases.items()))
+        if not exact_bases:
+            return None
+        return tuple(sorted((str(k), tuple(round(x, 6) for x in v) if isinstance(v, tuple) else round(v, 6)) for k, v in exact_bases.items()))
 
     def roll_distribution(self, rarity, slot, cdr_baseline=None, companion_base=0.0, exact_bases=None):
         """(values ascending, cdf) of one roll's combined DPS value at (rarity, slot): the full line1 x line2 x line3 enumeration collapsed by identical
@@ -425,6 +639,8 @@ class CubeModel:
         hit = self._dist_cache.get(key)
         if hit is not None:
             return hit
+        if self.lines_mode:
+            return self._dist_cache.setdefault(key, self._lines_distribution(rarity, slot, exact_bases or {}))
         base = self.pricing.baseline_dps
         comp_live = self.pricing.companion is not None
 
@@ -454,6 +670,42 @@ class CubeModel:
         cdf = list(itertools.accumulate(combos[v] for v in values))
         cdf[-1] = 1.0  # guard against float drift so F(v) is exactly 1 at the top of the support
         self._dist_cache[key] = (values, cdf)
+        return values, cdf
+
+    def _lines_distribution(self, rarity, slot, bases):
+        """``roll_distribution`` of lines mode: one roll's value = scale x (G - 1) over the full line1 x line2 x line3 enumeration.  Lines on distinct stat groups multiply their
+        precomputed single-line factors; lines sharing a group (same stat, or the min / max pair) go through ``lines_factor``."""
+        scale = bases.get("_scale", self.pricing.baseline_dps)
+
+        def prep(pool):
+            out = []
+            for s, v, p in pool:
+                if not s or s == NONE_STAT or not v:
+                    out.append((None, 1.0, p, s, v))
+                    continue
+                spec = self._lc.get(s)
+                out.append((spec[0].cid if spec is not None else ("lin", s), self.lines_factor([(s, v)], bases), p, s, v))
+            return out
+        p1, p2, p3 = (prep(p) for p in self._line_pools(rarity, slot))
+        special = SLOT_SPECIAL_BLOCKS.get(SLOT_SPECIFIC_KEY.get(slot, slot), (None,))[0]
+        gen = lambda pairs, bases: self.lines_factor(pairs, bases, special or "")
+        combos = {}
+        get = combos.get
+        for g1, t1, w1, s1, v1 in p1:
+            for g2, t2, w2, s2, v2 in p2:
+                d12 = g1 is None or g2 is None or g1 != g2
+                w12 = w1 * w2
+                t12 = t1 * t2
+                for g3, t3, w3, s3, v3 in p3:
+                    if d12 and (g3 is None or ((g1 is None or g1 != g3) and (g2 is None or g2 != g3))):
+                        f = t12 * t3
+                    else:
+                        f = gen([(s1, v1), (s2, v2), (s3, v3)], bases)
+                    v = scale * (f - 1.0)
+                    combos[v] = get(v, 0.0) + w12 * w3
+        values = sorted(combos)
+        cdf = list(itertools.accumulate(combos[v] for v in values))
+        cdf[-1] = 1.0
         return values, cdf
 
     # ---- tier tables ----------------------------------------------------------------------------------------------------
@@ -694,10 +946,13 @@ def recommend(gear_rows, pricing, milestones=None, max_cubes=MAX_CUBES, backend=
             raise ValueError(f"unknown potential type {state['potential_type']!r}")
         if state["rarity"] not in RARITY_ORDER:
             raise ValueError(f"unknown rarity {state['rarity']!r}")
-        cbase = model.row_companion_base(state, rows)
-        cdr_base = model.row_cdr_baseline(state) if CDR_STAT not in model.exact else None       # an exact CDR curve takes its base from ``ebases``
-        ebases = model.row_exact_bases(state, rows) if model.exact else None
-        model.row_companion_notes(state)
+        if model.lines_mode:
+            cbase, cdr_base, ebases = 0.0, None, model.row_bases(state, rows)
+        else:
+            cbase = model.row_companion_base(state, rows)
+            cdr_base = model.row_cdr_baseline(state) if CDR_STAT not in model.exact else None       # an exact CDR curve takes its base from ``ebases``
+            ebases = model.row_exact_bases(state, rows) if model.exact else None
+            model.row_companion_notes(state)
         cur = model.current_value(state["lines"], cdr_base, cbase, ebases)
         trace = model.optimal_stopping_trace(state["rarity"], state["pity"], state["slot"], cur, state["potential_type"], max_cubes, cdr_base, cbase, ebases)
         prob_any = model.probability_any_better_roll(state["rarity"], state["pity"], state["slot"], cur, state["potential_type"], max_cubes, cdr_base, cbase, ebases)
@@ -705,6 +960,9 @@ def recommend(gear_rows, pricing, milestones=None, max_cubes=MAX_CUBES, backend=
         # G_all), G = the lines' exact combined factor (a step stat makes a line's worth depend on every other line of that stat, so single losses do not add up to the row's)
         g_all = 1.0 + cur / base if base else 1.0
         g_without = lambda ls: 1.0 + model.current_value(ls, cdr_base, cbase, ebases) / base
+        if model.lines_mode:                       # G of the lines over the row's base state (the base-state DPS is Total / G(own))
+            g_all = model.lines_factor(state["lines"], ebases)
+            g_without = lambda ls: model.lines_factor(ls, ebases)
         loss = [None if (stat == NONE_STAT or not stat or not v) else (base * (1.0 - g_without(state["lines"][:i] + state["lines"][i + 1:]) / g_all) if base and g_all else 0.0)
                 for i, (stat, v) in enumerate(state["lines"])]
         row_loss = base * (1.0 - 1.0 / g_all) if base and g_all else 0.0
@@ -808,10 +1066,17 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     Book of Ancient is equipped, the companion host (the chosen companion's model) and the exact-CDR fallback; each can be given explicitly instead.  Needs the
     ``stats`` and ``cdr`` parts (the ``summon_time`` part supplies b0 when present).  Any class with a Sensitivity spec (``class_module.model`` is its entry; the main-stat
     keys come from the spec's ``mainstat``; ``class_module`` defaults to FP-Mage).  ``exact_stats="auto"`` (needs ``inputs``): Skill Cooldown Decrease and Buff Duration
-    Increase % are priced by ``ExactCurve`` (the real model at every total, see ``EXACT_STATS``) instead of the milestone table / linear rate; ``None`` keeps the table."""
+    Increase % are priced by ``ExactCurve`` (the real model at every total, see ``EXACT_STATS``) instead of the milestone table / linear rate; ``None`` keeps the table.
+    ``"auto"`` (the default) with ``inputs`` is LINES MODE (2026-12-17, ``Pricing.line_curves``): worn lines are priced by REMOVAL and candidates by REPLACEMENT on the real model for every
+    stat whose DPS is not linear in its total (``LINE_MODEL_KEYS``: Critical Rate, Attack Speed, Defense Penetration, skill levels, Basic Attack Target Increase, main stat %,
+    Cooldown Decrease, Buff Duration, Companion Summoning Time, Max MP %; analytic: Final Damage, the Min / Max Damage pair); ``"legacy"`` = the 2026-11-25 behaviour (only
+    Cooldown Decrease / Buff Duration / Max MP % exact, the companion model for Summoning Time, a linear rate for the rest)."""
     rates = sweep_rates(sens_result)
     cdr = sens_result.get("cdr")
     model = None
+    lines_mode = exact_stats == "auto" and inputs is not None
+    if exact_stats == "legacy":
+        exact_stats = "auto"
     from . import sens_specs
     if class_module is None:
         from .classes import fp_mage as class_module
@@ -837,7 +1102,8 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
             book_of_ancient_equipped = "book_of_ancient" in eq
     level = 0 if level is None else level
     crit_rate_total = 0.0 if crit_rate_total is None else crit_rate_total
-    if companion is None and model is not None and model.comp_host is not None and model.companion_choice not in (None, "None", "") and model.companion_level >= 1:
+    comp_present = model is not None and model.comp_host is not None and model.companion_choice not in (None, "None", "") and model.companion_level >= 1
+    if companion is None and comp_present and not lines_mode:
         companion = _companion_pricing(model, inputs, sens_result)
     baseline = sens_result["baseline_total"]
     standin = 0.0
@@ -849,6 +1115,8 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
                                sub_stat_pct_lines=sub_stat_pct_lines, input_values=inputs, **main_keys)
     cdr_table = [(r["cdr"], r["total_dps"]) for r in cdr["rows"]] if cdr else None
     cdr_current = cdr["current_cdr"] if cdr else 0.0
+    if lines_mode and spec is not None:
+        return _lines_pricing(sens_result, inputs, class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current)
     runner = _block_runner(inputs, class_module) if inputs is not None else None
     if cdr_exact == "auto":
         cdr_exact = (lambda cdr: runner("skill_cooldown_decrease", cdr)[0]) if runner is not None else None
@@ -856,6 +1124,72 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     if exact_stats == "auto" and runner is not None and spec is not None:
         exact = _exact_curves(inputs, runner, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, sens_result.get("normal_weight", 0.0), cdr_current if cdr else None)
     return Pricing(baseline, table, cdr_current, cdr_table, cdr_exact, companion, exact)
+
+
+# sweep keys priced by running the real model at every total in lines mode (the others are linear, analytic or not DPS stats): the DPS response of each is NOT linear in its total -
+# thresholds / caps / dependents (Critical Rate: the 100 % hit cap, Ring of Cycles to 200 %, Book of Ancient, Rainbow Snail Shell), diminishing returns + whole casts (Attack Speed,
+# Defense Penetration), steps (skill levels, Basic Attack Target Increase, Cooldown Decrease, Buff Duration, Companion Summoning Time, Max MP %) or a quadratic bucket (main stat %).
+# ``tests/golden/test_line_removal_pricing.py`` holds the numeric linearity audit behind the list.
+LINE_MODEL_KEYS = ("crit_rate", "attack_speed", "def_pen", "skill_lvl_all", "basic_attack_target_increase", "skill_cooldown_decrease", "buff_duration_increase_pct",
+                   "companion_summon_time_increase_pct")
+MAIN_PCT_PER_LEVELS = "Main Stat % per 4 Levels"
+# the sweep keys whose gear-wide lines can exceed the typed total (a row's base then depends on the other rows): the additive model-run stats + the main stat (the API's row cache key)
+HELD_CHECK_KEYS = (set(LINE_MODEL_KEYS) - {"def_pen", "attack_speed"}) | {"mp_pct_equips", "int_pct", "str_pct", "dex_pct", "luk_pct", "flat_int", "flat_str", "flat_dex", "flat_luk"}
+
+
+def _lines_pricing(sens_result, inputs, class_module, spec, mapping, table, baseline, level, comp_present, cdr_table, cdr_current):
+    """Lines-mode ``Pricing`` (see ``pricing_from_sensitivity``): the curves of every non-linear stat of the class, all sharing ONE ``LineRunner`` (one memo of model runs)."""
+    from . import sensitivity
+    mapping = dict(mapping)
+    mapping.setdefault(COMPANION_STAT, "companion_summon_time_increase_pct")
+    base = sensitivity._Base(inputs, class_module=class_module)
+    runner = LP.LineRunner(base)
+    w = base.w
+    kinds = {k: LP.kind_of(t) for k, _l, t in spec.stat_list}
+    ms = spec.mainstat
+    model_keys = set(LINE_MODEL_KEYS) | {ms.pct, ms.flat}
+    typed = runner.typed
+    curves, line_curves, exact = {}, {}, {}
+
+    smooth_keys = {ms.flat, ms.pct}                                           # the main stat (flat and %): a parabola in its total (``SmoothCurve``)
+
+    def model_curve(key):
+        if key not in curves:
+            cls = SmoothCurve if key in smooth_keys else ExactCurve
+            curves[key] = cls(lambda x, key=key: runner.run({key: x}), typed(key), w, "weighted", kinds[key], key)
+        return curves[key]
+    pair = None
+    m = base.model
+    if "min_damage" in kinds and "max_damage" in kinds and hasattr(m, "min_damage") and hasattr(m, "max_damage"):
+        pair = PairCurve(typed("min_damage"), typed("max_damage"), m.min_damage - typed("min_damage"), m.max_damage - typed("max_damage"))
+    for stat, key in mapping.items():
+        if key is None or key not in kinds:
+            continue
+        if key == "companion_summon_time_increase_pct" and not comp_present:
+            continue
+        if key in ("min_damage", "max_damage") and pair is not None:
+            line_curves[stat] = (pair, "min" if key == "min_damage" else "max", 1.0)
+        elif key == "final_damage":
+            curves.setdefault(key, MultCurve(typed(key)))
+            line_curves[stat] = (curves[key], None, 1.0)
+        elif key in model_keys:
+            line_curves[stat] = (model_curve(key), None, 1.0)
+    if ms.pct in kinds:                                                    # "Main Stat % per 4 Levels": floor(level / 4) points of the main stat %
+        line_curves[MAIN_PCT_PER_LEVELS] = (model_curve(ms.pct), None, float(int((level or 0) / 4)))
+    if ms.flat in kinds:                                                   # "Main Stat Per Level": level points of the flat main stat
+        line_curves["Main Stat Per Level"] = (model_curve(ms.flat), None, float(level or 0))
+    if mapping.get(MP_STAT) == "mp_pct_equips" and float(inputs.get("total_mp") or 0) > 0:
+        pots = float(inputs.get("mp_pct_potentials") or 0)
+        held = float(inputs.get("mp_pct_equips") or 0) + pots                # Total MP contains the equipment's and the potential lines' MP % (the gear's lines are inside it)
+        curves["mp_pct_equips"] = ExactCurve(lambda x, pots=pots: runner.run({"mp_pct_equips": x - pots}), held, w, "weighted", LP.KIND_ADD, "mp_pct_equips")
+        line_curves[MP_STAT] = (curves["mp_pct_equips"], None, 1.0)
+    table = dict(table)
+    comp_key = mapping.get(COMPANION_STAT)
+    if comp_present and comp_key == "companion_summon_time_increase_pct" and COMPANION_STAT in line_curves:
+        curve = line_curves[COMPANION_STAT][0]
+        table[COMPANION_STAT] = baseline * (curve.factor(20, curve.typed) - 1) / 20       # display stand-in (the real value comes from the model at each total)
+    exact = {stat: c for stat, (c, _comp, _per) in line_curves.items() if isinstance(c, ExactCurve) and c.cid not in ("final_damage", "min_max_damage")}
+    return Pricing(baseline, table, cdr_current, cdr_table, None, None, exact, line_curves, runner)
 
 
 def _exact_curves(inputs, runner, spec, mapping, w, cdr_typed):
