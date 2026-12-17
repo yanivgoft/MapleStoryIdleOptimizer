@@ -41,7 +41,7 @@ class Totals(unittest.TestCase):
         """The recorded gaps are all inside one wide band; a number outside it is a different kind of change (the band is today's min / max, rounded outwards)."""
         ratios = [e["ratio"] for e in DATA["totals"]]
         self.assertGreater(min(ratios), 0.65)
-        self.assertLess(max(ratios), 1.45)
+        self.assertLess(max(ratios), 1.50)             # (1.45 before the value-window placement of 2026-12-17 lifted the timed side: Ice / Lightning Breakthrough 1.41 -> 1.47)
 
     def test_entries_outside_five_percent_name_the_rows_that_moved(self):
         for e in DATA["totals"]:

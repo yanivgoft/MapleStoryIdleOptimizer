@@ -147,6 +147,13 @@ def project(model, inputs):
         return weight
 
 
+    def weight_of(at, row):
+        """``impact_weight`` of a damage row at ``at`` (the placement search probes the model's own scoring at other times)."""
+        nonlocal key, candle_bucket
+        key = row
+        candle_bucket = candle.boss_bucket(model, row) if candle else None
+        return impact_weight(at)
+
     # Scale only triggered rows by the funded share of offensive activations.
     def attacks(casts):
         return sum(1 for c in casts if c.events and c.events[0] < end and (c.basic or c.skill in SOURCES))
@@ -184,7 +191,9 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    probe_rows = {}
     passives = getattr(model, "timed_passives", {})
+    key = candle_bucket = None
     for key in model.DATA.DPS_ROW_ORDER:
         candle_bucket = candle.boss_bucket(model, key) if candle else None
         value = model.row_dps(key)
@@ -272,8 +281,15 @@ def project(model, inputs):
             normal /= model.ph_n
         normal /= 1 + status * model.stf_n
         rows[key] = golem.score(bd * boss, samples, key == "ELEMENTAL_DRAIN") if golem else bd * boss, nd * normal
+        if inputs.get("_probe") and a is not None and samples:
+            probe_rows[key] = (a["id"], tuple(samples), rows[key])
 
     model.event_rows = rows
+    if inputs.get("_probe"):
+        from .timeline import PLAYERS
+        model.probe = dict(weight=weight_of, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, status=status, effects=t.effects,
+                           names={s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}, equipped=set(model.art_effects.equipped),
+                           horn=(horn.start, horn.stop) if horn else None, timers=tuple(n for n, v in (("hexagon", pre.hex_v), ("charm", pre.charm_val)) if v))
     model.pb_total = sum(b for b, _ in rows.values())
     model.pn_total = sum(n for _, n in rows.values())
     model.player_dps = model.monster_blend(model.pb_total, model.pn_total)
@@ -291,8 +307,13 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
-    if not model.sens:                       # (not inside a Sensitivity block: the search simulates the rotation ~100 times)
+    if not model.sens and not inputs.get("_probe"):                       # (not inside a Sensitivity block: the search simulates the rotation ~100 times; not in the placement search either)
         info["mp_sweet_spot"] = t.sweet_spots()
+    held = [e for e in (inputs.get("timeline_hold") or ()) if isinstance(e, (tuple, list)) and len(e) >= 4]
+    if held:
+        from .placement import describe
+        model.event_info = info
+        info["placement"] = describe(model, held)
     if peach:
         info["peach"] = peach.trace
         if golem:

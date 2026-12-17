@@ -100,6 +100,10 @@ frozen reference (not extended: e.g. the 5th artifact slot exists only in the ap
   6. PUBLISHING (only after the user confirmed the skill scaling in game): flip `PUBLISHED = True` (or delete the line), run `update_goldens.py --create --class <id> --reason "..."` (the snapshot is now required),
      regenerate the fixtures with `web/scripts/gen_fixtures.py` (published classes only; use `--include-unpublished` beforehand if you want to preview them locally), run the full `tests/run_all.py`, then
      `deploy/redeploy.sh` (it expects `engine.published_classes()` classes live).
+- **Value-window placement** (2026-12-17, `engine/common/placement.py`, KNOWN_GAPS "Value-window placement"): the timed rotation may DELAY any non-basic, non-buff attack cast to where its impacts are worth the most (stun / knockdown
+  windows, boss on the field, Infinity / Hexagon / Charm / buff windows - read off the model's own `impact_weight`, not named); a delay is kept only when the full model's Total DPS rises (never below the plain rotation; <= 8 full-model
+  evaluations, memoised, reused by Sensitivity / cubes / equipment).  The internal input `timeline_hold` = tuple of `(skill id, cast number, earliest start ms, reason)`; `result["timeline"]["placement"]` carries the notes.
+  Average mode, Chapter Hunt and PvP hold nothing.  A test that compares a Sensitivity / artifact row with a plain recomputation or reproduces an OBSERVED run must pin `timeline_hold=()` (the rows are what-ifs on the fixed plan).
 - **Patch 2026-11-26 (Job Balance + Artifacts)**: applied in the ENGINE only (the workbooks are frozen); every changed number is named in `tests/golden/test_patch_2026_11_26.py` and listed in KNOWN_GAPS "Patch
   2026-11-26" (incl. what was NOT modelled and why).  `tests/golden/patch_2026_11_26.py` holds the deliberate engine-vs-workbook differences the static workbook checks tolerate (passive bases, the Final Pact row,
   the extra toggle keys of the new artifacts); the artifacts the game added after the workbooks live in `engine/data/artifacts_extra.py` (merged by the footer that `gen_artifact_data.py` writes; the generated

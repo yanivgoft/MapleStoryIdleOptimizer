@@ -67,7 +67,8 @@ class Poison:
             phase.extend((at, None) for at in {t + LIFE for t, _ in phase if t + LIFE < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
             rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
-            self.toxin.update(toxin_attempts(phase, (t for t in fire if start <= t < stop), events[D.TOXIN_SKILL], rolls))
+            self.toxin.update(_toxin_cached(tuple(phase), tuple(t for t in fire if start <= t < stop), tuple(events[D.TOXIN_SKILL]),
+                                            tuple(sorted((t, tuple(chances)) for t, chances in rolls.items()))))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
             self.empty.append(1.)
@@ -86,6 +87,13 @@ class Poison:
     def factor(self, at):
         # The source attack sees the stacks before its own OnHit roll.
         return self.bonus[bisect_left(self.clock, at)]
+
+
+@lru_cache(maxsize=64)
+def _toxin_cached(phase, fires, windows, rolls):
+    """``toxin_attempts`` of one phase, memoised: the placement search rebuilds the model many times and most candidates leave one phase's attempts / fire hits unchanged (a pure function, the
+    result is bit-identical)."""
+    return tuple(toxin_attempts(phase, fires, windows, {t: list(chances) for t, chances in rolls}))
 
 
 def toxin_attempts(phase, fires, windows, rolls=None):

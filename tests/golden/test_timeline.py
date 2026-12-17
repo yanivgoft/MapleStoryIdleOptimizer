@@ -197,7 +197,8 @@ class TimelineTests(unittest.TestCase):
         from engine.classes import fp_mage
         profile = dict(fp_mage.defaults("Breakthrough"), timeline_mode="Buffs first", timeline_summon=6,
                        chapter_stage="39-2", companion_choice="Blaze Wizard", companion_level=4,
-                       attack_speed=57.3, companion_summon_time_increase_pct=40)
+                       attack_speed=57.3, companion_summon_time_increase_pct=40,
+                       timeline_hold=())                    # the observed run is the plain rotation (value-window placement of 2026-12-17 pinned off)
         result = fp_mage.compute(profile)["companion"]
         self.assertAlmostEqual(result["details"]["E"], 5.64)
         self.assertAlmostEqual(result["window_s"], 36.14)
@@ -212,7 +213,7 @@ class TimelineTests(unittest.TestCase):
         from engine import equipment, sensitivity
         cases = json.loads(Path(__file__).with_name("fp_mage_golden.json").read_text())
         p = dict(next(iter(cases.values()))["inputs"], timeline_mode="Buffs first",
-                 attack_speed=57.3, companion_choice="None", companion_level=0)
+                 attack_speed=57.3, companion_choice="None", companion_level=0, timeline_hold=())      # (placement pinned off: fixed-plan rows vs plain recomputations)
         result = fp_mage.compute(p)
         self.assertGreater(result["player_dps"], 0)
         self.assertAlmostEqual(sum(r["share"] for r in result["skills"]), 1)

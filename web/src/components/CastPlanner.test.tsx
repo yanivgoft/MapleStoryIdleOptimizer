@@ -32,3 +32,16 @@ test("passive estimates distinguish wave hits from alternate target scenarios", 
 test("without a scored rotation nothing is rendered (no separate planner any more)", () => {
   expect(renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} />)).not.toContain("MP and cast timing");
 });
+
+test("held casts are listed with their reason and no DPS figure", () => {
+  const timeline = {
+    end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+    stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+    placement: [{skill: 54030, name: "Meteor", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack",
+      note: "Meteor (cast 1) is held until 14.8 s (plain rotation: 3.5 s): Infinity stack"}],
+  };
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={timeline} />);
+  expect(html).toContain("Held casts");
+  expect(html).toContain("Meteor (cast 1) is held until 14.8 s (plain rotation: 3.5 s): Infinity stack");
+  expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);       // (no absolute DPS figure: only the word)
+});

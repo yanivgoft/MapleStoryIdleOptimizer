@@ -19,13 +19,13 @@ def test_timeline_and_saved_profile():
     trace = result.json()["timeline"]
     assert trace["proc_target"] == "breakthrough"
     assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
-    assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [
-        ["Player", 19523, 705, 1], ["Companion", 23085, 2115, 1],
-        ["Player", 37534, 705, 1], ["Companion", 39401, 2115, 1],
-    ]
+    # Since 2026-12-17 the scored rotation holds casts where they are worth more (engine/common/placement.py): here Poison Breath's first cast waits for 4.9 s, which drops the 19.5 s and
+    # 37.5 s Breaths of the plain rotation (it ended at 42140 ms with stuns at 19523 / 23085 / 37534 / 39401; that observed plain run is pinned with ``timeline_hold=()`` in tests/golden/test_combat_audit.py)
+    assert trace["end_ms"] == 39320
+    assert trace["stun_events"] == [["Companion", 23085, 2115, 1], ["Player", 23608, 705, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Meteor"] and trace["placement"][0]["natural_ms"] < trace["placement"][0]["start_ms"]
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
-    assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
+    assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={
         "lines": [{"stat": "Attack Speed %", "value": 10}]}))
     assert response.status_code == 200, response.text[:250]
@@ -70,8 +70,9 @@ def test_companion_artifact_clocks_share_the_extended_window():
             "flaming_lava", "shiny_watch", "horn_flute", "peach_tree", "silver_pendant")]))
     assert result.status_code == 200
     t = result.json()["timeline"]
-    assert t["horn_window"] == [6000, 42140]
+    # (the plan of 2026-12-17, see test_timeline_and_saved_profile: the plain run's window was [6000, 42140] with stuns at 19523 / 23085 / 37534 / 39401)
+    assert t["horn_window"] == [6000, 39320]
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [19523, 23085, 37534, 39401]
+    assert [at for _, at, _, _ in t["stun_events"]] == [23085, 24846]

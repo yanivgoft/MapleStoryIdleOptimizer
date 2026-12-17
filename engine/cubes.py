@@ -823,7 +823,9 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     spec = sens_specs.get(getattr(class_module, "CLASS_ID", None))
     main_keys = dict(main_stat_key=spec.mainstat.flat, main_stat_pct_key=spec.mainstat.pct) if spec is not None else {}
     if inputs is not None:
-        model = class_module.model(dict(inputs, _sens={"want_comp_host": True}))
+        from .common.placement import choose_hold              # the same value-window placement as the Sensitivity run this pricing comes from (memoised per inputs)
+        plan = inputs["timeline_hold"] if "timeline_hold" in inputs else choose_hold(class_module.model, inputs)
+        model = class_module.model(dict(inputs, timeline_hold=plan, _sens={"want_comp_host": True}))
         if level is None:
             level = inputs.get("level")
         if crit_rate_total is None:
