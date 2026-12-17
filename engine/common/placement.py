@@ -20,6 +20,10 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
    where it starts, every impact is re-weighted under the shifted effect spans (the model's own ``impact_weight``) and the companion's buff snapshot at its summon is charged.  The best few are
    evaluated with the FULL model (``build``) and kept only when the objective rises.  Repeat to a fixed point (bounded passes and full-model evaluations); delays that won in an earlier pass
    but lost to a better one are tried again against the new plan first, and the delayed cooldown shifts that skill's later casts and everything queued behind it (``rotate``'s ``holds``).
+2b. STUN ALIGNMENT (Chapter Breakthrough, a stunning skill of the player's own; 2026-12-17): a stunning skill's own hits only wait when it is held, its value is where its STUN lands (on the boss, chained after another
+   stun: the extension E and the stun-window damage).  ``_Search.stun_candidates`` offers the holds that make the exact rotation's boss stun time (``boss_stunned``) larger; ``_choose`` tries them on the plain rotation,
+   climbs from the winner AND from the plain rotation (the greedy climb ends in a different optimum from each start) and keeps the better; a ``timeline_seed`` (``seed_from``: the cast times of the plan of another setting,
+   e.g. another Total MP) is a third start.  Stage 1 of the ranked candidates keeps negative rigid estimates down to ``STAGE1_FLOOR`` (a delay often pays through the casts it frees).
 3. PvP (``NO_WAITING``): nobody waits in a duel, but the ORDER of the casts decides which skill takes a free moment (the engine casts the first READY skill in priority order).  ``_search_order``
    is a first-improvement local search (move-to-front, adjacent swaps, other swaps) over the priority order of the non-buff attack skills, buffs always first, the basic attack last; orders
    that give an already seen cast sequence are skipped without a model run, at most ``ORDER_BUILDS`` full-model evaluations.
@@ -31,11 +35,17 @@ The search only ever accepts improvements of the objective: the result is never 
 from bisect import bisect_right
 
 from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, hold_floors, rotate_with_potion, order_of, apply_order, movable
+from ..data.timeline_rules import SOURCES
+from .content import boss_stun_factor
 
 GRID_MS = 100            # resolution of the value curve scan
-MAX_PASSES = 6           # accepted delays (each pass accepts at most one)
+MAX_PASSES = 10          # accepted delays (each pass accepts at most one)
 EVAL_PER_PASS = 4        # full-model evaluations of the best-ranked candidates per pass
-MAX_BUILDS = 14          # full-model evaluations in total (the cost bound of one search: 0.05-0.25 s each in the slowest class)
+MAX_BUILDS = 24          # full-model evaluations in total (the cost bound of one search: 0.05-0.25 s each in the slowest class)
+STUN_PATH_BUILDS = 16    # full-model evaluations of the climb that starts from a stun-alignment plan
+SEED_BUILDS = 10         # full-model evaluations of the climb that starts from a ``timeline_seed`` (cast times of another setting's plan)
+STUN_BUILDS = 4          # full-model evaluations of the stun-alignment holds (``stun_candidates``), on top of the plan the ranked search found
+STAGE1_FLOOR = -2e-2     # a candidate's rigid own-rows estimate may be this negative and still go to stage 2 (the exact rotation), while the best STAGE1_KEEP are taken
 STAGE1_KEEP = 10         # candidates (by their own rows' estimate) whose whole rotation is re-derived exactly
 LEGACY_FLOOR = -5e-3     # the boss-arrival rule is tried even when its own-rows estimate is not positive, unless it is clearly harmful (below this share)
 MIN_PROXY = 2e-4         # a candidate whose estimated gain is below this share of the objective is not worth a model run
@@ -45,8 +55,10 @@ EDGE_STEP = 0.003        # relative rise of the value curve that counts as a bou
 
 STUN_MIN_MS = 1000       # a buff is only worth waiting for to cover a stun that lasts at least this long (a knockdown window always counts)
 BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start is a placement (a smaller shift is noise)
+STUN_KEEP = 2            # stun-alignment candidates (by the boss stun time they win) offered to the full-model evaluation per pass, ahead of the estimate's ranking
 BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
 
+MAX_EVALUATIONS = 1 + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -61,6 +73,11 @@ def choose_hold(build, inputs):
     if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
         return ()
     import json
+    if "timeline_potion" not in inputs and not inputs.get("_sens"):
+        # the plan is searched under the first MP-potion moment the model itself would choose (``ModelBase.__init__`` chooses it BEFORE the placement): a caller that hands over bare inputs
+        # (Cubes pricing) gets the same plan - and the same search key - as the model, and the search does not choose a potion again in every one of its builds
+        from .potion import choose_potion
+        inputs = dict(inputs, timeline_potion=choose_potion(build, inputs))
     key = (getattr(build, "__module__", ""), getattr(build, "__qualname__", repr(build)), json.dumps(inputs, sort_keys=True, default=str))
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
@@ -231,11 +248,15 @@ class _Search:
         offsets = [off for _, off in self.owned[skill][number]]
         return min(offsets) if offsets else ((cast.events[0] - cast.start) if cast.events else 0)
 
-    def rotation(self, entries):
-        """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
+    def casts_under(self, entries):
+        """The exact cast list under ``entries`` (cheap: nothing is scored)."""
         t = self.t
         actions = apply_order(t.actions, order_of(entries))
-        casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+
+    def rotation(self, entries, casts=None):
+        """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
+        casts = self.casts_under(entries) if casts is None else casts
         out = {skill: [] for skill in self.owned}
         for c in casts:
             if c.start < self.end and c.skill in out:
@@ -268,7 +289,7 @@ class _Search:
                         if j > k and new[j] == starts[j]:
                             break
                     estimate = self.gain({a["id"]: new})
-                    if estimate >= MIN_PROXY:
+                    if estimate >= STAGE1_FLOOR:                          # (a delay often pays only through the casts it frees, which stage 2 sees: negative own-rows estimates fill the pool too)
                         found.append((estimate, (a["id"], k, floor, _reason(curves.probe, edge))))
         found.sort(key=lambda x: (-round(x[0], 4), x[1][0], x[1][1], -x[1][2]))      # equal estimates (a plateau of the curve): the later start first
         pool = [entry for _, entry in found[:STAGE1_KEEP]]
@@ -302,6 +323,104 @@ class _Search:
         out.extend(e for e in self.buff_candidates() if (e[1], tuple(entries)) not in skip)
         out.sort(key=lambda x: (-round(x[0], 4), x[1][0], x[1][1], -x[1][2]))
         return out
+
+    # ---- the player's own stunning skills: where a cast's STUN lands is worth more than where its own hits land ---------------------------------------------------------------------
+    def stun_skills(self):
+        """``{skill id: (stun length on the boss in ms, chance)}`` of the player's own stunning skills (``timeline.stuns`` -> ``SOURCES``), read from the stun windows the model scored for their casts.
+        Empty where skills cannot stun the boss (Hero Dungeon, ``boss_stun_factor``)."""
+        if hasattr(self, "_stun_skills"):
+            return self._stun_skills
+        t, probe, model = self.t, self.curves.probe, self.model
+        keys = set((getattr(t, "stuns", None) or {}).values())
+        ids = [a["id"] for a in t.actions if keys & set(SOURCES.get(a["id"], "").split())]
+        fb = boss_stun_factor(model.content_type, model.content.resist_ignore)
+        out = {}
+        if fb > 0:
+            for skill in ids:
+                for cast in self.casts_of.get(skill, ()):
+                    if not cast.events:
+                        continue
+                    at = cast.events[0]
+                    hit = next(((length, chance) for actor, start, length, chance in probe["stuns"] if actor == "Player" and abs(start - at) <= 1), None) \
+                        or next(((length * fb, chance) for actor, start, length, chance in probe.get("pack_stuns", ()) if actor == "Player" and abs(start - at) <= 1), None)
+                    if hit:
+                        out[skill] = hit
+                        break
+        self._stun_skills = out
+        return out
+
+    def boss_stunned(self, casts):
+        """The boss time (ms) the stun windows cover under ``casts`` (the other stunners' windows as scored, every cast of a stunning skill landing on the boss): the model's own extension E in the
+        Chapter Breakthrough.  The fight end moves with it (``probe['base']`` + E: iterated to a fixed point)."""
+        probe, split, skills = self.curves.probe, self.curves.split, self.stun_skills()
+        others = [(s, s + l) for actor, s, l, c in probe["stuns"] if actor != "Player"]
+        mine = [(c.events[0], c.events[0] + skills[c.skill][0] * skills[c.skill][1]) for c in casts if c.skill in skills and c.events]
+        end = probe["base"]
+        total = 0.0
+        for _ in range(4):
+            spans = sorted((max(a, split), min(b, end)) for a, b in others + mine if max(a, split) < min(b, end))
+            total, last = 0.0, -1
+            for a, b in spans:
+                a = max(a, last)
+                if b > a:
+                    total += b - a
+                    last = b
+            end = probe["base"] + total
+        return total
+
+    def stun_alignments(self, length):
+        """``{moment ms: label}`` where the stun of a cast (``length`` ms on the boss) is worth landing: the boss's arrival, right after another stunner's window, so that it ends where another starts."""
+        probe = self.curves.probe
+        out = {}
+        if self.curves.split:
+            out[self.curves.split] = "its stun lands on the boss"
+        for actor, start, span, chance in probe["stuns"]:
+            if actor != "Player" and chance > 0:
+                out.setdefault(start + span, f"its stun follows the {actor.lower()} stun")
+                if start - length > 0:
+                    out.setdefault(start - round(length), f"its stun ends where the {actor.lower()} stun starts")
+        for lo, hi in probe["windows"]:
+            out.setdefault(round(1000 * hi), "its stun follows the knockdown window")
+        return out
+
+    def stun_candidates(self, entries, skip=()):
+        """``(boss stun time gained in ms, entry)`` of the holds that make a stunning skill's stun cover more of the boss's time (cast ``k`` landing on the boss / after another stun: the hold sits on cast
+        ``k`` or on any earlier cast of the skill, the cooldown carries the delay on).  The value of such a hold is NOT in the skill's own hits (they only wait), so the estimate of ``candidates`` ranks
+        it low: it is read from the exact rotation instead (``boss_stunned``), and the best few go to the full model next to the ranked candidates."""
+        skills = self.stun_skills()
+        if not skills:
+            return []
+        t = self.t
+        plain = self.casts_under(entries)
+        current = self.boss_stunned(plain)
+        found, seen = [], set()
+        for a in placeable(t):
+            if a["id"] not in skills:
+                continue
+            casts = [c for c in plain if c.skill == a["id"] and c.start < self.end and c.events]
+            length = skills[a["id"]][0]
+            for k, cast in enumerate(casts):
+                lead = cast.events[0] - cast.start
+                for moment, label in sorted(self.stun_alignments(length).items()):
+                    if not 0 < moment - cast.events[0] <= a["cd"]:
+                        continue
+                    for j in range(k + 1):
+                        floor = moment - lead - (k - j) * a["cd"]
+                        if floor <= casts[j].start:
+                            continue
+                        entry = (a["id"], j, floor, label)
+                        if (entry, tuple(entries)) in skip:
+                            continue
+                        new = self.casts_under(merge(entries, entry))
+                        signature = tuple((c.skill, c.start) for c in new)
+                        if signature in seen:
+                            continue
+                        seen.add(signature)
+                        gained = self.boss_stunned(new) - current
+                        if gained > 1:
+                            found.append((gained, self.gain(self.rotation(None, new)), entry))
+        found.sort(key=lambda x: (-round(x[0] / 20), -round(x[1], 4), x[2][0], x[2][1], -x[2][2]))
+        return [(gained, entry) for gained, _, entry in found[:STUN_KEEP]]
 
     # ---- buffs: the cast of a self-buff may wait so that its window still covers a value window (knockdown / stun) ----------------------------------------------------------------------
     def value_windows(self):
@@ -453,27 +572,31 @@ def _search_order(run, entries, base, ref, best, budget, trace=None):
     return entries, base, best
 
 
-def _choose(build, inputs, trace=None):
-    def run(entries):
-        return build(dict(inputs, timeline_hold=entries, _probe=True))
-    entries = ()
-    base = run(entries)
-    if base.content.timeline is None or not getattr(base, "probe", None):
-        return ()
-    ref = branch_totals(base)                       # the plain rotation's branch totals: the baselines of the relative growth the objective blends
-    best = 1.0                                      # objective of the plain rotation
-    builds, tried, proven = 0, set(), {}
-    for _ in range(0 if inputs.get("content_type") in NO_WAITING else MAX_PASSES):
+def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_first=False):
+    """The passes of the search: ``state`` = (entries, base model, objective, tried, proven); each pass evaluates the best-ranked candidates (carried winners first) with the full model and keeps the best that
+    raises the objective.  ``stun_builds`` > 0 adds the stun-alignment holds (``_Search.stun_candidates``) with that many evaluations of their own; ``stun_first`` = the first pass evaluates only those.
+    Returns the new state."""
+    entries, base, best, tried, proven = state
+    builds, stunned = 0, 0
+    for number in range(passes):
         winner = None
-        ranked = _Search(base, ref).candidates(entries, tried)
+        search = _Search(base, ref)
+        only_stun = stun_first and number == 0
+        ranked = [] if only_stun else search.candidates(entries, tried)
+        stunning = search.stun_candidates(entries, tried) if stun_builds else []
         # the delays that raised the objective in an earlier pass but lost to a better one come first (the estimate ranks them lower once the plan has moved; their combination with the winner is what a
-        # later pass is for), then the estimate's own order
-        carried = [(proven[e], e) for e in sorted(proven, key=lambda e: -proven[e]) if (e[0], e[1]) not in {(x[0], x[1]) for x in entries if x[0] != ORDER}]
-        pool = list(dict.fromkeys([e for _, e in carried] + [e for _, e in ranked]))
-        for entry in pool[:EVAL_PER_PASS]:
-            if builds >= MAX_BUILDS:
-                break
-            builds += 1
+        # later pass is for), then the estimate's own order; the stun-alignment holds have their own few evaluations: their value is not in the skill's own rows (the estimate ranks them last)
+        carried = [] if only_stun else [(proven[e], e) for e in sorted(proven, key=lambda e: -proven[e]) if (e[0], e[1]) not in {(x[0], x[1]) for x in entries if x[0] != ORDER}]
+        pool = list(dict.fromkeys([e for _, e in carried] + [e for _, e in ranked]))[:EVAL_PER_PASS]
+        stun_pool = [e for _, e in stunning if e not in pool][:STUN_KEEP]
+        for entry in pool + stun_pool:
+            extra = entry in stun_pool
+            if (stunned >= stun_builds) if extra else (builds >= max_builds):
+                continue
+            if extra:
+                stunned += 1
+            else:
+                builds += 1
             tried.add((entry, tuple(entries)))
             trial = merge(entries, entry)
             model = run(trial)
@@ -486,14 +609,91 @@ def _choose(build, inputs, trace=None):
                 proven.pop(entry, None)
             if score > best * (1 + MIN_GAIN) and (winner is None or score > winner[2]):
                 winner = (trial, model, score, entry)
-        if winner is not None:
-            proven.pop(winner[3], None)
         if winner is None:
             break
+        proven.pop(winner[3], None)
         entries, base, best = winner[:3]
+    return entries, base, best, tried, proven
+
+
+def _choose(build, inputs, trace=None):
+    memo = {}
+
+    def run(entries):
+        if entries not in memo:                     # (the climb from the plain rotation and the one from a stun plan meet the same plans)
+            memo[entries] = build(dict(inputs, timeline_hold=entries, _probe=True))
+        return memo[entries]
+    entries = ()
+    base = run(entries)
+    if base.content.timeline is None or not getattr(base, "probe", None):
+        return ()
+    ref = branch_totals(base)                       # the plain rotation's branch totals: the baselines of the relative growth the objective blends
+    state = ((), base, 1.0, set(), {})              # objective of the plain rotation = 1
+    if inputs.get("content_type") not in NO_WAITING:
+        # the stun-alignment holds (a stunning skill's cast moved so that its stun lands on the boss / chains after another stun) pay through the boss time they buy, which the estimates of the ranked
+        # candidates cannot see; when one raises the objective the plan is climbed from it as well, and the better of the two climbs (from the plain rotation / from the stun plan) is kept: the search is
+        # greedy, so the two starting points end in different optima
+        start = state
+        if inputs.get("content_type") == "Breakthrough" and _Search(base, ref).stun_skills():
+            start = _climb(run, ref, ((), base, 1.0, set(), {}), 1, 0, trace, stun_builds=STUN_BUILDS, stun_first=True)
+        plain_path = _climb(run, ref, state, MAX_PASSES, MAX_BUILDS, trace)
+        state = plain_path
+        if start[0]:
+            stun_path = _climb(run, ref, start, MAX_PASSES, STUN_PATH_BUILDS, trace, stun_builds=STUN_BUILDS)
+            if stun_path[2] > plain_path[2] * (1 + MIN_GAIN):
+                state = stun_path
+        seed = tuple(tuple(e) for e in (inputs.get("timeline_seed") or ()))
+        if seed:
+            # warm start (``seed_from``): the cast times of a plan found under ANOTHER setting of the same character (a finite MP pool: its potion waits and holds) are evaluated as a plan of their own and
+            # climbed from, so that the plan of this setting is never below what that rotation gives here
+            seeded = run(seed)
+            from_seed = _climb(run, ref, (seed, seeded, objective(seeded, ref), set(), {}), MAX_PASSES, SEED_BUILDS, trace)
+            if from_seed[2] > state[2] * (1 + MIN_GAIN):
+                state = from_seed
+    entries, base, best = state[:3]
+    entries = _prune(base, entries)
     if inputs.get("content_type") in ORDER_CONTENTS:
         entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)
+
+
+def seed_from(model):
+    """``timeline_seed`` entries from an evaluated model of the SAME character under another setting (e.g. another Total MP): the start of every non-basic cast of its rotation as a hold floor,
+    ``(skill id, cast number in its cooldown group, start ms, reason)``, so that the rotation of this setting reproduces those cast times where it can (a finite pool's potion waits included).
+    Nothing but ``choose_hold`` reads it (hidden engine input ``timeline_seed``, never accepted from the API)."""
+    t = model.content.timeline
+    if t is None:
+        return ()
+    end = model.event_info["end_ms"] if getattr(model, "event_info", None) else t.duration
+    group_of = {a["id"]: a.get("group", a["id"]) for a in t.actions}
+    skip = {a["id"] for a in t.actions if a["basic"]}
+    count, out = {}, []
+    for c in sorted(t.casts, key=lambda c: c.start):
+        if c.skill in skip or c.skill not in group_of or c.start >= end:
+            continue
+        number = count[group_of[c.skill]] = count.get(group_of[c.skill], -1) + 1
+        if c.start > 0:
+            out.append((c.skill, number, c.start, "its time in the other plan"))
+    return tuple(out)
+
+
+def _prune(base, entries):
+    """``entries`` without the holds that change nothing: a floor the rotation (with the other entries) never reaches casts the same sequence without it."""
+    t = base.content.timeline
+    plain = tuple(a["id"] for a in movable(t.actions))
+    holds = [e for e in entries if not (isinstance(e, (tuple, list)) and e and e[0] == ORDER)]
+    if len(holds) < 1:
+        return tuple(entries)
+    order = plain
+    keep = list(entries)
+    full = _cast_signature(t, tuple(keep), order)
+    for e in list(keep):
+        if isinstance(e, (tuple, list)) and e and e[0] == ORDER:
+            continue
+        rest = tuple(x for x in keep if x is not e)
+        if _cast_signature(t, rest, order) == full:
+            keep = list(rest)
+    return tuple(keep)
 
 
 def describe_order(model, entries):
@@ -529,6 +729,8 @@ def describe(model, entries):
             continue
         cast = casts[number]
         before = [c for c in plain if c.skill == skill]
+        if number < len(before) and cast.start <= before[number].start:
+            continue                                         # (a floor that keeps a cast from moving EARLIER when the others wait: not a delay, nothing to tell)
         impact = cast.events[0] if cast.events else cast.start
         where = []
         if info["boss_ms"] and impact >= info["boss_ms"]:

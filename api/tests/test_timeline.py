@@ -20,11 +20,12 @@ def test_timeline_and_saved_profile():
     assert trace["proc_target"] == "breakthrough"
     assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
     # The scored rotation may hold casts where they are worth more (engine/common/placement.py): with the boss at 20 s (19 s spawn + 1 s walk-in) the plain rotation's first Poison Breath
-    # (1.1 s) is followed by a second one at 19.2 s whose stun lands just before the boss; the plan keeps the first and casts the second at 19.8 s so both Breaths stun the boss (20.1 / 38.2 s),
-    # and delays Magic Guard's recast to 26.6 s so it covers the last Maelstrom (weighted objective, 2026-12-17: boss and normal branches by their time share)
+    # (1.1 s) is followed by a second one at 19.2 s whose stun lands just before the boss; the stun-alignment search (2026-12-17, owner bug: the Breath was never a candidate) holds the first
+    # Breath to 1.6 s so both stun the boss (20.1 / 38.6 s), delays Magic Guard's recast to 26.6 s so it covers the last Maelstrom and Meteor #1 to 5.3 s (weighted objective: boss and normal
+    # branches by their time share)
     assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38153, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38587, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Meteor"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={
@@ -79,8 +80,15 @@ def test_companion_artifact_clocks_share_the_extended_window():
     assert result.status_code == 200
     t = result.json()["timeline"]
     # (the plan of 2026-12-17, see test_timeline_and_saved_profile; this artifact set re-plans: the window and the two boss stuns below are those of its plan)
-    assert t["horn_window"] == [6000, 39320]
+    assert t["horn_window"] == [6000, 42140]                              # (the extended window: both Breaths stun the boss, E doubles, the third Maelstrom exists)
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [23085, 38153]
+    assert [at for _, at, _, _ in t["stun_events"]] == [20142, 23085, 38587, 39401]
+
+
+def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
+    client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
+    for key, value in (("timeline_seed", [[52030, 0, 5000, "x"]]), ("timeline_hold", [[52030, 0, 5000, "x"]]), ("timeline_potion", 40)):
+        response = client.post("/api/classes/fp_mage/compute", json=dict(level=200, content_type="Breakthrough", timeline_mode="Timeline", **{key: value}))
+        assert response.status_code == 422 and any(e["field"] == key for e in response.json()["errors"]), key

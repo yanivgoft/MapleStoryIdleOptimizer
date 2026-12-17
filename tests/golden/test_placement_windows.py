@@ -270,7 +270,7 @@ def test_the_search_is_bounded_and_reuses_the_plan():
         builds.clear()
         started = time.time()
         placement._choose(lambda i, module=module: (builds.append(1), module.model(i))[1], inp)
-        assert len(builds) <= placement.MAX_BUILDS + 1, (label, len(builds))                         # the base build + at most MAX_BUILDS candidates
+        assert len(builds) <= placement.MAX_EVALUATIONS, (label, len(builds))                       # the plain rotation + the climbs' evaluations (ranked, stun-alignment, seed)
         assert time.time() - started < 30, label                                                    # (a gross-regression guard, not a benchmark)
     # memoised per (class, inputs): the second choose_hold of the same inputs runs no search
     from unittest.mock import patch
@@ -313,6 +313,130 @@ def test_the_old_bare_skill_id_form_still_means_the_first_cast_waits_for_the_bos
     skill = next(s for s, at in first.items() if at < boss and any(a["id"] == s and a["attack"] and not a["basic"] for a in free.content.timeline.actions))
     held = module.model(dict(inp, timeline_hold=(skill,)))
     assert min(c.start for c in held.content.timeline.casts if c.skill == skill) >= boss
+
+
+def owner_setup(**over):
+    """The deployed-app owner setup of 2026-12-17 (FP Mage Lv 122, Breakthrough 39-16, 5 artifacts, 19,349 Total MP, Blaze Wizard Lv 4 with +12 % Summoning Time, 'Equal')."""
+    arts = [dict(key=k, star=5) for k in ("book_of_ancient", "ring_of_cycles", "candle", "sealed_bottle", "chalice")]
+    kw = dict(level=122, chapter_stage="39-16", timeline_mode="Timeline", total_mp=19349, attack_speed=57.4, skill_lvl_4th=161, skill_lvl_all=63, companion_choice="Blaze Wizard", companion_level=4,
+              companion_summon_time_increase_pct=12, boss_normal_weight_choice="Equal", artifacts=arts)
+    kw.update(over)
+    return make_inputs(fp_mage, "Breakthrough", "late", True, **kw)
+
+
+BREATH = 52030
+
+
+def owner_plan(inp):
+    """(model under the plan the app computes, the plain rotation's model): the plan is what ``ModelBase`` chooses (potion first, then the placement)."""
+    model = fp_mage.model(dict(inp, _probe=True))
+    return model, fp_mage.model(dict(inp, timeline_hold=()))
+
+
+def test_the_owner_setup_holds_poison_breath_so_the_second_breath_stuns_the_boss():
+    """Bug of 2026-12-17: the search never offered Poison Breath #1 as a candidate (its own hits only wait; its value is the NEXT cast's stun landing on the boss at 20 s and the third Maelstrom that
+    the doubled extension E pays for), so the plan was 'Efreet + Magic Guard' (+0.1 %).  Stun-alignment candidates (``_Search.stun_candidates``) put the cast where its stun starts on the boss."""
+    inp = owner_setup()
+    model, plain = owner_plan(inp)
+    held = model.raw_inputs["timeline_hold"]
+    assert any(e[0] == BREATH and e[1] == 0 for e in held), held                                                   # Poison Breath #1 is held
+    assert abs(plain.companion_result["E"] - 2.82) < 1e-9 and abs(model.companion_result["E"] - 5.64) < 1e-9
+    breaths = [c.start for c in model.content.timeline.casts if c.skill == BREATH and c.start < model.event_info["end_ms"]]
+    assert len(breaths) == 3 and breaths[0] > 1060 and all(round(1000 * model.content.boss_appear) <= c.events[0] for c in model.content.timeline.casts if c.skill == BREATH and c.start == breaths[1])
+    stuns = model.event_info["stun_events"]
+    assert [s[0] for s in stuns] == ["Player", "Companion", "Player", "Companion"], stuns                           # both Breaths and two Maelstroms stun the boss ...
+    assert len([e for e in model.companion_result["pack_stun_events"] if e[0] == "Companion"]) == 1                # ... plus the opening one in the pack: THREE Maelstroms
+    ref = branch_totals(plain)
+    assert objective(model, ref) > 1.05 and objective(plain, ref) == 1.0
+    notes = {n["skill"]: n for n in model.event_info["placement"]}
+    assert BREATH in notes and "stun" in notes[BREATH]["reason"] and notes[BREATH]["start_ms"] > notes[BREATH]["natural_ms"]
+
+
+def test_no_manual_poison_breath_hold_beats_the_search():
+    """The manual holds of the report (Breath #1 at 1.5 .. 5 s, every distinct slot): the plan the search returns scores at least as high as each of them."""
+    inp = owner_setup()
+    model, plain = owner_plan(inp)
+    ref = branch_totals(plain)
+    best = objective(model, ref)
+    for t0 in range(1500, 5001, 250):
+        manual = fp_mage.model(dict(inp, timeline_hold=((BREATH, 0, t0, "test"),), timeline_potion=model.raw_inputs.get("timeline_potion")))
+        assert objective(manual, ref) <= best * (1 + 1e-9), (t0, objective(manual, ref), best)
+
+
+def test_the_stun_plan_does_not_depend_on_the_boss_normal_emphasis():
+    """'A Little More Boss' found the Breath hold, 'Equal' did not: the plan must not flip because the time weight moved (the hold is worth +7 .. 9 % at every weight)."""
+    for choice in ("More Normal", "A Little More Normal", "Equal", "A Little More Boss", "More Boss"):
+        inp = owner_setup(boss_normal_weight_choice=choice)
+        model, plain = owner_plan(inp)
+        assert any(e[0] == BREATH and e[1] == 0 for e in model.raw_inputs["timeline_hold"]), choice
+        assert objective(model, branch_totals(plain)) > 1.04, choice
+        assert abs(model.companion_result["E"] - 5.64) < 1e-9, choice
+
+
+def test_the_owner_setup_variants_find_the_breath_hold():
+    """No MP pool, typed stats with / without the artifacts, 39-2, level 200: the same picture (E doubles, three Maelstroms); at level 200 the Meteors follow the first and the last Maelstrom."""
+    for over in (dict(total_mp=0), dict(typed_includes_artifacts=True), dict(typed_includes_artifacts=False), dict(chapter_stage="39-2"), dict(level=200)):
+        model, plain = owner_plan(owner_setup(**over))
+        assert abs(model.companion_result["E"] - 5.64) < 1e-9, over
+        assert objective(model, branch_totals(plain)) > 1.05, over
+    model, plain = owner_plan(owner_setup(level=200))
+    first = [e for e in model.companion_result["pack_stun_events"] if e[0] == "Companion"][0]
+    last = [e for e in model.event_info["stun_events"] if e[0] == "Companion"][-1]
+    hits = [at for at, _ in model.probe["rows"]["METEOR_SHOWER_BURST"][1]]
+    assert len(hits) == 6 and all(1000 * first[1] < at < 1000 * (first[1] + first[2]) for at in hits[:3]), (hits, first)        # Meteor #1 lands inside the opening Maelstrom's stun
+    assert all(last[1] < at < last[1] + last[2] for at in hits[3:]), (hits, last)                                                 # Meteor #2 inside the LAST Maelstrom's stun on the boss
+
+
+def test_the_stun_alignment_candidates_come_from_the_exact_rotation():
+    inp = owner_setup()
+    base = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=fp_mage.model(inp).raw_inputs.get("timeline_potion"), _probe=True))
+    search = placement._Search(base, branch_totals(base))
+    skills = search.stun_skills()
+    assert list(skills) == [BREATH] and abs(skills[BREATH][0] - 705) < 1                                           # Poison Breath: 1.5 s x the boss's 47 % in Breakthrough
+    found = search.stun_candidates(())
+    assert found and found[0][1][0] == BREATH and found[0][0] >= 700                                              # the 2nd Breath's stun lands on the boss: +0.7 s of boss stun time
+    assert all(len(e) == 4 and e[2] > 0 for _, e in found)
+    assert search.boss_stunned(search.casts_under(())) < search.boss_stunned(search.casts_under((found[0][1],)))
+
+
+def test_the_stun_stage_never_lowers_the_plan_and_the_search_stays_bounded():
+    """With the stun stage switched off (no stunning skill known) the plan scores no higher; the full search is bounded in evaluations and time."""
+    from unittest.mock import patch
+    for over in ({}, dict(chapter_stage="30-5")):
+        inp = owner_setup(**over)
+        plain_model = fp_mage.model(dict(inp, timeline_hold=()))
+        ref = branch_totals(plain_model)
+        potion = fp_mage.model(inp).raw_inputs.get("timeline_potion")
+        searched = dict(inp, timeline_potion=potion)
+        builds = []
+        started = time.time()
+        with_stun = placement._choose(lambda i: (builds.append(1), fp_mage.model(i))[1], searched)
+        assert len(builds) <= placement.MAX_EVALUATIONS and time.time() - started < 60
+        with patch.object(placement._Search, "stun_skills", lambda self: {}):
+            without = placement._choose(fp_mage.model, searched)
+        assert objective(fp_mage.model(dict(searched, timeline_hold=with_stun)), ref) >= objective(fp_mage.model(dict(searched, timeline_hold=without)), ref) * (1 - 1e-9), over
+        again = placement._choose(fp_mage.model, searched)
+        assert again == with_stun                                                                                   # deterministic
+        assert placement._prune(fp_mage.model(dict(searched, timeline_hold=with_stun, _probe=True)), with_stun) == with_stun       # no redundant entry is kept
+
+
+def test_a_plan_found_under_another_mp_setting_seeds_the_search():
+    """Warm start (owner, 2026-12-17: 'the plan found with unlimited MP should be at least as good as the limited-MP plan'): the cast times of the limited rotation are evaluated as a plan of their own
+    and climbed from, so the unlimited search scores at least the limited rotation's cast times; without a seed nothing changes."""
+    from engine.classes import ice_lightning_mage as il
+    kw = dict(timeline_mode="Timeline")
+    finite = make_inputs(il, "World Boss", "late", True, level=122, total_mp=6000, **kw)
+    unlimited = make_inputs(il, "World Boss", "late", True, level=122, total_mp=0, **kw)
+    seed = placement.seed_from(il.model(finite))
+    assert seed and all(len(e) == 4 and e[2] > 0 for e in seed)
+    plain = il.model(dict(unlimited, timeline_hold=()))
+    ref = branch_totals(plain)
+    seeded = placement.choose_hold(il.model, dict(unlimited, timeline_seed=seed))
+    free = placement.choose_hold(il.model, unlimited)
+    on_seed = objective(il.model(dict(unlimited, timeline_hold=seed)), ref)
+    got = objective(il.model(dict(unlimited, timeline_hold=seeded)), ref)
+    assert got >= on_seed * (1 - 1e-9) and got >= objective(il.model(dict(unlimited, timeline_hold=free)), ref) * (1 - 1e-9)
+    assert placement.choose_hold(il.model, dict(unlimited, timeline_seed=())) == free                               # an empty seed is no seed
 
 
 def main():

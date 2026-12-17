@@ -33,10 +33,13 @@ def test_a_hold_delays_a_cast_to_where_it_is_worth_more_and_never_hurts_the_scor
     assert min(c.start for c in forced.content.timeline.casts if c.skill == 12020) >= boss
     assert min(c.start for c in free.content.timeline.casts if c.skill == 12020) < boss
     pinned = hero.model(dict(base, timeline_hold=held))
+    delayed = 0
     for skill, number, floor, _ in held:
         plain = [c.start for c in free.content.timeline.casts if c.skill == skill][number]
         now = [c.start for c in pinned.content.timeline.casts if c.skill == skill][number]
-        assert now >= floor > plain                                              # a hold only ever delays
+        assert now >= floor                                                      # a hold only ever delays ...
+        delayed += now > plain                                                   # ... (a floor can also keep a cast from moving EARLIER when the others wait: the plan's other holds)
+    assert delayed
     assert objective(pinned, branch_totals(free)) > 1 + 1e-4                      # the search keeps a hold only when it raises the plan's objective (time-weighted relative growth of the two branches)
     assert hero.compute(base)["total_dps"] == pinned.total_dps                   # compute() picks the same placement
 
