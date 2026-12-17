@@ -74,7 +74,7 @@ def test_tables_match_builder():
     spec.loader.exec_module(mod)
     workbook_part = {k: v for k, v in equipment.STAT_TO_SWEEP_KEY.items() if k not in equipment.ENGINE_ONLY_STATS}      # the engine adds the two MP stats on top
     assert workbook_part == mod.EQUIP_COMPARE_STAT_TO_SWEEP_KEY
-    assert [s for s in equipment.DROPDOWN_STATS if s not in equipment.ENGINE_ONLY_STATS] == mod.EQUIP_COMPARE_DROPDOWN_STATS and len(equipment.DROPDOWN_STATS) == 21 + 2
+    assert [s for s in equipment.DROPDOWN_STATS if s not in equipment.ENGINE_ONLY_STATS] == mod.EQUIP_COMPARE_DROPDOWN_STATS and len(equipment.DROPDOWN_STATS) == 21 + len(equipment.ENGINE_ONLY_STATS)      # (+ the MP stats and, 2026-12-17, Cooldown Decrease / Buff Duration / Summoning Time)
     assert equipment.N_LINES == len(mod.EQUIP_COMPARE_LINE_ROWS)
 
 

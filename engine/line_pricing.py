@@ -96,19 +96,19 @@ class LineRunner:
         return _num(self.base.inputs.get(key))
 
     def run(self, totals):
-        key = tuple(sorted((k, round(float(v), 6)) for k, v in totals.items()))
+        key = tuple(sorted((k, round(float(v), 6)) for k, v in totals.items()))       # (the cache key only: the model runs at the exact totals)
         hit = self._cache.get(key)
         if hit is None:
             self.evaluations += 1
-            hit = self._cache[key] = tuple(float(x) for x in self._run(key))
+            hit = self._cache[key] = tuple(float(x) for x in self._run(sorted((k, float(v)) for k, v in totals.items())))
         return hit
 
-    def _run(self, key):
+    def _run(self, items):
         from . import sensitivity as S
         base = self.base
         view = _View(base)
         sens, overrides = {}, {}
-        for k, new in key:
+        for k, new in items:
             cur = _num(view.inputs.get(k))
             if k in ("mp_flat", "mp_pct_equips") and not _num(base.inputs.get("total_mp")) > 0:
                 continue                                    # no Total MP entered: the MP stats do not exist

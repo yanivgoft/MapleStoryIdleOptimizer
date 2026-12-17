@@ -228,11 +228,11 @@ class ExactCurve:
         self.evaluations = 0
 
     def at(self, x):
-        key = round(float(x), 6)
+        key = round(float(x), 6)                         # (the cache key only: the model runs at the exact total - a staircase can sit within 1e-6 of a composed total)
         hit = self._cache.get(key)
         if hit is None:
             self.evaluations += 1
-            hit = self._cache[key] = tuple(float(v) for v in self._run(key))
+            hit = self._cache[key] = tuple(float(v) for v in self._run(float(x)))
         return hit
 
     def factor(self, extra, base):
@@ -1116,7 +1116,7 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     cdr_table = [(r["cdr"], r["total_dps"]) for r in cdr["rows"]] if cdr else None
     cdr_current = cdr["current_cdr"] if cdr else 0.0
     if lines_mode and spec is not None:
-        return _lines_pricing(sens_result, inputs, class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current)
+        return _lines_pricing(sens_result, dict(inputs, timeline_hold=plan), class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current)
     runner = _block_runner(inputs, class_module) if inputs is not None else None
     if cdr_exact == "auto":
         cdr_exact = (lambda cdr: runner("skill_cooldown_decrease", cdr)[0]) if runner is not None else None
