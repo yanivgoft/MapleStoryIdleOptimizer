@@ -27,7 +27,7 @@ describe("CubesRunner", () => {
     const r = new CubesRunner(okFetcher(log), (s) => seen.push(s));
     await r.run("fp_mage", {}, GEAR, ALL, "k");
     expect(log.map((c) => c.length)).toEqual(CHUNKS);
-    expect(CUBES_CHUNK_ROWS).toBe(6);
+    expect(CUBES_CHUNK_ROWS).toBe(3);      // 11 requests for a 32-row sheet: under the API's 20 per minute
     expect(r.requests).toBe(CHUNKS.length);
     expect(r.state).toMatchObject({ phase: "done", done: N, total: N, baseline: 1000, key: "k" });
     expect(r.state.rows).toHaveLength(N);
@@ -68,11 +68,11 @@ describe("CubesRunner", () => {
     const p = r.run("fp_mage", {}, GEAR, ALL, "k");
     await tick();
     expect(r.state.phase).toBe("running");
-    expect(r.state.done).toBe(6);
+    expect(r.state.done).toBe(CUBES_CHUNK_ROWS);
     r.cancel();
     await p;
     expect(r.state.phase).toBe("cancelled");
-    expect(r.state.rows).toHaveLength(6);
+    expect(r.state.rows).toHaveLength(CUBES_CHUNK_ROWS);
     expect(n).toBe(2); // no third request
   });
   it("a failing chunk stops the run, keeps the earlier rows and reports the status (429 / 504 / 422 / 501)", async () => {
@@ -89,7 +89,7 @@ describe("CubesRunner", () => {
       });
       await r.run("fp_mage", {}, GEAR, ALL, "k");
       expect(r.state.phase).toBe("error");
-      expect(r.state.rows).toHaveLength(6);
+      expect(r.state.rows).toHaveLength(CUBES_CHUNK_ROWS);
       expect(n).toBe(2);
       check(r.state);
     }

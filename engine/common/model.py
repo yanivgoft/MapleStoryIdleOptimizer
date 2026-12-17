@@ -43,10 +43,16 @@ class ModelBase:
         self.typed_info = None
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
+        if "timeline_potion" not in inputs and not inputs.get("_sens"):
+            from .potion import choose_potion
+            inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs))    # first MP-potion moment, by Total DPS (engine/common/potion.py); None = nothing to choose
         if "timeline_hold" not in inputs and not inputs.get("_sens"):
             from .placement import choose_hold
             hold = choose_hold(type(self), inputs)               # held long-cooldown skills (phase-aware placement); () when the content has no boss phase / no timeline
             inputs = dict(inputs, timeline_hold=hold)
+            if hold:
+                from .potion import choose_potion
+                inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs, near=inputs.get("timeline_potion")))     # the held skills change the rotation: choose the potion again (around the first choice)
         self._build(Inputs(inputs))
         if self.content.timeline:
             from .event_damage import project
@@ -94,6 +100,9 @@ class ModelBase:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
+        if inp.raw("_timeline_only"):             # the potion choice enumerates its candidates from the bare timeline (engine/common/potion.py)
+            from .potion import TimelineOnly
+            raise TimelineOnly(ct.timeline)
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))

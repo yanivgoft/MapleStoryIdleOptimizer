@@ -166,6 +166,7 @@ STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 # The timed rotation drinks its (full-restore) MP potion at 40 % MP or below at the latest: the potion check works in 10 % steps and Element Amplification needs 35 %
 # (owner, 2026-12-16).  Other classes: 10 %.
 MP_POTION_FLOOR = 40
+POTION_ESTIMATE_TOL = 1e-7     # the potion choice ranks its candidates with a cheap poison DP (states below this probability dropped) and builds only the best exactly (engine/common/potion.py ``_short_list``)
 # MP rules of the mages (owner, 2026-12-16).  Element Amplification (skill text): "when current MP is 35 % or higher, increases MP cost by 10 % and also increases final damage"
 # (the Final Damage value is the class model's ``element_amp_pct``: it is counted in the averaged model; the timeline scores it per impact by the MP at that moment).
 # MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215, 1.5 % at level 1 (owner); factor 22 (trunc 2.46 -> 2.4); 2nd-job skill, unlocked at Lv45 (owner),

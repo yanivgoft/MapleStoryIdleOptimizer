@@ -196,10 +196,17 @@ def mp_rules(job, inputs):
     return amp_rule, fraction, agile
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None):
+def potion_candidates(job):
+    """The first-potion thresholds (MP %, 10 % steps from the class floor to 100 %) the choice considers."""
+    return tuple(range(potion_floor(job), 101, 10))
+
+
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None):
     """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
-    steps - every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest: drink as late as
-    possible).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
+    steps.  ``threshold`` (MP %) given = exactly that first-use threshold (the engine's DPS-driven choice, ``engine/common/potion.py``, hands it down as the hidden input
+    ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
+    drink as late as possible) - the fallback of callers that have no model to ask (the steady-state simulation, bare ``Timeline`` use).  ``only_floor`` = the lowest only (the
+    MP sweet-spot search).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
     def run(threshold):
         uses, balances = [], ([] if capacity else None)
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
@@ -211,8 +218,11 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
     if not capacity:
         _, casts, uses, balances = run(0)
         return casts, uses, balances, 0
+    if threshold is not None:
+        _, casts, uses, balances = run(threshold)
+        return casts, uses, balances, threshold
     best = None
-    for threshold in ([potion_floor(job)] if only_floor else range(potion_floor(job), 101, 10)):
+    for threshold in ([potion_floor(job)] if only_floor else potion_candidates(job)):
         result = run(threshold)
         if best is None or result[0] > best[0][0]:
             best = (result, threshold)
@@ -293,6 +303,29 @@ def hold_floors(actions, entries, boss_ms=0):
 
 
 class Timeline:
+    def potion_variants(self):
+        """{first-potion threshold %: rotation key} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
+        builds the model once per DISTINCT key.  The key is what the damage can see of a rotation: every cast's timing and amplification flag, and - only for the MP thresholds the
+        model reads (Element Amplification's / MP Eater's 35 %) - when the pool is at or above it - and Icy Soul Rock's crit-damage windows (``icy_windows``).  MP amounts, costs and the potion moments themselves
+        are not part of it: two thresholds with the same key give the same Total DPS."""
+        marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule})
+        out = {}
+        for threshold in potion_candidates(self.job):
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
+                                                       self.amp, self.eater, self.holds, agile=self.agile, threshold=threshold)
+            flags, last = [], None
+            for at, mp in balances or ():
+                state = tuple(100 * mp >= mark * self.capacity for mark in marks)
+                if state != last:
+                    flags.append((at, state))
+                    last = state
+            icy = ()
+            if self.icy_equipped and balances and self.icy_crit:  # Icy Soul Rock reads the pool through its own 200 ms polls (``timed_artifacts.icy_windows``): key on the stacks it yields
+                from .timed_artifacts import icy_windows
+                icy = tuple(icy_windows(balances, self.capacity, self.duration))
+            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else (), icy)
+        return out
+
     def sweet_spots(self):
         """The Total MP above which MORE MP adds no DPS (owner, 2026-12-16), found by bisection on the rotation (each candidate is simulated with the best potion timing):
         ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule: the pool is empty right as the potion is
@@ -363,12 +396,16 @@ class Timeline:
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
+        from ..artifacts import sv
+        self.icy_crit = bool(self.icy_equipped and sv("icy_soul_rock_crit_damage", slots["icy_soul_rock"]))     # its stack windows only matter while a stack is worth Critical Damage at this star
         self._regen = inputs.get("mp_regen") or 0
         self.amp, self.eater, self.agile = mp_rules(job, inputs)             # (the Element Amplification Final Damage only matters once a Total MP is entered: ``amp_rule`` in event_damage)
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
         self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
+        self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
         self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
-            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile)
+            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile,
+            threshold=inputs.get("timeline_potion"))          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))
@@ -509,14 +546,15 @@ STEADY_WINDOW_S = 600       # long enough that the full pool the character start
 STEADY_KEYS = ("level", "total_mp", "mp_regen", "attack_speed", "buff_duration_increase_pct", "skill_cooldown_decrease", "skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
 
 
-def _steady_run(job, inputs, capacity, window_s, icy=False):
+def _steady_run(job, inputs, capacity, window_s, icy=False, threshold=None):
     actions = tuple(player_actions(job, inputs))
     speed = inputs.get("attack_speed") or 0
     bdi = inputs.get("buff_duration_increase_pct") or 0
     amp, eater, agile = mp_rules(job, inputs)
     end = window_s * 1000
     reference = rotate(actions, end, speed, bdi=bdi, agile=agile)
-    casts, _, balances, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, icy, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S))
+    casts, _, balances, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, icy, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S),
+                                               threshold=threshold)
     from collections import Counter
     ref, got = Counter(c.skill for c in reference), Counter(c.skill for c in casts)
     funded = {skill: min(1.0, got.get(skill, 0) / n) for skill, n in ref.items() if n}
@@ -547,16 +585,26 @@ def _icy_average(balances, capacity, end):
 @lru_cache(maxsize=256)
 def _steady_cached(job, key):
     inputs = dict(key)
-    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")))
+    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")), threshold=inputs.get("_potion"))
 
 
 def steady_mp(job, inputs, icy=False):
     """Continuous content (Chapter Hunt): the share of each cast the character can pay for in steady state (``funded`` {skill id: 0..1}), and the share of attacks cast while
     Element Amplification is active (``amped``) - from a long simulation of the same rotation with the same MP rules (``icy``: with Icy Soul Rock's MP recovery,
-    and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered."""
+    and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered.  ``inputs["timeline_potion"]`` = the potion threshold the DPS-driven choice
+    made (``engine/common/potion.py``); absent / None = the funded-MP fallback rule."""
     if not inputs.get("total_mp"):
         return None
-    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))),))
+    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))), ("_potion", inputs.get("timeline_potion"))))
+
+
+def steady_potion_variants(job, inputs, icy=False):
+    """{threshold: (funded, amped)} of every potion candidate for the steady-state simulation (the DPS-driven choice evaluates the distinct ones)."""
+    out = {}
+    for threshold in potion_candidates(job):
+        run = steady_mp(job, dict(inputs, timeline_potion=threshold), icy)
+        out[threshold] = (tuple(sorted(run["funded"].items())), run["amped"])
+    return out
 
 
 @lru_cache(maxsize=64)

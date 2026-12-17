@@ -12,30 +12,44 @@ LIFE, TICK, LOCK = D.POISON_STACK_LIFE_MS, D.POISON_TICK_MS, D.POISON_TOXIN_LOCK
 REGION = D.POISON_REGION
 
 
-@lru_cache(maxsize=64)
-def distribution(events, end):
-    """Track count, expiry, next tick and whether the source was 53033."""
+@lru_cache(maxsize=192)
+def distribution(events, end, tol=1e-13):
+    """Track count, expiry, next tick and whether the source was 53033.  (Plain dicts with ``get`` instead of defaultdicts and hoisted branches: the same arithmetic in the same
+    order as the original loop - bit-identical results, ~1.5x faster; the DP is most of an FP Mage build.)"""
     states = {(0, 0, 0, False): 1.}
     stacks = []
-    damage = defaultdict(float)
+    damage = {}
+    dget = damage.get
+    last = end - 1
     for at, seed in (*events, (end, None)):
-        updated = defaultdict(float)
+        updated = {}
+        uget = updated.get
         for (n, expiry, tick, seeded), p in states.items():
-            if p < 1e-13:
+            if p < tol:
                 continue
-            while n and tick <= min(at, expiry, end - 1):
-                damage[tick, n, seeded] += p
-                tick += TICK
+            if n:
+                lim = expiry if expiry < at else at
+                if lim > last:
+                    lim = last
+                while tick <= lim:
+                    k = (tick, n, seeded)
+                    damage[k] = dget(k, 0.) + p
+                    tick += TICK
             if expiry <= at:
                 n = tick = expiry = 0
                 seeded = False
             if seed is None or (seed and n):
-                updated[n, expiry, tick, seeded] += p
+                k = (n, expiry, tick, seeded)
+                updated[k] = uget(k, 0.) + p
             elif seed:
-                updated[3, at + LIFE, at + TICK, True] += p
+                k = (3, at + LIFE, at + TICK, True)
+                updated[k] = uget(k, 0.) + p
             else:
-                updated[n, expiry, tick, seeded] += p / 2
-                updated[min(5, n + 1), at + LIFE, tick or at + TICK, False] += p / 2
+                h = p / 2
+                k = (n, expiry, tick, seeded)
+                updated[k] = uget(k, 0.) + h
+                k = (n + 1 if n < 5 else 5, at + LIFE, tick or at + TICK, False)
+                updated[k] = uget(k, 0.) + h
         states = updated
         probabilities = [0.] * 6
         for (n, _, _, _), p in states.items():
@@ -46,6 +60,7 @@ def distribution(events, end):
 
 class Poison:
     def __init__(self, model, events, ticks, split, end, fire=(), random_fire=None):
+        tol = model.raw_inputs.get("_poison_tol") or 1e-13        # (the potion choice's cheap ranking builds only, engine/common/potion.py)
         attempts = [(at, False) for skill in D.POISON_ATTEMPT_SKILLS for at in events[skill]]
         attempts.extend((at, False) for key in D.POISON_ATTEMPT_ROWS
                         for at in ticks.get(key, ()))
@@ -68,8 +83,8 @@ class Poison:
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
             rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
             self.toxin.update(_toxin_cached(tuple(phase), tuple(t for t in fire if start <= t < stop), tuple(events[D.TOXIN_SKILL]),
-                                            tuple(sorted((t, tuple(chances)) for t, chances in rolls.items()))))
-            probabilities, damage = distribution(tuple(phase), stop)
+                                            tuple(sorted((t, tuple(chances)) for t, chances in rolls.items())), tol))
+            probabilities, damage = distribution(tuple(phase), stop, tol)
             self.clock.append(start - 1)
             self.empty.append(1.)
             self.bonus.append(relative[0])
@@ -89,15 +104,15 @@ class Poison:
         return self.bonus[bisect_left(self.clock, at)]
 
 
-@lru_cache(maxsize=64)
-def _toxin_cached(phase, fires, windows, rolls):
+@lru_cache(maxsize=256)
+def _toxin_cached(phase, fires, windows, rolls, tol=1e-13):
     """``toxin_attempts`` of one phase, memoised: the placement search rebuilds the model many times and most candidates leave one phase's attempts / fire hits unchanged (a pure function, the
     result is bit-identical)."""
-    return tuple(toxin_attempts(phase, fires, windows, {t: list(chances) for t, chances in rolls}))
+    return tuple(toxin_attempts(phase, fires, windows, {t: list(chances) for t, chances in rolls}, tol))
 
 
-def toxin_attempts(phase, fires, windows, rolls=None):
-    """One target, with a separate two-second lock after each 53032 hit."""
+def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
+    """One target, with a separate two-second lock after each 53032 hit.  (Hoisted branches / plain dicts like ``distribution``: bit-identical to the original loop.)"""
     # Keep poison and the lock correlated. A failed poison roll cannot
     # become a new chance simply because another fire hit arrives.
     states = {(0, 0): 1.}
@@ -109,28 +124,54 @@ def toxin_attempts(phase, fires, windows, rolls=None):
     schedule.extend((at, 0, False) for at in contact
                     if any(start <= at < start + REGION["duration_ms"] for start in windows))
     for at, apply, seed in sorted(schedule):
-        updated = defaultdict(float)
+        updated = {}
+        uget = updated.get
         hit = 0.
-        for (expiry, ready), p in states.items():
-            if p < 1e-13:
-                continue
-            if expiry <= at:
-                expiry = 0
-            if ready <= at:
-                ready = 0
-            if apply:
-                if not seed:
-                    updated[expiry, ready] += p / 2
-                    updated[at + LIFE, ready] += p / 2
-                else:
-                    updated[expiry or at + LIFE, ready] += p
-            elif expiry and not ready:
-                success = p * contact[at]
-                hit += success
-                updated[expiry, at + LOCK] += success
-                updated[expiry, ready] += p - success
+        if apply:
+            fresh = at + LIFE
+            if not seed:
+                for (expiry, ready), p in states.items():
+                    if p < tol:
+                        continue
+                    if expiry <= at:
+                        expiry = 0
+                    if ready <= at:
+                        ready = 0
+                    h = p / 2
+                    k = (expiry, ready)
+                    updated[k] = uget(k, 0.) + h
+                    k = (fresh, ready)
+                    updated[k] = uget(k, 0.) + h
             else:
-                updated[expiry, ready] += p
+                for (expiry, ready), p in states.items():
+                    if p < tol:
+                        continue
+                    if expiry <= at:
+                        expiry = 0
+                    if ready <= at:
+                        ready = 0
+                    k = (expiry or fresh, ready)
+                    updated[k] = uget(k, 0.) + p
+        else:
+            c = contact[at]
+            lock = at + LOCK
+            for (expiry, ready), p in states.items():
+                if p < tol:
+                    continue
+                if expiry <= at:
+                    expiry = 0
+                if ready <= at:
+                    ready = 0
+                if expiry and not ready:
+                    success = p * c
+                    hit += success
+                    k = (expiry, lock)
+                    updated[k] = uget(k, 0.) + success
+                    k = (expiry, ready)
+                    updated[k] = uget(k, 0.) + (p - success)
+                else:
+                    k = (expiry, ready)
+                    updated[k] = uget(k, 0.) + p
         states = updated
         if hit:
             yield at, hit
