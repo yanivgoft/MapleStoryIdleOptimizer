@@ -134,6 +134,8 @@ export interface ComputeResult {
     expected_procs?: Record<string, {normal: number; boss: number}>;
     proc_target?: "normal" | "boss" | "breakthrough" | "pvp";
     delayed_hits: [string, number, number][];
+    /** Value-window placement (engine/common/placement.py): casts the rotation holds past their earliest start because their impacts are worth more later; times in ms, no DPS figure */
+    placement?: {skill: number; name: string; cast: number; natural_ms: number | null; start_ms: number; impact_ms: number; reason: string; note: string}[];
     stun_events: [string, number, number, number][];
     down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;
     snapshot_speed?: number; ally_impacts?: [number, number][]; player_events: [number, number, number[]][];

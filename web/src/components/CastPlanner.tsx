@@ -20,6 +20,12 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {!!t.placement?.length && <details open>
+        <summary>Held casts · {t.placement.length}</summary>
+        <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then).
+          The model keeps a wait only when Total DPS rises.</p>
+        <ul>{t.placement.map(p => <li key={p.skill + "-" + p.cast}>{p.note}</li>)}</ul>
+      </details>}
       {t.horn_window && <p>Horn Flute · player bonus from {seconds(t.horn_window[0])} to {seconds(t.horn_window[1])} s.
         {props.inputs.content_type === "Chapter Boss" && " The bonus doubles after 0.1 s."}</p>}
       {t.watch_stacks && <details>

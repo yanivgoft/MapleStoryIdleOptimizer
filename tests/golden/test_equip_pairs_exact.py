@@ -36,6 +36,7 @@ def make(m, arts, **over):
              status_effect_damage=40, max_damage=150, min_damage=110, def_pen=30, buff_duration_increase_pct=10, companion_choice="None")
     d.update(over)
     d["artifacts"] = arts
+    d["timeline_hold"] = ()        # value-window placement pinned off: the rows are fixed-plan what-ifs, the reference is a plain recomputation
     d["artifact_stars"] = {k: v for k, v in STARS.items() if v is not None}
     return d
 

@@ -147,7 +147,7 @@ class CombatAudit(unittest.TestCase):
         profile = dict(fp_mage.defaults("Breakthrough"), level=200, chapter_stage="39-2",
                        companion_choice="Blaze Wizard", companion_level=4,
                        companion_summon_time_increase_pct=20, attack_speed=55.5,
-                       skill_cooldown_decrease=0, resist_ignore=0)
+                       skill_cooldown_decrease=0, resist_ignore=0)      # the observed 39-2 run: with the boss at 20 s the plain rotation loses half of the stun extension (2.82 s); the scored plan holds Poison Breath for the boss and restores 5.64 s
         result = fp_mage.compute(profile)["companion"]
         self.assertAlmostEqual(result["details"]["E"], 5.64)
         self.assertAlmostEqual(result["summon_time_s"], 6)

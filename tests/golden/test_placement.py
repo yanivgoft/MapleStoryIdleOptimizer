@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
-from engine.classes import hero, fp_mage  # noqa: E402
+from engine.classes import hero, fp_mage, corsair  # noqa: E402
 from engine.common import timeline as T  # noqa: E402
 from engine.common.placement import choose_hold  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
@@ -22,11 +22,10 @@ def breakthrough(module, **over):
     return make_inputs(module, "Breakthrough", "late", False, **{"chapter_stage": "38-9", "timeline_mode": "Timeline", **over})
 
 
-def test_a_hold_delays_the_first_cast_to_the_boss_and_never_hurts_the_score():
+def test_a_hold_delays_a_cast_to_where_it_is_worth_more_and_never_hurts_the_score():
     base = breakthrough(hero, boss_normal_weight_choice="More Boss")
     held = choose_hold(hero.model, base)
-    # With the boss at 20 s (19 s spawn + 1 s walk-in, 2026-12-17) no hold of Hero's Flash Slash pays any more (at 19 s it did, +0.1 .. 0.3 %): the search keeps a hold ONLY when it raises Total DPS
-    assert held in ((), (12020,))
+    assert held and all(len(e) == 4 and e[2] > 0 for e in held)               # (skill id, cast number, earliest start ms, reason)
     free = hero.model(dict(base, timeline_hold=()))
     forced = hero.model(dict(base, timeline_hold=(12020,)))                    # a forced hold: the first Flash Slash waits for the boss
     boss = round(1000 * forced.content.boss_appear)
@@ -34,21 +33,36 @@ def test_a_hold_delays_the_first_cast_to_the_boss_and_never_hurts_the_score():
     assert min(c.start for c in forced.content.timeline.casts if c.skill == 12020) >= boss
     assert min(c.start for c in free.content.timeline.casts if c.skill == 12020) < boss
     pinned = hero.model(dict(base, timeline_hold=held))
-    assert pinned.total_dps >= free.total_dps                                 # the search keeps a hold only when it raises Total DPS
-    assert hero.compute(base)["total_dps"] == pinned.total_dps               # compute() picks the same placement
+    for skill, number, floor, _ in held:
+        plain = [c.start for c in free.content.timeline.casts if c.skill == skill][number]
+        now = [c.start for c in pinned.content.timeline.casts if c.skill == skill][number]
+        assert now >= floor > plain                                              # a hold only ever delays
+    assert pinned.total_dps > free.total_dps * (1 + 1e-4)                         # the search keeps a hold only when it raises Total DPS
+    assert hero.compute(base)["total_dps"] == pinned.total_dps                   # compute() picks the same placement
 
 
-def test_content_without_a_boss_phase_or_timeline_holds_nothing():
-    assert choose_hold(hero.model, make_inputs(hero, "World Boss", "late", False, timeline_mode="Timeline")) == ()
+def test_the_boss_arrival_rule_of_2026_12_16_is_still_reachable():
+    """A bare skill id (the old form of ``timeline_hold``) still means 'the first cast waits for the boss'; the new search considers that placement for every skill cast before the boss."""
+    base = breakthrough(corsair, boss_normal_weight_choice="A Little More Normal")
+    free = corsair.model(dict(base, timeline_hold=()))
+    legacy = corsair.model(dict(base, timeline_hold=(124020,)))
+    boss = round(1000 * legacy.content.boss_appear)
+    assert min(c.start for c in legacy.content.timeline.casts if c.skill == 124020) >= boss
+    assert min(c.start for c in free.content.timeline.casts if c.skill == 124020) < boss and legacy.total_dps > free.total_dps
+    assert corsair.model(dict(base, timeline_hold=choose_hold(corsair.model, base))).total_dps >= legacy.total_dps * (1 - 1e-9)
+
+
+def test_average_mode_chapter_hunt_and_pvp_hold_nothing():
     assert choose_hold(hero.model, breakthrough(hero, timeline_mode="Average")) == ()
+    assert choose_hold(hero.model, make_inputs(hero, "Chapter Hunt", "late", False, timeline_mode="Timeline")) == ()
+    assert choose_hold(fp_mage.model, make_inputs(fp_mage, "PvP", "late", False, timeline_mode="Timeline")) == ()      # (an owner question: see KNOWN_GAPS "Value-window placement")
 
 
 def test_sensitivity_blocks_reuse_the_placement_of_the_base():
     from engine import sensitivity
-    inputs = breakthrough(hero, boss_normal_weight_choice="More Boss")
-    base = sensitivity._Base(inputs, class_module=hero)
-    held = choose_hold(hero.model, inputs)
-    assert base.inputs["timeline_hold"] == held
+    base = sensitivity._Base(breakthrough(hero, boss_normal_weight_choice="More Boss"), class_module=hero)
+    held = choose_hold(hero.model, breakthrough(hero, boss_normal_weight_choice="More Boss"))
+    assert held and base.inputs["timeline_hold"] == held
     assert base.model.raw_inputs["timeline_hold"] == held
 
 

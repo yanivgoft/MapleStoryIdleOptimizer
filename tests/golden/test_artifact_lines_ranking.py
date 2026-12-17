@@ -29,6 +29,7 @@ def inputs(typed, equipped, content="Breakthrough", **extra):
     d = dict(fp_mage.defaults(content), companion_choice="Blaze Wizard", companion_level=10, companion_summon_time_increase_pct=typed)
     d["artifacts"] = [{"key": ARWEN, "star": 5}] if equipped else []
     d["artifact_stars"] = {ARWEN: 5}
+    d["timeline_hold"] = ()      # value-window placement pinned: the rows (fixed plan) are compared with plain recomputations
     d.update(extra)
     return d
 

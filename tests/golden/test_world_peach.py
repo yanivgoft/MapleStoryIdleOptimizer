@@ -10,7 +10,8 @@ from engine.common.world_boss import schedules, live_count, defense_factor
 def run_profile(gear, **changes):
     p = dict(fp_mage.defaults("World Boss"), level=200, damage=200, attack_speed=57.3,
              flat_attack=50000, flat_int=5000, timeline_mode="Buffs first",
-             artifacts=[dict(key=key, star=star) for key, star in gear])
+             artifacts=[dict(key=key, star=star) for key, star in gear],
+             timeline_hold=())          # value-window placement pinned off: the plain / hexed runs must share one rotation
     return fp_mage.compute(dict(p, **changes))
 
 

@@ -46,6 +46,7 @@ def inputs(cid, slots, content="World Boss"):
     d["content_type"] = content
     d["artifacts"] = list(slots)
     d["artifact_stars"] = dict(STAR)
+    d["timeline_hold"] = ()      # value-window placement pinned: these tests compare what-if rows (fixed plan) with plain recomputations
     return d
 
 

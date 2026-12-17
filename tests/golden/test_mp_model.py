@@ -24,7 +24,7 @@ from snapshot_common import make_inputs  # noqa: E402
 
 
 def inputs(module, **over):
-    return make_inputs(module, "World Boss", "late", False, **{"timeline_mode": "Timeline", "attack_speed": 60, **over})
+    return make_inputs(module, "World Boss", "late", False, **{"timeline_mode": "Timeline", "attack_speed": 60, "timeline_hold": (), **over})      # (placement pinned off: plain recomputations vs fixed-plan rows)
 
 
 def test_unlimited_when_total_mp_is_not_entered():
