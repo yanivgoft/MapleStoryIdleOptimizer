@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 7.0465816825037464e+16,
+  "total_dps": 6.7378977306806504e+16,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 5.227499379261443e+16,
-  "boss_dps": 7.046581682503746e+16,
-  "normal_dps": 1.4946477615935254e+16,
+  "boss_dps": 6.73789773068065e+16,
+  "normal_dps": 1.1957182092748204e+16,
   "player_boss_dps": 5.2274993792614424e+16,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "BASIC_ATTACK",
     "name": "Basic Attack",
     "dps": 1.4872782075649494e+16,
-    "share": 0.21106378590030042,
+    "share": 0.2207332712683823,
     "boss_dps": 1.4872782075649494e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "IGNITE",
     "name": "Ignite",
     "dps": 2022271667035653.8,
-    "share": 0.02869861953146498,
+    "share": 0.030013392127151914,
     "boss_dps": 2022271667035653.8,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "POISON_BREATH",
     "name": "Poison Breath",
     "dps": 2767046364444549.5,
-    "share": 0.039267924351391044,
+    "share": 0.04106690951756294,
     "boss_dps": 2767046364444549.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "ELEMENTAL_DRAIN",
     "name": "Elemental Drain",
     "dps": 4300732868852756.0,
-    "share": 0.06103289598602435,
+    "share": 0.06382900187501515,
     "boss_dps": 4300732868852756.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "POISON_MIST_BURST",
     "name": "Poison Mist (burst)",
     "dps": 386641098022983.0,
-    "share": 0.005486931329881415,
+    "share": 0.005738304638588291,
     "boss_dps": 386641098022983.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "POISON_MIST_DOT",
     "name": "Poison Mist (fog DoT)",
     "dps": 1829385195275411.0,
-    "share": 0.02596131397749448,
+    "share": 0.027150682132579797,
     "boss_dps": 1829385195275410.8,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "MIST_ERUPTION",
     "name": "Mist Eruption",
     "dps": 4314212516278315.0,
-    "share": 0.06122418941073591,
+    "share": 0.06402905904365071,
     "boss_dps": 4314212516278315.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "CREEPING_TOXIN",
     "name": "Creeping Toxin",
     "dps": 1288803660076610.0,
-    "share": 0.018289771099604717,
+    "share": 0.01912768212862764,
     "boss_dps": 1288803660076610.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,7 +237,7 @@
     "key": "METEOR_SHOWER_BURST",
     "name": "Meteor Shower (burst)",
     "dps": 2912093448487863.0,
-    "share": 0.04132632785224674,
+    "share": 0.04321961485446423,
     "boss_dps": 2912093448487863.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -246,7 +246,7 @@
     "key": "METEOR_PROC",
     "name": "Meteor Proc (30% on-hit, 1s ICD)",
     "dps": 2169747150241153.5,
-    "share": 0.03079148512006197,
+    "share": 0.03220213836670937,
     "boss_dps": 2169747150241153.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -255,7 +255,7 @@
     "key": "FLAME_HAZE_BURST",
     "name": "Flame Haze (burst)",
     "dps": 1294263754883494.5,
-    "share": 0.01836725682322077,
+    "share": 0.019208717713095215,
     "boss_dps": 1294263754883494.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -264,7 +264,7 @@
     "key": "FLAME_HAZE_DOT",
     "name": "Flame Haze (burn DoT)",
     "dps": 6138165734505771.0,
-    "share": 0.08710841669154962,
+    "share": 0.09109912289935729,
     "boss_dps": 6138165734505771.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -273,7 +273,7 @@
     "key": "IFRIT",
     "name": "Ifrit",
     "dps": 6187053170337191.0,
-    "share": 0.0878021918868731,
+    "share": 0.09182468208392035,
     "boss_dps": 6187053170337191.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -282,7 +282,7 @@
     "key": "FLAME_HAZE_FOG",
     "name": "Flame Haze (poison fog DoT)",
     "dps": 1791795088523176.2,
-    "share": 0.025427862320422673,
+    "share": 0.026592791403828153,
     "boss_dps": 1791795088523176.2,
     "normal_dps": 0.0,
     "unlocked": true
@@ -291,27 +291,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 1.819082303242303e+16,
-   "boss_dps": 1.819082303242303e+16,
-   "normal_dps": 1.4946477615935254e+16,
-   "share": 0.25815102771872767,
-   "damage": 1.0803938313808367e+18,
+   "dps": 1.5103983514192074e+16,
+   "boss_dps": 1.5103983514192074e+16,
+   "normal_dps": 1.1957182092748204e+16,
+   "share": 0.22416462994706654,
+   "damage": 8.643150651046694e+17,
    "uplift": 1.929637808887756e+17,
-   "own_dps": 1.543419759115481e+16,
-   "own_boss_dps": 1.543419759115481e+16,
-   "own_normal_dps": 1.4946477615935254e+16,
-   "effects_dps": 2756625441268222.0,
-   "effects_boss_dps": 2756625441268222.0,
+   "own_dps": 1.234735807292385e+16,
+   "own_boss_dps": 1.234735807292385e+16,
+   "own_normal_dps": 1.1957182092748204e+16,
+   "effects_dps": 2756625441268224.0,
+   "effects_boss_dps": 2756625441268224.0,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 1.819082303242303e+16,
-    "comp_norm_dps": 1.4946477615935254e+16,
-    "comp_blend_dps": 1.819082303242303e+16,
-    "own_boss_dps": 1.543419759115481e+16,
-    "own_norm_dps": 1.4946477615935254e+16,
+    "comp_boss_dps": 1.5103983514192074e+16,
+    "comp_norm_dps": 1.1957182092748204e+16,
+    "comp_blend_dps": 1.5103983514192074e+16,
+    "own_boss_dps": 1.234735807292385e+16,
+    "own_norm_dps": 1.1957182092748204e+16,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -323,8 +323,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.15,
     "hasstun": 0,
-    "dmg_b": 1.0803938313808367e+18,
-    "dmg_n": 1.0462534331154678e+18,
+    "dmg_b": 8.643150651046694e+17,
+    "dmg_n": 8.370027464923743e+17,
     "upl_b": 1.929637808887756e+17,
     "upl_n": 0.0
    }

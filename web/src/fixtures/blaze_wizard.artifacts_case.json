@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 18157850213.30931,
+  "total_dps": 17051005770.877914,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 11790089534.40863,
-  "boss_dps": 18157850213.309315,
-  "normal_dps": 5819955625.434982,
+  "boss_dps": 17051005770.877914,
+  "normal_dps": 4655964500.347987,
   "player_boss_dps": 11790089534.408632,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "FINAL_ORBITAL_FLAME",
     "name": "Final Orbital Flame (basic attack)",
     "dps": 5892689227.8223715,
-    "share": 0.3245257097397553,
+    "share": 0.3455918851359917,
     "boss_dps": 5892689227.8223715,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "ORBITAL_EXPLOSION",
     "name": "Orbital Explosion (basic-attack proc)",
     "dps": 327938703.4537669,
-    "share": 0.018060436648684047,
+    "share": 0.019232807017980507,
     "boss_dps": 327938703.4537669,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "FLAME_VORTEX",
     "name": "Flame Vortex",
     "dps": 548530910.8581702,
-    "share": 0.0302090227870758,
+    "share": 0.03217000323787514,
     "boss_dps": 548530910.8581702,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "FLAME_TEMPEST",
     "name": "Flame Tempest",
     "dps": 491705492.35306156,
-    "share": 0.027079499311689004,
+    "share": 0.028837330710008015,
     "boss_dps": 491705492.35306156,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "CINDER_MAELSTROM",
     "name": "Cinder Maelstrom",
     "dps": 496264693.03443164,
-    "share": 0.02733058634169591,
+    "share": 0.02910471673653537,
     "boss_dps": 496264693.03443164,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "BLAZING_EXTINCTION_FOX",
     "name": "Blazing Extinction (Flame Fox: boss)",
     "dps": 2249151051.917654,
-    "share": 0.12386659353919965,
+    "share": 0.13190723656659994,
     "boss_dps": 2249151051.917654,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "TOWERING_INFERNO_FOX",
     "name": "Towering Inferno (Flame Fox: boss)",
     "dps": 930683193.8969606,
-    "share": 0.0512551421541516,
+    "share": 0.05458230478617931,
     "boss_dps": 930683193.8969606,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,7 +237,7 @@
     "key": "TOWERING_INFERNO_FOX_STRIKES",
     "name": "Towering Inferno (Flame Fox: boss flame strikes)",
     "dps": 853126261.0722139,
-    "share": 0.0469838803079723,
+    "share": 0.050033779387331036,
     "boss_dps": 853126261.0722139,
     "normal_dps": 0.0,
     "unlocked": true
@@ -255,27 +255,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 6367760678.9006815,
-   "boss_dps": 6367760678.9006815,
-   "normal_dps": 5819955625.434982,
-   "share": 0.35068912916977646,
-   "damage": 387395554850.9904,
+   "dps": 5260916236.469283,
+   "boss_dps": 5260916236.469283,
+   "normal_dps": 4655964500.347987,
+   "share": 0.3085399364214989,
+   "damage": 309916443880.7925,
    "uplift": 58347692672.057335,
-   "own_dps": 5534222212.157006,
-   "own_boss_dps": 5534222212.157006,
-   "own_normal_dps": 5819955625.434982,
-   "effects_dps": 833538466.7436752,
-   "effects_boss_dps": 833538466.7436752,
+   "own_dps": 4427377769.725607,
+   "own_boss_dps": 4427377769.725607,
+   "own_normal_dps": 4655964500.347987,
+   "effects_dps": 833538466.7436762,
+   "effects_boss_dps": 833538466.7436762,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 6367760678.9006815,
-    "comp_norm_dps": 5819955625.434982,
-    "comp_blend_dps": 6367760678.9006815,
-    "own_boss_dps": 5534222212.157006,
-    "own_norm_dps": 5819955625.434982,
+    "comp_boss_dps": 5260916236.469283,
+    "comp_norm_dps": 4655964500.347987,
+    "comp_blend_dps": 5260916236.469283,
+    "own_boss_dps": 4427377769.725607,
+    "own_norm_dps": 4655964500.347987,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -287,8 +287,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.20714285714285713,
     "hasstun": 0,
-    "dmg_b": 387395554850.9904,
-    "dmg_n": 407396893780.4487,
+    "dmg_b": 309916443880.7925,
+    "dmg_n": 325917515024.3591,
     "upl_b": 58347692672.057335,
     "upl_n": 0.0
    }

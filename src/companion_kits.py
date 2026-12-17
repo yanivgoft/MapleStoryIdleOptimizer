@@ -114,7 +114,7 @@ row(c, "stat", id="windwalk_cb", unlock=2, g_ct="CB", stat="fd", who="p", val=5,
 
 # ----------------------------------------------------------------------------------------------- Dawn Warrior
 c = "Dawn Warrior"
-common(c, event_passive=True)
+common(c)      # (the event passive -25 % companion Final Damage- ended: removed 2026-12-17)
 row(c, "stat", id="sum_atk_p", dur=10, stat="atk", who="p", val=15, note="summoning effect: player Attack +15% for 10 s")
 row(c, "stat", id="sum_atk_c", stat="atk", who="c", val=15, note="summoning effect: companion Attack +15% for the summoning duration")
 row(c, "stat", id="sum_cd_p", dur=10, stat="crit_dmg", who="p", val=15, note="summoning effect: player Crit Damage +15% for 10 s")
@@ -134,7 +134,7 @@ row(c, "stat", id="p4_lo", unlock=3, g_hp="lt50", stat="def_pen", who="c", val=1
 
 # ----------------------------------------------------------------------------------------------- Blaze Wizard
 c = "Blaze Wizard"
-common(c, event_passive=True)
+common(c)      # (the event passive -25 % companion Final Damage- ended: removed 2026-12-17)
 row(c, "stat", id="sum_taken", dur=30, g_ct="notBT", stat="dmg_taken_n", who="m", val=10, note="summoning effect: non-boss enemies take +10% for 30 s")
 row(c, "stat", id="sum_taken_bt", dur=30, g_ct="BT", stat="dmg_taken_n", who="m", val=30, note="[Chapter Breakthrough] applied x3 = +30%")
 row(c, "hit", id="a1", cd=9, action=1, g_ct="notBT", pct=920, lines=5, tgt=7, atk=1, note="fire pillars 920% x5 on 7 targets")

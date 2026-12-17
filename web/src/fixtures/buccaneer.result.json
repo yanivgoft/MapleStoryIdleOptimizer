@@ -1,5 +1,5 @@
 {
- "total_dps": 2.7095918830558104e+16,
+ "total_dps": 2.6230150470499896e+16,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -80,8 +80,8 @@
   }
  },
  "player_dps": 2.149687004612101e+16,
- "boss_dps": 2.7095918830558104e+16,
- "normal_dps": 4047937449093824.0,
+ "boss_dps": 2.6230150470499896e+16,
+ "normal_dps": 3238349959275059.5,
  "player_boss_dps": 2.149687004612101e+16,
  "player_normal_dps": 0.0,
  "skills": [
@@ -89,7 +89,7 @@
    "key": "HOOK_BOMBER",
    "name": "Hook Bomber",
    "dps": 6589127897105917.0,
-   "share": 0.2431778725907188,
+   "share": 0.25120434991467055,
    "boss_dps": 6589127897105917.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -98,7 +98,7 @@
    "key": "SEA_SERPENT_BURST",
    "name": "Sea Serpent Burst",
    "dps": 1307292587964567.5,
-   "share": 0.04824684470527109,
+   "share": 0.04983930951653641,
    "boss_dps": 1307292587964567.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -107,7 +107,7 @@
    "key": "SERPENT_ASSAULT",
    "name": "Serpent Assault",
    "dps": 4704181527054404.0,
-   "share": 0.17361217962275355,
+   "share": 0.17934252921442548,
    "boss_dps": 4704181527054404.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -116,7 +116,7 @@
    "key": "CORKSCREW_BLOW",
    "name": "Corkscrew Blow",
    "dps": 683477516639816.4,
-   "share": 0.0252243712757586,
+   "share": 0.0260569422736823,
    "boss_dps": 683477516639816.4,
    "normal_dps": 0.0,
    "unlocked": true
@@ -125,7 +125,7 @@
    "key": "OCTOPUNCH",
    "name": "Octopunch",
    "dps": 1834804618598346.8,
-   "share": 0.06771516515354703,
+   "share": 0.06995021323502834,
    "boss_dps": 1834804618598346.8,
    "normal_dps": 0.0,
    "unlocked": true
@@ -134,7 +134,7 @@
    "key": "SEA_SERPENTS_RAGE",
    "name": "Sea Serpent's Rage",
    "dps": 1625706333914079.8,
-   "share": 0.059998199141364734,
+   "share": 0.061978536331404314,
    "boss_dps": 1625706333914079.8,
    "normal_dps": 0.0,
    "unlocked": true
@@ -143,7 +143,7 @@
    "key": "RAGING_SERPENT_ASSAULT",
    "name": "Raging Serpent Assault",
    "dps": 2390477853854004.5,
-   "share": 0.08822280096137884,
+   "share": 0.09113473659034052,
    "boss_dps": 2390477853854004.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -152,7 +152,7 @@
    "key": "NAUTILUS_STRIKE",
    "name": "Nautilus Strike",
    "dps": 1703747145841321.5,
-   "share": 0.06287836764257936,
+   "share": 0.0649537694325263,
    "boss_dps": 1703747145841321.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -161,7 +161,7 @@
    "key": "NAUTILUS_FINAL_ATTACK",
    "name": "Nautilus Strike - Final Attack",
    "dps": 658054565148552.0,
-   "share": 0.024286113686110337,
+   "share": 0.025087715981219484,
    "boss_dps": 658054565148552.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -170,15 +170,15 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 5599048784437097.0,
-  "boss_dps": 5599048784437097.0,
-  "normal_dps": 4047937449093824.0,
-  "share": 0.20663808522051774,
-  "damage": 3.030189260203733e+17,
+  "dps": 4733280424378888.0,
+  "boss_dps": 4733280424378888.0,
+  "normal_dps": 3238349959275059.5,
+  "share": 0.18045189751016633,
+  "damage": 2.424151408162987e+17,
   "uplift": 8.89144888902235e+16,
-  "own_dps": 4328841800291047.5,
-  "own_boss_dps": 4328841800291047.5,
-  "own_normal_dps": 4047937449093824.0,
+  "own_dps": 3463073440232838.5,
+  "own_boss_dps": 3463073440232838.5,
+  "own_normal_dps": 3238349959275059.5,
   "effects_dps": 1270206984146049.5,
   "effects_boss_dps": 1270206984146049.5,
   "effects_normal_dps": 0.0,
@@ -186,11 +186,11 @@
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 5599048784437097.0,
-   "comp_norm_dps": 4047937449093824.0,
-   "comp_blend_dps": 5599048784437097.0,
-   "own_boss_dps": 4328841800291047.5,
-   "own_norm_dps": 4047937449093824.0,
+   "comp_boss_dps": 4733280424378888.0,
+   "comp_norm_dps": 3238349959275059.5,
+   "comp_blend_dps": 4733280424378888.0,
+   "own_boss_dps": 3463073440232838.5,
+   "own_norm_dps": 3238349959275059.5,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -202,8 +202,8 @@
    "stunfracB": 0.0,
    "stunfracN": 0.1457142857142857,
    "hasstun": 0,
-   "dmg_b": 3.030189260203733e+17,
-   "dmg_n": 2.8335562143656768e+17,
+   "dmg_b": 2.424151408162987e+17,
+   "dmg_n": 2.2668449714925418e+17,
    "upl_b": 8.89144888902235e+16,
    "upl_n": 0.0
   }

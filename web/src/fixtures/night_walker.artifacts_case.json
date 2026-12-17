@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 14064020072.760925,
+  "total_dps": 13471114299.863077,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 10339780596.757334,
-  "boss_dps": 14064020072.760925,
-  "normal_dps": 3005706339.7227597,
+  "boss_dps": 13471114299.863077,
+  "normal_dps": 2404565071.778208,
   "player_boss_dps": 10339780596.757334,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "QUINTUPLE_STAR",
     "name": "Quintuple Star (basic attack)",
     "dps": 3423846647.2963142,
-    "share": 0.24344722416370773,
+    "share": 0.2541620961030013,
     "boss_dps": 3423846647.2963142,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "SHADOW_DOUBLE",
     "name": "Shadow Double (clone's extra damage)",
     "dps": 818693040.416701,
-    "share": 0.05821187940440577,
+    "share": 0.06077396584965672,
     "boss_dps": 818693040.416701,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "SHADOW_SPARK",
     "name": "Shadow Spark",
     "dps": 260859363.2419488,
-    "share": 0.01854799423581448,
+    "share": 0.01936434933557057,
     "boss_dps": 260859363.2419488,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "SHADOW_SPARK_EXPLOSION",
     "name": "Shadow Spark (explosion)",
     "dps": 391289044.8629236,
-    "share": 0.02782199135372175,
+    "share": 0.02904652400335589,
     "boss_dps": 391289044.8629236,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "SHADOW_STITCH",
     "name": "Shadow Stitch",
     "dps": 791774174.0542992,
-    "share": 0.05629785580211171,
+    "share": 0.05877570009649068,
     "boss_dps": 791774174.0542992,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "SHADOW_BAT",
     "name": "Shadow Bat (attacks)",
     "dps": 2379809579.7513504,
-    "share": 0.1692126125701815,
+    "share": 0.17666018762646377,
     "boss_dps": 2379809579.7513504,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "BAT_EXPLOSION",
     "name": "Bat Affinity II (first-attack explosion)",
     "dps": 1370695719.039518,
-    "share": 0.09746116060330928,
+    "share": 0.10175073037970216,
     "boss_dps": 1370695719.039518,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "MARK_OF_DARKNESS",
     "name": "Mark of Darkness (Dark Elemental)",
     "dps": 902813028.0942785,
-    "share": 0.0641930986605202,
+    "share": 0.06701843722782864,
     "boss_dps": 902813028.0942785,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,15 +237,15 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 3724239476.003592,
-   "boss_dps": 3724239476.003592,
-   "normal_dps": 3005706339.7227597,
-   "share": 0.2648061832062276,
-   "damage": 207517020514.247,
+   "dps": 3131333703.1057434,
+   "boss_dps": 3131333703.1057434,
+   "normal_dps": 2404565071.778208,
+   "share": 0.23244800937793028,
+   "damage": 166013616411.3976,
    "uplift": 53179742806.00442,
-   "own_dps": 2964528864.489243,
-   "own_boss_dps": 2964528864.489243,
-   "own_normal_dps": 3005706339.7227597,
+   "own_dps": 2371623091.5913944,
+   "own_boss_dps": 2371623091.5913944,
+   "own_normal_dps": 2404565071.778208,
    "effects_dps": 759710611.514349,
    "effects_boss_dps": 759710611.514349,
    "effects_normal_dps": 0.0,
@@ -253,11 +253,11 @@
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 3724239476.003592,
-    "comp_norm_dps": 3005706339.7227597,
-    "comp_blend_dps": 3724239476.003592,
-    "own_boss_dps": 2964528864.489243,
-    "own_norm_dps": 3005706339.7227597,
+    "comp_boss_dps": 3131333703.1057434,
+    "comp_norm_dps": 2404565071.778208,
+    "comp_blend_dps": 3131333703.1057434,
+    "own_boss_dps": 2371623091.5913944,
+    "own_norm_dps": 2404565071.778208,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -269,8 +269,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.12142857142857141,
     "hasstun": 0,
-    "dmg_b": 207517020514.247,
-    "dmg_n": 210399443780.59317,
+    "dmg_b": 166013616411.3976,
+    "dmg_n": 168319555024.47455,
     "upl_b": 53179742806.00442,
     "upl_n": 0.0
    }

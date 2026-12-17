@@ -1,5 +1,5 @@
 {
- "total_dps": 2.7280167915588436e+16,
+ "total_dps": 2.621195711743249e+16,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -80,8 +80,8 @@
   }
  },
  "player_dps": 2.110655385811316e+16,
- "boss_dps": 2.728016791558843e+16,
- "normal_dps": 5512309249227224.0,
+ "boss_dps": 2.6211957117432484e+16,
+ "normal_dps": 4409847399381781.0,
  "player_boss_dps": 2.1106553858113156e+16,
  "player_normal_dps": 0.0,
  "skills": [
@@ -89,7 +89,7 @@
    "key": "RAGING_BLOW",
    "name": "Raging Blow",
    "dps": 1.0423690707996172e+16,
-   "share": 0.38209774735440194,
+   "share": 0.3976693026505757,
    "boss_dps": 1.0423690707996172e+16,
    "normal_dps": 0.0,
    "unlocked": true
@@ -98,7 +98,7 @@
    "key": "PUNCTURE",
    "name": "Puncture",
    "dps": 1329312295304002.0,
-   "share": 0.04872815663808309,
+   "share": 0.05071396574275377,
    "boss_dps": 1329312295304002.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -107,7 +107,7 @@
    "key": "PUNCTURE_WOUND",
    "name": "Puncture (wound DoT)",
    "dps": 393870309719704.25,
-   "share": 0.014437972337209804,
+   "share": 0.015026360220075188,
    "boss_dps": 393870309719704.25,
    "normal_dps": 0.0,
    "unlocked": true
@@ -116,7 +116,7 @@
    "key": "ENHANCED_RAGING_BLOW",
    "name": "Enhanced Raging Blow",
    "dps": 3333124774440426.5,
-   "share": 0.12218124114022817,
+   "share": 0.12716046953333765,
    "boss_dps": 3333124774440426.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -125,7 +125,7 @@
    "key": "MAGIC_CRASH",
    "name": "Magic Crash",
    "dps": 1280078506589039.2,
-   "share": 0.04692341009593187,
+   "share": 0.04883567071524438,
    "boss_dps": 1280078506589039.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -134,7 +134,7 @@
    "key": "BEAM_BLADE",
    "name": "Beam Blade",
    "dps": 1890420388780053.2,
-   "share": 0.06929650853431255,
+   "share": 0.07212053568952365,
    "boss_dps": 1890420388780053.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -143,7 +143,7 @@
    "key": "RUSH",
    "name": "Rush",
    "dps": 1026064183252568.2,
-   "share": 0.03761209192067526,
+   "share": 0.039144890198609984,
    "boss_dps": 1026064183252568.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -152,7 +152,7 @@
    "key": "FLASH_SLASH",
    "name": "Flash Slash",
    "dps": 1429992692031193.8,
-   "share": 0.052418764299983184,
+   "share": 0.054554976021998935,
    "boss_dps": 1429992692031193.8,
    "normal_dps": 0.0,
    "unlocked": true
@@ -161,15 +161,15 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 6173614057475275.0,
-  "boss_dps": 6173614057475275.0,
-  "normal_dps": 5512309249227224.0,
-  "share": 0.22630410767917405,
-  "damage": 3.7387377935458195e+17,
+  "dps": 5105403259319328.0,
+  "boss_dps": 5105403259319328.0,
+  "normal_dps": 4409847399381781.0,
+  "share": 0.19477382922788072,
+  "damage": 2.9909902348366566e+17,
   "uplift": 5.827920466868732e+16,
-  "own_dps": 5341053990779742.0,
-  "own_boss_dps": 5341053990779742.0,
-  "own_normal_dps": 5512309249227224.0,
+  "own_dps": 4272843192623795.0,
+  "own_boss_dps": 4272843192623795.0,
+  "own_normal_dps": 4409847399381781.0,
   "effects_dps": 832560066695533.0,
   "effects_boss_dps": 832560066695533.0,
   "effects_normal_dps": 0.0,
@@ -177,11 +177,11 @@
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 6173614057475275.0,
-   "comp_norm_dps": 5512309249227224.0,
-   "comp_blend_dps": 6173614057475275.0,
-   "own_boss_dps": 5341053990779742.0,
-   "own_norm_dps": 5512309249227224.0,
+   "comp_boss_dps": 5105403259319328.0,
+   "comp_norm_dps": 4409847399381781.0,
+   "comp_blend_dps": 5105403259319328.0,
+   "own_boss_dps": 4272843192623795.0,
+   "own_norm_dps": 4409847399381781.0,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -193,8 +193,8 @@
    "stunfracB": 0.0,
    "stunfracN": 0.22142857142857142,
    "hasstun": 0,
-   "dmg_b": 3.7387377935458195e+17,
-   "dmg_n": 3.8586164744590566e+17,
+   "dmg_b": 2.9909902348366566e+17,
+   "dmg_n": 3.086893179567247e+17,
    "upl_b": 5.827920466868732e+16,
    "upl_n": 0.0
   }

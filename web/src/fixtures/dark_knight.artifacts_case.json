@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 7.216220172360155e+16,
+  "total_dps": 6.895477540714471e+16,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 5.468759055223915e+16,
-  "boss_dps": 7.216220172360157e+16,
-  "normal_dps": 1.5947970965203554e+16,
+  "boss_dps": 6.895477540714472e+16,
+  "normal_dps": 1.2758376772162848e+16,
   "player_boss_dps": 5.468759055223916e+16,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "DARK_IMPALE",
     "name": "Dark Impale",
     "dps": 2.4288134163426124e+16,
-    "share": 0.3365769555709438,
+    "share": 0.35223280795298656,
     "boss_dps": 2.4288134163426124e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "MAGIC_CRASH",
     "name": "Magic Crash",
     "dps": 2804179075487419.5,
-    "share": 0.0388593891055056,
+    "share": 0.04066693073728533,
     "boss_dps": 2804179075487419.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "GUNGNIRS_DESCENT",
     "name": "Gungnir's Descent",
     "dps": 6988877080445570.0,
-    "share": 0.09684955438602935,
+    "share": 0.10135450429908037,
     "boss_dps": 6988877080445570.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "EVIL_EYE_SHOCK",
     "name": "Evil Eye Shock",
     "dps": 1727701909288956.2,
-    "share": 0.023941923444997796,
+    "share": 0.025055580256591502,
     "boss_dps": 1727701909288956.2,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "EVIL_EYE_OF_DOMINANT",
     "name": "Evil Eye of Dominant",
     "dps": 2638836217058312.0,
-    "share": 0.03656812228603673,
+    "share": 0.03826908580989868,
     "boss_dps": 2638836217058312.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "REVENGE_OF_THE_EVIL_EYE",
     "name": "Revenge of the Evil Eye",
     "dps": 1.3992134566406462e+16,
-    "share": 0.1938983876905485,
+    "share": 0.20291755696091607,
     "boss_dps": 1.3992134566406462e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "RUSH",
     "name": "Rush",
     "dps": 2247727540126310.5,
-    "share": 0.031148267187517963,
+    "share": 0.0325971265493153,
     "boss_dps": 2247727540126310.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,15 +228,15 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 1.7474611171362406e+16,
-   "boss_dps": 1.7474611171362406e+16,
-   "normal_dps": 1.5947970965203554e+16,
-   "share": 0.24215740032842034,
-   "damage": 1.122599210759897e+18,
+   "dps": 1.4267184854905562e+16,
+   "boss_dps": 1.4267184854905562e+16,
+   "normal_dps": 1.2758376772162848e+16,
+   "share": 0.20690640743392624,
+   "damage": 8.980793686079178e+17,
    "uplift": 1.0062357123547152e+17,
-   "own_dps": 1.6037131582284242e+16,
-   "own_boss_dps": 1.6037131582284242e+16,
-   "own_normal_dps": 1.5947970965203554e+16,
+   "own_dps": 1.2829705265827398e+16,
+   "own_boss_dps": 1.2829705265827398e+16,
+   "own_normal_dps": 1.2758376772162848e+16,
    "effects_dps": 1437479589078164.0,
    "effects_boss_dps": 1437479589078164.0,
    "effects_normal_dps": 0.0,
@@ -244,11 +244,11 @@
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 1.7474611171362406e+16,
-    "comp_norm_dps": 1.5947970965203554e+16,
-    "comp_blend_dps": 1.7474611171362406e+16,
-    "own_boss_dps": 1.6037131582284242e+16,
-    "own_norm_dps": 1.5947970965203554e+16,
+    "comp_boss_dps": 1.4267184854905562e+16,
+    "comp_norm_dps": 1.2758376772162848e+16,
+    "comp_blend_dps": 1.4267184854905562e+16,
+    "own_boss_dps": 1.2829705265827398e+16,
+    "own_norm_dps": 1.2758376772162848e+16,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -260,8 +260,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.32857142857142857,
     "hasstun": 0,
-    "dmg_b": 1.122599210759897e+18,
-    "dmg_n": 1.1163579675642488e+18,
+    "dmg_b": 8.980793686079178e+17,
+    "dmg_n": 8.930863740513993e+17,
     "upl_b": 1.0062357123547152e+17,
     "upl_n": 0.0
    }

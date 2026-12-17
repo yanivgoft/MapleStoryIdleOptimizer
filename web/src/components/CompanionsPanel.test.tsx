@@ -60,10 +60,11 @@ describe("Companions tab render", () => {
     expect(row(best.name)).toContain("best for World Boss");
     expect(row(best.name)).toMatch(/class="rank">1</);
     expect(row("Blaze Wizard")).toContain(">chosen<");
-    expect(row("Blaze Wizard")).toMatch(/class="rank">8</);
+    const blazeRank = sens.companions!.rows.find((r) => r.name === "Blaze Wizard")!.rank_position;      // (the fixture's own rank, not pinned by hand)
+    expect(row("Blaze Wizard")).toContain(`class="rank">${blazeRank}<`);
     expect(row("Blaze Wizard")).toContain(gainPct(sens.companions!.rows.find((r) => r.name === "Blaze Wizard")!.pct_gain));      // (the fixture's own number: not pinned by hand)
     expect(html).toContain(`Best companion for World Boss: <strong>${best.name}</strong>`);
-    expect(html).toContain("rank 8 of 16");
+    expect(html).toContain(`rank ${blazeRank} of 16`);
     expect((html.match(/chip warn">best for/g) ?? []).length).toBe(1);
   });
   it("a companion that is not owned shows no gain; only owned ones are offered 'use in'", () => {

@@ -1356,7 +1356,7 @@ each) up for the whole summon - the wall-by-wall ramp is ignored.
 Shadower's Lv2 buff-removal proc (1000% x3, x4 on a boss) is not modelled at all (user, 2026-11-14: no target buffs exist in this project, so it never
 triggers, in any content).
 Assumptions / transcriptions to confirm (see KITS_ENCODED.md): Bishop's +8% Final Damage applies to the player AND the companion (user, 2026-11-12), its +15% & +20% Attack are the player's; Dark Knight's Evil Eye (+15% damage taken) is
-applied to all hits (the 6-target limit is ignored); event passives (Dawn Warrior, Blaze Wizard) always on; stacking buffs use the boss-unit attack rate; "player" effects are not part of the companion's own snapshot.
+applied to all hits (the 6-target limit is ignored); (the Dawn Warrior / Blaze Wizard event passive, +25 % companion Final Damage, ended and was removed 2026-12-17); stacking buffs use the boss-unit attack rate; "player" effects are not part of the companion's own snapshot.
 Dawn Warrior's "target HP below 50%" assumes damage is uniform until the boss dies on the buzzer, so the boss is under 50% in the second half of the boss phase
 (normal monsters: half the time); the companion's extra damage shifting that point is ignored.
 Boss/normal weighting of the companion window (2026-11-14): in Chapter Breakthrough / Hero Dungeon the normal-monster phase comes first (boss at 20 s / 30 s). The companion's

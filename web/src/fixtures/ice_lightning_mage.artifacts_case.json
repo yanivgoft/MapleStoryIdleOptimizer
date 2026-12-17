@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 6.1575564845409576e+16,
+  "total_dps": 5.849859701921078e+16,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 4.391376474974502e+16,
-  "boss_dps": 6.1575564845409576e+16,
-  "normal_dps": 1.4626501294041628e+16,
+  "boss_dps": 5.849859701921078e+16,
+  "normal_dps": 1.1701201035233302e+16,
   "player_boss_dps": 4.391376474974502e+16,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "CHAIN_LIGHTNING",
     "name": "Chain Lightning",
     "dps": 1.7127862144876876e+16,
-    "share": 0.2781600491668693,
+    "share": 0.292790990171134,
     "boss_dps": 1.7127862144876876e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "THUNDER_BOLT",
     "name": "Thunder Bolt",
     "dps": 3105108860860722.0,
-    "share": 0.050427614730881455,
+    "share": 0.05308005694292143,
     "boss_dps": 3105108860860722.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "GLACIER_WALL",
     "name": "Glacier Wall",
     "dps": 2778142100538598.0,
-    "share": 0.0451176064322487,
+    "share": 0.047490747506752404,
     "boss_dps": 2778142100538598.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "THUNDER_SPHERE",
     "name": "Thunder Sphere",
     "dps": 2904656372587581.5,
-    "share": 0.04717222456472719,
+    "share": 0.049653436502651506,
     "boss_dps": 2904656372587581.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "FREEZING_BREATH",
     "name": "Freezing Breath",
     "dps": 2941881407567189.0,
-    "share": 0.04777676688720631,
+    "share": 0.050289777148007204,
     "boss_dps": 2941881407567189.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "BLIZZARD",
     "name": "Blizzard",
     "dps": 992884975053926.5,
-    "share": 0.016124658824432134,
+    "share": 0.016972799787452437,
     "boss_dps": 992884975053926.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "BLIZZARD_FINAL_ATTACK",
     "name": "Blizzard - Final Attack",
     "dps": 3306974991842588.0,
-    "share": 0.05370596274910373,
+    "share": 0.056530842795368,
     "boss_dps": 3306974991842588.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "FROZEN_ORB",
     "name": "Frozen Orb",
     "dps": 4964424875269632.0,
-    "share": 0.08062329412216065,
+    "share": 0.08486399893726217,
     "boss_dps": 4964424875269632.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,7 +237,7 @@
     "key": "ELQUINES",
     "name": "Elquines",
     "dps": 5791829021147903.0,
-    "share": 0.09406050980918741,
+    "share": 0.09900799876013919,
     "boss_dps": 5791829021147903.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -246,15 +246,15 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 1.7661800095664552e+16,
-   "boss_dps": 1.7661800095664552e+16,
-   "normal_dps": 1.4626501294041628e+16,
-   "share": 0.286831312713183,
-   "damage": 1.076938739169579e+18,
+   "dps": 1.4584832269465756e+16,
+   "boss_dps": 1.4584832269465756e+16,
+   "normal_dps": 1.1701201035233302e+16,
+   "share": 0.2493193514483114,
+   "damage": 8.615509913356634e+17,
    "uplift": 1.5938726752693952e+17,
-   "own_dps": 1.5384839130993986e+16,
-   "own_boss_dps": 1.5384839130993986e+16,
-   "own_normal_dps": 1.4626501294041628e+16,
+   "own_dps": 1.230787130479519e+16,
+   "own_boss_dps": 1.230787130479519e+16,
+   "own_normal_dps": 1.1701201035233302e+16,
    "effects_dps": 2276960964670566.0,
    "effects_boss_dps": 2276960964670566.0,
    "effects_normal_dps": 0.0,
@@ -262,11 +262,11 @@
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 1.7661800095664552e+16,
-    "comp_norm_dps": 1.4626501294041628e+16,
-    "comp_blend_dps": 1.7661800095664552e+16,
-    "own_boss_dps": 1.5384839130993986e+16,
-    "own_norm_dps": 1.4626501294041628e+16,
+    "comp_boss_dps": 1.4584832269465756e+16,
+    "comp_norm_dps": 1.1701201035233302e+16,
+    "comp_blend_dps": 1.4584832269465756e+16,
+    "own_boss_dps": 1.230787130479519e+16,
+    "own_norm_dps": 1.1701201035233302e+16,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -278,8 +278,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.20714285714285713,
     "hasstun": 0,
-    "dmg_b": 1.076938739169579e+18,
-    "dmg_n": 1.0238550905829139e+18,
+    "dmg_b": 8.615509913356634e+17,
+    "dmg_n": 8.190840724663311e+17,
     "upl_b": 1.5938726752693952e+17,
     "upl_n": 0.0
    }

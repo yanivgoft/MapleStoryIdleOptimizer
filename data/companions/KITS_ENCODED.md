@@ -28,7 +28,6 @@ Every row below is what the workbook's CompanionKits sheet contains.  `[action]`
 - `fd_lv5` (stat, Lv5): fd +25% (companion)  - _universal companion Final Damage skill_
 - `fd_lv8` (stat, Lv8): fd +25% (companion)  - _universal companion Final Damage skill_
 - `fd_lv10` (stat, Lv10): fd +25% (companion)  - _universal companion Final Damage skill_
-- `event_fd` (stat, Lv1): fd +25% (companion)  - _event passive (assumed always on)_
 - `sum_atk_p` (stat, Lv1): dur 10s atk +15% (player)  - _summoning effect: player Attack +15% for 10 s_
 - `sum_atk_c` (stat, Lv1): atk +15% (companion)  - _summoning effect: companion Attack +15% for the summoning duration_
 - `sum_cd_p` (stat, Lv1): dur 10s crit_dmg +15% (player)  - _summoning effect: player Crit Damage +15% for 10 s_
@@ -52,7 +51,6 @@ Every row below is what the workbook's CompanionKits sheet contains.  `[action]`
 - `fd_lv5` (stat, Lv5): fd +25% (companion)  - _universal companion Final Damage skill_
 - `fd_lv8` (stat, Lv8): fd +25% (companion)  - _universal companion Final Damage skill_
 - `fd_lv10` (stat, Lv10): fd +25% (companion)  - _universal companion Final Damage skill_
-- `event_fd` (stat, Lv1): fd +25% (companion)  - _event passive (assumed always on)_
 - `sum_taken` (stat, Lv1, g_ct=notBT): dur 30s dmg_taken_n +10% (monster)  - _summoning effect: non-boss enemies take +10% for 30 s_
 - `sum_taken_bt` (stat, Lv1, g_ct=BT): dur 30s dmg_taken_n +30% (monster)  - _[Chapter Breakthrough] applied x3 = +30%_
 - `a1` (hit, Lv1, g_ct=notBT): cd 9s [action] 920% x5 lines on 7 targets  - _fire pillars 920% x5 on 7 targets_

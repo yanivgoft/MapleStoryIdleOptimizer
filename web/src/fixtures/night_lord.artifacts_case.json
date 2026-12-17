@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 7.55802451624946e+16,
+  "total_dps": 7.472970348728696e+16,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 6.713867202046667e+16,
-  "boss_dps": 7.55802451624946e+16,
-  "normal_dps": 3990426183100553.0,
+  "boss_dps": 7.472970348728696e+16,
+  "normal_dps": 3192340946480443.5,
   "player_boss_dps": 6.713867202046667e+16,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "SHOWDOWN",
     "name": "Showdown",
     "dps": 1.93411354136129e+16,
-    "share": 0.25590199359674226,
+    "share": 0.25881456115911416,
     "boss_dps": 1.93411354136129e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "GUST_CHARM",
     "name": "Gust Charm",
     "dps": 2630506711023326.0,
-    "share": 0.03480415689798093,
+    "share": 0.03520028299685183,
     "boss_dps": 2630506711023326.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "MARK_OF_ASSASSIN",
     "name": "Assassin's Mark",
     "dps": 8292157538253265.0,
-    "share": 0.10971329241424725,
+    "share": 0.11096200240730153,
     "boss_dps": 8292157538253265.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "TRIPLE_THROW",
     "name": "Triple Throw",
     "dps": 1429581996039997.0,
-    "share": 0.01891475732800881,
+    "share": 0.019130037044549467,
     "boss_dps": 1429581996039997.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "DARK_FLARE",
     "name": "Dark Flare",
     "dps": 7361508392948584.0,
-    "share": 0.09739990095456329,
+    "share": 0.098508465167414,
     "boss_dps": 7361508392948584.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "VENOM",
     "name": "Venom",
     "dps": 1669658167791642.8,
-    "share": 0.022091198092860673,
+    "share": 0.022342630706084436,
     "boss_dps": 1669658167791642.8,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "QUAD_STAR",
     "name": "Quad Star",
     "dps": 9595072236254252.0,
-    "share": 0.12695211844874568,
+    "share": 0.12839703342174466,
     "boss_dps": 9595072236254252.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "SUDDEN_RAID_BURST",
     "name": "Sudden Raid (burst)",
     "dps": 4205144701801862.0,
-    "share": 0.055638145824493744,
+    "share": 0.05627139551700807,
     "boss_dps": 4205144701801862.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,7 +237,7 @@
     "key": "SUDDEN_RAID_DOT",
     "name": "Sudden Raid (DoT)",
     "dps": 1001224929000443.6,
-    "share": 0.013247177577260419,
+    "share": 0.013397951313573355,
     "boss_dps": 1001224929000443.6,
     "normal_dps": 0.0,
     "unlocked": true
@@ -246,7 +246,7 @@
     "key": "TOXIC_VENOM",
     "name": "Toxic Venom",
     "dps": 7331986439858468.0,
-    "share": 0.09700929686183184,
+    "share": 0.09811341538516592,
     "boss_dps": 7331986439858468.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -255,7 +255,7 @@
     "key": "SHADOW_SHIFTER",
     "name": "Shadow Shifter (counterattack)",
     "dps": 4280695493881950.0,
-    "share": 0.056637756131627,
+    "share": 0.05728238296315712,
     "boss_dps": 4280695493881950.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -264,15 +264,15 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 8441573142027915.0,
-   "boss_dps": 8441573142027915.0,
-   "normal_dps": 3990426183100553.0,
-   "share": 0.11169020587163829,
-   "damage": 2.9768958632267117e+17,
+   "dps": 7591031466820283.0,
+   "boss_dps": 7591031466820283.0,
+   "normal_dps": 3192340946480443.5,
+   "share": 0.1015798419180356,
+   "damage": 2.3815166905813693e+17,
    "uplift": 2.932205336192828e+17,
-   "own_dps": 4252708376038159.5,
-   "own_boss_dps": 4252708376038159.5,
-   "own_normal_dps": 3990426183100553.0,
+   "own_dps": 3402166700830527.5,
+   "own_boss_dps": 3402166700830527.5,
+   "own_normal_dps": 3192340946480443.5,
    "effects_dps": 4188864765989755.5,
    "effects_boss_dps": 4188864765989755.5,
    "effects_normal_dps": 0.0,
@@ -280,11 +280,11 @@
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 8441573142027915.0,
-    "comp_norm_dps": 3990426183100553.0,
-    "comp_blend_dps": 8441573142027915.0,
-    "own_boss_dps": 4252708376038159.5,
-    "own_norm_dps": 3990426183100553.0,
+    "comp_boss_dps": 7591031466820283.0,
+    "comp_norm_dps": 3192340946480443.5,
+    "comp_blend_dps": 7591031466820283.0,
+    "own_boss_dps": 3402166700830527.5,
+    "own_norm_dps": 3192340946480443.5,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -296,8 +296,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.15,
     "hasstun": 0,
-    "dmg_b": 2.9768958632267117e+17,
-    "dmg_n": 2.7932983281703872e+17,
+    "dmg_b": 2.3815166905813693e+17,
+    "dmg_n": 2.2346386625363104e+17,
     "upl_b": 2.932205336192828e+17,
     "upl_n": 0.0
    }
