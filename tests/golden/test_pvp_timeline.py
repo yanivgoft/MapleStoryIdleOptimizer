@@ -74,7 +74,7 @@ def test_timed_pvp_is_a_fixed_length_single_target_fight():
 
 def test_timed_total_stays_in_the_pinned_band_of_the_average_model():
     for cid in CLASSES:
-        ratio = pvp(cid)["total_dps"] / pvp(cid, "Average")["total_dps"]
+        ratio = pvp(cid, timeline_hold=())["total_dps"] / pvp(cid, "Average")["total_dps"]          # (the table-order rotation: the cast-order search of 2026-12-17 has its own test)
         want = RATIO_15S[cid]
         assert want * (1 - BAND) <= ratio <= want * (1 + BAND), (cid, ratio, want)
         assert 0.85 <= ratio <= 1.75, (cid, ratio)                                                          # the documented overall tolerance

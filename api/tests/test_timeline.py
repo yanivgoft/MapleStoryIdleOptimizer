@@ -19,11 +19,12 @@ def test_timeline_and_saved_profile():
     trace = result.json()["timeline"]
     assert trace["proc_target"] == "breakthrough"
     assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
-    # The scored rotation may hold casts where they are worth more (engine/common/placement.py): with the boss at 20 s (19 s spawn + 1 s walk-in) Poison Breath's first cast
-    # waits for the boss (20.4 s) and Meteor waits until 3.5 s; the plan keeps the plain rotation's end and the player's stuns land on the boss (20 s onwards)
+    # The scored rotation may hold casts where they are worth more (engine/common/placement.py): with the boss at 20 s (19 s spawn + 1 s walk-in) the plain rotation's first Poison Breath
+    # (1.1 s) is followed by a second one at 19.2 s whose stun lands just before the boss; the plan keeps the first and casts the second at 19.8 s so both Breaths stun the boss (20.1 / 38.2 s),
+    # and delays Magic Guard's recast to 26.6 s so it covers the last Maelstrom (weighted objective, 2026-12-17: boss and normal branches by their time share)
     assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [["Player", 20761, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38772, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Meteor", "Flame Haze"] and trace["placement"][0]["natural_ms"] < trace["placement"][0]["start_ms"]
+    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38153, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={
@@ -77,9 +78,9 @@ def test_companion_artifact_clocks_share_the_extended_window():
             "flaming_lava", "shiny_watch", "horn_flute", "peach_tree", "silver_pendant")]))
     assert result.status_code == 200
     t = result.json()["timeline"]
-    # (the plan of 2026-12-17, see test_timeline_and_saved_profile: the plain run's window was [6000, 42140] with stuns at 19523 / 23085 / 37534 / 39401)
-    assert t["horn_window"] == [6000, 42140]
+    # (the plan of 2026-12-17, see test_timeline_and_saved_profile; this artifact set re-plans: the window and the two boss stuns below are those of its plan)
+    assert t["horn_window"] == [6000, 39320]
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [20761, 23085, 39206, 39401]
+    assert [at for _, at, _, _ in t["stun_events"]] == [23085, 38153]

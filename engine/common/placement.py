@@ -1,40 +1,56 @@
-"""Value-window placement of attack casts (owner, 2026-12-17; generalises the phase-aware boss-arrival hold of 2026-12-16).
+"""Value-window placement of attack casts and buffs, and the cast order of a duel (owner, 2026-12-17; generalises the phase-aware boss-arrival hold of 2026-12-16).
+The result lives in the internal input ``timeline_hold`` (``choose_hold``).
 
 The rotation (``timeline.rotate``) casts every skill as early as it can.  A real player delays a cast to where its impacts are worth the most: right after a stun lands on the boss (Status
 Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher Hexagon / Charm stack, inside a buff / Candle / Horn Flute window ...  The model scores every impact itself
 (``event_damage.project``: ``impact_weight``), so the search uses that very scoring:
 
-1. ``project`` exposes its own per-impact weight function and each row's samples (``model.probe``, only for ``_probe`` builds).  The value of one impact of a row = (its share of Total DPS
-   per unit of weight) x ``impact_weight(at, row)``; scanned on a 100 ms grid it gives the VALUE CURVE of every placeable skill's rows, and the rising edges of that curve (refined to the
-   millisecond) are the value-window boundaries to aim at.  Nothing is named here: stun windows, KO windows, the boss arrival, Hexagon / Charm / Candle / Horn / Rainbow / Ring / MP / buff
-   windows all appear because they move the model's own weight.
+0. THE OBJECTIVE (``objective``): the time-weighted blend of the two branches' RELATIVE growth over the plain rotation, ``(1-w) boss/boss0 + w normal/normal0`` (the ``weighted_ratio`` of
+   ``engine/sensitivity.py``, CLAUDE.md bug 9).  Total DPS is the DOLLAR blend (a cast among 15 normal monsters is worth far more dollars than the same cast on the boss) and is NOT what a
+   plan is scored by: with the default 'Equal' emphasis a cast on the boss and the same cast in the pack count alike.  Every number below (the value curves, the estimates, the acceptance)
+   is in units of this objective.
+1. ``project`` exposes its own per-impact weight function and each row's samples (``model.probe``, only for ``_probe`` builds).  The value of one impact of a row = its row's share of its
+   branch's DPS per unit of weight, times the branch's time weight, times ``impact_weight(at, row)``; scanned on a 100 ms grid it gives the VALUE CURVE of every placeable skill's rows, and the
+   rising edges of that curve (refined to the millisecond) are the value-window boundaries to aim at.  Nothing is named here: stun windows (the boss's AND, since 2026-12-17, the normal
+   monsters' / the duel opponent's), KO windows, the boss arrival, Hexagon / Charm / Candle / Horn / Rainbow / Ring / MP / buff windows all appear because they move the model's own weight.
 2. Candidates = (skill, cast number, earliest start): the cast of a non-basic, non-buff attack skill waits for a boundary (its first impact lands on it).  Stage 1 ranks them cheaply (the
    skill's shifted impacts re-valued on the curve, its later casts pushed by the cooldown, impacts past the fight end dropped); the best ones - and the boss-arrival rule of 2026-12-16 for every skill
    cast before the boss, whose benefit often lies in the casts it frees - go to stage 2: the EXACT rotation under that floor (``rotate_with_potion``: cooldowns, animation locks, MP, potions) with
-   every skill's moved hits re-valued.  The best few are then evaluated with the FULL model (``build``) and the best delay is kept only when Total DPS rises - exactly the model's own number, no
-   side formula.  Repeat to a fixed point (bounded number of passes and full-model evaluations), re-deriving the following casts each time (the delayed cooldown shifts that skill's later casts
-   and everything queued behind it - ``rotate``'s ``holds``).
-3. The result is a tuple of ``(skill id, cast number, earliest start ms, reason)`` - the internal input ``timeline_hold``; Sensitivity blocks and cube pricing reuse it, so every row
-   compares the same placement.  A bare skill id (the 2026-12-16 form) still means "the first cast waits for the boss".
+   every skill's moved hits re-valued.  A BUFF cast may wait too (``buff_candidates``): its window is moved so that it ends where a value window (a knockdown window, a boss stun) ends or starts
+   where it starts, every impact is re-weighted under the shifted effect spans (the model's own ``impact_weight``) and the companion's buff snapshot at its summon is charged.  The best few are
+   evaluated with the FULL model (``build``) and kept only when the objective rises.  Repeat to a fixed point (bounded passes and full-model evaluations); delays that won in an earlier pass
+   but lost to a better one are tried again against the new plan first, and the delayed cooldown shifts that skill's later casts and everything queued behind it (``rotate``'s ``holds``).
+3. PvP (``NO_WAITING``): nobody waits in a duel, but the ORDER of the casts decides which skill takes a free moment (the engine casts the first READY skill in priority order).  ``_search_order``
+   is a first-improvement local search (move-to-front, adjacent swaps, other swaps) over the priority order of the non-buff attack skills, buffs always first, the basic attack last; orders
+   that give an already seen cast sequence are skipped without a model run, at most ``ORDER_BUILDS`` full-model evaluations.
+4. The result is a tuple of ``(skill id, cast number, earliest start ms, reason)`` entries and at most one ``("order", (skill ids...))`` entry - the internal input ``timeline_hold``; Sensitivity
+   blocks and cube pricing reuse it, so every row compares the same placement.  A bare skill id (the 2026-12-16 form) still means "the first cast waits for the boss".
 
-The search only ever accepts improvements: the result is never below the plain rotation.  Average mode (no timeline) holds nothing.
+The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
 from bisect import bisect_right
 
-from .timeline import timeline_on, EFFECTS, INFINITY, hold_floors, rotate_with_potion
+from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, hold_floors, rotate_with_potion, order_of, apply_order, movable
 
 GRID_MS = 100            # resolution of the value curve scan
 MAX_PASSES = 6           # accepted delays (each pass accepts at most one)
-EVAL_PER_PASS = 3        # full-model evaluations of the best-ranked candidates per pass
-MAX_BUILDS = 8           # full-model evaluations in total (the cost bound of one search: ~0.1 s each in the slowest class)
+EVAL_PER_PASS = 4        # full-model evaluations of the best-ranked candidates per pass
+MAX_BUILDS = 14          # full-model evaluations in total (the cost bound of one search: 0.05-0.25 s each in the slowest class)
 STAGE1_KEEP = 10         # candidates (by their own rows' estimate) whose whole rotation is re-derived exactly
 LEGACY_FLOOR = -5e-3     # the boss-arrival rule is tried even when its own-rows estimate is not positive, unless it is clearly harmful (below this share)
-MIN_PROXY = 2e-4         # a candidate whose estimated gain is below this share of Total DPS is not worth a model run
-MIN_GAIN = 1e-4          # a delay is kept only when Total DPS rises by at least this share (a neutral shuffle is noise, not a plan)
+MIN_PROXY = 2e-4         # a candidate whose estimated gain is below this share of the objective is not worth a model run
+MIN_GAIN = 1e-4          # a delay is kept only when the objective rises by at least this share (a neutral shuffle is noise, not a plan)
 MAX_EDGES = 24           # strongest rising edges per skill
 EDGE_STEP = 0.003        # relative rise of the value curve that counts as a boundary
 
-NOT_PLACED = ("PvP", "Chapter Hunt")     # PvP: a duel the opponent can end early (is waiting allowed / wise?) - an owner question, not applied; Chapter Hunt: continuous, no timeline
+STUN_MIN_MS = 1000       # a buff is only worth waiting for to cover a stun that lasts at least this long (a knockdown window always counts)
+BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start is a placement (a smaller shift is noise)
+BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
+
+NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
+NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
+ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
+ORDER_CONTENTS = ("PvP",)                # contents whose cast order is searched (the others keep the table order: see KNOWN_GAPS "Value-window placement")
 
 _CACHE = {}
 _CACHE_SIZE = 256
@@ -58,18 +74,40 @@ def placeable(timeline):
     return [a for a in timeline.actions if a["attack"] and not a["basic"] and a["id"] not in EFFECTS]
 
 
-class _Curves:
-    """Value curves of one probed model: ``(row, at) -> share of Total DPS one impact of that row at that moment is worth``."""
+def branch_totals(model):
+    """(boss branch, normal branch) DPS of an evaluated model, companion included (the ``boss_dps`` / ``normal_dps`` of ``result()``)."""
+    cr = model.companion_result
+    return (model.pb_total + (cr["comp_boss_dps"] if cr else 0.0), model.pn_total + (cr["comp_norm_dps"] if cr else 0.0))
 
-    def __init__(self, model):
+
+def branch_weight(model):
+    """The normal-monster time weight the model blends its two branches with (0 in a duel: single target)."""
+    return 0.0 if model.monster_type == "pvp" else model.normal_weight
+
+
+def objective(model, ref):
+    """THE score of a placement (owner, 2026-12-17: 'casting Meteor against boss or normal monsters should have the SAME weight when the Equal approach is used'): the time-weighted blend of
+    the two branches' RELATIVE growth over the plain rotation, ``(1-w) boss/boss0 + w normal/normal0`` (``engine/sensitivity.py``'s ``weighted_ratio``, CLAUDE.md bug 9).  Total DPS is the
+    DOLLAR blend: a cast among 15 normal monsters is worth far more dollars than the same cast on the boss, which says nothing about which of the two the player's time is spent on."""
+    w = branch_weight(model)
+    boss, normal = branch_totals(model)
+    ratio = lambda new, base: new / base if base else 1.0
+    return (1 - w) * ratio(boss, ref[0]) + w * ratio(normal, ref[1])
+
+
+class _Curves:
+    """Value curves of one probed model: ``(row, at) -> gain of the objective (``objective``) one impact of that row at that moment is worth``: the impact's relative gain inside
+    its OWN phase (its row's share of that phase's DPS per unit of impact weight, over the phase's baseline total) times the phase's time share."""
+
+    def __init__(self, model, ref):
         probe = self.probe = model.probe
         self.split, self.end = probe["split"], probe["end"]
-        nw = 0.0 if model.monster_type == "pvp" else model.normal_weight
-        self.unit = {}                      # row key -> (boss unit, normal unit): the row's DPS per unit of impact weight, blended by the branch weight
+        nw = branch_weight(model)
+        self.unit = {}                      # row key -> (boss unit, normal unit): the row's DPS per unit of impact weight, over its branch's total, times the branch's time weight
         for key, (_, samples, (boss, normal)) in probe["rows"].items():
             sb = sum(w for at, w in samples if at >= self.split)
             sn = sum(w for at, w in samples if not self.split or at < self.split)
-            self.unit[key] = ((1 - nw) * boss / sb if sb else 0.0, nw * normal / sn if sn else 0.0)
+            self.unit[key] = ((1 - nw) * boss / (sb * ref[0]) if sb and ref[0] else 0.0, nw * normal / (sn * ref[1]) if sn and ref[1] else 0.0)
         self.grid = {}
 
     def value(self, at, key):
@@ -113,7 +151,7 @@ def _reason(probe, at):
     names = []
     if probe["split"] and abs(at - probe["split"]) <= 1:
         names.append("boss arrival")
-    for actor, start, length, chance in probe["stuns"]:
+    for actor, start, length, chance in list(probe["stuns"]) + list(probe.get("pack_stuns", ())):
         if abs(at - start) <= 2:
             names.append(f"{actor.lower()} stun")
     for lo, hi in probe["windows"]:
@@ -143,12 +181,13 @@ def _reason(probe, at):
 class _Search:
     """One probed model: its value curves, the samples of every attack row grouped by the cast that made them, and the two-stage estimate of a candidate placement."""
 
-    def __init__(self, model):
+    def __init__(self, model, ref):
         self.model = model
+        self.ref = ref
+        self._weight0 = {}                  # (row, at) -> the weight under the model's own effect windows (buff estimates compare against it)
         self.t = model.content.timeline
-        self.curves = _Curves(model)
+        self.curves = _Curves(model, ref)
         self.end = self.curves.end
-        self.total = model.total_dps or 1.0
         rows_of = {}
         for key, (skill, samples, _) in self.curves.probe["rows"].items():
             rows_of.setdefault(skill, []).append((key, samples))
@@ -170,7 +209,7 @@ class _Search:
             self.owned[skill] = owned
 
     def gain(self, new_starts):
-        """Estimated change of Total DPS (a share) when the casts of ``new_starts`` = {skill: start of its 1st, 2nd, ... cast} move: the hits of a cast keep their offsets from it (the 1st cast's
+        """Estimated change of the objective (a share of the plain rotation's) when the casts of ``new_starts`` = {skill: start of its 1st, 2nd, ... cast} move: the hits of a cast keep their offsets from it (the 1st cast's
         offsets for an extra cast), a cast that no longer happens before the fight's end loses its hits, the extra casts of a skill that now fits one more add theirs."""
         c, total = self.curves, 0.0
         for skill, starts in new_starts.items():
@@ -185,7 +224,7 @@ class _Search:
                     for key, off in owned[j] if j < len(owned) else owned[-1]:
                         if start + off < self.end:
                             total += c.at(key, start + off)
-        return total / self.total
+        return total
 
     def lead(self, skill, number, cast):
         """Milliseconds from the start of cast ``number`` to its first scored impact (animation + the skill's own landing delay)."""
@@ -195,7 +234,8 @@ class _Search:
     def rotation(self, entries):
         """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
         t = self.t
-        casts = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(t.actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+        actions = apply_order(t.actions, order_of(entries))
+        casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
         out = {skill: [] for skill in self.owned}
         for c in casts:
             if c.start < self.end and c.skill in out:
@@ -257,15 +297,160 @@ class _Search:
             if estimate >= MIN_PROXY:
                 out.append((estimate, entry))
         for estimate, entry in best_legacy.values():
-            if LEGACY_FLOOR <= estimate < MIN_PROXY and entry not in skip:          # (forced tries are not repeated in a later pass)
+            if LEGACY_FLOOR <= estimate < MIN_PROXY and (entry, tuple(entries)) not in skip:          # (forced tries are not repeated in a later pass)
                 out.append((MIN_PROXY, entry))
+        out.extend(e for e in self.buff_candidates() if (e[1], tuple(entries)) not in skip)
         out.sort(key=lambda x: (-round(x[0], 4), x[1][0], x[1][1], -x[1][2]))
         return out
+
+    # ---- buffs: the cast of a self-buff may wait so that its window still covers a value window (knockdown / stun) ----------------------------------------------------------------------
+    def value_windows(self):
+        """``(start ms, end ms, label)`` of the windows worth being buffed in: the content's knockdown windows and the boss-phase stuns (never in a duel: no waiting there)."""
+        probe = self.curves.probe
+        if self.model.monster_type == "pvp":
+            return []
+        out = [(round(1000 * lo), round(1000 * hi), "knockdown window") for lo, hi in probe["windows"]]
+        out += [(start, start + length, f"{actor.lower()} stun") for actor, start, length, chance in probe["stuns"] if chance > 0 and length >= STUN_MIN_MS]
+        return out
+
+    def buffs(self):
+        return [a for a in self.t.actions if (EFFECTS.get(a["id"], {}).keys() - {"Weakness"}) and a["cd"] and self.casts_of.get(a["id"])
+                and any(k[1] == a["id"] for k in self.t.effects)]
+
+    def effect_gain(self, skill, new_starts):
+        """Estimated change of the objective when the casts of buff ``skill`` start at ``new_starts``: every scored impact of every row re-weighted under the shifted effect windows (the model's
+        own weight function, evaluated with the buff's spans moved; the rotation itself is not re-derived)."""
+        t, c = self.t, self.curves
+        old = [x.start for x in self.casts_of[skill]]
+        delta = [new - o for new, o in zip(new_starts, old)]
+        keys = [k for k in t.effects if k[1] == skill]
+        saved = {k: t.effects[k] for k in keys}
+        lo = min(min(s for s, _, _ in spans) for spans in saved.values())
+        hi = max(max(e for _, e, _ in spans) for spans in saved.values())
+        shifted = {k: [(sp[0] + d, sp[1] + d, sp[2]) for sp, d in zip(spans, delta + [0] * len(spans))] for k, spans in saved.items()}
+        lo, hi = min(lo, min(sp[0] for v in shifted.values() for sp in v)), max(hi, max(sp[1] for v in shifted.values() for sp in v))
+        total = 0.0
+        try:
+            for key, (_, samples, _) in c.probe["rows"].items():
+                ub, un = c.unit[key]
+                for at, _ in samples:
+                    if not lo <= at <= hi:
+                        continue
+                    unit = (ub if at >= c.split else 0.0) + (un if (not c.split or at < c.split) else 0.0)
+                    if not unit:
+                        continue
+                    before = self._weight0.get((key, at))
+                    if before is None:
+                        t.effects.update(saved)
+                        before = self._weight0[(key, at)] = c.probe["weight"](at, key)
+                    t.effects.update(shifted)
+                    total += unit * (c.probe["weight"](at, key) - before)
+            cr = self.model.companion_result
+            if cr and cr.get("own_boss_dps") is not None and c.probe["rows"]:
+                # the companion's damage is snapshotted from the player's buffs at its summon: a buff that is not up yet when it arrives costs the companion's own damage that share
+                at, key = round(1000 * cr["s"]), next(iter(c.probe["rows"]))
+                t.effects.update(saved)
+                before = c.probe["weight"](at, key)
+                t.effects.update(shifted)
+                ratio = c.probe["weight"](at, key) / before if before else 1.0
+                nw = branch_weight(self.model)
+                total += ((1 - nw) * cr["own_boss_dps"] / self.ref[0] + (nw * cr["own_norm_dps"] / self.ref[1] if self.ref[1] else 0.0)) * (ratio - 1)
+        finally:
+            t.effects.update(saved)
+        return total
+
+    def buff_candidates(self):
+        """``(estimated gain, entry)`` for each buff cast that could start later so its window ends where a value window ends / starts where it starts (nothing named: the windows come from the model)."""
+        windows = self.value_windows()
+        found = []
+        if not windows:
+            return found
+        t = self.t
+        for a in self.buffs():
+            casts = self.casts_of[a["id"]]
+            spans = next(v for k, v in t.effects.items() if k[1] == a["id"])
+            starts = [c.start for c in casts]
+            for k, cast in enumerate(casts):
+                if k >= len(spans):
+                    break
+                length, lead = spans[k][1] - spans[k][0], spans[k][0] - cast.start
+                for lo, hi, label in windows:
+                    for eff in sorted({hi - length, lo}):
+                        floor = eff - lead
+                        if floor <= cast.start + BUFF_MIN_DELAY_MS or floor >= self.end:
+                            continue
+                        new, prev = list(starts), None
+                        for j in range(k, len(starts)):
+                            new[j] = max(starts[j], floor if j == k else prev + a["cd"])
+                            prev = new[j]
+                            if j > k and new[j] == starts[j]:
+                                break
+                        gain = self.effect_gain(a["id"], new)
+                        if gain >= MIN_PROXY:
+                            found.append((gain, (a["id"], k, floor, f"{self.curves.probe['names'].get(a['id'], a['id'])} covers the {label}")))
+        found.sort(key=lambda x: (-round(x[0], 4), x[1][0], x[1][1], -x[1][2]))
+        return found[:BUFF_KEEP]
 
 
 def merge(entries, entry):
     """``entries`` with ``entry`` replacing any entry of the same (skill, cast)."""
     return tuple(e for e in entries if (e[0], e[1]) != (entry[0], entry[1])) + (entry,)
+
+
+def with_order(entries, order):
+    """``entries`` with the cast-order entry replaced by ``order``."""
+    return tuple(e for e in entries if not (isinstance(e, (tuple, list)) and e and e[0] == ORDER)) + ((ORDER, tuple(order)),)
+
+
+def _neighbours(order):
+    """Candidate orders of the local search, in a fixed order: each skill moved to the front, then the adjacent swaps, then every other swap."""
+    n = len(order)
+    for i in range(1, n):
+        yield (order[i],) + order[:i] + order[i + 1:]
+    pairs = [(i, i + 1) for i in range(n - 1)] + [(i, j) for i in range(n) for j in range(i + 2, n)]
+    for i, j in pairs:
+        new = list(order)
+        new[i], new[j] = new[j], new[i]
+        yield tuple(new)
+
+
+def _cast_signature(t, entries, order):
+    """The cast sequence a priority order produces (cheap: no scoring): two orders with the same one give the same model, so only the first is evaluated."""
+    actions = apply_order(t.actions, order)
+    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+    return tuple((c.skill, c.start) for c in casts)
+
+
+def _search_order(run, entries, base, ref, best, budget, trace=None):
+    """Local search over the priority order of the movable skills (the engine casts the first READY skill in priority order, so the order decides which skill takes a free moment): first-improvement
+    hill climbing through ``_neighbours``, orders that give an already seen cast sequence are skipped for free, at most ``budget`` full-model evaluations.  Returns (entries, model, objective)."""
+    t = base.content.timeline
+    order = tuple(a["id"] for a in movable(t.actions))
+    if len(order) < 2:
+        return entries, base, best
+    seen = {_cast_signature(t, entries, order)}
+    evals = 0
+    improved = True
+    while improved and evals < budget:
+        improved = False
+        for cand in _neighbours(order):
+            signature = _cast_signature(t, entries, cand)
+            if signature in seen:
+                continue
+            seen.add(signature)
+            if evals >= budget:
+                break
+            evals += 1
+            trial = with_order(entries, cand)
+            model = run(trial)
+            score = objective(model, ref)
+            if trace is not None:
+                trace.append((("order", cand), 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+            if score > best * (1 + MIN_GAIN):
+                entries, base, best, order, improved = trial, model, score, cand, True
+                t = base.content.timeline
+                break
+    return entries, base, best
 
 
 def _choose(build, inputs, trace=None):
@@ -275,26 +460,55 @@ def _choose(build, inputs, trace=None):
     base = run(entries)
     if base.content.timeline is None or not getattr(base, "probe", None):
         return ()
-    best = base.total_dps
-    builds, tried = 0, set()
-    for _ in range(MAX_PASSES):
+    ref = branch_totals(base)                       # the plain rotation's branch totals: the baselines of the relative growth the objective blends
+    best = 1.0                                      # objective of the plain rotation
+    builds, tried, proven = 0, set(), {}
+    for _ in range(0 if inputs.get("content_type") in NO_WAITING else MAX_PASSES):
         winner = None
-        for gain, entry in _Search(base).candidates(entries, tried)[:EVAL_PER_PASS]:
+        ranked = _Search(base, ref).candidates(entries, tried)
+        # the delays that raised the objective in an earlier pass but lost to a better one come first (the estimate ranks them lower once the plan has moved; their combination with the winner is what a
+        # later pass is for), then the estimate's own order
+        carried = [(proven[e], e) for e in sorted(proven, key=lambda e: -proven[e]) if (e[0], e[1]) not in {(x[0], x[1]) for x in entries if x[0] != ORDER}]
+        pool = list(dict.fromkeys([e for _, e in carried] + [e for _, e in ranked]))
+        for entry in pool[:EVAL_PER_PASS]:
             if builds >= MAX_BUILDS:
                 break
             builds += 1
             tried.add((entry, tuple(entries)))
             trial = merge(entries, entry)
             model = run(trial)
+            score = objective(model, ref)
             if trace is not None:
-                trace.append((entry, gain, model.total_dps / best - 1))
-            if model.total_dps > best * (1 + MIN_GAIN) and (winner is None or model.total_dps > winner[1].total_dps):
-                winner = (trial, model)
+                trace.append((entry, 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+            if score > best * (1 + MIN_GAIN):
+                proven[entry] = score / best - 1
+            else:
+                proven.pop(entry, None)
+            if score > best * (1 + MIN_GAIN) and (winner is None or score > winner[2]):
+                winner = (trial, model, score, entry)
+        if winner is not None:
+            proven.pop(winner[3], None)
         if winner is None:
             break
-        entries, base = winner
-        best = base.total_dps
+        entries, base, best = winner[:3]
+    if inputs.get("content_type") in ORDER_CONTENTS:
+        entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)
+
+
+def describe_order(model, entries):
+    """The ``timeline["cast_order"]`` list of a model that runs under a searched priority order: the movable skills in priority order with the time of their first cast (None = never cast)."""
+    order = order_of(entries)
+    if not order:
+        return []
+    t = model.content.timeline
+    from .timeline import PLAYERS
+    names = {s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}
+    first = {}
+    for c in t.casts:
+        if c.start < model.event_info["end_ms"]:
+            first.setdefault(c.skill, c.start)
+    return [dict(skill=i, name=names.get(i, str(i)), first_ms=first.get(i)) for i in order if any(a["id"] == i for a in t.actions)]
 
 
 def describe(model, entries):
@@ -319,13 +533,15 @@ def describe(model, entries):
         where = []
         if info["boss_ms"] and impact >= info["boss_ms"]:
             where.append("boss on the field")
-        for actor, start, length, chance in info["stun_events"]:
+        for actor, start, length, chance in list(info["stun_events"]) + list(info.get("pack_stun_events", ())):
             if start <= impact < start + length:
                 where.append(f"{actor.lower()} stun")
         for lo, hi in info["down_windows"]:
             if 1000 * lo <= impact < 1000 * hi:
                 where.append("knockdown window")
         why = ", ".join(dict.fromkeys(where + [reason if reason and reason != "higher-value window" else "worth more at that moment"]))
+        if any(a["id"] == skill and (EFFECTS.get(skill, {}).keys() - {"Weakness"}) for a in t.actions):
+            why = reason                                       # a buff: the reason names the window it covers (the impact of a buff cast is not scored)
         name = names.get(skill, str(skill))
         sec = lambda v: f"{v / 1000:.1f}"
         out.append(dict(skill=skill, name=name, cast=number + 1, natural_ms=before[number].start if number < len(before) else None, start_ms=cast.start, impact_ms=impact, reason=why,

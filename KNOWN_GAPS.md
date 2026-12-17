@@ -2538,81 +2538,147 @@ Principle: the user may give only numbers he can SEE on the in-game preset page 
 * **Compatibility**: requests / saved profiles that still contain `rush_walk`, `icy_mp`, `timeline_summon`, `timeline_shield` are accepted and ignored silently (`api/validation.py::REMOVED_KEYS`; `api/tests/test_timeline.py::test_removed_inputs_are_ignored_silently`).  Excel import: these keys were never in the workbooks (`gen_xlsx_map.py` `ENGINE_ONLY_OK` lost them; `--check` says "up to date").
 
 
-## Value-window placement (2026-12-17, engine only; owner request: "cast the meteors AFTER the first and the last Maelstrom ... Stuns / Boss KO should also be considered")
+## Value-window placement (2026-12-17, engine only; owner request: "cast the meteors AFTER the first and the last Maelstrom ... Stuns / Boss KO should also be considered"; reworked the same day after the owner's review)
 
-**What it is.**  The timed rotation (`timeline.rotate`) casts every skill as early as it can; the 2026-12-16 phase-aware rule could only HOLD a long-cooldown skill until the boss arrived.  `engine/common/placement.py`
-now delays any non-basic, non-buff attack cast to where its impacts are worth the most, scored by the model's OWN per-impact weight (`event_damage.impact_weight`: Status Effect Damage during companion / player stun windows in
-Breakthrough, knockdown windows of World Boss / Enhancement Dungeon, boss phase vs pack, Hexagon / Charm / Candle / Rainbow / Ring timers, Horn Flute, every buff window and Infinity stack, Element Amplification, Peach / Silver / Lava /
-poison ...).  Nothing is named in the search: the value curve of each skill's rows is scanned on a 100 ms grid, its rising edges are refined to the millisecond, and those are the candidate start times (impact on the boundary).
-`timeline_hold` (internal input, never sent by a client) is now a tuple of `(skill id, cast number, earliest start ms, reason)`; a bare skill id (the old form) still means "the first cast waits for the boss".  `rotate` takes
-`holds = {cooldown group: (floor of cast 1, cast 2, ...)}`: the delayed cast starts at the first free moment >= its floor, its cooldown then shifts every later cast of that skill and whatever is queued behind it, cooldown / animation
-lock / MP / potions are the rotation's own (a placement can never break them: `tests/golden/test_placement_windows.py` checks cooldown spacing, one animation at a time, MP >= 0, the floor, buffs-first).
+**What it is.**  The timed rotation (`timeline.rotate`) casts every skill as early as it can.  `engine/common/placement.py` lets the plan (1) delay any non-basic, non-buff attack cast to where its impacts are worth the most, (2)
+delay a BUFF cast so that its window still covers a knockdown / stun window, and (3) in PvP (where nobody waits) choose the ORDER of the casts.  Values are the model's OWN per-impact weight (`event_damage.impact_weight`: Status Effect Damage
+during companion / player stun windows, knockdown windows of World Boss / Enhancement Dungeon, boss phase vs pack, Hexagon / Charm / Candle / Rainbow / Ring timers, Horn Flute, every buff window and Infinity stack, Element
+Amplification, Peach / Silver / Lava / poison ...); nothing is named in the search.  Skills are castable on demand (auto-use or manual is the player's choice per skill), so there is no "auto-cast cannot wait" limit.
 
-**Search** (deterministic, bounded): base build -> candidates (skill, cast, boundary) ranked by a cheap estimate (the skill's shifted hits re-valued on the curves, its later casts pushed by the cooldown, hits past the fight end
-lost), the best 10 plus the boss-arrival placement of every skill cast before the boss go through an exact-rotation estimate (every skill's moved hits), the best 3 per pass are evaluated with the FULL model and the best one is kept
-only if Total DPS rises by >= 0.01 %; up to 6 passes and 8 full-model evaluations in total (`MAX_BUILDS`), so the result is never below the plain rotation and a pass finds delays a previous one made possible (the entry of an
-already-held cast can be moved further).  The result is memoised per (class, inputs) and reused by Sensitivity blocks, cube pricing (`cubes.pricing_from_sensitivity` now takes the same plan) and the equipment compare.
-`result["timeline"]["placement"]` lists one record per held cast (`name`, `cast`, `natural_ms`, `start_ms`, `impact_ms`, `reason`, `note`: "Meteor (cast 1) is held until 30.7 s (plain rotation: 3.5 s): knockdown window,
-Infinity up"; milliseconds and names only, no DPS figure); the web shows them under "Scored rotation" ("Held casts").  Not applied: Average mode, Chapter Hunt (no timeline), **PvP** (see the owner questions).
+**The objective (owner review 2026-12-17: "we give weight to the DPS in relation to the section we are in").**  The first version accepted a plan when TOTAL DPS rose.  Total DPS is the DOLLAR blend of the boss and the normal-monster branch, so a cast
+landing among 15 normal monsters looked ~2.5x as valuable as the same cast on the boss, which says nothing about which of the two the player's time is spent on.  A plan is now scored by `placement.objective`: the time-weighted blend of the
+branches' RELATIVE growth over the plain rotation, `(1-w) boss/boss0 + w normal/normal0` (`w` = the model's normal weight, 0 in a duel; the `weighted_ratio` of `engine/sensitivity.py` and CLAUDE.md bug 9).  The per-impact weights that rank the
+candidate windows follow the same rule (an impact's value = its relative gain inside its own phase x the phase's time share), so with 'Equal' a Meteor on the boss and the same Meteor in the pack count alike
+(`test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same`: scaling Normal Damage / Boss Damage / enemies hit by a large factor leaves the plan unchanged).  Consequence to know: the objective can rise while Total DPS falls
+(the plan helps the phase that is worth fewer dollars): Corsair Breakthrough +3.3 % (Total -3.4 %), Paladin Breakthrough +3.3 % (-0.9 %), Blaze Wizard Breakthrough / Hero Dungeon +0.2 / +0.4 % (-0.3 / -1.1 %); the Calculator's Total DPS is the
+dollar blend and is reported as before.  "Never below the plain rotation" is a statement about the objective.
 
-**The owner's case (FP Mage + Blaze Wizard, Chapter Breakthrough 39-1, late-game stat set).**  Plain rotation: Meteor Shower at 3.5 s (pack) and 36.4 s (inside the player's own Poison Breath stun); boss at 19 s; the
-companion's Maelstrom casts at 7.2 s (before the boss: no stun scored there, the 2026-12-14 rule) and 23.3 s (stun 23.3-25.5 s); with the 32 s cooldown a third Meteor does not fit.  Meteor after the Maelstrom (first
-Meteor at 23.4 s) is a legal placement and the model scores it **-2.7 %** (-1.7 % with "More Boss"): a Meteor impact in the pack is worth ~2.5x one on the boss in this model (pack hits are multi-target, the cast lands
-with all buffs up) and the stun's +30 % Status Effect Damage (x2 at 100 %) does not close that gap; the second Meteor is lost (23.4 + 32 > the fight).  What the search finds instead is +0.3 % (the first Meteor waits 0.7 s for the next Infinity stack; "More Boss": nothing).  The owner's picture needs either two Meteors on the boss (a shorter cooldown) or a boss-heavy weighting; `tests/golden/test_placement_windows.py` pins "the search is never below the
-owner's placement".  Where a stun / KO window DOES pay the search takes it (`test_a_stun_window_can_be_the_reason_for_a_delay`: Paladin / Night Lord / Shadower / Bishop in Breakthrough put a cast into a Maelstrom or
-Breath stun, +0.1..1.2 %).
+**Search** (deterministic, bounded).  Base build -> candidates (skill, cast, boundary) ranked by a cheap estimate (the skill's shifted hits re-valued on the curves, later casts pushed by the cooldown, hits past the fight end lost), the best 10
+plus the boss-arrival placement of every skill cast before the boss go through an exact-rotation estimate (`rotate_with_potion`: cooldowns, animation locks, MP, potions), buff candidates are estimated by re-weighting every scored impact under the
+shifted effect windows (and the companion's buff snapshot at its summon, which is why delaying Infinity past the summon rarely pays); the best 4 per pass (delays that won an earlier pass but lost to a better one come first: the
+estimate ranks them lower once the plan has moved) are evaluated with the FULL model and the best is kept only if the objective rises by >= 0.01 %; up to 6 passes and 14 full-model evaluations (`MAX_BUILDS`; 8 before), memoised per
+(class, inputs) and reused by Sensitivity blocks, cube pricing and the equipment compare.  Cost: FP Mage World Boss 2.4 s, Chapter Boss 1.2 s, Enhancement 0.8 s, owner case 1.2 s; every other class <= 0.9 s (cached afterwards).
+`result["timeline"]["placement"]` lists one record per held cast (milliseconds and names only, no DPS figure; a held buff reads "Meditation covers the knockdown window"), `cast_order` the PvP priority order, `pack_stun_events` the stun windows
+before the boss / through a duel; the web shows them under "Scored rotation".  Not applied: Average mode, Chapter Hunt (no timeline).
 
-**Measured Total DPS gain** (late-game stat set of `snapshot_common`, level 140, Blaze Wizard Lv 10, `timeline_mode` Timeline, % over the plain rotation; the 2026-12-16 rule alone gave 0..2 %; no companion: the same pattern, mean
-3.6 % instead of 2.5 %):
+**The stun windows of the normal-monster phase and of a duel are now discrete** (`pack_stun_events` of `src/companion_python_model.py`, used by `impact_weight`): until now only the boss's stun windows were timed (a cast inside the
+opening Maelstrom's 4.5 s stun on the pack was scored with the phase's AVERAGE stunned share), which is why "Meteor after the first Maelstrom" could not win.  The windows are the same casts `normal_phase_stun` sums into `stfN` (clipped at the
+boss's arrival, full length: no debuff tolerance outside Breakthrough's boss), periodic stuns stay an average (`pack_residual`); the Breakthrough / Hero Dungeon normal phase and a PvP duel (`stfB`, the opponent has no tolerance) use them.  A
+simultaneous hit does not profit from its own stun (strict start < impact).  Totals of the plain rotation move a little (impacts are not uniform over the phase); every Breakthrough / Hero Dungeon / PvP timed number was re-pinned (below).
+
+**The owner's case** (FP Mage + Blaze Wizard Lv 4, Chapter Breakthrough 39-1 / 39-2 - the chapter-39 boss phase is the same -, level 200, 57.3 % attack speed, +12 % Summoning Time, 'Equal', Status Effect Damage 100 %; owner: "Meteor #1 AFTER the
+first Maelstrom, #2 AFTER the last"):
+
+* Plain rotation (E 2.82 s, stuns on the boss at 23.1 s Maelstrom and 37.5 s Breath): Meteor 2.8 s (pack) and 36.4 s; Poison Breath 1.1 / 19.2 / 37.2 s; the 2nd Breath lands at 19.8 s, 0.2 s BEFORE the boss, so its stun counts for
+  nothing; with E 2.82 s the fight ends at 39.3 s and the third Maelstrom (39.4 s) does not exist.
+* The first version's search (dollar objective): no placement at all (+0.0 %).
+* The new plan: **Poison Breath #1 2.2 s** (pushes the 2nd Breath by the cooldown to 20.4 s: it stuns the boss, E 2.82 -> 5.64 s, the fight now lasts 42.1 s and the **third Maelstrom** at 39.4 s is cast), **Meteor #1 at 5.9 s (its
+  hits land at 7.05 s, inside the opening Maelstrom's stun 7.0-11.5 s on the pack)**, **Meteor #2 at 39.5 s (lands 40.6 s, inside the LAST Maelstrom's boss stun 39.4-41.5 s)**, Magic Guard's 2nd cast 26.6 s (covers that Maelstrom).
+  Objective **+18.3 %**, Total DPS **+7.6 %**; step by step: Breath hold +12.5 % (Total +4.0 %), + both Meteors +16.6 % (+7.2 %), + Magic Guard +18.3 % (+7.6 %).  The Meteors alone (without the Breath hold) score -1.3 % (Total +3.7 %): the
+  third Maelstrom exists only through the extra boss stun, which is why the earlier search never found the owner's picture.  `test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom` pins it.
+* The causes the owner asked about: (a) cooldown arithmetic is fine (32 s: 5.9 + 32 = 37.9 s, delayed to 39.5 s by the floor of the 2nd cast); (b) the opening Maelstrom's stun WAS scored as an average, not a window (fixed above, the
+  decisive one); (c) the Maelstrom stuns are not scored before the boss on the BOSS (correct: the boss is not there), the pack's stun is; (d) the search ranked the Breath hold low (its benefit - the extra stun and the third Maelstrom -
+  is not in its own rows' estimate) and a one-cast-at-a-time greedy never reached the combination: more full-model evaluations per pass and the carry-over of earlier winners fixed that.
+
+**The old 39-2 result (+1.2 %, Poison Breath #1 held to 4.9 s, giving up boss stuns) was the dollar weighting.**  Re-evaluated today on the observed profile (level 200, 39-2, 57.3 %, +40 % Summoning Time; the boss now arrives at 20 s, so the
+plain rotation keeps 2 of the old 4 stuns, the Breath of 19.2 s lands before the boss) the same plan "Poison Breath #1 at 4.9 s" is **+1.4 % in Total DPS but -0.1 % in the weighted objective ('A Little More Normal'; 'Equal': +1.3 % / -0.5 %)**:
+the boss branch loses 2.8 % (Poison Breath's own boss hit -0.9 %, Efreet's summon -1.1 %, the companion's buff snapshot -1.1 %, fewer boss-phase casts inside the Breath / Maelstrom windows: the second Breath moves from 37.5 s to 24.2 s on top
+of the Maelstrom's window) while the pack branch gains 1.7 % (the opening seconds go to multi-target skills), and the pack's dollars are ~10x the boss's, so the dollar blend called it a gain.  **How a plan can give up stuns and still score
+higher** (the owner asked): a stun pays through (a) the boss time E it buys and (b) the Status Effect Damage on the casts that land inside it; moving the Breath cycle moves OTHER casts too (Meteor, Mist, Haze, Efreet land earlier or later in
+the pack / boss phases), so a plan that loses a stun can still win if the casts it frees land in higher-value windows - for example one more cast of a stronger skill inside a stun or knockdown window, or an extra cast in a phase whose relative
+gain is larger.  Under the weighted objective that trade is accepted only when the loss on the boss branch (E and the stun-window damage) is repaid by a gain of the same RELATIVE size in the time-weighted blend; with Status Effect Damage near 100 %
+a stun window doubles every hit inside it, so giving one up must buy at least that, and with a low Status Effect Damage a stun is worth little and giving it up is cheap.  The plan the search finds now on that profile keeps both Breaths on the boss
+(objective +10.1 %, Total DPS +1.2 %).
+
+**Enhancement Dungeon and World Boss: bursts, buffs and the dots** (late-game stat set, Blaze Wizard Lv 10; owner expectation: bursts into the knockdown window, NOT Poison Mist / Flame Haze, buffs delayed so they are still up in
+the KO).  FP Mage Enhancement Dungeon (+10.6 %): Meteor 21.0 s (knockdown window 21-25 s), Meditation 3.2 s (its 22 s window now ends at 25.4 s: "covers the knockdown window"), Poison Breath 4.3 s and Poison Region 8.7 s (waiting for
+Infinity stacks: only as good as `INFINITY_RAMP_RATIO`), Poison Mist and Flame Haze are cast EARLIER than in the plain rotation (0.9 / 1.6 s against 2.0 / 4.4 s) because the others wait; the Mist Eruption fires at 21.6 s and 22.3 s, inside the
+KO (plain: 22.8 s) - a delayed Mist would push it out, so nothing delays it.  Ice / Lightning (+24.5 %): Elquiness 21.6 s and Frozen Orb 20.6 s into the window, Infinity 6.5 s (covers it).  Bishop (+21.7 %): Bahamut 21.6 s, Infinity 6.7 s
+(covers it), Genesis 7.1 s, Angel Ray #2 20.9 s.  Hero (+0.4 %): the 2nd Flash Slash 21.4 s, no buff pays.  A buff that is cast once and expires before the window is moved (Meditation, Infinity, Bless); Infinity in FP Mage is not moved
+(the companion's buff snapshot at 6 s outweighs it).  World Boss (FP Mage +7.4 %): Meteor 31.4 s and Efreet 27.1 s into the 24-34 s window, Poison Breath #2 33.2 s; no buff moves (its recasts at 29.9 / 30.4 s already cover the window).  Never in PvP and never in content without a knockdown / stun window (`test_buffs_wait_only_where_a_value_window_exists_and_never_in_a_duel`).
+
+**PvP: nobody waits, the cast ORDER is searched** (owner: "you can order casting so that you get more DPS in the stun").  The engine casts the first READY skill in priority order (buffs first, the basic attack last), so the order decides which
+skill takes a free moment.  `placement._search_order`: first-improvement local search over the priority order of the non-buff attack skills (move-to-front, adjacent swaps, other swaps), orders that give an already seen cast sequence cost
+nothing, <= 40 full-model evaluations (`ORDER_BUILDS`), deterministic, memoised like the holds; `timeline_hold` carries one `("order", ids)` entry.  The owner's FP example (buffs, Poison Mist, Flame Haze, Poison Breath, Meteor, ...) lets the Haze
+orb explode during the Breath stun (3.2-4.7 s; the Meteor lands 6 ms after it ends) and scores +3.7 % over the table order (15 s, Blaze Wizard); the search finds a better one (+9.9 %: Efreet first, Mist, Region, Haze, Meteor, Breath last).
+Gain over the TABLE order, % (the baseline is the arbitrary table order: it can spend a whole short duel on skills whose hits land after the end - Corsair's table order casts Siege Bomber / Bullet Smash first and Nautilus Strike / Rapid
+Fire land after 5 s - so the short-duel numbers overstate the gain over a player who already opens with the burst; 5 s figures are mostly "skills that land in time"; the search stops at 40 evaluations, several classes hit the cap):
+
+| class | 5 s | 10 s | 15 s | 30 s |
+|---|---|---|---|---|
+| fp_mage | +81.8 | +21.0 | +9.9 | +5.5 |
+| hero | +26.9 | +5.2 | +3.4 | +2.3 |
+| ice_lightning_mage | +32.4 | +4.4 | +4.2 | +0.4 |
+| blaze_wizard | +3.4 | +1.0 | +0.8 | +0.2 |
+| paladin | +20.0 | +1.7 | +0.4 | +0.3 |
+| bowmaster | +7.2 | +0.0 | +0.0 | +0.0 |
+| bishop | +0.0 | +1.7 | +2.4 | +4.1 |
+| dark_knight | +3.1 | +3.5 | +4.7 | +0.9 |
+| marksman | +6.9 | +6.1 | +10.3 | +4.3 |
+| buccaneer | +51.3 | +4.4 | +2.9 | +1.7 |
+| corsair | +90.5 | +11.8 | +8.7 | +3.9 |
+| night_lord | +6.4 | +4.0 | +5.7 | +1.3 |
+| shadower | +1.3 | +0.1 | +3.4 | +0.7 |
+| dawn_warrior | +21.7 | +11.5 | +9.2 | +3.4 |
+| night_walker | +0.0 | +0.5 | +0.4 | +2.7 |
+| wind_archer | +0.0 | +0.0 | +0.0 | +0.0 |
+| **mean** | +22.1 | +4.8 | +4.1 | +2.0 |
+
+Runtime 0.1-1.8 s per duel length (FP Mage slowest).  No Excel / golden pins PvP timed numbers except the Average-band test (now on the table-order rotation, `timeline_hold=()`).
+
+**Cast order in the other contents** (measured, NOT applied: `ORDER_CONTENTS = ("PvP",)`): the same search after the holds, objective points over the holds-only plan, 40 evaluations: Breakthrough +1.5 mean (max +8.0 Corsair), World Boss +0.4,
+Enhancement +1.0 (+7.1 Corsair), Hero Dungeon +0.9, Chapter Boss +0.5 (FP Mage +2.8), EXP Dungeon +1.5 (Corsair +9.2, Bowmaster +6.8), Weapon Dungeon +1.8 (Corsair +14.9, Paladin +5.9); it never lowers the objective, but FP Mage takes 4-7 s
+(Chapter Boss 7.0 s) and the big numbers are the same "table order wastes the finite fight" effect, so it stays PvP-only; flip the tuple to enable it per content.
+
+**Measured gain of the holds** (late-game stat set of `snapshot_common`, level 140, Blaze Wizard Lv 10, `timeline_mode` Timeline, 'A Little More Normal'; WEIGHTED OBJECTIVE %, Total DPS % in brackets where it differs by >= 0.05 pp; the 2026-12-17
+first version measured a mean Enhancement +9.9 / World Boss +5.3 / Breakthrough +1.0 in Total DPS):
 
 | class | Breakthr. 39-1 | World Boss | Enhancement | Hero Dungeon | Chapter Boss | EXP / Equipment | Weapon |
 |---|---|---|---|---|---|---|---|
-| fp_mage | +0.3 | +7.0 | +5.0 | +2.1 | +0.3 | +0.2 | +5.0 |
-| hero | 0 | +0.5 | +0.4 | 0 | +0.4 | +0.2 | 0 |
-| ice_lightning_mage | +2.9 | +11.7 | +16.8 | +1.1 | +1.6 | +6.1 | +1.5 |
-| blaze_wizard | 0 | +1.5 | +1.7 | +0.2 | 0 | +0.2 | 0 |
-| paladin | +0.3 | +3.7 | +1.0 | +0.7 | +0.7 | +2.4 | +0.5 |
-| bowmaster | 0 | +20.9 | +16.6 | 0 | 0 | 0 | 0 |
-| bishop | +1.1 | +3.3 | +17.5 | +0.7 | +0.6 | +0.6 | +2.5 |
-| dark_knight | +2.2 | +0.3 | +2.0 | +2.6 | +0.4 | 0 | +0.2 |
-| marksman | +1.2 | +10.3 | +28.5 | +2.6 | 0 | 0 | 0 |
-| buccaneer | +0.2 | +3.3 | +4.9 | +0.5 | 0 | 0 | 0 |
-| corsair | +1.0 | +8.0 | +33.9 | +1.8 | +0.7 | 0 | 0 |
-| night_lord | +5.9 | +3.3 | +9.0 | +7.0 | 0 | 0 | 0 |
-| shadower | +1.3 | +1.2 | +10.4 | +0.9 | 0 | 0 | 0 |
-| dawn_warrior | 0 | +4.7 | +2.1 | +1.3 | +0.5 | +1.7 | +0.5 |
-| night_walker | 0 | +2.6 | +6.0 | 0 | 0 | 0 | 0 |
-| wind_archer | +0.2 | +3.3 | +2.8 | +0.3 | +0.2 | +0.2 | 0 |
+| fp_mage | 0 | +7.4 | +10.6 | 0 | +0.3 | +0.2 | +5.5 |
+| hero | +0.8 (+1.1) | +0.6 | +0.4 | +0.6 (+0.7) | +0.4 | +0.6 | 0 |
+| ice_lightning_mage | +8.6 (+9.9) | +13.8 | +24.5 | +5.9 (+2.4) | +1.8 | +7.1 | +1.9 |
+| blaze_wizard | +0.2 (-0.3) | +1.5 | +1.8 | +0.4 (-1.1) | 0 | +0.2 | 0 |
+| paladin | +3.3 (-0.9) | +3.9 | +3.6 | +1.9 (0) | +0.7 | +2.6 | +0.6 |
+| bowmaster | +2.1 (+3.9) | +22.9 | +17.7 | +0.8 (+0.1) | 0 | 0 | 0 |
+| bishop | +3.3 (+4.1) | +3.6 | +21.7 | +3.0 (+2.3) | +0.6 | +0.6 | +2.7 |
+| dark_knight | +2.4 | +0.4 | +3.3 | +3.0 (+2.9) | +0.5 | 0 | +0.2 |
+| marksman | +2.7 (+1.3) | +10.8 | +30.5 | +10.0 (+5.9) | 0 | 0 | 0 |
+| buccaneer | 0 | +3.5 | +5.2 | 0 | 0 | 0 | 0 |
+| corsair | +3.3 (-3.4) | +9.0 | +44.7 | +7.3 (+7.8) | +0.8 | 0 | 0 |
+| night_lord | +5.2 (+6.0) | +3.4 | +9.2 | +6.0 (+8.3) | 0 | 0 | 0 |
+| shadower | +2.4 (+1.5) | +4.5 | +14.4 | +2.7 (+2.1) | 0 | 0 | 0 |
+| dawn_warrior | +1.9 (+2.4) | +5.2 | +2.2 | +0.8 (+0.3) | +0.5 | +2.0 | +0.5 |
+| night_walker | 0 | +4.4 | +6.4 | +0.4 (+0.3) | 0 | 0 | 0 |
+| wind_archer | 0 | +3.5 | +3.0 | +0.5 | +0.2 | +0.2 | 0 |
+| **mean** | +2.3 (+1.8) | +6.1 (+6.1) | +12.4 (+12.4) | +2.7 (+2.0) | +0.4 (+0.4) | +0.8 (+0.8) | +0.7 (+0.7) |
 
-Means over classes: Enhancement Dungeon +9.9 %, World Boss +5.3 %, Hero Dungeon +1.4 %, Breakthrough +1.0 %, EXP / Equipment +0.7 %, Weapon +0.6 %, Chapter Boss +0.3 %.  The big numbers are KNOCKDOWN windows (World Boss 24-34 s and 59-69 s,
-Enhancement Dungeon 21-25 s: the boss takes about x2 while down): the burst skills wait for the window.  Cost: one search per distinct input set - FP Mage World Boss 0.29 s -> 1.4 s (its poison state machine dominates a
-build; `toxin_attempts` is memoised per phase now), every other class +0.02..0.3 s; cached afterwards.
+The big numbers are KNOCKDOWN windows (World Boss 24-34 s and 59-69 s, Enhancement Dungeon 21-25 s: the boss takes about x2 while down) plus the buffs that now cover them.
 
-**Not searched / limits.**  (1) One delay at a time (greedy, passes revisit): two skills that only pay together are not found.  (2) A stun-casting skill is a candidate for its OWN hits only: moving Poison Breath so its stun lands
-on the big hits is not valued (the discrete stun windows exist only in Breakthrough).  (3) Skills with a buff / debuff effect in `EFFECTS` (Magic Crash, Freezing Breath weaken ...) and buffs are never delayed ("buffs first").  (4) The
-companion's own casts, the summon time and the Poison / Ignite / proc rows' own timing are not placed; proc rows are re-valued only through the full model.  (5) The estimate ignores second-order effects (Poison stacks, MP
-potions, the companion's extension E) - the full-model evaluation is the judge, the search may miss a gain whose estimate is below 0.02 %.  (6) `max 8` full-model evaluations: a better optimum may exist; the gain table is
-a lower bound.  (7) A plan is chosen per input set: Sensitivity / cube / equipment / artifact rows are what-ifs on that FIXED plan (as the stat rows always were); equipping an artifact in the game re-plans, so such a row can differ
-from the recomputed Total by the re-planning (second order).  Tests that compare a row with a plain recomputation pin `timeline_hold=()` (`test_artifact_five_slots`, `test_artifact_lines_ranking`, `test_equip_pairs_exact`,
-`test_mp_model`, `test_shadower_sensitivity_block_offset`, `test_world_peach`, `test_timeline`, `test_combat_audit`); the observed 39-2 run of `test_combat_audit` / `test_timeline` is the PLAIN rotation, the API pins of
-`api/tests/test_timeline.py` follow the plan (Poison Breath #1 held to 4.9 s: the 19.5 s and 37.5 s Breaths of the plain run are gone, E 5.64 -> 2.82 s).
+**Not searched / limits.**  (1) One delay at a time (greedy with the carry-over; passes revisit): two skills that only pay together are found only if one of them pays alone or is a carried winner.  (2) A stun-casting skill is a candidate for its OWN hits
+only: moving Poison Breath so that its stun lands in the boss phase and keeps the third Maelstrom is found through the full-model evaluation, not valued by the estimate.  (3) Skills with a buff / debuff effect that are also attacks (Magic Crash,
+Freezing Breath weaken ...) are never delayed.  (4) The companion's own casts, the summon time and the Poison / Ignite / proc rows' own timing are not placed.  (5) The estimates ignore second-order effects (Poison stacks, MP potions, the companion's
+extension E); the full-model evaluation is the judge and a gain whose estimate is below 0.02 % can be missed.  (6) At most 14 full-model evaluations: a better optimum may exist; the gain table is a lower bound (the order search of PvP stops at 40).
+(7) A plan is chosen per input set: Sensitivity / cube / equipment / artifact rows are what-ifs on that FIXED plan; equipping an artifact in the game re-plans, so such a row can differ from the recomputed Total by the re-planning (second order).
+Tests that compare a row with a plain recomputation pin `timeline_hold=()` (`test_artifact_five_slots`, `test_artifact_lines_ranking`, `test_equip_pairs_exact`, `test_mp_model`, `test_shadower_sensitivity_block_offset`, `test_world_peach`,
+`test_timeline`, `test_combat_audit`, `test_defense`, the PvP band of `test_pvp_timeline`); the API pins of `api/tests/test_timeline.py` follow the plan (observed 39-2 / +40 % profile: Poison Breath #2 19.8 s, Magic Guard #2 26.6 s, four boss stuns).  (8) The
+stun windows of the pack are discrete only in Breakthrough / Hero Dungeon and duels; the other contents keep the averaged stunned share.  (9) The knockdown start of World Boss / Enhancement Dungeon is an input (`first_down`): the plan is only as
+good as that time.
 
-**Suspicious gains looked at** (a gain is not an improvement when it comes from a model artefact): (a) every large gain is a KO window (owner-confirmed windows, the default start 24 s / 21 s is "observed": a different real
-knockdown time moves the plan); (b) Night Lord Breakthrough / Hero Dungeon +6..7 %: Triple Throw / Quadruple Throw rows have NO normal-monster damage in the class data, so they wait for the boss while the basic attack clears the pack - real
-only if those skills really do nothing to normal monsters (class data question); (c) Ice / Lightning, FP Mage, Bishop "Infinity stack" holds (EXP Dungeon +6 %, World Boss +7..12 %): the cast waits for the 10-stack Infinity ramp / its
-recast (the buff lapses for ~14 s of its 29 s cooldown) - plausible, but only as good as the Infinity ramp model (`INFINITY_RAMP_RATIO`); (d) Hero's Magic Crash "up" holds (+0.4..0.9 %): the plain rotation attacks before the debuff
-lands; (e) FP Mage 39-2 observed setup: the plan gives up 2 of the 4 boss stuns (E 5.64 -> 2.82 s) for +1.2 %: the model prices the extension, but the owner should confirm that trade is real.
+**Suspicious gains looked at** (a gain is not an improvement when it comes from a model artefact): (a) every large gain is a KO window (the default start 24 s / 21 s is "observed": a different real knockdown time moves the plan); (b) Night Lord /
+Marksman / Corsair Breakthrough and Hero Dungeon +5..10 %: Triple / Quadruple Throw and similar rows have NO normal-monster damage in the class data, so they wait for the boss while the basic attack clears the pack - real only if those skills
+really do nothing to normal monsters (class data question); (c) FP Mage, Ice / Lightning, Bishop "Infinity stack" holds (Poison Region 8.7 s, Genesis 7.1 s, EXP Dungeon +7 % for Ice / Lightning): a cast waits for the 10-stack Infinity ramp (the
+buff lapses for ~14 s of its 29 s cooldown) - plausible, but only as good as `INFINITY_RAMP_RATIO`; (d) Hero's Magic Crash "up" holds (+0.4..0.8 %): the plain rotation attacks before the debuff lands; (e) the owner case: the whole +18 % rests on
+the extra boss stun (E 2.82 -> 5.64 s) that a 1.1 s Breath delay buys - the model prices E at the player's basic-attack rows ("Still the old approximation" in the stun section) and a 0.2 s timing margin of the real boss spawn / walk-in changes
+it, so treat the size as an upper bound and the direction as the point; (f) Corsair Breakthrough: objective +3.3 %, Total DPS -3.4 % (see the objective paragraph); (g) PvP short duels (above).
 
-**Open questions for the owner (nothing below is applied).**  (1) PvP: waiting is worth +0.2..4 % in the model (value rises as buffs / Infinity come up), but a duel can end early and the opponent acts - is holding a cast allowed / wise there?
-(default OFF: `placement.NOT_PLACED`).  (2) Is every skill really castable on demand (the game's auto-cast cannot be told to wait)?  (3) The knockdown start of World Boss / Enhancement Dungeon is an input (`first_down`): the plan is only as
-good as that time.  (4) Should a plan be allowed to give up boss stun uptime (case e)?  (5) Night Lord's boss-only throws (b).  (6) Meteor-after-Maelstrom: which settings (cooldown, weighting) does the owner play with?  The model needs a boss-heavy
-weight and two Meteors on the boss before it prefers the stun.
+**Open questions for the owner.**  (1) PvP: only the order is searched; does the real duel order matter as modelled (the opponent acts, stuns can be resisted)?  (2) Should the order search also run in the contents above (it never lowers the objective, FP Mage
+is slow)?  (3) The Breakthrough boss's spawn / walk-in margin (E depends on a 0.2 s timing of the 2nd Breath).
 
-**Regression pins moved on purpose.**  `convergence_tolerance.json` was regenerated (`gen_convergence_tolerance.py`, after reading the differences): 83 of the 128 timed / Average totals went UP (none down; e.g. Marksman Enhancement
-Dungeon 0.86 -> 1.10, Corsair Enhancement 0.70 -> 0.88, Ice / Lightning World Boss 0.84 -> 0.98, FP Mage Weapon Dungeon 1.00 -> 1.09) - the timed side now includes the placement; the envelope test's upper bound went 1.45 -> 1.50 (Ice /
-Lightning Breakthrough 1.41 -> 1.47).  No workbook golden, engine-native snapshot (`update_goldens.py --class all`: "no change", they pin Average mode) or web fixture moved.  `api/tests/test_timeline.py` pins follow the new plan of
-the observed 39-2 setup (see above); tests that compare a Sensitivity row with a plain recomputation pin `timeline_hold=()`; `api/tests/test_cubes.py::test_equipment_matches_engine_directly` compares at 1e-9 (the timeline
-equipment path subtracts two ~1e10 totals: 1e-12 of cancellation noise).
+**Regression pins moved on purpose.**  `convergence_tolerance.json` regenerated (`gen_convergence_tolerance.py`) after reading the differences: 26 of the 128 timed / Average totals went UP (Enhancement Dungeon / World Boss: the buff delays and the
+extra passes, e.g. FP Mage Enhancement 0.86 -> 1.16, Ice / Lightning 0.85 -> 1.14, Bishop 0.97 -> 1.24), 17 went DOWN by 0.5-2.5 pp (Breakthrough / Hero Dungeon: the objective gives up Total DPS for the weighted gain and the pack's discrete
+stun windows, e.g. Dawn Warrior Hero Dungeon 1.25 -> 1.14); the envelope test passes unchanged.  `api/tests/test_timeline.py` follows the new plan of the observed 39-2 profile; `test_placement.py` / `test_placement_windows.py` assert the objective
+instead of Total DPS; `test_defense.py` pins `timeline_hold=()` (the order search would re-plan between the two runs).  No workbook golden, engine-native snapshot (they pin Average mode) or web fixture moved.
 
 
 ## Potion timing chosen by DPS (2026-12-17, engine; owner report: the Skill Level stat rows showed n/a / negative numbers)

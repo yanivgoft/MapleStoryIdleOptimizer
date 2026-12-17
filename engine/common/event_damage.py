@@ -11,7 +11,7 @@ from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, eq
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
 from .impact import landed_time, boss_followup, DELAY_MS
-from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation
+from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
 
 def modifier(effects):
@@ -63,6 +63,13 @@ def project(model, inputs):
              for actor, at, length, chance in cr.get("stun_events", ())]
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
     periodic = min(1, residual / max(1, end - split))
+    # Breakthrough's normal-monster phase: the stuns that land there are discrete windows too (owner, 2026-12-17: a Meteor cast after the opening Maelstrom takes its Status Effect Damage);
+    # what the phase's stunned share (stf_n) holds beyond them (periodic stuns) stays an average over the phase
+    # Breakthrough's / Hero Dungeon's normal-monster phase / a PvP duel (single target): the stun windows are discrete there too (``pack_stun_events`` of the companion model)
+    pack_stuns = [(actor, round(at * 1000), round(length * 1000), chance) for actor, at, length, chance in cr.get("pack_stun_events", ())] if (model.content_type in ("Breakthrough", "Hero Dungeon") and split) or model.monster_type == "pvp" else []
+    packs = [(start, length, chance) for _, start, length, chance in pack_stuns]
+    pack_share = model.stf_b if model.monster_type == "pvp" else model.stf_n                  # (the share of the phase the stunned fraction covers: what the windows leave over is periodic stuns)
+    pack_residual = min(1, max(0, pack_share * (split or end) - sum(length * chance for _, length, chance in packs)) / (split or end)) if packs else 0.0
     pre = model.art_pre
     timed_crit = t.icy or {"rainbow_snail_shell", "ring_of_cycles"}.intersection(model.art_effects.equipped)
     critical = CriticalWindows(model, inputs, end) if timed_crit else None
@@ -139,6 +146,12 @@ def project(model, inputs):
         elif boss and model.content_type == "Breakthrough":
             unaffected = 1 - periodic
             for _, start, length, chance in stuns:
+                if start < at < start + length:
+                    unaffected *= 1 - chance
+            weight *= 1 + status * (1 - unaffected)
+        elif packs and (not boss or model.monster_type == "pvp"):
+            unaffected = 1 - pack_residual
+            for start, length, chance in packs:
                 if start < at < start + length:
                     unaffected *= 1 - chance
             weight *= 1 + status * (1 - unaffected)
@@ -287,7 +300,7 @@ def project(model, inputs):
     model.event_rows = rows
     if inputs.get("_probe"):
         from .timeline import PLAYERS
-        model.probe = dict(weight=weight_of, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, status=status, effects=t.effects,
+        model.probe = dict(weight=weight_of, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, pack_stuns=pack_stuns, status=status, effects=t.effects,
                            names={s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}, equipped=set(model.art_effects.equipped),
                            horn=(horn.start, horn.stop) if horn else None, timers=tuple(n for n, v in (("hexagon", pre.hex_v), ("charm", pre.charm_val)) if v))
     model.pb_total = sum(b for b, _ in rows.values())
@@ -305,15 +318,18 @@ def project(model, inputs):
     model.total_dps = model.player_dps + model.companion_dps
     info = dict(delayed_hits=delayed, potions=[(time, amount) for time, amount in t.potions if time < end],
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
-                stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
+                stun_events=stuns, pack_stun_events=[list(e) for e in pack_stuns], end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
     if not model.sens and not inputs.get("_probe") and not inputs.get("_no_sweet_spot"):       # (not inside a Sensitivity block: the search simulates the rotation ~100 times; not in the placement / potion searches either)
         info["mp_sweet_spot"] = t.sweet_spots()
     held = [e for e in (inputs.get("timeline_hold") or ()) if isinstance(e, (tuple, list)) and len(e) >= 4]
-    if held:
-        from .placement import describe
+    if held or order_of(inputs.get("timeline_hold")):
+        from .placement import describe, describe_order
         model.event_info = info
-        info["placement"] = describe(model, held)
+        if held:
+            info["placement"] = describe(model, held)
+        if order_of(inputs.get("timeline_hold")):
+            info["cast_order"] = describe_order(model, inputs.get("timeline_hold"))
     if peach:
         info["peach"] = peach.trace
         if golem:
