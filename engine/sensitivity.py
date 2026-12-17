@@ -73,6 +73,9 @@ MP_PROBES = (100, 300, 500, 1000)
 # Skill Level rows with a Total MP entered: +1 level raises every skill's MP cost (it scales with the same level as the damage), and whole casts / the Element Amplification threshold make a single
 # step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.
 LEVEL_PROBES = (5, 10, 20)
+# Attack Speed in a timed fight: a cast lands a little earlier / later, so the cast alignment (boss spawn, stun windows, holds, potion) steps; a single +1 point reads the step, not the slope.
+# The per-point gain is averaged over these probes (points added).
+ATTACK_SPEED_PROBES = (6, 12)
 ENGINE_SEMANTICS = {"mp_flat": "average gain per flat MP point over +100, +300, +500 and +1000 Total MP (MP is spent in whole casts, so one point alone rarely changes anything)",
                     "mp_pct_equips": "average gain per percentage point of MP % over +100, +300, +500 and +1000 Total MP; the base MP is Total MP / (1 + MP % of your equipment and potential lines)"}
 STEP_TEXT = {"flat": "+1", "pct": "+1 percentage point", "level": "+1 skill level", "mult": "x1.01 (multiplicative source)",
@@ -404,16 +407,31 @@ def _gain_fields(base, new_total, new_boss, new_normal):
     return ratio, base.total * (ratio - 1), ratio * 100
 
 
-def _level_average(base, key, cur, new, spec):
+def _level_average(base, key, cur, new, spec, probes=None):
     """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size)."""
     per_level = []
-    for amount in LEVEL_PROBES:
+    for amount in (LEVEL_PROBES if probes is None else probes):
         probe = cur + amount * (new - cur)
         sens = _stat_sens(base, key, cur, probe)
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
         per_level.append((r - 1) / amount)
     mean = 1 + sum(per_level) / len(per_level)
+    return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
+
+
+def _replanned_average(base, key, cur_typed, step, probes):
+    """Per-unit gain of a stat that moves the CAST ALIGNMENT (Attack Speed in a timed fight): each probe is the whole model re-built at ``probes`` more units with its OWN placement
+    plan and potion (the player re-plans with a faster cast), the gain per unit is averaged over the probes.  (The fixed baseline plan misaligns at another speed and reads below the
+    plain rotation.)  Returns (ratio, gain, pct, new total, new boss, new normal) like ``_level_average``."""
+    hidden = ("timeline_hold", "timeline_potion")
+    per_unit = []
+    for amount in probes:
+        raw = {k: v for k, v in base.typed_inputs.items() if k not in hidden}
+        probe = _Base(dict(raw, **{key: cur_typed + amount * step}), naive=base.naive, class_module=base.module)
+        r = base.weighted_ratio(probe.boss_only, probe.normal_only)
+        per_unit.append((r - 1) / amount)
+    mean = 1 + sum(per_unit) / len(per_unit)
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
@@ -433,6 +451,8 @@ def stat_table(base):
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
         if has_mp and key in LEVEL_KEYS:
             ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)
+        elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
+            ratio, gain, pct, total, boss, normal = _replanned_average(base, key, _num(base.typed_inputs.get(key)), new - cur, ATTACK_SPEED_PROBES)
         d = pct - 100
         # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
         typed_cur = _num(base.typed_inputs.get(key))
