@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ENGINE-ONLY: value-window placement (engine/common/placement.py, owner request 2026-12-17): a cast is delayed to where each impact is worth the most (stun / knockdown windows,
-the boss on the field, stacks and buffs that are up by then), accepted only when the model's own Total DPS rises.
+the boss on the field, stacks and buffs that are up by then), accepted only when the plan's OBJECTIVE rises: the time-weighted blend of the boss and normal branches' RELATIVE growth
+(``placement.objective``; Total DPS, the dollar blend, may move the other way).  PvP never waits, its cast ORDER is searched.
 
     python3 tests/golden/test_placement_windows.py        (also pytest-collectable)
 """
@@ -19,6 +20,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import bishop, bowmaster, corsair, fp_mage, hero, ice_lightning_mage, night_lord, paladin, shadower  # noqa: E402
 from engine.common import placement, timeline as T  # noqa: E402
+from engine.common.placement import objective, branch_totals  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
 
 METEOR = 54030
@@ -50,7 +52,7 @@ def impact(model, skill, number):
 
 
 def check_legal(model, plain, entries):
-    """A placement never breaks the rotation's own rules: cooldown, animation lock, MP, floors, buffs first."""
+    """A placement never breaks the rotation's own rules: cooldown, animation lock, MP, floors, buffs first (a held buff starts at its floor, the others never later than in the plain rotation)."""
     t, p = model.content.timeline, plain.content.timeline
     by_group = {}
     for c in t.casts:
@@ -64,13 +66,18 @@ def check_legal(model, plain, entries):
         assert after.start >= before.release, (before, after)                                                         # one animation at a time
     if t.capacity:
         assert all(mp >= 0 for _, mp in t.balances), "MP went negative"
-    for skill, number, floor, *_ in entries:
+    for entry in entries:
+        if entry[0] == T.ORDER:
+            continue
+        skill, number, floor, *_ = entry
         starts = [c.start for c in t.casts if c.skill == skill]
         assert number >= len(starts) or starts[number] >= floor, (skill, number, floor, starts)                       # the floor
     buffs = {a["id"] for a in t.actions if T.EFFECTS.get(a["id"], {}).keys() - {"Weakness"}}
+    held = {e[0] for e in entries if e[0] != T.ORDER}
     first = lambda tl: {s: min(c.start for c in tl.casts if c.skill == s) for s in buffs if any(c.skill == s for c in tl.casts)}
-    assert first(t) == first(p), "buffs are always cast first, at the start: a placement never moves them"
-    assert plain.total_dps <= model.total_dps * (1 + 1e-12)                                                           # never below the plain rotation
+    mine, theirs = first(t), first(p)
+    assert all(mine[s] <= theirs[s] + 1 for s in mine if s not in held), "a buff that is not held is never cast later than in the plain rotation"
+    assert objective(model, branch_totals(plain)) >= 1 - 1e-12                                                        # never below the plain rotation (the plan's objective)
 
 
 def test_every_sample_is_legal_and_never_below_the_plain_rotation():
@@ -80,24 +87,145 @@ def test_every_sample_is_legal_and_never_below_the_plain_rotation():
         model = module.model(dict(inp, timeline_hold=held))
         check_legal(model, plain, held)
         assert module.compute(inp)["total_dps"] == model.total_dps, label                      # compute() uses exactly this placement
+        assert objective(plain, branch_totals(plain)) == 1.0, label
     assert any(placement.choose_hold(m.model, i) for _, m, i in SAMPLES)                        # (the sample set exercises the search)
 
 
-def test_the_owner_case_meteor_after_the_maelstrom_is_evaluated_not_assumed():
-    """FP Mage + Blaze Wizard, Chapter Breakthrough 39-1.  Meteor Shower (32 s cooldown) is cast at 3.5 s in the pack and again at 36.4 s inside the player's own Poison Breath stun.  The owner's
-    idea - cast it after the Maelstrom stun (23.3 s) - is a legal placement; the search must never end below what that placement scores (here the model scores it LOWER: the pack hits are
-    worth more than the stun's Status Effect Damage, and the second Meteor falls out of the fight)."""
-    label, module, inp = SAMPLES[0]
-    plain = module.model(dict(inp, timeline_hold=()))
-    maelstrom = next(s for s in plain.event_info["stun_events"] if s[0] == "Companion")
-    meteors = [c for c in plain.content.timeline.casts if c.skill == METEOR]
-    assert meteors[0].start < 5000 and maelstrom[1] > plain.content.boss_appear * 1000
-    lead = meteors[0].events[0] - meteors[0].start
-    proposal = module.model(dict(inp, timeline_hold=((METEOR, 0, maelstrom[1] - lead),)))
-    assert impact(proposal, METEOR, 0) >= maelstrom[1]                                           # the impacts land inside the stun
-    held = placement.choose_hold(module.model, inp)
-    searched = module.model(dict(inp, timeline_hold=held))
-    assert searched.total_dps >= plain.total_dps and searched.total_dps >= proposal.total_dps
+def owner_case(stage="39-1"):
+    """The owner's case (2026-12-17): FP Mage + Blaze Wizard (Lv 4), Chapter Breakthrough, level 200, 57.3 % attack speed, +12 % Summoning Time (three Maelstrom casts once both Poison Breaths stun the
+    boss), Equal emphasis, Status Effect Damage 100 %."""
+    return dict(fp_mage.defaults("Breakthrough"), level=200, chapter_stage=stage, companion_choice="Blaze Wizard", companion_level=4, companion_summon_time_increase_pct=12,
+                attack_speed=57.3, skill_cooldown_decrease=0, resist_ignore=0, boss_normal_weight_choice="Equal", status_effect_damage=100, timeline_mode="Timeline")
+
+
+def test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom():
+    """Meteor Shower #1 lands inside the opening Maelstrom's stun (on the normal monsters: the stun windows of the pack count since 2026-12-17) and #2 inside the LAST Maelstrom's stun on the boss;
+    to get there the plan also lets the second Poison Breath stun the boss (E 2.82 -> 5.64 s: three Maelstrom casts)."""
+    for stage in ("39-1", "39-2"):
+        inp = owner_case(stage)
+        plain = fp_mage.model(dict(inp, timeline_hold=()))
+        held = placement.choose_hold(fp_mage.model, inp)
+        model = fp_mage.model(dict(inp, timeline_hold=held, _probe=True))
+        assert abs(plain.companion_result["E"] - 2.82) < 1e-9 and abs(model.companion_result["E"] - 5.64) < 1e-9, stage
+        packs = [e for e in model.companion_result["pack_stun_events"] if e[0] == "Companion"]
+        stuns = [e for e in model.event_info["stun_events"] if e[0] == "Companion"]
+        assert len(packs) == 1 and len(stuns) == 2, (packs, stuns)                                                  # opening Maelstrom (pack) + the 2nd and the 3rd on the boss
+        first, last = packs[0], stuns[-1]
+        inside = lambda at, e, ms: (1 if ms else 1000) * e[1] < at < (1 if ms else 1000) * (e[1] + e[2])
+        landed = [at for at, _ in model.probe["rows"]["METEOR_SHOWER_BURST"][1]]                                    # the scored hits (3 meteors per cast)
+        assert len(landed) == 6, landed
+        m1, m2 = landed[:3], landed[3:]
+        assert all(inside(at, first, False) for at in m1), (m1, first)                                               # Meteor #1: after the first Maelstrom, inside its stun
+        assert all(inside(at, last, True) for at in m2), (m2, last)                                                  # Meteor #2: after the last Maelstrom, inside its stun
+        assert objective(model, branch_totals(plain)) > 1.05 and model.total_dps > plain.total_dps
+
+
+def test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same():
+    """The plan must not depend on how many dollars a phase happens to be worth (owner: 'casting Meteor against boss or normal monsters should generally have the SAME weight' with Equal):
+    scaling the normal branch (Normal Damage, enemies hit) or the boss branch (Boss Damage) by a large factor leaves the placement unchanged."""
+    inp = owner_case()
+    plan = placement.choose_hold(fp_mage.model, inp)
+    assert plan
+    for over in (dict(normal_damage=400), dict(boss_damage=400), dict(max_enemies_hit=3)):
+        assert placement.choose_hold(fp_mage.model, dict(inp, **over)) == plan, over
+
+
+def test_the_objective_is_the_time_weighted_blend_of_relative_growth():
+    inp = owner_case()
+    plain = fp_mage.model(dict(inp, timeline_hold=()))
+    ref = branch_totals(plain)
+    assert objective(plain, ref) == 1.0
+    model = fp_mage.model(dict(inp, timeline_hold=placement.choose_hold(fp_mage.model, inp)))
+    (b, n), (b0, n0), w = branch_totals(model), ref, plain.normal_weight
+    assert w == 0.5 and abs(objective(model, ref) - (0.5 * b / b0 + 0.5 * n / n0)) < 1e-12
+    pvp = case(fp_mage, "PvP", True, pvp_fight_length=15)
+    m = fp_mage.model(dict(pvp, timeline_hold=()))
+    assert objective(fp_mage.model(dict(pvp, timeline_hold=placement.choose_hold(fp_mage.model, pvp))), branch_totals(m)) >= 1.0      # (a duel: one branch)
+
+
+def test_the_old_39_2_trade_of_stuns_is_a_weighting_effect():
+    """2026-12-17, first version: the plan held Poison Breath #1 to 4.9 s (giving up boss stuns) because Total DPS, the DOLLAR blend, rose +1.3 % (the normal-monster branch is worth ~10x the dollars).
+    The weighted objective prices it honestly: the same plan LOSES with Equal emphasis."""
+    inp = dict(owner_case("39-2"), companion_summon_time_increase_pct=40)
+    plain = fp_mage.model(dict(inp, timeline_hold=()))
+    old = fp_mage.model(dict(inp, timeline_hold=((52030, 0, 4900, "old plan"),)))
+    assert old.total_dps > plain.total_dps * 1.005                       # the dollar blend liked it ...
+    assert objective(old, branch_totals(plain)) < 1.0                   # ... the weighted objective does not (boss branch -2.8 %, pack +1.8 %)
+    assert objective(fp_mage.model(dict(inp, timeline_hold=placement.choose_hold(fp_mage.model, inp))), branch_totals(plain)) > 1.05
+
+
+def test_enhancement_dungeon_delays_the_burst_and_the_buffs_but_not_the_dots():
+    """Enhancement Dungeon (boss down 21-25 s, damage x2.x): the burst skill waits for the window, a self-buff waits so that it is still up during it (it is only cast later when its
+    window then covers the knockdown), and - FP Mage - Poison Mist / Flame Haze stay early (their delayed explosions land in the window by themselves)."""
+    for module, burst in ((fp_mage, "Meteor"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Bahamute")):
+        inp = case(module, "Enhancement Dungeon")
+        held = placement.choose_hold(module.model, inp)
+        model = module.model(dict(inp, timeline_hold=held))
+        plain = module.model(dict(inp, timeline_hold=()))
+        notes = {n["name"]: n for n in model.event_info["placement"]}
+        lo, hi = model.event_info["down_windows"][0]
+        assert burst in notes and lo * 1000 <= notes[burst]["impact_ms"] < hi * 1000 and "knockdown window" in notes[burst]["reason"], (module.CLASS_ID, notes.get(burst))
+        buffs = [n for n in notes.values() if "covers the knockdown window" in n["reason"]]
+        assert buffs and all(n["start_ms"] > n["natural_ms"] for n in buffs), (module.CLASS_ID, notes)               # (a buff cast later so that its window still covers the knockdown)
+        assert model.total_dps > plain.total_dps * 1.05, module.CLASS_ID
+        check_legal(model, plain, held)
+        if module is fp_mage:
+            assert not {"Poison Mist", "Flame Haze"} & set(notes), notes.keys()
+
+
+def test_buffs_wait_only_where_a_value_window_exists_and_never_in_a_duel():
+    buffs = lambda module, entries, t: {e[0] for e in entries if e[0] != T.ORDER and T.EFFECTS.get(e[0], {}).keys() - {"Weakness"}}
+    for module, content, comp in ((fp_mage, "Chapter Boss", True), (fp_mage, "EXP Dungeon", False), (hero, "Weapon Dungeon", False), (fp_mage, "PvP", True)):
+        inp = case(module, content, comp)
+        held = placement.choose_hold(module.model, inp)
+        assert not buffs(module, held, None), (content, held)                      # (no knockdown / stun window in these contents, no waiting in a duel)
+    assert all(e[0] == T.ORDER for e in placement.choose_hold(fp_mage.model, case(fp_mage, "PvP", True)))   # PvP: only the cast order
+
+
+def test_pvp_never_waits_but_orders_the_casts():
+    """PvP: the opponent acts and the duel can end early, so nothing is held back; the priority order of the non-buff skills is searched (buffs first, the basic attack last).  The owner's
+    FP Mage example - buffs, Poison Mist, Flame Haze, Poison Breath, Meteor - lets the Haze orb explode inside the Breath stun and scores above the table order."""
+    inp = case(fp_mage, "PvP", True, pvp_fight_length=15)
+    plain = fp_mage.model(dict(inp, timeline_hold=()))
+    ids = {"Breath": 52030, "Mist": 53020, "Region": 53030, "Meteor": 54030, "Haze": 54040, "Efreet": 54060}
+    table_order = tuple(ids[x] for x in ("Breath", "Mist", "Region", "Meteor", "Haze", "Efreet"))
+    assert tuple(a["id"] for a in T.movable(plain.content.timeline.actions)) == table_order
+    owner = tuple(ids[x] for x in ("Mist", "Haze", "Breath", "Meteor", "Region", "Efreet"))
+    mine = fp_mage.model(dict(inp, timeline_hold=placement.with_order((), owner), _probe=True))
+    assert mine.total_dps > plain.total_dps
+    breath = next(e for e in mine.companion_result["pack_stun_events"] if e[0] == "Player")
+    haze = [at for at, _ in mine.probe["rows"]["FLAME_HAZE_BURST"][1]]
+    assert haze and all(1000 * breath[1] < at < 1000 * (breath[1] + breath[2]) for at in haze)                  # the Haze orb explodes during the Breath stun
+    searched = placement.choose_hold(fp_mage.model, inp)
+    assert searched and all(e[0] == T.ORDER for e in searched)                                                 # no waiting
+    model = fp_mage.model(dict(inp, timeline_hold=searched))
+    assert objective(model, branch_totals(plain)) > 1.0 and model.total_dps == model.player_dps + model.companion_dps
+    assert model.total_dps > mine.total_dps                                                                    # (the search beats the owner's example at 15 s)
+    order = [c["skill"] for c in model.event_info["cast_order"]]
+    assert sorted(order) == sorted(table_order) and tuple(order) != table_order
+    check_legal(model, plain, searched)
+    first = {}
+    for c in model.content.timeline.casts:
+        first.setdefault(c.skill, c.start)
+    buffs = {a["id"] for a in model.content.timeline.actions if T.EFFECTS.get(a["id"], {}).keys() - {"Weakness"}}
+    assert max(first[b] for b in buffs if b in first) < min(first[s] for s in order if s in first)             # buffs first
+    for length in (5, 10, 30):
+        other = case(fp_mage, "PvP", True, pvp_fight_length=length)
+        got = placement.choose_hold(fp_mage.model, other)
+        free = fp_mage.model(dict(other, timeline_hold=()))
+        assert fp_mage.model(dict(other, timeline_hold=got)).total_dps >= free.total_dps
+
+
+def test_the_order_search_is_cached_deterministic_and_bounded():
+    inp = case(fp_mage, "PvP", True, pvp_fight_length=15)
+    builds = []
+    started = time.time()
+    first = placement._choose(lambda i: (builds.append(1), fp_mage.model(i))[1], inp)
+    assert len(builds) <= 1 + placement.ORDER_BUILDS and time.time() - started < 20
+    assert placement.choose_hold(fp_mage.model, inp) == first == placement._choose(fp_mage.model, inp)
+    from unittest.mock import patch
+    with patch.object(placement, "_choose", side_effect=AssertionError("searched again")):
+        assert placement.choose_hold(fp_mage.model, inp) == first                                               # memoised
 
 
 def test_a_stun_window_can_be_the_reason_for_a_delay():

@@ -22,9 +22,15 @@ export function CastPlanner(props: Props) {
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
       {!!t.placement?.length && <details open>
         <summary>Held casts · {t.placement.length}</summary>
-        <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then).
-          The model keeps a wait only when Total DPS rises.</p>
+        <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then),
+          or, for a buff, so that it is still up during such a window. The model keeps a wait only when it raises the score: the boss and normal-monster parts weighted by the time you spend on each
+          (Boss / Normal emphasis), so a cast on the boss and the same cast among normal monsters count alike. Total DPS is the dollar blend of the two and can move the other way.</p>
         <ul>{t.placement.map(p => <li key={p.skill + "-" + p.cast}>{p.note}</li>)}</ul>
+      </details>}
+      {!!t.cast_order?.length && <details open>
+        <summary>Cast order · {t.cast_order.length} skills</summary>
+        <p>In a duel nothing waits, but the order you press the skills in decides which of them is cast first (buffs always come first, the basic attack fills the gaps). This order scores best:</p>
+        <ol>{t.cast_order.map(c => <li key={c.skill}>{c.name}{c.first_ms != null && ` · first cast at ${seconds(c.first_ms)} s`}</li>)}</ol>
       </details>}
       {t.horn_window && <p>Horn Flute · player bonus from {seconds(t.horn_window[0])} to {seconds(t.horn_window[1])} s.
         {props.inputs.content_type === "Chapter Boss" && " The bonus doubles after 0.1 s."}</p>}
@@ -90,6 +96,11 @@ export function CastPlanner(props: Props) {
         <ul>{t.stun_events.map(([actor, time, length, chance], i) =>
           <li key={i}>{actor} at {seconds(time)} s · {seconds(length)} s after resistance
             {chance < 1 && <> · {Number((chance * 100).toFixed(1))}% chance</>}</li>)}</ul>
+      </>}
+      {!!t.pack_stun_events?.length && <>
+        <h4>{t.boss_ms > 0 ? "Stun windows on the normal monsters" : "Stun windows on the opponent"}</h4>
+        <ul>{t.pack_stun_events.map(([actor, time, length, chance], i) =>
+          <li key={i}>{actor} at {seconds(time)} s · {seconds(length)} s{chance < 1 && <> · {Number((chance * 100).toFixed(1))}% chance</>}</li>)}</ul>
       </>}
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Scored rotation table"><table><thead><tr><th>Time (s)</th><th>Actor</th><th>Skill</th><th>Events (s)</th></tr></thead>
         <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{seconds(at)}</td><td>{actor}</td>

@@ -247,12 +247,43 @@ def player_actions(job, inputs):
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
+ORDER = "order"          # a ``timeline_hold`` entry ``("order", (skill ids...))``: the priority order of the non-buff attack skills (engine/common/placement.py, PvP)
+
+
+def order_of(entries):
+    """The priority order (a tuple of skill ids) of an ``("order", ids)`` entry of ``timeline_hold``, or None."""
+    for entry in entries or ():
+        if isinstance(entry, (tuple, list)) and entry and entry[0] == ORDER:
+            return tuple(entry[1])
+    return None
+
+
+def movable(actions):
+    """The rows whose priority the order search may change: attacking non-basic skills that are not self-buffs (buffs stay first, the basic attack last)."""
+    return [a for a in actions if a["attack"] and not a["basic"] and not (EFFECTS.get(a["id"], {}).keys() - {"Weakness"})]
+
+
+def apply_order(actions, order):
+    """``actions`` with the movable rows' priorities permuted into ``order`` (they keep the slots they occupy: the identity order is the table order).  Ids of ``order`` that are not movable rows are ignored,
+    movable rows it does not name follow in their old order."""
+    if not order:
+        return tuple(actions)
+    rows = movable(actions)
+    by_id = {a["id"]: a for a in rows}
+    seq = [by_id[i] for i in dict.fromkeys(order) if i in by_id]
+    seq += [a for a in rows if a["id"] not in {x["id"] for x in seq}]
+    slots = iter(seq)
+    return tuple(next(slots) if any(a is r for r in rows) else a for a in actions)
+
+
 def hold_floors(actions, entries, boss_ms=0):
     """``{cooldown group: (earliest start of its 1st, 2nd, ... cast)}`` from the internal input ``timeline_hold`` (engine/common/placement.py): a tuple of ``(skill id, cast number, earliest
     start ms[, reason])`` entries; a bare skill id (the first, boss-arrival-only placement) means 'the first cast waits for the boss'.  A missing cast number has no floor."""
     group_of = {a["id"]: a.get("group", a["id"]) for a in actions}
     floors = {}
     for entry in entries or ():
+        if isinstance(entry, (tuple, list)) and entry and entry[0] == ORDER:
+            continue
         skill, number, at = tuple(entry[:3]) if isinstance(entry, (tuple, list)) else (entry, 0, boss_ms)
         if skill not in group_of or not at:
             continue
@@ -324,7 +355,7 @@ class Timeline:
         sens = inputs.get("_sens") or {}
         self.speed = (inputs.get("attack_speed") or 0) + sens.get("attack_speed_extra", 0)
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
-        self.actions = tuple(player_actions(job, inputs))
+        self.actions = apply_order(tuple(player_actions(job, inputs)), order_of(inputs.get("timeline_hold")))
         self.shield_ms = ms((inputs.get("timeline_shield") or 0) * 1000)
         # Total MP as the preset page shows it (MP% already inside); 0 = not entered = unlimited.  Stat sweeps add to it through ``_sens["mp_extra"]``.
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)

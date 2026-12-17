@@ -14,7 +14,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import hero, fp_mage, corsair  # noqa: E402
 from engine.common import timeline as T  # noqa: E402
-from engine.common.placement import choose_hold  # noqa: E402
+from engine.common.placement import choose_hold, objective, branch_totals  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def test_a_hold_delays_a_cast_to_where_it_is_worth_more_and_never_hurts_the_scor
         plain = [c.start for c in free.content.timeline.casts if c.skill == skill][number]
         now = [c.start for c in pinned.content.timeline.casts if c.skill == skill][number]
         assert now >= floor > plain                                              # a hold only ever delays
-    assert pinned.total_dps > free.total_dps * (1 + 1e-4)                         # the search keeps a hold only when it raises Total DPS
+    assert objective(pinned, branch_totals(free)) > 1 + 1e-4                      # the search keeps a hold only when it raises the plan's objective (time-weighted relative growth of the two branches)
     assert hero.compute(base)["total_dps"] == pinned.total_dps                   # compute() picks the same placement
 
 
@@ -48,14 +48,16 @@ def test_the_boss_arrival_rule_of_2026_12_16_is_still_reachable():
     legacy = corsair.model(dict(base, timeline_hold=(124020,)))
     boss = round(1000 * legacy.content.boss_appear)
     assert min(c.start for c in legacy.content.timeline.casts if c.skill == 124020) >= boss
-    assert min(c.start for c in free.content.timeline.casts if c.skill == 124020) < boss and legacy.total_dps > free.total_dps
-    assert corsair.model(dict(base, timeline_hold=choose_hold(corsair.model, base))).total_dps >= legacy.total_dps * (1 - 1e-9)
+    ref = branch_totals(free)
+    assert min(c.start for c in free.content.timeline.casts if c.skill == 124020) < boss and objective(legacy, ref) > 1
+    assert objective(corsair.model(dict(base, timeline_hold=choose_hold(corsair.model, base))), ref) >= objective(legacy, ref) * (1 - 1e-9)
 
 
-def test_average_mode_chapter_hunt_and_pvp_hold_nothing():
+def test_average_mode_and_chapter_hunt_hold_nothing_and_pvp_never_waits():
     assert choose_hold(hero.model, breakthrough(hero, timeline_mode="Average")) == ()
     assert choose_hold(hero.model, make_inputs(hero, "Chapter Hunt", "late", False, timeline_mode="Timeline")) == ()
-    assert choose_hold(fp_mage.model, make_inputs(fp_mage, "PvP", "late", False, timeline_mode="Timeline")) == ()      # (an owner question: see KNOWN_GAPS "Value-window placement")
+    duel = choose_hold(fp_mage.model, make_inputs(fp_mage, "PvP", "late", False, timeline_mode="Timeline"))
+    assert all(e[0] == T.ORDER for e in duel)                                 # PvP never waits: nothing but a cast-order entry (KNOWN_GAPS "Value-window placement")
 
 
 def test_sensitivity_blocks_reuse_the_placement_of_the_base():
