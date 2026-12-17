@@ -42,11 +42,28 @@ def test_skill_level_rows_are_averaged_probes_with_mp():
     assert {x["key"]: x for x in S.run(m, d, which="stats")["stats"]["rows"]}["skill_lvl_4th"]["dps_gain"] > 0
 
 
+def test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights():
+    """Owner report 2026-12-17: Attack Speed read 60.7 units per 1 % in Chapter Boss because the baseline had no plan and the +1 probe was cast-alignment noise.  The row is now the
+    gain per point averaged over re-planned probes (the better of a fresh plan and the replayed baseline schedule): positive and of the order of the Average model's slope."""
+    m = _mod("fp_mage")
+    for ct, mp in (("Chapter Boss", 19349), ("Breakthrough", 19349)):
+        d = make_inputs(m, ct, "late", True, level=122, timeline_mode="Timeline", total_mp=mp, attack_speed=57.4, skill_lvl_4th=161, skill_lvl_all=63,
+                        companion_choice="Blaze Wizard", companion_level=4, chapter_stage="39-16" if ct == "Breakthrough" else "39")
+        r = S.run(m, d, which="stats")
+        row = {x["key"]: x for x in r["stats"]["rows"]}["attack_speed"]
+        per_point = row["dps_gain"] / r["baseline_total"] * 100
+        assert 0.01 < per_point < 1.0, (ct, per_point)                   # %% Total DPS per attack speed point
+        d["timeline_mode"] = "Average"
+        avg = {x["key"]: x for x in S.run(m, d, which="stats")["stats"]["rows"]}["attack_speed"]
+        avg_pp = avg["dps_gain"] / S.run(m, d, which="stats")["baseline_total"] * 100
+        assert 0.1 < per_point / avg_pp < 5, (ct, per_point, avg_pp)
+
+
 def main():
-    for fn in (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_averaged_probes_with_mp):
+    for fn in (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_averaged_probes_with_mp, test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights):
         fn()
         print(f"ok: {fn.__name__}")
-    print("OK: 2 checks")
+    print("OK: 3 checks")
 
 
 if __name__ == "__main__":

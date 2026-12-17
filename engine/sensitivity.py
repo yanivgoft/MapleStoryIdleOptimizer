@@ -75,7 +75,7 @@ MP_PROBES = (100, 300, 500, 1000)
 LEVEL_PROBES = (5, 10, 20)
 # Attack Speed in a timed fight: a cast lands a little earlier / later, so the cast alignment (boss spawn, stun windows, holds, potion) steps; a single +1 point reads the step, not the slope.
 # The per-point gain is averaged over these probes (points added).
-ATTACK_SPEED_PROBES = (6, 12)
+ATTACK_SPEED_PROBES = (8, 16)
 ENGINE_SEMANTICS = {"mp_flat": "average gain per flat MP point over +100, +300, +500 and +1000 Total MP (MP is spent in whole casts, so one point alone rarely changes anything)",
                     "mp_pct_equips": "average gain per percentage point of MP % over +100, +300, +500 and +1000 Total MP; the base MP is Total MP / (1 + MP % of your equipment and potential lines)"}
 STEP_TEXT = {"flat": "+1", "pct": "+1 percentage point", "level": "+1 skill level", "mult": "x1.01 (multiplicative source)",
@@ -420,17 +420,38 @@ def _level_average(base, key, cur, new, spec, probes=None):
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
+def _replay_hold(base):
+    """A plan that REPLAYS the baseline's cast schedule: a floor on every non-basic cast at its baseline start (a faster caster can wait for each floor, so the old schedule stays
+    reachable at a higher speed).  Same entry format as ``timeline_hold``."""
+    tl = base.model.content.timeline
+    group_of = {a["id"]: a.get("group", a["id"]) for a in tl.actions}
+    seen, out = {}, []
+    for c in sorted(tl.casts, key=lambda c: c.start):
+        if c.basic or c.skill not in group_of:
+            continue
+        g = group_of[c.skill]
+        n = seen.get(g, 0)
+        seen[g] = n + 1
+        out.append((c.skill, n, int(c.start), "replay"))
+    return tuple(out)
+
+
 def _replanned_average(base, key, cur_typed, step, probes):
-    """Per-unit gain of a stat that moves the CAST ALIGNMENT (Attack Speed in a timed fight): each probe is the whole model re-built at ``probes`` more units with its OWN placement
-    plan and potion (the player re-plans with a faster cast), the gain per unit is averaged over the probes.  (The fixed baseline plan misaligns at another speed and reads below the
-    plain rotation.)  Returns (ratio, gain, pct, new total, new boss, new normal) like ``_level_average``."""
+    """Per-unit gain of a stat that moves the CAST ALIGNMENT (Attack Speed in a timed fight), averaged over ``probes`` (units added).  Each probe is the better of two plans the
+    player could play at the faster cast: the whole model re-built with its OWN placement search, and the BASELINE schedule replayed (a faster cast can always wait for the old cast
+    times, so a search that missed the baseline's plan, or a plan that wins a discrete stun at one speed only, must not make a faster cast look worthless).
+    Returns (ratio, gain, pct, new total, new boss, new normal) like ``_level_average``."""
     hidden = ("timeline_hold", "timeline_potion")
+    replay = _replay_hold(base)
     per_unit = []
     for amount in probes:
         raw = {k: v for k, v in base.typed_inputs.items() if k not in hidden}
-        probe = _Base(dict(raw, **{key: cur_typed + amount * step}), naive=base.naive, class_module=base.module)
-        r = base.weighted_ratio(probe.boss_only, probe.normal_only)
-        per_unit.append((r - 1) / amount)
+        value = cur_typed + amount * step
+        best = 1.0
+        for extra in ({}, {"timeline_hold": replay}):
+            probe = _Base(dict(raw, **{key: value}, **extra), naive=base.naive, class_module=base.module)
+            best = max(best, base.weighted_ratio(probe.boss_only, probe.normal_only))
+        per_unit.append((best - 1) / amount)
     mean = 1 + sum(per_unit) / len(per_unit)
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
