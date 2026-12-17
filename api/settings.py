@@ -29,13 +29,13 @@ class Settings:
     rate_limit_sens_per_minute: int = 20                    # MSI_RATE_LIMIT_SENS_PER_MIN: per client IP on POST .../sensitivity (one call ~0.5 s); 0 disables
     sens_cache_entries: int = 128                           # MSI_SENS_CACHE_ENTRIES: LRU size of the sensitivity result cache; 0 disables
     sens_cache_ttl_s: int = 600                             # MSI_SENS_CACHE_TTL_S: lifetime of a cached sensitivity result
-    sens_timeout_s: int = 30                                # MSI_SENS_TIMEOUT_S: request guard; a slower call answers 504 (the worker thread finishes in the background)
+    sens_timeout_s: int = 60                                # MSI_SENS_TIMEOUT_S: request guard; a slower call answers 504 (the worker thread finishes in the background)
     sens_workers: int = 2                                   # MSI_SENS_WORKERS: sensitivity calls evaluated at the same time (the rest wait for a worker)
     rate_limit_cubes_per_minute: int = 20                   # MSI_RATE_LIMIT_CUBES_PER_MIN: per client IP on POST .../cubes (the UI sends ~5 requests per Calculate); 0 disables
     rate_limit_compare_per_minute: int = 60                 # MSI_RATE_LIMIT_COMPARE_PER_MIN: per client IP on POST .../equipment-compare and .../artifact-potentials; 0 disables
     cubes_cache_entries: int = 256                          # MSI_CUBES_CACHE_ENTRIES: LRU size of the per-ROW cube result cache (a full call = 32 rows) and switch of the pricing caches; 0 disables
     cubes_cache_ttl_s: int = 600                            # MSI_CUBES_CACHE_TTL_S: lifetime of a cached cube result / pricing
-    cubes_timeout_s: int = 45                               # MSI_CUBES_TIMEOUT_S: request guard of /cubes (504 after this; a full 32-row call is ~3-6 s)
+    cubes_timeout_s: int = 90                               # MSI_CUBES_TIMEOUT_S: request guard of /cubes (504 after this; a full 32-row call is ~3-6 s)
     cubes_workers: int = 2                                  # MSI_CUBES_WORKERS: cube evaluations running at the same time
 
     @classmethod
@@ -51,12 +51,12 @@ class Settings:
             rate_limit_sens_per_minute=_int("MSI_RATE_LIMIT_SENS_PER_MIN", 20),
             sens_cache_entries=max(0, _int("MSI_SENS_CACHE_ENTRIES", 128)),
             sens_cache_ttl_s=max(1, _int("MSI_SENS_CACHE_TTL_S", 600)),
-            sens_timeout_s=max(1, _int("MSI_SENS_TIMEOUT_S", 30)),
+            sens_timeout_s=max(1, _int("MSI_SENS_TIMEOUT_S", 60)),
             sens_workers=max(1, _int("MSI_SENS_WORKERS", 2)),
             rate_limit_cubes_per_minute=_int("MSI_RATE_LIMIT_CUBES_PER_MIN", 20),
             rate_limit_compare_per_minute=_int("MSI_RATE_LIMIT_COMPARE_PER_MIN", 60),
             cubes_cache_entries=max(0, _int("MSI_CUBES_CACHE_ENTRIES", 256)),
             cubes_cache_ttl_s=max(1, _int("MSI_CUBES_CACHE_TTL_S", 600)),
-            cubes_timeout_s=max(1, _int("MSI_CUBES_TIMEOUT_S", 45)),
+            cubes_timeout_s=max(1, _int("MSI_CUBES_TIMEOUT_S", 90)),
             cubes_workers=max(1, _int("MSI_CUBES_WORKERS", 2)),
         )
