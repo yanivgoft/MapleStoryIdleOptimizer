@@ -27,7 +27,7 @@
  },
  "result": {
   "class_id": "ice_lightning_mage",
-  "baseline_total": 5.15642869373342e+16,
+  "baseline_total": 4.9396682753266616e+16,
   "rows": [
    {
     "key": "charm_of_the_undead",
@@ -62,7 +62,7 @@
       "rarity": "Unique",
       "stat": "Defense Penetration %",
       "active": true,
-      "gain": 552807519478016.0
+      "gain": 529569189940744.0
      },
      {
       "rarity": "Rare",
@@ -71,7 +71,7 @@
       "gain": 0.0
      }
     ],
-    "total": 552807519478016.0
+    "total": 529569189940744.0
    },
    {
     "key": "shamaness_marble",
@@ -438,7 +438,7 @@
       "rarity": "Legendary",
       "stat": "Damage %",
       "active": true,
-      "gain": 669293544523168.0
+      "gain": 641158500413264.0
      },
      {
       "rarity": "Epic",
@@ -453,7 +453,7 @@
       "gain": 0.0
      }
     ],
-    "total": 669293544523168.0
+    "total": 641158500413264.0
    },
    {
     "key": "lunar_dew",
@@ -1068,13 +1068,13 @@
   ]
  },
  "rate_by_stat": {
-  "Main Stat %": 128243997989031.73,
+  "Main Stat %": 122853014361925.44,
   "Critical Rate %": 0.0,
-  "Min Damage Multiplier %": 87013646536163.69,
-  "Max Damage Multiplier %": 87013646536163.69,
-  "Boss Monster Damage %": 115403869799832.98,
+  "Min Damage Multiplier %": 83355860197890.1,
+  "Max Damage Multiplier %": 83355860197890.1,
+  "Boss Monster Damage %": 110524202830220.86,
   "Normal Monster Damage %": 0.0,
-  "Damage %": 47806681751651.38,
-  "Defense Penetration %": 125508769127509.45
+  "Damage %": 45797035743811.94,
+  "Defense Penetration %": 120232766117352.69
  }
 }

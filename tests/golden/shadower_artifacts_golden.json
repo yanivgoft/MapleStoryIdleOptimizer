@@ -1431,9 +1431,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2382281829639976.0,
-"comp_norm_dps": 755726372337820.6,
-"comp_blend_dps": 2382281829639976.0
+"comp_boss_dps": 2137450005240358.5,
+"comp_norm_dps": 604581097870256.6,
+"comp_blend_dps": 2137450005240358.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -1445,9 +1445,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2006629968744196e+16,
-"boss_only_total": 3.2006629968744196e+16,
-"normal_only_total": 755726372337820.6,
+"total_dps": 3.176179814434458e+16,
+"boss_only_total": 3.176179814434458e+16,
+"normal_only_total": 604581097870256.6,
 "load_s": 18.6,
 "calc_s": 9.9,
 "case": "base/World Boss/blaze",
@@ -2804,9 +2804,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 4648806117274180.0,
-"comp_norm_dps": 1631734265624160.0,
-"comp_blend_dps": 4648806117274180.0
+"comp_boss_dps": 4120174999172150.0,
+"comp_norm_dps": 1305387412499328.2,
+"comp_blend_dps": 4120174999172150.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -2818,9 +2818,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 6.589356176691606e+16,
-"boss_only_total": 6.589356176691606e+16,
-"normal_only_total": 1631734265624160.0,
+"total_dps": 6.536493064881403e+16,
+"boss_only_total": 6.536493064881403e+16,
+"normal_only_total": 1305387412499328.2,
 "load_s": 18.9,
 "calc_s": 9.9,
 "case": "G1/World Boss/blaze",
@@ -4177,9 +4177,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3658471603929936.0,
-"comp_norm_dps": 1124432207018547.0,
-"comp_blend_dps": 3658471603929936.0
+"comp_boss_dps": 3280192893258090.0,
+"comp_norm_dps": 899545765614837.9,
+"comp_blend_dps": 3280192893258090.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -4191,9 +4191,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.921341705276684e+16,
-"boss_only_total": 4.921341705276684e+16,
-"normal_only_total": 1124432207018547.0,
+"total_dps": 4.883513834209499e+16,
+"boss_only_total": 4.883513834209499e+16,
+"normal_only_total": 899545765614837.9,
 "load_s": 19.6,
 "calc_s": 9.5,
 "case": "G2/World Boss/blaze",
@@ -5550,9 +5550,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3331282948140976.5,
-"comp_norm_dps": 906513783423649.4,
-"comp_blend_dps": 3331282948140976.5
+"comp_boss_dps": 2981975485481243.5,
+"comp_norm_dps": 725211026738919.6,
+"comp_blend_dps": 2981975485481243.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -5564,9 +5564,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.5938224011358984e+16,
-"boss_only_total": 4.5938224011358984e+16,
-"normal_only_total": 906513783423649.4,
+"total_dps": 4.558891654869925e+16,
+"boss_only_total": 4.558891654869925e+16,
+"normal_only_total": 725211026738919.6,
 "load_s": 19.3,
 "calc_s": 9.9,
 "case": "G3/World Boss/blaze",
@@ -6923,9 +6923,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3102708466297865.5,
-"comp_norm_dps": 1183857475736715.5,
-"comp_blend_dps": 3102708466297865.5
+"comp_boss_dps": 2780588617379025.5,
+"comp_norm_dps": 947085980589372.9,
+"comp_blend_dps": 2780588617379025.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -6937,9 +6937,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.211244916166261e+16,
-"boss_only_total": 4.211244916166261e+16,
-"normal_only_total": 1183857475736715.5,
+"total_dps": 4.179032931274377e+16,
+"boss_only_total": 4.179032931274377e+16,
+"normal_only_total": 947085980589372.9,
 "load_s": 19.5,
 "calc_s": 9.8,
 "case": "G4/World Boss/blaze",
@@ -8296,9 +8296,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3158319553790947.0,
-"comp_norm_dps": 1388480219577556.5,
-"comp_blend_dps": 3158319553790947.0
+"comp_boss_dps": 2789174293828099.5,
+"comp_norm_dps": 1110784175662045.0,
+"comp_blend_dps": 2789174293828099.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -8310,9 +8310,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.995538857763683e+16,
-"boss_only_total": 4.995538857763683e+16,
-"normal_only_total": 1388480219577556.5,
+"total_dps": 4.958624331767398e+16,
+"boss_only_total": 4.958624331767398e+16,
+"normal_only_total": 1110784175662045.0,
 "load_s": 19.2,
 "calc_s": 10.2,
 "case": "G5/World Boss/blaze",
@@ -9669,9 +9669,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2382281829639976.0,
-"comp_norm_dps": 755726372337820.6,
-"comp_blend_dps": 2382281829639976.0
+"comp_boss_dps": 2137450005240358.5,
+"comp_norm_dps": 604581097870256.6,
+"comp_blend_dps": 2137450005240358.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -9683,9 +9683,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2006629968744196e+16,
-"boss_only_total": 3.2006629968744196e+16,
-"normal_only_total": 755726372337820.6,
+"total_dps": 3.176179814434458e+16,
+"boss_only_total": 3.176179814434458e+16,
+"normal_only_total": 604581097870256.6,
 "load_s": 19.5,
 "calc_s": 10.1,
 "case": "G6/World Boss/blaze",
@@ -11042,9 +11042,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2382281829639976.0,
-"comp_norm_dps": 755726372337820.6,
-"comp_blend_dps": 2382281829639976.0
+"comp_boss_dps": 2137450005240358.5,
+"comp_norm_dps": 604581097870256.6,
+"comp_blend_dps": 2137450005240358.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -11056,9 +11056,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2006629968744196e+16,
-"boss_only_total": 3.2006629968744196e+16,
-"normal_only_total": 755726372337820.6,
+"total_dps": 3.176179814434458e+16,
+"boss_only_total": 3.176179814434458e+16,
+"normal_only_total": 604581097870256.6,
 "load_s": 18.6,
 "calc_s": 9.7,
 "case": "G7/World Boss/blaze",
@@ -12415,9 +12415,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3182321955533704.5,
-"comp_norm_dps": 1038229503516073.1,
-"comp_blend_dps": 3182321955533704.5
+"comp_boss_dps": 2870131922566692.5,
+"comp_norm_dps": 830583602812858.5,
+"comp_blend_dps": 2870131922566692.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -12429,9 +12429,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2806670094637924e+16,
-"boss_only_total": 3.2806670094637924e+16,
-"normal_only_total": 1038229503516073.1,
+"total_dps": 3.249448006167091e+16,
+"boss_only_total": 3.249448006167091e+16,
+"normal_only_total": 830583602812858.5,
 "load_s": 19.1,
 "calc_s": 10.7,
 "case": "G8/World Boss/blaze",
@@ -13788,9 +13788,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2382281829639976.0,
-"comp_norm_dps": 755726372337820.6,
-"comp_blend_dps": 2382281829639976.0
+"comp_boss_dps": 2137450005240358.5,
+"comp_norm_dps": 604581097870256.6,
+"comp_blend_dps": 2137450005240358.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -13802,9 +13802,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2006629968744196e+16,
-"boss_only_total": 3.2006629968744196e+16,
-"normal_only_total": 755726372337820.6,
+"total_dps": 3.176179814434458e+16,
+"boss_only_total": 3.176179814434458e+16,
+"normal_only_total": 604581097870256.6,
 "load_s": 19.9,
 "calc_s": 9.9,
 "case": "G9/World Boss/blaze",
@@ -15149,9 +15149,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2726511070211864.0,
-"comp_norm_dps": 906871646805385.0,
-"comp_blend_dps": 2726511070211864.0
+"comp_boss_dps": 2432712880932322.0,
+"comp_norm_dps": 725497317444308.1,
+"comp_blend_dps": 2432712880932322.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -15163,9 +15163,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.4893408147684068e+16,
-"boss_only_total": 3.4893408147684068e+16,
-"normal_only_total": 906871646805385.0,
+"total_dps": 3.459960995840453e+16,
+"boss_only_total": 3.459960995840453e+16,
+"normal_only_total": 725497317444308.1,
 "load_s": 19.6,
 "calc_s": 9.7,
 "case": "solo/horn_flute/World Boss/blaze",
@@ -16510,9 +16510,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2929972855463512.0,
-"comp_norm_dps": 797308670527983.1,
-"comp_blend_dps": 2929972855463512.0
+"comp_boss_dps": 2622745459971635.0,
+"comp_norm_dps": 637846936422386.5,
+"comp_blend_dps": 2622745459971635.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -16524,9 +16524,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.040417805296193e+16,
-"boss_only_total": 4.040417805296193e+16,
-"normal_only_total": 797308670527983.1,
+"total_dps": 4.009695065747005e+16,
+"boss_only_total": 4.009695065747005e+16,
+"normal_only_total": 637846936422386.5,
 "load_s": 18.4,
 "calc_s": 9.9,
 "case": "solo/reindeer_spear/World Boss/blaze",
@@ -17871,9 +17871,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3260726017286853.5,
-"comp_norm_dps": 1036916680843406.1,
-"comp_blend_dps": 3260726017286853.5
+"comp_boss_dps": 2924797284330312.0,
+"comp_norm_dps": 829533344674725.2,
+"comp_blend_dps": 2924797284330312.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -17885,9 +17885,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.3704224567235064e+16,
-"boss_only_total": 4.3704224567235064e+16,
-"normal_only_total": 1036916680843406.1,
+"total_dps": 4.336829583427852e+16,
+"boss_only_total": 4.336829583427852e+16,
+"normal_only_total": 829533344674725.2,
 "load_s": 19.3,
 "calc_s": 9.8,
 "case": "solo/ring_of_cycles/World Boss/blaze",
@@ -19232,9 +19232,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3596093843094229.5,
-"comp_norm_dps": 1167122901896392.2,
-"comp_blend_dps": 3596093843094229.5
+"comp_boss_dps": 3217982346884413.5,
+"comp_norm_dps": 933698321517114.0,
+"comp_blend_dps": 3217982346884413.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -19246,9 +19246,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.722307967087767e+16,
-"boss_only_total": 4.722307967087767e+16,
-"normal_only_total": 1167122901896392.2,
+"total_dps": 4.684496817466786e+16,
+"boss_only_total": 4.684496817466786e+16,
+"normal_only_total": 933698321517114.0,
 "load_s": 19.0,
 "calc_s": 10.1,
 "case": "solo/hexagon_necklace/World Boss/blaze",
@@ -20605,9 +20605,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 0.0,
-"comp_boss_dps": 1.0581033441788442e+16,
-"comp_norm_dps": 7.867266097383934e+16,
-"comp_blend_dps": 7.867266097383934e+16
+"comp_boss_dps": 9675703770890982.0,
+"comp_norm_dps": 7.212122689352595e+16,
+"comp_blend_dps": 7.212122689352595e+16
 },
 "timeline_on": 0.0,
 "rows": {
@@ -20619,9 +20619,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1.1943695801836137e+18,
-"boss_only_total": 2.1134165796585488e+17,
-"normal_only_total": 1.1943695801836137e+18,
+"total_dps": 1.1878181461033004e+18,
+"boss_only_total": 2.104363282949574e+17,
+"normal_only_total": 1.1878181461033004e+18,
 "load_s": 19.1,
 "calc_s": 9.8,
 "case": "CH/soul_contract+chalice+charm+horn/blaze",
@@ -23351,9 +23351,9 @@
 "best_ext": 9.725269926785151e+17,
 "best_E": 6.5,
 "best_Tend": 46.5,
-"comp_boss_dps": 7.523530027216227e+16,
-"comp_norm_dps": 2.7172508161838867e+17,
-"comp_blend_dps": 1.7348019094527546e+17
+"comp_boss_dps": 7.24833733073312e+16,
+"comp_norm_dps": 2.507280796844529e+17,
+"comp_blend_dps": 1.6160572649589203e+17
 },
 "timeline_on": 0.0,
 "rows": {
@@ -23365,9 +23365,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 7.412380519963612e+17,
-"boss_only_total": 2.998920521955108e+17,
-"normal_only_total": 1.1825840517972116e+18,
+"total_dps": 7.293635875469778e+17,
+"boss_only_total": 2.9714012523067974e+17,
+"normal_only_total": 1.161587049863276e+18,
 "load_s": 20.3,
 "calc_s": 11.4,
 "case": "BT/hexagon+charm+candle+chalice/blaze",
@@ -24724,9 +24724,9 @@
 "best_ext": 4.313666331399794e+17,
 "best_E": 6.5,
 "best_Tend": 46.5,
-"comp_boss_dps": 4.21334975065836e+16,
-"comp_norm_dps": 2.9586649695676845e+17,
-"comp_blend_dps": 1.6899999723167603e+17
+"comp_boss_dps": 4.007405649534693e+16,
+"comp_norm_dps": 2.725804756603731e+17,
+"comp_blend_dps": 1.5632726607786e+17
 },
 "timeline_on": 0.0,
 "rows": {
@@ -24738,9 +24738,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 7.458134341735366e+17,
-"boss_only_total": 1.695416052355685e+17,
-"normal_only_total": 1.322085263111505e+18,
+"total_dps": 7.331407030197206e+17,
+"boss_only_total": 1.6748216422433184e+17,
+"normal_only_total": 1.2987992418151094e+18,
 "load_s": 24.3,
 "calc_s": 11.2,
 "case": "BT/reindeer+secret_map+fire_flower+sayrams/blaze",
@@ -26097,9 +26097,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 15.0,
-"comp_boss_dps": 823354926487228.1,
-"comp_norm_dps": 1422907932965478.2,
-"comp_blend_dps": 823354926487228.1
+"comp_boss_dps": 732534358211131.2,
+"comp_norm_dps": 1323005307861771.8,
+"comp_blend_dps": 732534358211131.2
 },
 "timeline_on": 0.0,
 "rows": {
@@ -26111,9 +26111,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 9443646823646014.0,
-"boss_only_total": 9443646823646014.0,
-"normal_only_total": 1.0043199830124264e+16,
+"total_dps": 9352826255369916.0,
+"boss_only_total": 9352826255369916.0,
+"normal_only_total": 9943297205020556.0,
 "load_s": 23.7,
 "calc_s": 16.3,
 "case": "PvP/candle+rainbow+hexagon+charm/blaze",
@@ -27470,9 +27470,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 15.0,
-"comp_boss_dps": 2107333746579241.5,
-"comp_norm_dps": 3343411942808389.5,
-"comp_blend_dps": 2107333746579241.5
+"comp_boss_dps": 1861747714357664.2,
+"comp_norm_dps": 3090717069977378.0,
+"comp_blend_dps": 1861747714357664.2
 },
 "timeline_on": 0.0,
 "rows": {
@@ -27484,9 +27484,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2.3044384589561348e+16,
-"boss_only_total": 2.3044384589561348e+16,
-"normal_only_total": 2.2928051821121708e+16,
+"total_dps": 2.2798798557339772e+16,
+"boss_only_total": 2.2798798557339772e+16,
+"normal_only_total": 2.2675356948290696e+16,
 "load_s": 22.9,
 "calc_s": 13.1,
 "case": "PvP/reindeer+soul_pouch+ring+horn/blaze",
@@ -28843,9 +28843,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 50.0,
-"comp_boss_dps": 1.0536846332715828e+16,
-"comp_norm_dps": 1.8034618514958016e+17,
-"comp_blend_dps": 6.147964797777513e+16
+"comp_boss_dps": 9751337134194192.0,
+"comp_norm_dps": 1.6401235673767904e+17,
+"comp_blend_dps": 5.602964301523965e+16
 },
 "timeline_on": 0.0,
 "rows": {
@@ -28857,9 +28857,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 5.2944327519685126e+17,
-"boss_only_total": 2.486673012895519e+17,
-"normal_only_total": 1.1845872143138831e+18,
+"total_dps": 5.239932702343158e+17,
+"boss_only_total": 2.4788179209103027e+17,
+"normal_only_total": 1.1682533859019822e+18,
 "load_s": 24.3,
 "calc_s": 10.5,
 "case": "HD/hexagon+charm+chalice+candle+horn/blaze/MoreBoss",
@@ -30216,9 +30216,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 70.0,
-"comp_boss_dps": 1.8521605401509664e+16,
-"comp_norm_dps": 1.112462181457586e+16,
-"comp_blend_dps": 1.8521605401509664e+16
+"comp_boss_dps": 1.6128429556113594e+16,
+"comp_norm_dps": 8899697451660690.0,
+"comp_blend_dps": 1.6128429556113594e+16
 },
 "timeline_on": false,
 "rows": {
@@ -30230,9 +30230,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2.145666031329588e+17,
-"boss_only_total": 2.145666031329588e+17,
-"normal_only_total": 1.112462181457586e+16,
+"total_dps": 2.1217342728756272e+17,
+"boss_only_total": 2.1217342728756272e+17,
+"normal_only_total": 8899697451660690.0,
 "load_s": 28.2,
 "calc_s": 14.1,
 "case": "CB/horn+old_music_box+hexagon+charm/blaze",
@@ -32962,9 +32962,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 25.0,
-"comp_boss_dps": 3.3978456800547784e+16,
-"comp_norm_dps": 9525211227057584.0,
-"comp_blend_dps": 3.3978456800547784e+16
+"comp_boss_dps": 3.127829255116487e+16,
+"comp_norm_dps": 7620168981646068.0,
+"comp_blend_dps": 3.127829255116487e+16
 },
 "timeline_on": 1.0,
 "rows": {
@@ -32976,9 +32976,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.227261632856744e+17,
-"boss_only_total": 3.227261632856744e+17,
-"normal_only_total": 9525211227057584.0,
+"total_dps": 3.2002599903629146e+17,
+"boss_only_total": 3.2002599903629146e+17,
+"normal_only_total": 7620168981646068.0,
 "load_s": 23.8,
 "calc_s": 15.3,
 "case": "ED/hexagon+charm+candle+horn/blaze",
@@ -35696,9 +35696,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2668131828783873.0,
-"comp_norm_dps": 894661023658505.6,
-"comp_blend_dps": 2668131828783873.0
+"comp_boss_dps": 2378289501376477.5,
+"comp_norm_dps": 715728818926804.8,
+"comp_blend_dps": 2378289501376477.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -35710,9 +35710,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.850774794408939e+16,
-"boss_only_total": 3.850774794408939e+16,
-"normal_only_total": 894661023658505.6,
+"total_dps": 3.8217905616682e+16,
+"boss_only_total": 3.8217905616682e+16,
+"normal_only_total": 715728818926804.8,
 "load_s": 32.4,
 "calc_s": 17.9,
 "case": "WB/ring+rainbow+book+bottle/crit85/blaze",
@@ -37061,9 +37061,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2138769878245302.5,
-"comp_norm_dps": 581916580793771.2,
-"comp_blend_dps": 2138769878245302.5
+"comp_boss_dps": 1918964259637666.2,
+"comp_norm_dps": 465533264635016.94,
+"comp_blend_dps": 1918964259637666.2
 },
 "timeline_on": 1.0,
 "rows": {
@@ -37075,9 +37075,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2.873497804902401e+16,
-"boss_only_total": 2.873497804902401e+16,
-"normal_only_total": 581916580793771.2,
+"total_dps": 2.8515172430416372e+16,
+"boss_only_total": 2.8515172430416372e+16,
+"normal_only_total": 465533264635016.94,
 "load_s": 28.2,
 "calc_s": 17.5,
 "case": "WB/ring+contract_of_darkness/crit10/blaze",
@@ -38422,9 +38422,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1.4034853828646534e+16,
-"comp_norm_dps": 4461604930231350.5,
-"comp_blend_dps": 1.4034853828646534e+16
+"comp_boss_dps": 1.2563204840553044e+16,
+"comp_norm_dps": 3569283944185081.5,
+"comp_blend_dps": 1.2563204840553044e+16
 },
 "timeline_on": 1.0,
 "rows": {
@@ -38436,9 +38436,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1.9353992716434938e+17,
-"boss_only_total": 1.9353992716434938e+17,
-"normal_only_total": 4461604930231350.5,
+"total_dps": 1.920682781762559e+17,
+"boss_only_total": 1.920682781762559e+17,
+"normal_only_total": 3569283944185081.5,
 "load_s": 31.5,
 "calc_s": 19.6,
 "case": "WB/reindeer/defpen99/blaze",
@@ -39778,9 +39778,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1.33308475741068e+16,
-"comp_norm_dps": 4228917398446799.5,
-"comp_blend_dps": 1.33308475741068e+16
+"comp_boss_dps": 1.1960809952296524e+16,
+"comp_norm_dps": 3383133918757441.5,
+"comp_blend_dps": 1.1960809952296524e+16
 },
 "timeline_on": 1.0,
 "rows": {
@@ -39792,9 +39792,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1.7910370644041267e+17,
-"boss_only_total": 1.7910370644041267e+17,
-"normal_only_total": 4228917398446799.5,
+"total_dps": 1.777336688186024e+17,
+"boss_only_total": 1.777336688186024e+17,
+"normal_only_total": 3383133918757441.5,
 "load_s": 30.0,
 "calc_s": 17.0,
 "case": "WB/base/defpen99/blaze",
@@ -41151,9 +41151,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3558822066541281.5,
-"comp_norm_dps": 1207299317790503.2,
-"comp_blend_dps": 3558822066541281.5
+"comp_boss_dps": 3167694661979923.0,
+"comp_norm_dps": 965839454232402.5,
+"comp_blend_dps": 3167694661979923.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -41165,9 +41165,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.901270862153261e+16,
-"boss_only_total": 4.901270862153261e+16,
-"normal_only_total": 1207299317790503.2,
+"total_dps": 4.862158121697125e+16,
+"boss_only_total": 4.862158121697125e+16,
+"normal_only_total": 965839454232402.5,
 "load_s": 32.4,
 "calc_s": 17.8,
 "case": "L1/World Boss/blaze",
@@ -42524,9 +42524,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3608568964162009.5,
-"comp_norm_dps": 991069386251631.1,
-"comp_blend_dps": 3608568964162009.5
+"comp_boss_dps": 3230135736742631.0,
+"comp_norm_dps": 792855509001305.0,
+"comp_blend_dps": 3230135736742631.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -42538,9 +42538,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 4.957339715687145e+16,
-"boss_only_total": 4.957339715687145e+16,
-"normal_only_total": 991069386251631.1,
+"total_dps": 4.919496392945207e+16,
+"boss_only_total": 4.919496392945207e+16,
+"normal_only_total": 792855509001305.0,
 "load_s": 24.7,
 "calc_s": 12.0,
 "case": "L2/World Boss/blaze",
@@ -43897,9 +43897,9 @@
 "best_ext": 4.723335087037066e+17,
 "best_E": 6.5,
 "best_Tend": 46.5,
-"comp_boss_dps": 4.63987146918453e+16,
-"comp_norm_dps": 2.857064463620015e+17,
-"comp_blend_dps": 1.660525805269234e+17
+"comp_boss_dps": 4.4137608747080616e+16,
+"comp_norm_dps": 2.6311659665444698e+17,
+"comp_blend_dps": 1.536271027007638e+17
 },
 "timeline_on": 0.0,
 "rows": {
@@ -43911,9 +43911,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 7.199592596220838e+17,
-"boss_only_total": 1.858813059480335e+17,
-"normal_only_total": 1.2540372132961344e+18,
+"total_dps": 7.075337817959242e+17,
+"boss_only_total": 1.8362020000326883e+17,
+"normal_only_total": 1.2314473635885798e+18,
 "load_s": 18.1,
 "calc_s": 9.4,
 "case": "L3/Breakthrough/blaze",
@@ -50762,9 +50762,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1257685292629090.5,
-"comp_norm_dps": 749327799539794.4,
-"comp_blend_dps": 1257685292629090.5
+"comp_boss_dps": 1006148234103272.4,
+"comp_norm_dps": 599462239631835.4,
+"comp_blend_dps": 1006148234103272.4
 },
 "timeline_on": 1.0,
 "rows": {
@@ -50776,9 +50776,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1257685292629090.5,
-"boss_only_total": 1257685292629090.5,
-"normal_only_total": 749327799539794.4,
+"total_dps": 1006148234103272.4,
+"boss_only_total": 1006148234103272.4,
+"normal_only_total": 599462239631835.4,
 "load_s": 19.1,
 "calc_s": 10.2,
 "case": "SH/WB/lv62/horn+hexagon+charm+bottle/blaze",
@@ -52135,9 +52135,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1823024624749583.2,
-"comp_norm_dps": 1218864029702600.2,
-"comp_blend_dps": 1823024624749583.2
+"comp_boss_dps": 1462468628633647.2,
+"comp_norm_dps": 975091223762080.2,
+"comp_blend_dps": 1462468628633647.2
 },
 "timeline_on": 1.0,
 "rows": {
@@ -52149,9 +52149,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2437158398950629.0,
-"boss_only_total": 2437158398950629.0,
-"normal_only_total": 1218864029702600.2,
+"total_dps": 2076602402834693.2,
+"boss_only_total": 2076602402834693.2,
+"normal_only_total": 975091223762080.2,
 "load_s": 19.3,
 "calc_s": 10.2,
 "case": "SH/WB/lv75/horn+bottle+secret_map+ring/blaze",
@@ -53508,9 +53508,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1182221375408227.0,
-"comp_norm_dps": 700856050627598.1,
-"comp_blend_dps": 1182221375408227.0
+"comp_boss_dps": 950136035248180.0,
+"comp_norm_dps": 560684840502078.8,
+"comp_blend_dps": 950136035248180.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -53522,9 +53522,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1783803199072422.5,
-"boss_only_total": 1783803199072422.5,
-"normal_only_total": 700856050627598.1,
+"total_dps": 1551717858912375.5,
+"boss_only_total": 1551717858912375.5,
+"normal_only_total": 560684840502078.8,
 "load_s": 18.6,
 "calc_s": 10.8,
 "case": "SH/WB/lv82/peach+silver+candle+charm/blaze",
@@ -54881,9 +54881,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1921535663263243.5,
-"comp_norm_dps": 1120381773875760.4,
-"comp_blend_dps": 1921535663263243.5
+"comp_boss_dps": 1544619589322498.2,
+"comp_norm_dps": 896305419100608.5,
+"comp_blend_dps": 1544619589322498.2
 },
 "timeline_on": 1.0,
 "rows": {
@@ -54895,9 +54895,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3060411105559024.5,
-"boss_only_total": 3060411105559024.5,
-"normal_only_total": 1120381773875760.4,
+"total_dps": 2683495031618279.0,
+"boss_only_total": 2683495031618279.0,
+"normal_only_total": 896305419100608.5,
 "load_s": 19.2,
 "calc_s": 9.8,
 "case": "SH/WB/lv99/hexagon+charm+candle+bottle/blaze",
@@ -56254,9 +56254,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2284994766480070.5,
-"comp_norm_dps": 1153973098914381.2,
-"comp_blend_dps": 2284994766480070.5
+"comp_boss_dps": 1896777981792999.8,
+"comp_norm_dps": 923178479131505.0,
+"comp_blend_dps": 1896777981792999.8
 },
 "timeline_on": 1.0,
 "rows": {
@@ -56268,9 +56268,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1.1576959538288152e+16,
-"boss_only_total": 1.1576959538288152e+16,
-"normal_only_total": 1153973098914381.2,
+"total_dps": 1.1188742753601082e+16,
+"boss_only_total": 1.1188742753601082e+16,
+"normal_only_total": 923178479131505.0,
 "load_s": 19.1,
 "calc_s": 10.9,
 "case": "SH/WB/lv100/horn+hexagon+charm+candle/blaze",
@@ -57627,9 +57627,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2213304149524696.8,
-"comp_norm_dps": 1121825529719852.4,
-"comp_blend_dps": 2213304149524696.8
+"comp_boss_dps": 1882907279160422.0,
+"comp_norm_dps": 897460423775881.6,
+"comp_blend_dps": 1882907279160422.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -57641,9 +57641,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2.0019828338975812e+16,
-"boss_only_total": 2.0019828338975812e+16,
-"normal_only_total": 1121825529719852.4,
+"total_dps": 1.9689431468611536e+16,
+"boss_only_total": 1.9689431468611536e+16,
+"normal_only_total": 897460423775881.6,
 "load_s": 19.2,
 "calc_s": 9.9,
 "case": "SH/WB/lv110/horn+bottle+secret_map+charm/blaze",
@@ -59000,9 +59000,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 1745227066022301.2,
-"comp_norm_dps": 749171314700112.4,
-"comp_blend_dps": 1745227066022301.2
+"comp_boss_dps": 1502518876286272.5,
+"comp_norm_dps": 599337051760090.2,
+"comp_blend_dps": 1502518876286272.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -59014,9 +59014,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 1.5345560205974072e+16,
-"boss_only_total": 1.5345560205974072e+16,
-"normal_only_total": 749171314700112.4,
+"total_dps": 1.5102852016238042e+16,
+"boss_only_total": 1.5102852016238042e+16,
+"normal_only_total": 599337051760090.2,
 "load_s": 19.9,
 "calc_s": 11.6,
 "case": "SH/WB/lv113/ring+book+contract+rainbow/crit70/blaze",
@@ -60373,9 +60373,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 4270014921491292.0,
-"comp_norm_dps": 1878390442212714.5,
-"comp_blend_dps": 4270014921491292.0
+"comp_boss_dps": 3661474878778363.5,
+"comp_norm_dps": 1502712353770172.2,
+"comp_blend_dps": 3661474878778363.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -60387,9 +60387,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.716156633766789e+16,
-"boss_only_total": 3.716156633766789e+16,
-"normal_only_total": 1878390442212714.5,
+"total_dps": 3.655302629495495e+16,
+"boss_only_total": 3.655302629495495e+16,
+"normal_only_total": 1502712353770172.2,
 "load_s": 25.6,
 "calc_s": 14.7,
 "case": "SH/WB/lv115/horn+hexagon+charm+ring/hit0/blaze",
@@ -61746,9 +61746,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 4423975673146793.0,
-"comp_norm_dps": 1498803740166647.5,
-"comp_blend_dps": 4423975673146793.0
+"comp_boss_dps": 3919751814348138.0,
+"comp_norm_dps": 1199042992133318.0,
+"comp_blend_dps": 3919751814348138.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -61760,9 +61760,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 5.583635419651244e+16,
-"boss_only_total": 5.583635419651244e+16,
-"normal_only_total": 1498803740166647.5,
+"total_dps": 5.5332130337713784e+16,
+"boss_only_total": 5.5332130337713784e+16,
+"normal_only_total": 1199042992133318.0,
 "load_s": 24.8,
 "calc_s": 12.3,
 "case": "SH/WB/lv125/horn+hexagon+charm+candle/hit6/blaze",
@@ -63119,9 +63119,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 4536321432060220.0,
-"comp_norm_dps": 1514478444084952.2,
-"comp_blend_dps": 4536321432060220.0
+"comp_boss_dps": 4026824328017104.0,
+"comp_norm_dps": 1211582755267962.0,
+"comp_blend_dps": 4026824328017104.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -63133,9 +63133,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 5.827174037424322e+16,
-"boss_only_total": 5.827174037424322e+16,
-"normal_only_total": 1514478444084952.2,
+"total_dps": 5.7762243270200104e+16,
+"boss_only_total": 5.7762243270200104e+16,
+"normal_only_total": 1211582755267962.0,
 "load_s": 19.3,
 "calc_s": 9.8,
 "case": "SH/WB/lv136/horn+hexagon+charm+candle/blaze",
@@ -64492,9 +64492,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 0.0,
-"comp_boss_dps": 4850209542599153.0,
-"comp_norm_dps": 3.4988999549924484e+16,
-"comp_blend_dps": 3.4988999549924484e+16
+"comp_boss_dps": 4060033140437800.0,
+"comp_norm_dps": 2.977669662651172e+16,
+"comp_blend_dps": 2.977669662651172e+16
 },
 "timeline_on": 0.0,
 "rows": {
@@ -64506,9 +64506,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 2.5191725865686768e+17,
-"boss_only_total": 3.4671496813047604e+16,
-"normal_only_total": 2.5191725865686768e+17,
+"total_dps": 2.467049557334549e+17,
+"boss_only_total": 3.3881320410886252e+16,
+"normal_only_total": 2.467049557334549e+17,
 "load_s": 20.0,
 "calc_s": 10.4,
 "case": "SH/CH/lv100/soul+reindeer+ring+horn/blaze",
@@ -75472,9 +75472,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 28061421369.736797,
-"comp_norm_dps": 9496828364.68505,
-"comp_blend_dps": 28061421369.736797
+"comp_boss_dps": 24914619810.89655,
+"comp_norm_dps": 7597462691.748042,
+"comp_blend_dps": 24914619810.89655
 },
 "timeline_on": 1.0,
 "rows": {
@@ -75486,9 +75486,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 293291914373.02045,
-"boss_only_total": 293291914373.02045,
-"normal_only_total": 9496828364.68505,
+"total_dps": 290145112814.18024,
+"boss_only_total": 290145112814.18024,
+"normal_only_total": 7597462691.748042,
 "load_s": 19.6,
 "calc_s": 9.9,
 "case": "SH/WB/lv200/statsB/horn+hexagon+charm+candle/blaze",
@@ -76833,9 +76833,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2756039337892826.5,
-"comp_norm_dps": 895687458458217.6,
-"comp_blend_dps": 2756039337892826.5
+"comp_boss_dps": 2482780920148314.5,
+"comp_norm_dps": 716549966766574.1,
+"comp_blend_dps": 2482780920148314.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -76847,9 +76847,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.238038747699705e+16,
-"boss_only_total": 3.238038747699705e+16,
-"normal_only_total": 895687458458217.6,
+"total_dps": 3.2107129059252536e+16,
+"boss_only_total": 3.2107129059252536e+16,
+"normal_only_total": 716549966766574.1,
 "load_s": 18.4,
 "calc_s": 9.9,
 "case": "AW/star0/World Boss/blaze",
@@ -78194,9 +78194,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3182321955533704.5,
-"comp_norm_dps": 1038229503516073.1,
-"comp_blend_dps": 3182321955533704.5
+"comp_boss_dps": 2870131922566692.5,
+"comp_norm_dps": 830583602812858.5,
+"comp_blend_dps": 2870131922566692.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -78208,9 +78208,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2806670094637924e+16,
-"boss_only_total": 3.2806670094637924e+16,
-"normal_only_total": 1038229503516073.1,
+"total_dps": 3.249448006167091e+16,
+"boss_only_total": 3.249448006167091e+16,
+"normal_only_total": 830583602812858.5,
 "load_s": 19.1,
 "calc_s": 10.5,
 "case": "AW/star5/World Boss/blaze",
@@ -79550,9 +79550,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 2756039337892826.5,
-"comp_norm_dps": 895687458458217.6,
-"comp_blend_dps": 2756039337892826.5
+"comp_boss_dps": 2482780920148314.5,
+"comp_norm_dps": 716549966766574.1,
+"comp_blend_dps": 2482780920148314.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -79564,9 +79564,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.238038747699705e+16,
-"boss_only_total": 3.238038747699705e+16,
-"normal_only_total": 895687458458217.6,
+"total_dps": 3.2107129059252536e+16,
+"boss_only_total": 3.2107129059252536e+16,
+"normal_only_total": 716549966766574.1,
 "load_s": 19.0,
 "calc_s": 9.8,
 "case": "AWref/in20/World Boss/blaze",
@@ -80906,9 +80906,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3182321955533704.5,
-"comp_norm_dps": 1038229503516073.1,
-"comp_blend_dps": 3182321955533704.5
+"comp_boss_dps": 2870131922566692.5,
+"comp_norm_dps": 830583602812858.5,
+"comp_blend_dps": 2870131922566692.5
 },
 "timeline_on": 1.0,
 "rows": {
@@ -80920,9 +80920,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.2806670094637924e+16,
-"boss_only_total": 3.2806670094637924e+16,
-"normal_only_total": 1038229503516073.1,
+"total_dps": 3.249448006167091e+16,
+"boss_only_total": 3.249448006167091e+16,
+"normal_only_total": 830583602812858.5,
 "load_s": 19.5,
 "calc_s": 12.2,
 "case": "AWref/in40/World Boss/blaze",
@@ -93135,9 +93135,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3340453121561453.0,
-"comp_norm_dps": 1074227937638826.2,
-"comp_blend_dps": 3340453121561453.0
+"comp_boss_dps": 3008218082465310.0,
+"comp_norm_dps": 859382350111061.5,
+"comp_blend_dps": 3008218082465310.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -93149,9 +93149,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.296480126066567e+16,
-"boss_only_total": 3.296480126066567e+16,
-"normal_only_total": 1074227937638826.2,
+"total_dps": 3.263256622156953e+16,
+"boss_only_total": 3.263256622156953e+16,
+"normal_only_total": 859382350111061.5,
 "load_s": 18.8,
 "calc_s": 9.7,
 "case": "AW/star5+in5/World Boss/blaze",
@@ -94491,9 +94491,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 3340453121561453.0,
-"comp_norm_dps": 1074227937638826.2,
-"comp_blend_dps": 3340453121561453.0
+"comp_boss_dps": 3008218082465310.0,
+"comp_norm_dps": 859382350111061.5,
+"comp_blend_dps": 3008218082465310.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -94505,9 +94505,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 3.296480126066567e+16,
-"boss_only_total": 3.296480126066567e+16,
-"normal_only_total": 1074227937638826.2,
+"total_dps": 3.263256622156953e+16,
+"boss_only_total": 3.263256622156953e+16,
+"normal_only_total": 859382350111061.5,
 "load_s": 18.0,
 "calc_s": 9.2,
 "case": "AWref/in45/World Boss/blaze",
@@ -98581,9 +98581,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 5858599784125716.0,
-"comp_norm_dps": 1910644790647568.8,
-"comp_blend_dps": 5858599784125716.0
+"comp_boss_dps": 5267679436145469.0,
+"comp_norm_dps": 1528515832518054.5,
+"comp_blend_dps": 5267679436145469.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -98595,9 +98595,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 6.474518832558674e+16,
-"boss_only_total": 6.474518832558674e+16,
-"normal_only_total": 1910644790647568.8,
+"total_dps": 6.415426797760649e+16,
+"boss_only_total": 6.415426797760649e+16,
+"normal_only_total": 1528515832518054.5,
 "load_s": 18.1,
 "calc_s": 9.3,
 "case": "AW/star5+others+in5/World Boss/blaze",
@@ -99950,9 +99950,9 @@
 "best_ext": 0.0,
 "best_E": 0.0,
 "best_Tend": 75.0,
-"comp_boss_dps": 5858599784125716.0,
-"comp_norm_dps": 1910644790647568.8,
-"comp_blend_dps": 5858599784125716.0
+"comp_boss_dps": 5267679436145469.0,
+"comp_norm_dps": 1528515832518054.5,
+"comp_blend_dps": 5267679436145469.0
 },
 "timeline_on": 1.0,
 "rows": {
@@ -99964,9 +99964,9 @@
 "startup": 26,
 "castrate": 19
 },
-"total_dps": 6.474518832558674e+16,
-"boss_only_total": 6.474518832558674e+16,
-"normal_only_total": 1910644790647568.8,
+"total_dps": 6.415426797760649e+16,
+"boss_only_total": 6.415426797760649e+16,
+"normal_only_total": 1528515832518054.5,
 "load_s": 18.6,
 "calc_s": 9.4,
 "case": "AWref/others+in45/World Boss/blaze",

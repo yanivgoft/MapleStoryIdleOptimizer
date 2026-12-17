@@ -1,5 +1,5 @@
 {
- "total_dps": 7293000565.495422,
+ "total_dps": 6915976006.923679,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -80,8 +80,8 @@
   }
  },
  "player_dps": 5062181533.061483,
- "boss_dps": 7293000565.495422,
- "normal_dps": 1727571835.6319509,
+ "boss_dps": 6915976006.92368,
+ "normal_dps": 1382057468.5055609,
  "player_boss_dps": 5062181533.061484,
  "player_normal_dps": 0.0,
  "skills": [
@@ -89,7 +89,7 @@
    "key": "FAIRY_SPIRAL",
    "name": "Fairy Spiral (basic attack)",
    "dps": 2818708532.5948434,
-   "share": 0.3864950382604783,
+   "share": 0.40756482234365693,
    "boss_dps": 2818708532.5948434,
    "normal_dps": 0.0,
    "unlocked": true
@@ -98,7 +98,7 @@
    "key": "TRIFLING_WIND",
    "name": "Trifling Wind (Spirit Arrows from skills)",
    "dps": 515491559.4870841,
-   "share": 0.07068305491788565,
+   "share": 0.0745363429501517,
    "boss_dps": 515491559.4870841,
    "normal_dps": 0.0,
    "unlocked": true
@@ -107,7 +107,7 @@
    "key": "SONG_SPIRIT_ARROWS",
    "name": "Song of Heaven (Spirit Arrows)",
    "dps": 346548947.55434155,
-   "share": 0.04751802011286421,
+   "share": 0.05010846584884138,
    "boss_dps": 346548947.55434155,
    "normal_dps": 0.0,
    "unlocked": true
@@ -116,7 +116,7 @@
    "key": "STORM_BRINGER",
    "name": "Storm Bringer (giant arrow)",
    "dps": 341769117.62990075,
-   "share": 0.04686262047570319,
+   "share": 0.049417337088467475,
    "boss_dps": 341769117.62990075,
    "normal_dps": 0.0,
    "unlocked": true
@@ -125,7 +125,7 @@
    "key": "SPIRALING_VORTEX",
    "name": "Spiraling Vortex",
    "dps": 297851172.60362697,
-   "share": 0.04084068963504785,
+   "share": 0.043067120577839485,
    "boss_dps": 297851172.60362697,
    "normal_dps": 0.0,
    "unlocked": true
@@ -134,7 +134,7 @@
    "key": "PINPOINT_PIERCE_ARROW1",
    "name": "Pinpoint Pierce (first arrow)",
    "dps": 103064828.90731493,
-   "share": 0.014132019870522745,
+   "share": 0.014902427192363782,
    "boss_dps": 103064828.90731493,
    "normal_dps": 0.0,
    "unlocked": true
@@ -143,7 +143,7 @@
    "key": "PINPOINT_PIERCE_ARROW2",
    "name": "Pinpoint Pierce (second arrow)",
    "dps": 231115070.88306984,
-   "share": 0.03168998395208131,
+   "share": 0.03341756400711878,
    "boss_dps": 231115070.88306984,
    "normal_dps": 0.0,
    "unlocked": true
@@ -152,7 +152,7 @@
    "key": "SONG_OF_HEAVEN",
    "name": "Song of Heaven",
    "dps": 407632303.4013025,
-   "share": 0.05589363386723001,
+   "share": 0.05894067634029039,
    "boss_dps": 407632303.4013025,
    "normal_dps": 0.0,
    "unlocked": true
@@ -161,15 +161,15 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 2230819032.4339385,
-  "boss_dps": 2230819032.4339385,
-  "normal_dps": 1727571835.6319509,
-  "share": 0.30588493890818674,
-  "damage": 131958595500.10986,
+  "dps": 1853794473.8621962,
+  "boss_dps": 1853794473.8621962,
+  "normal_dps": 1382057468.5055609,
+  "share": 0.2680452436512702,
+  "damage": 105566876400.0879,
   "uplift": 24198736770.26583,
-  "own_dps": 1885122792.8587124,
-  "own_boss_dps": 1885122792.8587124,
-  "own_normal_dps": 1727571835.6319509,
+  "own_dps": 1508098234.2869701,
+  "own_boss_dps": 1508098234.2869701,
+  "own_normal_dps": 1382057468.5055609,
   "effects_dps": 345696239.57522607,
   "effects_boss_dps": 345696239.57522607,
   "effects_normal_dps": 0.0,
@@ -177,11 +177,11 @@
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 2230819032.4339385,
-   "comp_norm_dps": 1727571835.6319509,
-   "comp_blend_dps": 2230819032.4339385,
-   "own_boss_dps": 1885122792.8587124,
-   "own_norm_dps": 1727571835.6319509,
+   "comp_boss_dps": 1853794473.8621962,
+   "comp_norm_dps": 1382057468.5055609,
+   "comp_blend_dps": 1853794473.8621962,
+   "own_boss_dps": 1508098234.2869701,
+   "own_norm_dps": 1382057468.5055609,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -193,8 +193,8 @@
    "stunfracB": 0.0,
    "stunfracN": 0.12857142857142856,
    "hasstun": 0,
-   "dmg_b": 131958595500.10986,
-   "dmg_n": 120930028494.23656,
+   "dmg_b": 105566876400.0879,
+   "dmg_n": 96744022795.38927,
    "upl_b": 24198736770.26583,
    "upl_n": 0.0
   }

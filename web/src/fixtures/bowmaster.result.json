@@ -1,5 +1,5 @@
 {
- "total_dps": 2.926206884558052e+16,
+ "total_dps": 2.8555510096800684e+16,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -80,8 +80,8 @@
   }
  },
  "player_dps": 2.476071036524632e+16,
- "boss_dps": 2.9262068845580516e+16,
- "normal_dps": 3243044599276520.0,
+ "boss_dps": 2.855551009680068e+16,
+ "normal_dps": 2594435679421216.5,
  "player_boss_dps": 2.4760710365246316e+16,
  "player_normal_dps": 0.0,
  "skills": [
@@ -89,7 +89,7 @@
    "key": "ARROW_STREAM",
    "name": "Arrow Stream",
    "dps": 7433576814373882.0,
-   "share": 0.2540345610422068,
+   "share": 0.2603202250344927,
    "boss_dps": 7433576814373882.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -98,7 +98,7 @@
    "key": "COVERING_FIRE",
    "name": "Covering Fire",
    "dps": 1257534942000836.2,
-   "share": 0.04297491570527704,
+   "share": 0.04403825873668173,
    "boss_dps": 1257534942000836.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -107,7 +107,7 @@
    "key": "QUIVER_CARTRIDGE",
    "name": "Quiver Cartridge",
    "dps": 1484666368649558.8,
-   "share": 0.05073689001568286,
+   "share": 0.05199229023108568,
    "boss_dps": 1484666368649558.8,
    "normal_dps": 0.0,
    "unlocked": true
@@ -116,7 +116,7 @@
    "key": "ENCHANTED_QUIVER_DRAIN",
    "name": "Enchanted Quiver (Drain)",
    "dps": 1005752293912398.6,
-   "share": 0.034370512188317076,
+   "share": 0.03522095352185922,
    "boss_dps": 1005752293912398.6,
    "normal_dps": 0.0,
    "unlocked": true
@@ -125,7 +125,7 @@
    "key": "PHOENIX",
    "name": "Phoenix",
    "dps": 2152819150640335.2,
-   "share": 0.07357029887397991,
+   "share": 0.07539067393096696,
    "boss_dps": 2152819150640335.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -134,7 +134,7 @@
    "key": "ARROW_PLATTER",
    "name": "Arrow Platter",
    "dps": 2492150969168741.0,
-   "share": 0.08516660193508953,
+   "share": 0.08727390828321983,
    "boss_dps": 2492150969168741.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -143,7 +143,7 @@
    "key": "FLASH_MIRAGE",
    "name": "Flash Mirage",
    "dps": 4366553093357813.0,
-   "share": 0.14922229581239257,
+   "share": 0.15291455409325835,
    "boss_dps": 4366553093357813.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -152,7 +152,7 @@
    "key": "HURRICANE",
    "name": "Hurricane",
    "dps": 3718765373189373.5,
-   "share": 0.12708484122615352,
+   "share": 0.13022934489991891,
    "boss_dps": 3718765373189373.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -161,7 +161,7 @@
    "key": "FINAL_ATTACK_BOW",
    "name": "Final Attack: Bow",
    "dps": 848891359953379.0,
-   "share": 0.029009957034585677,
+   "share": 0.029727760319311805,
    "boss_dps": 848891359953379.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -170,15 +170,15 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 4501358480334199.0,
-  "boss_dps": 4501358480334199.0,
-  "normal_dps": 3243044599276520.0,
-  "share": 0.15382912616631492,
-  "damage": 2.472955620729422e+17,
+  "dps": 3794799731554364.5,
+  "boss_dps": 3794799731554364.5,
+  "normal_dps": 2594435679421216.5,
+  "share": 0.13289203094920474,
+  "damage": 1.978364496583538e+17,
   "uplift": 6.77995315504517e+16,
-  "own_dps": 3532793743899174.5,
-  "own_boss_dps": 3532793743899174.5,
-  "own_normal_dps": 3243044599276520.0,
+  "own_dps": 2826234995119340.0,
+  "own_boss_dps": 2826234995119340.0,
+  "own_normal_dps": 2594435679421216.5,
   "effects_dps": 968564736435024.5,
   "effects_boss_dps": 968564736435024.5,
   "effects_normal_dps": 0.0,
@@ -186,11 +186,11 @@
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 4501358480334199.0,
-   "comp_norm_dps": 3243044599276520.0,
-   "comp_blend_dps": 4501358480334199.0,
-   "own_boss_dps": 3532793743899174.5,
-   "own_norm_dps": 3243044599276520.0,
+   "comp_boss_dps": 3794799731554364.5,
+   "comp_norm_dps": 2594435679421216.5,
+   "comp_blend_dps": 3794799731554364.5,
+   "own_boss_dps": 2826234995119340.0,
+   "own_norm_dps": 2594435679421216.5,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -202,8 +202,8 @@
    "stunfracB": 0.0,
    "stunfracN": 0.1,
    "hasstun": 0,
-   "dmg_b": 2.472955620729422e+17,
-   "dmg_n": 2.270131219493564e+17,
+   "dmg_b": 1.978364496583538e+17,
+   "dmg_n": 1.8161049755948515e+17,
    "upl_b": 6.77995315504517e+16,
    "upl_n": 0.0
   }

@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 15704498155.316034,
+  "total_dps": 14874044282.585514,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 10787978348.2645,
-  "boss_dps": 15704498155.316032,
-  "normal_dps": 4125485337.2873178,
+  "boss_dps": 14874044282.585514,
+  "normal_dps": 3300388269.8298545,
   "player_boss_dps": 10787978348.264498,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "CELESTIAL_VISION",
     "name": "Celestial Vision III (basic attack)",
     "dps": 3368574336.8963575,
-    "share": 0.21449742001186342,
+    "share": 0.22647332984212465,
     "boss_dps": 3368574336.8963575,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "LUNA_DIVIDE",
     "name": "Luna Divide (Equinox Cycle basic-attack effect)",
     "dps": 1076466229.7960918,
-    "share": 0.06854508938457889,
+    "share": 0.07237212753604715,
     "boss_dps": 1076466229.7960918,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "COSMIC_MATTER",
     "name": "Cosmic Matter (single-target hits)",
     "dps": 251247643.11228818,
-    "share": 0.015998450929629985,
+    "share": 0.016891683145413797,
     "boss_dps": 251247643.11228818,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "COSMIC_MATTER_BLAST",
     "name": "Cosmic Matter (explosion)",
     "dps": 489932904.0689621,
-    "share": 0.03119697931277848,
+    "share": 0.032938782133556915,
     "boss_dps": 489932904.0689621,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "SOL_RUSH",
     "name": "Sol Rush",
     "dps": 48860374.46797584,
-    "share": 0.003111234372773409,
+    "share": 0.003284942113906533,
     "boss_dps": 48860374.46797584,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "SOL_RUSH_ENHANCED",
     "name": "Sol Rush (enhanced, during Equinox Cycle)",
     "dps": 315069998.13558394,
-    "share": 0.02006240473395398,
+    "share": 0.021182537321370418,
     "boss_dps": 315069998.13558394,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "TRUE_SIGHT",
     "name": "True Sight",
     "dps": 140664055.14469197,
-    "share": 0.00895692773838027,
+    "share": 0.009457014680894894,
     "boss_dps": 140664055.14469197,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,7 +228,7 @@
     "key": "COSMIC_SHOWER",
     "name": "Cosmic Shower",
     "dps": 1510160279.1067984,
-    "share": 0.09616100203721589,
+    "share": 0.1015299033951976,
     "boss_dps": 1510160279.1067984,
     "normal_dps": 0.0,
     "unlocked": true
@@ -237,7 +237,7 @@
     "key": "EQUINOX_SLASH",
     "name": "Equinox Slash",
     "dps": 1570366890.7979047,
-    "share": 0.09999471968267444,
+    "share": 0.10557766677059618,
     "boss_dps": 1570366890.7979047,
     "normal_dps": 0.0,
     "unlocked": true
@@ -246,7 +246,7 @@
     "key": "IMPALING_RAYS",
     "name": "Impaling Rays",
     "dps": 658493269.1388876,
-    "share": 0.04193023314890104,
+    "share": 0.044271299495178294,
     "boss_dps": 658493269.1388876,
     "normal_dps": 0.0,
     "unlocked": true
@@ -255,7 +255,7 @@
     "key": "IMPALING_RAYS_PIERCE",
     "name": "Impaling Rays (delayed pierce on stun-immune enemies)",
     "dps": 535025781.1753461,
-    "share": 0.034068314433482086,
+    "share": 0.035970430839832354,
     "boss_dps": 535025781.1753461,
     "normal_dps": 0.0,
     "unlocked": true
@@ -264,7 +264,7 @@
     "key": "COSMIC_BURST",
     "name": "Cosmic Burst",
     "dps": 823116586.4236096,
-    "share": 0.05241279143612631,
+    "share": 0.05533912436897287,
     "boss_dps": 823116586.4236096,
     "normal_dps": 0.0,
     "unlocked": true
@@ -273,15 +273,15 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 4916519807.051535,
-   "boss_dps": 4916519807.051535,
-   "normal_dps": 4125485337.2873178,
-   "share": 0.3130644327776417,
-   "damage": 290658855455.68195,
+   "dps": 4086065934.3210154,
+   "boss_dps": 4086065934.3210154,
+   "normal_dps": 3300388269.8298545,
+   "share": 0.2747111583569083,
+   "damage": 232527084364.5456,
    "uplift": 53497531037.92549,
-   "own_dps": 4152269363.6525993,
-   "own_boss_dps": 4152269363.6525993,
-   "own_normal_dps": 4125485337.2873178,
+   "own_dps": 3321815490.92208,
+   "own_boss_dps": 3321815490.92208,
+   "own_normal_dps": 3300388269.8298545,
    "effects_dps": 764250443.3989353,
    "effects_boss_dps": 764250443.3989353,
    "effects_normal_dps": 0.0,
@@ -289,11 +289,11 @@
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 4916519807.051535,
-    "comp_norm_dps": 4125485337.2873178,
-    "comp_blend_dps": 4916519807.051535,
-    "own_boss_dps": 4152269363.6525993,
-    "own_norm_dps": 4125485337.2873178,
+    "comp_boss_dps": 4086065934.3210154,
+    "comp_norm_dps": 3300388269.8298545,
+    "comp_blend_dps": 4086065934.3210154,
+    "own_boss_dps": 3321815490.92208,
+    "own_norm_dps": 3300388269.8298545,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -305,8 +305,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.20891836734693875,
     "hasstun": 0,
-    "dmg_b": 290658855455.68195,
-    "dmg_n": 288783973610.11224,
+    "dmg_b": 232527084364.5456,
+    "dmg_n": 231027178888.0898,
     "upl_b": 53497531037.92549,
     "upl_n": 0.0
    }

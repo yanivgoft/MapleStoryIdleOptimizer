@@ -27,7 +27,7 @@
  },
  "result": {
   "class_id": "dark_knight",
-  "baseline_total": 6.528126270023419e+16,
+  "baseline_total": 6.287763390356245e+16,
   "rows": [
    {
     "key": "charm_of_the_undead",
@@ -62,7 +62,7 @@
       "rarity": "Unique",
       "stat": "Defense Penetration %",
       "active": true,
-      "gain": 699863705001216.0
+      "gain": 674095016015968.0
      },
      {
       "rarity": "Rare",
@@ -71,7 +71,7 @@
       "gain": 0.0
      }
     ],
-    "total": 699863705001216.0
+    "total": 674095016015968.0
    },
    {
     "key": "shamaness_marble",
@@ -438,7 +438,7 @@
       "rarity": "Legendary",
       "stat": "Damage %",
       "active": true,
-      "gain": 847336990360912.0
+      "gain": 816138396671488.0
      },
      {
       "rarity": "Epic",
@@ -453,7 +453,7 @@
       "gain": 0.0
      }
     ],
-    "total": 847336990360912.0
+    "total": 816138396671488.0
    },
    {
     "key": "lunar_dew",
@@ -1070,11 +1070,11 @@
  "rate_by_stat": {
   "Main Stat %": 0.0,
   "Critical Rate %": 0.0,
-  "Min Damage Multiplier %": 110160753797229.55,
-  "Max Damage Multiplier %": 110160753797215.05,
-  "Boss Monster Damage %": 132057307229091.98,
+  "Min Damage Multiplier %": 106104680903742.94,
+  "Max Damage Multiplier %": 106104680903742.94,
+  "Boss Monster Damage %": 127160308638722.56,
   "Normal Monster Damage %": 0.0,
-  "Damage %": 60524070740061.53,
-  "Defense Penetration %": 158896232552436.9
+  "Damage %": 58295599762246.21,
+  "Defense Penetration %": 153045739708886.0
  }
 }

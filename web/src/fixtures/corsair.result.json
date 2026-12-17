@@ -1,5 +1,5 @@
 {
- "total_dps": 2.93677680229703e+16,
+ "total_dps": 2.8908666539878296e+16,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -80,8 +80,8 @@
   }
  },
  "player_dps": 2.5554924575587224e+16,
- "boss_dps": 2.9367768022970296e+16,
- "normal_dps": 2128076753150726.5,
+ "boss_dps": 2.8908666539878296e+16,
+ "normal_dps": 1702461402520580.8,
  "player_boss_dps": 2.555492457558722e+16,
  "player_normal_dps": 0.0,
  "skills": [
@@ -89,7 +89,7 @@
    "key": "EIGHT_LEGS_EASTON",
    "name": "Eight-Legs Easton",
    "dps": 4558742397506082.0,
-   "share": 0.15522944726137905,
+   "share": 0.15769466195258391,
    "boss_dps": 4558742397506082.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -98,7 +98,7 @@
    "key": "SWIFT_FIRE",
    "name": "Swift Fire",
    "dps": 596824505043212.1,
-   "share": 0.020322433239611526,
+   "share": 0.020645175875542987,
    "boss_dps": 596824505043212.1,
    "normal_dps": 0.0,
    "unlocked": true
@@ -107,7 +107,7 @@
    "key": "SCURVY_SUMMONS",
    "name": "Scurvy Summons",
    "dps": 1564433031889661.5,
-   "share": 0.05327040960913421,
+   "share": 0.05411640241972391,
    "boss_dps": 1564433031889661.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -116,7 +116,7 @@
    "key": "ALL_ABOARD",
    "name": "All Aboard",
    "dps": 1116603403062429.6,
-   "share": 0.038021391417593156,
+   "share": 0.038625213014309115,
    "boss_dps": 1116603403062429.6,
    "normal_dps": 0.0,
    "unlocked": true
@@ -125,7 +125,7 @@
    "key": "BLACKBOOT_BILL",
    "name": "Blackboot Bill",
    "dps": 286451184347273.25,
-   "share": 0.00975393104859799,
+   "share": 0.00990883422284891,
    "boss_dps": 286451184347273.25,
    "normal_dps": 0.0,
    "unlocked": true
@@ -134,7 +134,7 @@
    "key": "SIEGE_BOMBER",
    "name": "Siege Bomber",
    "dps": 993267362452389.6,
-   "share": 0.03382168374782501,
+   "share": 0.034358809358509115,
    "boss_dps": 993267362452389.6,
    "normal_dps": 0.0,
    "unlocked": true
@@ -143,7 +143,7 @@
    "key": "BRAIN_SCRAMBLER",
    "name": "Brain Scrambler",
    "dps": 1510297061667284.8,
-   "share": 0.0514270291322783,
+   "share": 0.052243747029420855,
    "boss_dps": 1510297061667284.8,
    "normal_dps": 0.0,
    "unlocked": true
@@ -152,7 +152,7 @@
    "key": "NAUTILUS_STRIKE",
    "name": "Nautilus Strike",
    "dps": 1142487647942277.5,
-   "share": 0.03890277419273638,
+   "share": 0.039520593119238605,
    "boss_dps": 1142487647942277.5,
    "normal_dps": 0.0,
    "unlocked": true
@@ -161,7 +161,7 @@
    "key": "NAUTILUS_FINAL_ATTACK",
    "name": "Nautilus Strike - Final Attack",
    "dps": 518981657650541.44,
-   "share": 0.01767181139692382,
+   "share": 0.017952459236908348,
    "boss_dps": 518981657650541.44,
    "normal_dps": 0.0,
    "unlocked": true
@@ -170,7 +170,7 @@
    "key": "RAPID_FIRE",
    "name": "Rapid Fire",
    "dps": 3346609971818612.0,
-   "share": 0.11395520317380016,
+   "share": 0.11576493738312363,
    "boss_dps": 3346609971818612.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -179,7 +179,7 @@
    "key": "BROADSIDE_BURST",
    "name": "Broadside (initial burst)",
    "dps": 1041584180460196.2,
-   "share": 0.03546691664295055,
+   "share": 0.036030170365117825,
    "boss_dps": 1041584180460196.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -188,7 +188,7 @@
    "key": "BROADSIDE_SUSTAINED",
    "name": "Broadside (sustained turret)",
    "dps": 7272861540063323.0,
-   "share": 0.2476477454594023,
+   "share": 0.2515806645744353,
    "boss_dps": 7272861540063323.0,
    "normal_dps": 0.0,
    "unlocked": true
@@ -197,7 +197,7 @@
    "key": "MAJESTIC_PRESENCE",
    "name": "Majestic Presence",
    "dps": 1605780631683939.2,
-   "share": 0.05467833409838846,
+   "share": 0.055546686301453305,
    "boss_dps": 1605780631683939.2,
    "normal_dps": 0.0,
    "unlocked": true
@@ -206,27 +206,27 @@
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 3812843447383077.5,
-  "boss_dps": 3812843447383077.5,
-  "normal_dps": 2128076753150726.5,
-  "share": 0.1298308895793791,
-  "damage": 1.606855190822015e+17,
+  "dps": 3353741964291074.0,
+  "boss_dps": 3353741964291074.0,
+  "normal_dps": 1702461402520580.8,
+  "share": 0.11601164514678418,
+  "damage": 1.2854841526576125e+17,
   "uplift": 1.0621352223461394e+17,
-  "own_dps": 2295507415460021.5,
-  "own_boss_dps": 2295507415460021.5,
-  "own_normal_dps": 2128076753150726.5,
-  "effects_dps": 1517336031923056.0,
-  "effects_boss_dps": 1517336031923056.0,
+  "own_dps": 1836405932368017.8,
+  "own_boss_dps": 1836405932368017.8,
+  "own_normal_dps": 1702461402520580.8,
+  "effects_dps": 1517336031923056.2,
+  "effects_boss_dps": 1517336031923056.2,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 3812843447383077.5,
-   "comp_norm_dps": 2128076753150726.5,
-   "comp_blend_dps": 3812843447383077.5,
-   "own_boss_dps": 2295507415460021.5,
-   "own_norm_dps": 2128076753150726.5,
+   "comp_boss_dps": 3353741964291074.0,
+   "comp_norm_dps": 1702461402520580.8,
+   "comp_blend_dps": 3353741964291074.0,
+   "own_boss_dps": 1836405932368017.8,
+   "own_norm_dps": 1702461402520580.8,
    "best": 1,
    "s": 40.0,
    "W": 30.0,
@@ -238,8 +238,8 @@
    "stunfracB": 0.0,
    "stunfracN": 0.12857142857142856,
    "hasstun": 0,
-   "dmg_b": 1.606855190822015e+17,
-   "dmg_n": 1.4896537272055085e+17,
+   "dmg_b": 1.2854841526576125e+17,
+   "dmg_n": 1.1917229817644066e+17,
    "upl_b": 1.0621352223461394e+17,
    "upl_n": 0.0
   }

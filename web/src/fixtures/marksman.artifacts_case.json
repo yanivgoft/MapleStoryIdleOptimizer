@@ -18,7 +18,7 @@
   }
  ],
  "result": {
-  "total_dps": 3.519550216675231e+16,
+  "total_dps": 3.3999793671792092e+16,
   "mp_sweet_spot": null,
   "artifacts": {
    "equipped": [
@@ -156,8 +156,8 @@
    }
   },
   "player_dps": 2.808870600694611e+16,
-  "boss_dps": 3.519550216675231e+16,
-  "normal_dps": 5720374186265190.0,
+  "boss_dps": 3.3999793671792092e+16,
+  "normal_dps": 4576299349012152.0,
   "player_boss_dps": 2.808870600694611e+16,
   "player_normal_dps": 0.0,
   "skills": [
@@ -165,7 +165,7 @@
     "key": "EMPOWERED_PIERCING_ARROW",
     "name": "Empowered Piercing Arrow",
     "dps": 1.1502668813863594e+16,
-    "share": 0.3268221251501186,
+    "share": 0.3383158417048506,
     "boss_dps": 1.1502668813863594e+16,
     "normal_dps": 0.0,
     "unlocked": true
@@ -174,7 +174,7 @@
     "key": "COVERING_FIRE",
     "name": "Covering Fire",
     "dps": 1702653091507726.8,
-    "share": 0.04837700804610626,
+    "share": 0.050078336002383796,
     "boss_dps": 1702653091507726.8,
     "normal_dps": 0.0,
     "unlocked": true
@@ -183,7 +183,7 @@
     "key": "BOLT_BURST",
     "name": "Bolt Burst",
     "dps": 1235327748789521.8,
-    "share": 0.035099023248387776,
+    "share": 0.03633338957037291,
     "boss_dps": 1235327748789521.8,
     "normal_dps": 0.0,
     "unlocked": true
@@ -192,7 +192,7 @@
     "key": "FROSTPREY",
     "name": "Frostprey",
     "dps": 3123035216304123.5,
-    "share": 0.08873392973646278,
+    "share": 0.09185453436722317,
     "boss_dps": 3123035216304123.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -201,7 +201,7 @@
     "key": "SNIPE",
     "name": "Snipe",
     "dps": 4099979678192263.0,
-    "share": 0.11649158062206422,
+    "share": 0.12058836938160035,
     "boss_dps": 4099979678192263.0,
     "normal_dps": 0.0,
     "unlocked": true
@@ -210,7 +210,7 @@
     "key": "ARROW_ILLUSION",
     "name": "Arrow Illusion",
     "dps": 3902173641086495.5,
-    "share": 0.1108713727850348,
+    "share": 0.11477050945529506,
     "boss_dps": 3902173641086495.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -219,7 +219,7 @@
     "key": "BOLT_SURPLUS",
     "name": "Bolt Surplus",
     "dps": 2522867817202388.5,
-    "share": 0.0716815405914462,
+    "share": 0.07420244491940797,
     "boss_dps": 2522867817202388.5,
     "normal_dps": 0.0,
     "unlocked": true
@@ -228,27 +228,27 @@
   "companion": {
    "choice": "Blaze Wizard",
    "level": 10,
-   "dps": 7106796159806199.0,
-   "boss_dps": 7106796159806199.0,
-   "normal_dps": 5720374186265190.0,
-   "share": 0.20192341982037937,
-   "damage": 4.184979732360768e+17,
+   "dps": 5911087664845979.0,
+   "boss_dps": 5911087664845979.0,
+   "normal_dps": 4576299349012152.0,
+   "share": 0.17385657459886614,
+   "damage": 3.3479837858886144e+17,
    "uplift": 7.897775795035714e+16,
-   "own_dps": 5978542474801097.0,
-   "own_boss_dps": 5978542474801097.0,
-   "own_normal_dps": 5720374186265190.0,
-   "effects_dps": 1128253685005102.0,
-   "effects_boss_dps": 1128253685005102.0,
+   "own_dps": 4782833979840878.0,
+   "own_boss_dps": 4782833979840878.0,
+   "own_normal_dps": 4576299349012152.0,
+   "effects_dps": 1128253685005101.0,
+   "effects_boss_dps": 1128253685005101.0,
    "effects_normal_dps": 0.0,
    "best_candidate": 1,
    "summon_time_s": 31.6,
    "window_s": 38.4,
    "details": {
-    "comp_boss_dps": 7106796159806199.0,
-    "comp_norm_dps": 5720374186265190.0,
-    "comp_blend_dps": 7106796159806199.0,
-    "own_boss_dps": 5978542474801097.0,
-    "own_norm_dps": 5720374186265190.0,
+    "comp_boss_dps": 5911087664845979.0,
+    "comp_norm_dps": 4576299349012152.0,
+    "comp_blend_dps": 5911087664845979.0,
+    "own_boss_dps": 4782833979840878.0,
+    "own_norm_dps": 4576299349012152.0,
     "best": 1,
     "s": 31.6,
     "W": 38.4,
@@ -260,8 +260,8 @@
     "stunfracB": 0.0,
     "stunfracN": 0.26428571428571423,
     "hasstun": 0,
-    "dmg_b": 4.184979732360768e+17,
-    "dmg_n": 4.004261930385633e+17,
+    "dmg_b": 3.3479837858886144e+17,
+    "dmg_n": 3.203409544308506e+17,
     "upl_b": 7.897775795035714e+16,
     "upl_n": 0.0
    }
