@@ -83,7 +83,7 @@ def test_equipment_takes_the_current_item_out_and_prices_whole_items():
     cur = {"attack": 0, "lines": [{"stat": "Critical Rate %", "value": 15}, {"stat": "Min Damage %", "value": 15}]}
     new = {"attack": 0, "lines": [{"stat": "Critical Rate %", "value": 3}, {"stat": "Max Damage %", "value": 10}]}
     out = c.post(EQUIP, json=dict(BASE, current=cur, new=new)).json()
-    assert out["crit_priced_as_crit_damage"] is False and out["timeline"] is False
+    assert out["crit_priced_as_crit_damage"] is False and out["exact"] is True
     expect = grow(BASE, crit_rate=202 - 15 + 3.0, min_damage=314 - 15.0, max_damage=312 + 10.0)
     assert out["delta_pct"] == pytest.approx((expect - 1) * 100, rel=1e-9)
     assert out["current"]["pct"] == pytest.approx((1 - grow(BASE, crit_rate=187.0, min_damage=299.0)) * 100, rel=1e-9)
