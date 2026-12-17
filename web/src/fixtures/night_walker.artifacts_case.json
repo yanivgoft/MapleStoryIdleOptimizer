@@ -168,7 +168,8 @@
     "share": 0.2541620961030013,
     "boss_dps": 3423846647.2963142,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.2541620961030013
    },
    {
     "key": "SHADOW_DOUBLE",
@@ -177,7 +178,8 @@
     "share": 0.06077396584965672,
     "boss_dps": 818693040.416701,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.06077396584965672
    },
    {
     "key": "SHADOW_SPARK",
@@ -186,7 +188,8 @@
     "share": 0.01936434933557057,
     "boss_dps": 260859363.2419488,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.01936434933557057
    },
    {
     "key": "SHADOW_SPARK_EXPLOSION",
@@ -195,7 +198,8 @@
     "share": 0.02904652400335589,
     "boss_dps": 391289044.8629236,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.02904652400335589
    },
    {
     "key": "SHADOW_STITCH",
@@ -204,7 +208,8 @@
     "share": 0.05877570009649068,
     "boss_dps": 791774174.0542992,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.05877570009649068
    },
    {
     "key": "SHADOW_BAT",
@@ -213,7 +218,8 @@
     "share": 0.17666018762646377,
     "boss_dps": 2379809579.7513504,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.17666018762646377
    },
    {
     "key": "BAT_EXPLOSION",
@@ -222,7 +228,8 @@
     "share": 0.10175073037970216,
     "boss_dps": 1370695719.039518,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.10175073037970216
    },
    {
     "key": "MARK_OF_DARKNESS",
@@ -231,7 +238,8 @@
     "share": 0.06701843722782864,
     "boss_dps": 902813028.0942785,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.06701843722782864
    }
   ],
   "companion": {
@@ -273,7 +281,10 @@
     "dmg_n": 168319555024.47455,
     "upl_b": 53179742806.00442,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.23244800937793028,
+   "own_phase_share": 0.17605248079704142,
+   "effects_phase_share": 0.05639552858088887
   },
   "engine_on": false,
   "engine": null,

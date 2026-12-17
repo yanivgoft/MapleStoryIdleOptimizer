@@ -42,20 +42,20 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
   const hasCompanion = !!c && c.choice !== "None";
   const split = hasCompanion && c!.own_dps !== undefined && c!.effects_dps !== undefined;       // own damage and buffs to you, reported separately
   const bars = useMemo<Bar[]>(() => {
-    const rows: Bar[] = result.skills.filter((s) => s.unlocked && s.dps > 0).map((s) => ({ label: s.name, value: s.dps, share: s.share }));
+    const rows: Bar[] = result.skills.filter((s) => s.unlocked && s.dps > 0).map((s) => ({ label: s.name, value: s.dps, share: s.phase_share ?? s.share }));
     const comp = result.companion;
     if (comp && comp.dps > 0) {
       if (comp.choice !== "None" && comp.own_dps !== undefined && comp.effects_dps !== undefined) {
         // the companion's own damage and what it does for you (stun uplift, buffs) are two different things: two bars
         const t = result.total_dps;
-        if (comp.own_dps > 0) rows.push({ label: `Companion ${comp.choice}: damage`, value: comp.own_dps, share: t > 0 ? comp.own_dps / t : 0, highlight: true });
-        if (comp.effects_dps > 0) rows.push({ label: `Companion ${comp.choice}: buffs to you`, value: comp.effects_dps, share: t > 0 ? comp.effects_dps / t : 0, highlight: true });
-      } else rows.push({ label: comp.choice === "None" ? "Stun effect" : `Companion: ${comp.choice}`, value: comp.dps, share: comp.share, highlight: true });
+        if (comp.own_dps > 0) rows.push({ label: `Companion ${comp.choice}: damage`, value: comp.own_dps, share: comp.own_phase_share ?? (t > 0 ? comp.own_dps / t : 0), highlight: true });
+        if (comp.effects_dps > 0) rows.push({ label: `Companion ${comp.choice}: buffs to you`, value: comp.effects_dps, share: comp.effects_phase_share ?? (t > 0 ? comp.effects_dps / t : 0), highlight: true });
+      } else rows.push({ label: comp.choice === "None" ? "Stun effect" : `Companion: ${comp.choice}`, value: comp.dps, share: comp.phase_share ?? comp.share, highlight: true });
     }
-    return rows.sort((a, b) => b.value - a.value);
+    return rows.sort((a, b) => b.share - a.share);
   }, [result]);
 
-  const sortedSkills = useMemo(() => [...result.skills].sort((a, b) => b.dps - a.dps), [result]);
+  const sortedSkills = useMemo(() => [...result.skills].sort((a, b) => (b.phase_share ?? b.share) - (a.phase_share ?? a.share)), [result]);
   const ofTotal = (v: number) => (result.total_dps > 0 ? v / result.total_dps : null);
   const branchShare = (v: number, branchTotal: number) => (branchTotal > 0 ? formatPercent(v / branchTotal) : "–");
   const derivedRows = Object.entries(result.derived).filter(([k]) => !HIDDEN_DERIVED.has(k));
@@ -124,7 +124,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
                     {s.name}
                     {!s.unlocked && <span className="tag">locked</span>}
                   </th>
-                  <td className="num">{formatPercent(s.share)}</td>
+                  <td className="num">{formatPercent(s.phase_share ?? s.share)}</td>
                   <td className="num">{branchShare(s.boss_dps, result.boss_dps)}</td>
                   <td className="num">{branchShare(s.normal_dps, result.normal_dps)}</td>
                 </tr>
@@ -158,7 +158,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
                       "Stun effect (no companion)"
                     )}
                   </th>
-                  <td className="num">{formatPercent(c.share)}</td>
+                  <td className="num">{formatPercent(c.phase_share ?? c.share)}</td>
                   <td className="num">{branchShare(c.boss_dps, result.boss_dps)}</td>
                   <td className="num">{branchShare(c.normal_dps, result.normal_dps)}</td>
                 </tr>

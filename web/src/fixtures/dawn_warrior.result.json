@@ -92,7 +92,8 @@
    "share": 0.2393814086144023,
    "boss_dps": 2984162505.3754096,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.2393814086144023
   },
   {
    "key": "LUNA_DIVIDE",
@@ -101,7 +102,8 @@
    "share": 0.0767482074626448,
    "boss_dps": 956754011.8945491,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.0767482074626448
   },
   {
    "key": "COSMIC_MATTER",
@@ -110,7 +112,8 @@
    "share": 0.017854441880799345,
    "boss_dps": 222575998.37634262,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.017854441880799345
   },
   {
    "key": "COSMIC_MATTER_BLAST",
@@ -119,7 +122,8 @@
    "share": 0.034816161667558715,
    "boss_dps": 434023196.83386797,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.034816161667558715
   },
   {
    "key": "SOL_RUSH",
@@ -128,7 +132,8 @@
    "share": 0.003472170745190564,
    "boss_dps": 43284571.721898034,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.003472170745190564
   },
   {
    "key": "SOL_RUSH_ENHANCED",
@@ -137,7 +142,8 @@
    "share": 0.022463368485554226,
    "boss_dps": 280031529.46184736,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.022463368485554226
   },
   {
    "key": "TRUE_SIGHT",
@@ -146,7 +152,8 @@
    "share": 0.009996026892781715,
    "boss_dps": 124611885.39588515,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.009996026892781715
   },
   {
    "key": "COSMIC_SHOWER",
@@ -155,7 +162,8 @@
    "share": 0.10731670394994967,
    "boss_dps": 1337825213.6688495,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.10731670394994967
   },
   {
    "key": "EQUINOX_SLASH",
@@ -164,7 +172,8 @@
    "share": 0.11196156515774389,
    "boss_dps": 1395728710.599556,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.11196156515774389
   },
   {
    "key": "IMPALING_RAYS",
@@ -173,7 +182,8 @@
    "share": 0.04679458743214299,
    "boss_dps": 583347947.0180999,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04679458743214299
   },
   {
    "key": "IMPALING_RAYS_PIERCE",
@@ -182,7 +192,8 @@
    "share": 0.03802060228861617,
    "boss_dps": 473970206.9522061,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03802060228861617
   },
   {
    "key": "COSMIC_BURST",
@@ -191,7 +202,8 @@
    "share": 0.05849323429017873,
    "boss_dps": 729184933.7726249,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05849323429017873
   }
  ],
  "companion": {
@@ -233,7 +245,10 @@
    "dmg_n": 164270246145.93082,
    "upl_b": 40009788732.81886,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.23268152113243684,
+  "own_phase_share": 0.18683185611886427,
+  "effects_phase_share": 0.0458496650135726
  },
  "engine_on": false,
  "engine": null,

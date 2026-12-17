@@ -168,7 +168,8 @@
     "share": 0.25881456115911416,
     "boss_dps": 1.93411354136129e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.25881456115911416
    },
    {
     "key": "GUST_CHARM",
@@ -177,7 +178,8 @@
     "share": 0.03520028299685183,
     "boss_dps": 2630506711023326.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03520028299685183
    },
    {
     "key": "MARK_OF_ASSASSIN",
@@ -186,7 +188,8 @@
     "share": 0.11096200240730153,
     "boss_dps": 8292157538253265.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.11096200240730153
    },
    {
     "key": "TRIPLE_THROW",
@@ -195,7 +198,8 @@
     "share": 0.019130037044549467,
     "boss_dps": 1429581996039997.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.019130037044549467
    },
    {
     "key": "DARK_FLARE",
@@ -204,7 +208,8 @@
     "share": 0.098508465167414,
     "boss_dps": 7361508392948584.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.098508465167414
    },
    {
     "key": "VENOM",
@@ -213,7 +218,8 @@
     "share": 0.022342630706084436,
     "boss_dps": 1669658167791642.8,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.022342630706084436
    },
    {
     "key": "QUAD_STAR",
@@ -222,7 +228,8 @@
     "share": 0.12839703342174466,
     "boss_dps": 9595072236254252.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.12839703342174466
    },
    {
     "key": "SUDDEN_RAID_BURST",
@@ -231,7 +238,8 @@
     "share": 0.05627139551700807,
     "boss_dps": 4205144701801862.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.05627139551700807
    },
    {
     "key": "SUDDEN_RAID_DOT",
@@ -240,7 +248,8 @@
     "share": 0.013397951313573355,
     "boss_dps": 1001224929000443.6,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.013397951313573355
    },
    {
     "key": "TOXIC_VENOM",
@@ -249,7 +258,8 @@
     "share": 0.09811341538516592,
     "boss_dps": 7331986439858468.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.09811341538516592
    },
    {
     "key": "SHADOW_SHIFTER",
@@ -258,7 +268,8 @@
     "share": 0.05728238296315712,
     "boss_dps": 4280695493881950.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.05728238296315712
    }
   ],
   "companion": {
@@ -300,7 +311,10 @@
     "dmg_n": 2.2346386625363104e+17,
     "upl_b": 2.932205336192828e+17,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.1015798419180356,
+   "own_phase_share": 0.045526297336497594,
+   "effects_phase_share": 0.056053544581538
   },
   "engine_on": false,
   "engine": null,

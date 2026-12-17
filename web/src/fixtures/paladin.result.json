@@ -92,7 +92,8 @@
    "share": 0.4070852961063773,
    "boss_dps": 1.7219495546137092e+16,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.40708529610637717
   },
   {
    "key": "CLOSE_COMBAT",
@@ -101,7 +102,8 @@
    "share": 0.03582382224264593,
    "boss_dps": 1515328982532574.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03582382224264592
   },
   {
    "key": "NOBLE_DEMAND",
@@ -110,7 +112,8 @@
    "share": 0.051476388964658816,
    "boss_dps": 2177424384978362.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.0514763889646588
   },
   {
    "key": "HEAVENS_HAMMER",
@@ -119,7 +122,8 @@
    "share": 0.08006633124179798,
    "boss_dps": 3386764020711282.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.08006633124179795
   },
   {
    "key": "DIVINE_MARK_MAIN",
@@ -128,7 +132,8 @@
    "share": 0.04820773836507726,
    "boss_dps": 2039162170696211.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.048207738365077246
   },
   {
    "key": "DIVINE_MARK_DETONATION",
@@ -137,7 +142,8 @@
    "share": 0.027946514994247697,
    "boss_dps": 1182122997505050.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.02794651499424769
   },
   {
    "key": "DIVINE_JUDGMENT",
@@ -146,7 +152,8 @@
    "share": 0.08579299482041777,
    "boss_dps": 3628998901040885.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.08579299482041775
   },
   {
    "key": "MAGIC_CRASH",
@@ -155,7 +162,8 @@
    "share": 0.04541308686565249,
    "boss_dps": 1920949870945706.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.045413086865652486
   },
   {
    "key": "RUSH",
@@ -164,7 +172,8 @@
    "share": 0.03825782029701548,
    "boss_dps": 1618285829801188.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03825782029701547
   }
  ],
  "companion": {
@@ -206,7 +215,10 @@
    "dmg_n": 4.238042231392441e+17,
    "upl_b": 8.979240490382595e+16,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.17993000610210938,
+  "own_phase_share": 0.1496046049224333,
+  "effects_phase_share": 0.03032540117967609
  },
  "engine_on": false,
  "engine": null,

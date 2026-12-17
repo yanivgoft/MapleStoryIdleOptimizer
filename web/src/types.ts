@@ -79,7 +79,8 @@ export interface SkillResult {
   key: string;
   name: string;
   dps: number;
-  share: number; // of total DPS, 0..1
+  share: number; // of total DPS (dollars), 0..1
+  phase_share?: number; // each phase's own share, weighted by the phase's time share: what the app shows
   boss_dps: number;
   normal_dps: number;
   unlocked: boolean;
@@ -92,6 +93,9 @@ export interface CompanionResult {
   boss_dps: number;
   normal_dps: number;
   share: number;
+  phase_share?: number;
+  own_phase_share?: number;
+  effects_phase_share?: number;
   damage: number;
   uplift: number;
   // DPS split of `dps` (absent in older fixtures): the companion's own damage and what it does for the player (stun uplift, buff snapshots, boss-phase extension)

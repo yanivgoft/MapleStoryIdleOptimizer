@@ -1594,7 +1594,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.0,
-    "weighted_dps_change": 0.0
+    "weighted_dps_change": 0.0,
+    "exact_weighted_dps_change": 0.0
    },
    {
     "total_pct": 5,
@@ -1607,7 +1608,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.04808966717514185,
-    "weighted_dps_change": 0.010565347944904602
+    "weighted_dps_change": 0.010565347944904602,
+    "exact_weighted_dps_change": 0.010565347944904602
    },
    {
     "total_pct": 8,
@@ -1620,7 +1622,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.07240077503334441,
-    "weighted_dps_change": 0.016045104347092387
+    "weighted_dps_change": 0.016045104347092387,
+    "exact_weighted_dps_change": 0.016045104347092387
    },
    {
     "total_pct": 10,
@@ -1633,7 +1636,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.084824983153029,
-    "weighted_dps_change": 0.018982237960435633
+    "weighted_dps_change": 0.018982237960435633,
+    "exact_weighted_dps_change": 0.018982237960435633
    },
    {
     "total_pct": 12,
@@ -1646,7 +1650,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.09725075869963096,
-    "weighted_dps_change": 0.02191926676849376
+    "weighted_dps_change": 0.02191926676849376,
+    "exact_weighted_dps_change": 0.02191926676849376
    },
    {
     "total_pct": 13,
@@ -1659,7 +1664,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.10346420943533574,
-    "weighted_dps_change": 0.023387743820078022
+    "weighted_dps_change": 0.023387743820078022,
+    "exact_weighted_dps_change": 0.023387743820078022
    },
    {
     "total_pct": 15,
@@ -1672,7 +1678,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.15807053158485918,
-    "weighted_dps_change": 0.03294808388141646
+    "weighted_dps_change": 0.03294808388141646,
+    "exact_weighted_dps_change": 0.03294808388141646
    },
    {
     "total_pct": 16,
@@ -1685,7 +1692,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.1643229164674338,
-    "weighted_dps_change": 0.034416765710562514
+    "weighted_dps_change": 0.034416765710562514,
+    "exact_weighted_dps_change": 0.034416765710562514
    },
    {
     "total_pct": 18,
@@ -1698,7 +1706,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.17682872604890387,
-    "weighted_dps_change": 0.03735404775831652
+    "weighted_dps_change": 0.03735404775831652,
+    "exact_weighted_dps_change": 0.03735404775831652
    },
    {
     "total_pct": 20,
@@ -1711,7 +1720,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.18933586749979092,
-    "weighted_dps_change": 0.04029122609691793
+    "weighted_dps_change": 0.04029122609691793,
+    "exact_weighted_dps_change": 0.04029122609691793
    },
    {
     "total_pct": 21,
@@ -1724,7 +1734,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.19558991816684723,
-    "weighted_dps_change": 0.04175977818285426
+    "weighted_dps_change": 0.04175977818285426,
+    "exact_weighted_dps_change": 0.04175977818285426
    },
    {
     "total_pct": 24,
@@ -1737,7 +1748,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.21435390194829873,
-    "weighted_dps_change": 0.04616529415582704
+    "weighted_dps_change": 0.04616529415582704,
+    "exact_weighted_dps_change": 0.04616529415582704
    },
    {
     "total_pct": 28,
@@ -1750,7 +1762,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.28902543664414315,
-    "weighted_dps_change": 0.061385048683287424
+    "weighted_dps_change": 0.061385048683287424,
+    "exact_weighted_dps_change": 0.061385048683287424
    },
    {
     "total_pct": 32,
@@ -1763,7 +1776,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.3026633205922382,
-    "weighted_dps_change": 0.06511608576699834
+    "weighted_dps_change": 0.06511608576699834,
+    "exact_weighted_dps_change": 0.06511608576699834
    },
    {
     "total_pct": 36,
@@ -1776,7 +1790,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.33910070623438715,
-    "weighted_dps_change": 0.0731387472996039
+    "weighted_dps_change": 0.0731387472996039,
+    "exact_weighted_dps_change": 0.0731387472996039
    },
    {
     "total_pct": 40,
@@ -1789,7 +1804,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.3812382461316641,
-    "weighted_dps_change": 0.08223487102216476
+    "weighted_dps_change": 0.08223487102216476,
+    "exact_weighted_dps_change": 0.08223487102216476
    },
    {
     "total_pct": 44,
@@ -1802,7 +1818,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.41767275016542604,
-    "weighted_dps_change": 0.09025680345361575
+    "weighted_dps_change": 0.09025680345361575,
+    "exact_weighted_dps_change": 0.09025680345361575
    },
    {
     "total_pct": 52,
@@ -1815,7 +1832,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.484841385615276,
-    "weighted_dps_change": 0.10522590596176618
+    "weighted_dps_change": 0.10522590596176618,
+    "exact_weighted_dps_change": 0.10522590596176618
    },
    {
     "total_pct": 60,
@@ -1828,7 +1846,8 @@
     "boss_phase_time_factor": null,
     "boss_damage_change": null,
     "normal_dps_change": 0.5845103758408838,
-    "weighted_dps_change": 0.12632033668859877
+    "weighted_dps_change": 0.12632033668859877,
+    "exact_weighted_dps_change": 0.12632033668859877
    }
   ]
  },

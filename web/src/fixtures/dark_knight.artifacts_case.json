@@ -168,7 +168,8 @@
     "share": 0.35223280795298656,
     "boss_dps": 2.4288134163426124e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.3522328079529865
    },
    {
     "key": "MAGIC_CRASH",
@@ -177,7 +178,8 @@
     "share": 0.04066693073728533,
     "boss_dps": 2804179075487419.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.04066693073728532
    },
    {
     "key": "GUNGNIRS_DESCENT",
@@ -186,7 +188,8 @@
     "share": 0.10135450429908037,
     "boss_dps": 6988877080445570.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.10135450429908036
    },
    {
     "key": "EVIL_EYE_SHOCK",
@@ -195,7 +198,8 @@
     "share": 0.025055580256591502,
     "boss_dps": 1727701909288956.2,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.0250555802565915
    },
    {
     "key": "EVIL_EYE_OF_DOMINANT",
@@ -204,7 +208,8 @@
     "share": 0.03826908580989868,
     "boss_dps": 2638836217058312.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03826908580989867
    },
    {
     "key": "REVENGE_OF_THE_EVIL_EYE",
@@ -213,7 +218,8 @@
     "share": 0.20291755696091607,
     "boss_dps": 1.3992134566406462e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.20291755696091604
    },
    {
     "key": "RUSH",
@@ -222,7 +228,8 @@
     "share": 0.0325971265493153,
     "boss_dps": 2247727540126310.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03259712654931529
    }
   ],
   "companion": {
@@ -264,7 +271,10 @@
     "dmg_n": 8.930863740513993e+17,
     "upl_b": 1.0062357123547152e+17,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.20690640743392624,
+   "own_phase_share": 0.18605970638109065,
+   "effects_phase_share": 0.020846701052835568
   },
   "engine_on": false,
   "engine": null,

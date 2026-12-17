@@ -168,7 +168,8 @@
     "share": 0.3891113336897112,
     "boss_dps": 1.8931242576771708e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.3891113336897112
    },
    {
     "key": "CLOSE_COMBAT",
@@ -177,7 +178,8 @@
     "share": 0.03424209958950843,
     "boss_dps": 1665964050751318.2,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03424209958950843
    },
    {
     "key": "NOBLE_DEMAND",
@@ -186,7 +188,8 @@
     "share": 0.049203561403835576,
     "boss_dps": 2393876702958969.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.049203561403835576
    },
    {
     "key": "HEAVENS_HAMMER",
@@ -195,7 +198,8 @@
     "share": 0.07653117720320958,
     "boss_dps": 3723433770436513.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.07653117720320958
    },
    {
     "key": "DIVINE_MARK_MAIN",
@@ -204,7 +208,8 @@
     "share": 0.046079230934683746,
     "boss_dps": 2241870187392712.2,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.046079230934683746
    },
    {
     "key": "DIVINE_MARK_DETONATION",
@@ -213,7 +218,8 @@
     "share": 0.026712597643294925,
     "boss_dps": 1299634891242152.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.026712597643294925
    },
    {
     "key": "DIVINE_JUDGMENT",
@@ -222,7 +228,8 @@
     "share": 0.08200499245515311,
     "boss_dps": 3989748615014158.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.08200499245515311
    },
    {
     "key": "MAGIC_CRASH",
@@ -231,7 +238,8 @@
     "share": 0.043407971170354255,
     "boss_dps": 2111906698268497.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.043407971170354255
    },
    {
     "key": "RUSH",
@@ -240,7 +248,8 @@
     "share": 0.036568629774195824,
     "boss_dps": 1779155580977010.8,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.036568629774195824
    }
   ],
   "companion": {
@@ -282,7 +291,10 @@
     "dmg_n": 5.924867554910523e+17,
     "upl_b": 1.1741955877737434e+17,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.21613840613605337,
+   "own_phase_share": 0.18166079520734785,
+   "effects_phase_share": 0.0344776109287055
   },
   "engine_on": false,
   "engine": null,

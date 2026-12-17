@@ -240,6 +240,17 @@ class ModelBase:
             )
         boss = self.pb_total + (companion["boss_dps"] if companion else 0.0)
         normal = self.pn_total + (companion["normal_dps"] if companion else 0.0)
+        # Shares shown in the app: each phase's own share of its DPS, weighted by the phase's time share (CLAUDE.md bug 9: dollars of the pack phase, which hits many
+        # more targets, must not drown the boss phase).  ``share`` stays the dollar share of Total DPS.
+        wt = self.normal_weight
+        def phase_share(b, n):
+            return (1 - wt) * (b / boss if boss else 0.0) + wt * (n / normal if normal else 0.0)
+        for row in rows:
+            row["phase_share"] = phase_share(row["boss_dps"], row["normal_dps"])
+        if companion:
+            companion["phase_share"] = phase_share(companion["boss_dps"], companion["normal_dps"])
+            companion["own_phase_share"] = phase_share(companion["own_boss_dps"], companion["own_normal_dps"])
+            companion["effects_phase_share"] = phase_share(companion["effects_boss_dps"], companion["effects_normal_dps"])
         art = self.art_effects.report()
         if self.typed_info is not None and (self.typed_info["base"] or self.typed_info["notes"]):
             art["typed"] = dict(includes_artifacts=True, notes=list(self.typed_info["notes"]), typed=dict(self.typed_info["typed"]),

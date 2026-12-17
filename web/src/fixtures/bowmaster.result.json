@@ -92,7 +92,8 @@
    "share": 0.2603202250344927,
    "boss_dps": 7433576814373882.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.2603202250344927
   },
   {
    "key": "COVERING_FIRE",
@@ -101,7 +102,8 @@
    "share": 0.04403825873668173,
    "boss_dps": 1257534942000836.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04403825873668174
   },
   {
    "key": "QUIVER_CARTRIDGE",
@@ -110,7 +112,8 @@
    "share": 0.05199229023108568,
    "boss_dps": 1484666368649558.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05199229023108569
   },
   {
    "key": "ENCHANTED_QUIVER_DRAIN",
@@ -119,7 +122,8 @@
    "share": 0.03522095352185922,
    "boss_dps": 1005752293912398.6,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03522095352185923
   },
   {
    "key": "PHOENIX",
@@ -128,7 +132,8 @@
    "share": 0.07539067393096696,
    "boss_dps": 2152819150640335.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.07539067393096698
   },
   {
    "key": "ARROW_PLATTER",
@@ -137,7 +142,8 @@
    "share": 0.08727390828321983,
    "boss_dps": 2492150969168741.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.08727390828321985
   },
   {
    "key": "FLASH_MIRAGE",
@@ -146,7 +152,8 @@
    "share": 0.15291455409325835,
    "boss_dps": 4366553093357813.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.15291455409325835
   },
   {
    "key": "HURRICANE",
@@ -155,7 +162,8 @@
    "share": 0.13022934489991891,
    "boss_dps": 3718765373189373.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.13022934489991894
   },
   {
    "key": "FINAL_ATTACK_BOW",
@@ -164,7 +172,8 @@
    "share": 0.029727760319311805,
    "boss_dps": 848891359953379.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.02972776031931181
   }
  ],
  "companion": {
@@ -206,7 +215,10 @@
    "dmg_n": 1.8161049755948515e+17,
    "upl_b": 6.77995315504517e+16,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.13289203094920474,
+  "own_phase_share": 0.09897336750555849,
+  "effects_phase_share": 0.033918663443646246
  },
  "engine_on": false,
  "engine": null,

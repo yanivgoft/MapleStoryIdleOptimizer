@@ -92,7 +92,8 @@
    "share": 0.30783268409870007,
    "boss_dps": 1.5205913437510028e+16,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.30783268409870007
   },
   {
    "key": "THUNDER_BOLT",
@@ -101,7 +102,8 @@
    "share": 0.05580696452203283,
    "boss_dps": 2756678921917661.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05580696452203283
   },
   {
    "key": "GLACIER_WALL",
@@ -110,7 +112,8 @@
    "share": 0.04993051277401817,
    "boss_dps": 2466401699206102.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04993051277401817
   },
   {
    "key": "THUNDER_SPHERE",
@@ -119,7 +122,8 @@
    "share": 0.05220430664345801,
    "boss_dps": 2578719573621144.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05220430664345801
   },
   {
    "key": "FREEZING_BREATH",
@@ -128,7 +132,8 @@
    "share": 0.05287333832625143,
    "boss_dps": 2611767519407974.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05287333832625143
   },
   {
    "key": "BLIZZARD",
@@ -137,7 +142,8 @@
    "share": 0.017844751685109864,
    "boss_dps": 881471537800191.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.017844751685109864
   },
   {
    "key": "BLIZZARD_FINAL_ATTACK",
@@ -146,7 +152,8 @@
    "share": 0.059435029274256125,
    "boss_dps": 2935893285491544.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.059435029274256125
   },
   {
    "key": "FROZEN_ORB",
@@ -155,7 +162,8 @@
    "share": 0.08922375842554929,
    "boss_dps": 4407357689000957.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.08922375842554929
   },
   {
    "key": "ELQUINES",
@@ -164,7 +172,8 @@
    "share": 0.10409438482980751,
    "boss_dps": 5141917303834451.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.10409438482980751
   }
  ],
  "companion": {
@@ -206,7 +215,10 @@
    "dmg_n": 5.763460035624728e+17,
    "upl_b": 1.2181015344443522e+17,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.2107542694208167,
+  "own_phase_share": 0.1755262955526496,
+  "effects_phase_share": 0.0352279738681671
  },
  "engine_on": false,
  "engine": null,

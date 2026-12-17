@@ -92,7 +92,8 @@
    "share": 0.25120434991467055,
    "boss_dps": 6589127897105917.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.25120434991467055
   },
   {
    "key": "SEA_SERPENT_BURST",
@@ -101,7 +102,8 @@
    "share": 0.04983930951653641,
    "boss_dps": 1307292587964567.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04983930951653641
   },
   {
    "key": "SERPENT_ASSAULT",
@@ -110,7 +112,8 @@
    "share": 0.17934252921442548,
    "boss_dps": 4704181527054404.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.17934252921442548
   },
   {
    "key": "CORKSCREW_BLOW",
@@ -119,7 +122,8 @@
    "share": 0.0260569422736823,
    "boss_dps": 683477516639816.4,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.0260569422736823
   },
   {
    "key": "OCTOPUNCH",
@@ -128,7 +132,8 @@
    "share": 0.06995021323502834,
    "boss_dps": 1834804618598346.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.06995021323502834
   },
   {
    "key": "SEA_SERPENTS_RAGE",
@@ -137,7 +142,8 @@
    "share": 0.061978536331404314,
    "boss_dps": 1625706333914079.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.061978536331404314
   },
   {
    "key": "RAGING_SERPENT_ASSAULT",
@@ -146,7 +152,8 @@
    "share": 0.09113473659034052,
    "boss_dps": 2390477853854004.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.09113473659034052
   },
   {
    "key": "NAUTILUS_STRIKE",
@@ -155,7 +162,8 @@
    "share": 0.0649537694325263,
    "boss_dps": 1703747145841321.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.0649537694325263
   },
   {
    "key": "NAUTILUS_FINAL_ATTACK",
@@ -164,7 +172,8 @@
    "share": 0.025087715981219484,
    "boss_dps": 658054565148552.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.025087715981219484
   }
  ],
  "companion": {
@@ -206,7 +215,10 @@
    "dmg_n": 2.2668449714925418e+17,
    "upl_b": 8.89144888902235e+16,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.18045189751016633,
+  "own_phase_share": 0.13202644201860878,
+  "effects_phase_share": 0.04842545549155753
  },
  "engine_on": false,
  "engine": null,

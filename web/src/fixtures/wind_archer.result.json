@@ -92,7 +92,8 @@
    "share": 0.40756482234365693,
    "boss_dps": 2818708532.5948434,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.4075648223436569
   },
   {
    "key": "TRIFLING_WIND",
@@ -101,7 +102,8 @@
    "share": 0.0745363429501517,
    "boss_dps": 515491559.4870841,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.07453634295015168
   },
   {
    "key": "SONG_SPIRIT_ARROWS",
@@ -110,7 +112,8 @@
    "share": 0.05010846584884138,
    "boss_dps": 346548947.55434155,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05010846584884137
   },
   {
    "key": "STORM_BRINGER",
@@ -119,7 +122,8 @@
    "share": 0.049417337088467475,
    "boss_dps": 341769117.62990075,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04941733708846747
   },
   {
    "key": "SPIRALING_VORTEX",
@@ -128,7 +132,8 @@
    "share": 0.043067120577839485,
    "boss_dps": 297851172.60362697,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.043067120577839485
   },
   {
    "key": "PINPOINT_PIERCE_ARROW1",
@@ -137,7 +142,8 @@
    "share": 0.014902427192363782,
    "boss_dps": 103064828.90731493,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.01490242719236378
   },
   {
    "key": "PINPOINT_PIERCE_ARROW2",
@@ -146,7 +152,8 @@
    "share": 0.03341756400711878,
    "boss_dps": 231115070.88306984,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03341756400711878
   },
   {
    "key": "SONG_OF_HEAVEN",
@@ -155,7 +162,8 @@
    "share": 0.05894067634029039,
    "boss_dps": 407632303.4013025,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.058940676340290384
   }
  ],
  "companion": {
@@ -197,7 +205,10 @@
    "dmg_n": 96744022795.38927,
    "upl_b": 24198736770.26583,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.26804524365127014,
+  "own_phase_share": 0.21806007319533668,
+  "effects_phase_share": 0.04998517045593344
  },
  "engine_on": false,
  "engine": null,

@@ -92,7 +92,8 @@
    "share": 0.3976693026505757,
    "boss_dps": 1.0423690707996172e+16,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.39766930265057576
   },
   {
    "key": "PUNCTURE",
@@ -101,7 +102,8 @@
    "share": 0.05071396574275377,
    "boss_dps": 1329312295304002.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.050713965742753775
   },
   {
    "key": "PUNCTURE_WOUND",
@@ -110,7 +112,8 @@
    "share": 0.015026360220075188,
    "boss_dps": 393870309719704.25,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.015026360220075191
   },
   {
    "key": "ENHANCED_RAGING_BLOW",
@@ -119,7 +122,8 @@
    "share": 0.12716046953333765,
    "boss_dps": 3333124774440426.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.12716046953333765
   },
   {
    "key": "MAGIC_CRASH",
@@ -128,7 +132,8 @@
    "share": 0.04883567071524438,
    "boss_dps": 1280078506589039.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04883567071524439
   },
   {
    "key": "BEAM_BLADE",
@@ -137,7 +142,8 @@
    "share": 0.07212053568952365,
    "boss_dps": 1890420388780053.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.07212053568952366
   },
   {
    "key": "RUSH",
@@ -146,7 +152,8 @@
    "share": 0.039144890198609984,
    "boss_dps": 1026064183252568.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03914489019860999
   },
   {
    "key": "FLASH_SLASH",
@@ -155,7 +162,8 @@
    "share": 0.054554976021998935,
    "boss_dps": 1429992692031193.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05455497602199894
   }
  ],
  "companion": {
@@ -197,7 +205,10 @@
    "dmg_n": 3.086893179567247e+17,
    "upl_b": 5.827920466868732e+16,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.19477382922788075,
+  "own_phase_share": 0.16301122321698383,
+  "effects_phase_share": 0.03176260601089691
  },
  "engine_on": false,
  "engine": null,

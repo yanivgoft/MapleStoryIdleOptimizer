@@ -168,7 +168,8 @@
     "share": 0.3421507346043618,
     "boss_dps": 2.269091692930166e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.3421507346043618
    },
    {
     "key": "ANGEL_RAY",
@@ -177,7 +178,8 @@
     "share": 0.05657384938376159,
     "boss_dps": 3751891745087584.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.05657384938376159
    },
    {
     "key": "ANGEL_RAY_BOSS_PROC",
@@ -186,7 +188,8 @@
     "share": 0.006285983264862396,
     "boss_dps": 416876860565287.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.006285983264862396
    },
    {
     "key": "GENESIS",
@@ -195,7 +198,8 @@
     "share": 0.0727972326629285,
     "boss_dps": 4827801877870052.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.0727972326629285
    },
    {
     "key": "BAHAMUT",
@@ -204,7 +208,8 @@
     "share": 0.10919584899439275,
     "boss_dps": 7241702816805079.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.10919584899439275
    },
    {
     "key": "TRIUMPH_FEATHER",
@@ -213,7 +218,8 @@
     "share": 0.15399916224506113,
     "boss_dps": 1.0212990487147074e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.15399916224506113
    }
   ],
   "companion": {
@@ -255,7 +261,10 @@
     "dmg_n": 9.894332703057946e+17,
     "upl_b": 1.4598272172056803e+17,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.2589971888446318,
+   "own_phase_share": 0.2275509399639766,
+   "effects_phase_share": 0.031446248880655205
   },
   "engine_on": false,
   "engine": null,

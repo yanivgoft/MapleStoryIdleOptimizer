@@ -168,7 +168,8 @@
     "share": 0.37893586569546894,
     "boss_dps": 1.1556446998308192e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.37893586569546894
    },
    {
     "key": "PUNCTURE",
@@ -177,7 +178,8 @@
     "share": 0.048324928234319026,
     "boss_dps": 1473770425008446.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.048324928234319026
    },
    {
     "key": "PUNCTURE_WOUND",
@@ -186,7 +188,8 @@
     "share": 0.014318497254613045,
     "boss_dps": 436672718521021.25,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.014318497254613045
    },
    {
     "key": "ENHANCED_RAGING_BLOW",
@@ -195,7 +198,8 @@
     "share": 0.12117018407930123,
     "boss_dps": 3695339863165756.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.12117018407930123
    },
    {
     "key": "MAGIC_CRASH",
@@ -204,7 +208,8 @@
     "share": 0.04653511607749238,
     "boss_dps": 1419186335193318.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.04653511607749238
    },
    {
     "key": "BEAM_BLADE",
@@ -213,7 +218,8 @@
     "share": 0.06872307579130423,
     "boss_dps": 2095854878992048.2,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.06872307579130423
    },
    {
     "key": "RUSH",
@@ -222,7 +228,8 @@
     "share": 0.037300849615737576,
     "boss_dps": 1137567938534909.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.037300849615737576
    },
    {
     "key": "FLASH_SLASH",
@@ -231,7 +238,8 @@
     "share": 0.051984995897600236,
     "boss_dps": 1585391893943042.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.051984995897600236
    }
   ],
   "companion": {
@@ -273,7 +281,10 @@
     "dmg_n": 4.279927151157618e+17,
     "upl_b": 7.620642914761496e+16,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.23270648735416335,
+   "own_phase_share": 0.19700922157090536,
+   "effects_phase_share": 0.035697265783257985
   },
   "engine_on": false,
   "engine": null,

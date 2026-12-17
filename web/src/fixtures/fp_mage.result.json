@@ -92,7 +92,8 @@
    "share": 0.23079227279405923,
    "boss_dps": 1.3203880023340916e+16,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.23079227279405923
   },
   {
    "key": "IGNITE",
@@ -101,7 +102,8 @@
    "share": 0.031381127745180634,
    "boss_dps": 1795348868175649.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.031381127745180634
   },
   {
    "key": "POISON_BREATH",
@@ -110,7 +112,8 @@
    "share": 0.04293836325500037,
    "boss_dps": 2456551035933335.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.04293836325500037
   },
   {
    "key": "ELEMENTAL_DRAIN",
@@ -119,7 +122,8 @@
    "share": 0.06673774337806913,
    "boss_dps": 3818139775324498.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.06673774337806913
   },
   {
    "key": "POISON_MIST_BURST",
@@ -128,7 +132,8 @@
    "share": 0.005999804025530175,
    "boss_dps": 343255393941843.9,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.005999804025530175
   },
   {
    "key": "POISON_MIST_DOT",
@@ -137,7 +142,8 @@
    "share": 0.02838796163931409,
    "boss_dps": 1624106539854466.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.02838796163931409
   },
   {
    "key": "MIST_ERUPTION",
@@ -146,7 +152,8 @@
    "share": 0.0669469173207776,
    "boss_dps": 3830106846882375.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.0669469173207776
   },
   {
    "key": "CREEPING_TOXIN",
@@ -155,7 +162,8 @@
    "share": 0.019999346751767257,
    "boss_dps": 1144184646472813.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.019999346751767257
   },
   {
    "key": "METEOR_SHOWER_BURST",
@@ -164,7 +172,8 @@
    "share": 0.045189169191524894,
    "boss_dps": 2585322121645604.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.045189169191524894
   },
   {
    "key": "METEOR_PROC",
@@ -173,7 +182,8 @@
    "share": 0.03366961699872287,
    "boss_dps": 1926275857942936.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.03366961699872287
   },
   {
    "key": "FLAME_HAZE_BURST",
@@ -182,7 +192,8 @@
    "share": 0.02008407519623328,
    "boss_dps": 1149032054064712.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.02008407519623328
   },
   {
    "key": "FLAME_HAZE_DOT",
@@ -191,7 +202,8 @@
    "share": 0.09525058684027941,
    "boss_dps": 5449390941758766.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.09525058684027941
   },
   {
    "key": "IFRIT",
@@ -200,7 +212,8 @@
    "share": 0.09600921036943603,
    "boss_dps": 5492792629088245.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.09600921036943603
   },
   {
    "key": "FLAME_HAZE_FOG",
@@ -209,7 +222,8 @@
    "share": 0.02780464735905421,
    "boss_dps": 1590734487665675.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.02780464735905421
   }
  ],
  "companion": {
@@ -251,7 +265,10 @@
    "dmg_n": 5.961041192989265e+17,
    "upl_b": 1.4726222875879178e+17,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.18880915713505086,
+  "own_phase_share": 0.15203751510701455,
+  "effects_phase_share": 0.0367716420280363
  },
  "engine_on": false,
  "engine": null,

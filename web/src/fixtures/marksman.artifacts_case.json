@@ -168,7 +168,8 @@
     "share": 0.3383158417048506,
     "boss_dps": 1.1502668813863594e+16,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.3383158417048506
    },
    {
     "key": "COVERING_FIRE",
@@ -177,7 +178,8 @@
     "share": 0.050078336002383796,
     "boss_dps": 1702653091507726.8,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.050078336002383796
    },
    {
     "key": "BOLT_BURST",
@@ -186,7 +188,8 @@
     "share": 0.03633338957037291,
     "boss_dps": 1235327748789521.8,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03633338957037291
    },
    {
     "key": "FROSTPREY",
@@ -195,7 +198,8 @@
     "share": 0.09185453436722317,
     "boss_dps": 3123035216304123.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.09185453436722317
    },
    {
     "key": "SNIPE",
@@ -204,7 +208,8 @@
     "share": 0.12058836938160035,
     "boss_dps": 4099979678192263.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.12058836938160035
    },
    {
     "key": "ARROW_ILLUSION",
@@ -213,7 +218,8 @@
     "share": 0.11477050945529506,
     "boss_dps": 3902173641086495.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.11477050945529506
    },
    {
     "key": "BOLT_SURPLUS",
@@ -222,7 +228,8 @@
     "share": 0.07420244491940797,
     "boss_dps": 2522867817202388.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.07420244491940797
    }
   ],
   "companion": {
@@ -264,7 +271,10 @@
     "dmg_n": 3.203409544308506e+17,
     "upl_b": 7.897775795035714e+16,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.17385657459886614,
+   "own_phase_share": 0.14067244130981163,
+   "effects_phase_share": 0.033184133289054514
   },
   "engine_on": false,
   "engine": null,

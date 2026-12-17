@@ -168,7 +168,8 @@
     "share": 0.25198163703896487,
     "boss_dps": 8214628369289657.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.25198163703896487
    },
    {
     "key": "COVERING_FIRE",
@@ -177,7 +178,8 @@
     "share": 0.042627623448559235,
     "boss_dps": 1389665092309022.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.042627623448559235
    },
    {
     "key": "QUIVER_CARTRIDGE",
@@ -186,7 +188,8 @@
     "share": 0.050326871083866194,
     "boss_dps": 1640661390255125.8,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.050326871083866194
    },
    {
     "key": "ENCHANTED_QUIVER_DRAIN",
@@ -195,7 +198,8 @@
     "share": 0.034092754511622844,
     "boss_dps": 1111427450386388.1,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.034092754511622844
    },
    {
     "key": "PHOENIX",
@@ -204,7 +208,8 @@
     "share": 0.07297575680905596,
     "boss_dps": 2379017491903015.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.07297575680905596
    },
    {
     "key": "ARROW_PLATTER",
@@ -213,7 +218,8 @@
     "share": 0.08447834691707229,
     "boss_dps": 2754003162017580.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.08447834691707229
    },
    {
     "key": "FLASH_MIRAGE",
@@ -222,7 +228,8 @@
     "share": 0.14801638890100485,
     "boss_dps": 4825350139296008.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.14801638890100485
    },
    {
     "key": "HURRICANE",
@@ -231,7 +238,8 @@
     "share": 0.12605783324766817,
     "boss_dps": 4109498871964840.5,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.12605783324766817
    },
    {
     "key": "FINAL_ATTACK_BOW",
@@ -240,7 +248,8 @@
     "share": 0.028775519496303536,
     "boss_dps": 938085019103317.9,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.028775519496303536
    }
   ],
   "companion": {
@@ -282,7 +291,10 @@
     "dmg_n": 2.5532156616653094e+17,
     "upl_b": 8.876510060291854e+16,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.16066726854588217,
+   "own_phase_share": 0.12176945573764263,
+   "effects_phase_share": 0.038897812808239556
   },
   "engine_on": false,
   "engine": null,

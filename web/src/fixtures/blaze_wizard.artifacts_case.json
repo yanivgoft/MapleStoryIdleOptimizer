@@ -168,7 +168,8 @@
     "share": 0.3455918851359917,
     "boss_dps": 5892689227.8223715,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.3455918851359917
    },
    {
     "key": "ORBITAL_EXPLOSION",
@@ -177,7 +178,8 @@
     "share": 0.019232807017980507,
     "boss_dps": 327938703.4537669,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.019232807017980507
    },
    {
     "key": "FLAME_VORTEX",
@@ -186,7 +188,8 @@
     "share": 0.03217000323787514,
     "boss_dps": 548530910.8581702,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.03217000323787514
    },
    {
     "key": "FLAME_TEMPEST",
@@ -195,7 +198,8 @@
     "share": 0.028837330710008015,
     "boss_dps": 491705492.35306156,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.028837330710008015
    },
    {
     "key": "CINDER_MAELSTROM",
@@ -204,7 +208,8 @@
     "share": 0.02910471673653537,
     "boss_dps": 496264693.03443164,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.02910471673653537
    },
    {
     "key": "BLAZING_EXTINCTION_FOX",
@@ -213,7 +218,8 @@
     "share": 0.13190723656659994,
     "boss_dps": 2249151051.917654,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.13190723656659994
    },
    {
     "key": "BLAZING_EXTINCTION_LION",
@@ -222,7 +228,8 @@
     "share": 0.0,
     "boss_dps": 0.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.0
    },
    {
     "key": "TOWERING_INFERNO_FOX",
@@ -231,7 +238,8 @@
     "share": 0.05458230478617931,
     "boss_dps": 930683193.8969606,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.05458230478617931
    },
    {
     "key": "TOWERING_INFERNO_FOX_STRIKES",
@@ -240,7 +248,8 @@
     "share": 0.050033779387331036,
     "boss_dps": 853126261.0722139,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.050033779387331036
    },
    {
     "key": "TOWERING_INFERNO_LION",
@@ -249,7 +258,8 @@
     "share": 0.0,
     "boss_dps": 0.0,
     "normal_dps": 0.0,
-    "unlocked": true
+    "unlocked": true,
+    "phase_share": 0.0
    }
   ],
   "companion": {
@@ -291,7 +301,10 @@
     "dmg_n": 325917515024.3591,
     "upl_b": 58347692672.057335,
     "upl_n": 0.0
-   }
+   },
+   "phase_share": 0.3085399364214989,
+   "own_phase_share": 0.25965493351056745,
+   "effects_phase_share": 0.04888500291093147
   },
   "engine_on": false,
   "engine": null,

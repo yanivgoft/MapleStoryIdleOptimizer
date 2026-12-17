@@ -92,7 +92,8 @@
    "share": 0.15769466195258391,
    "boss_dps": 4558742397506082.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.15769466195258391
   },
   {
    "key": "SWIFT_FIRE",
@@ -101,7 +102,8 @@
    "share": 0.020645175875542987,
    "boss_dps": 596824505043212.1,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.020645175875542987
   },
   {
    "key": "SCURVY_SUMMONS",
@@ -110,7 +112,8 @@
    "share": 0.05411640241972391,
    "boss_dps": 1564433031889661.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.05411640241972391
   },
   {
    "key": "ALL_ABOARD",
@@ -119,7 +122,8 @@
    "share": 0.038625213014309115,
    "boss_dps": 1116603403062429.6,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.038625213014309115
   },
   {
    "key": "BLACKBOOT_BILL",
@@ -128,7 +132,8 @@
    "share": 0.00990883422284891,
    "boss_dps": 286451184347273.25,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.00990883422284891
   },
   {
    "key": "SIEGE_BOMBER",
@@ -137,7 +142,8 @@
    "share": 0.034358809358509115,
    "boss_dps": 993267362452389.6,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.034358809358509115
   },
   {
    "key": "BRAIN_SCRAMBLER",
@@ -146,7 +152,8 @@
    "share": 0.052243747029420855,
    "boss_dps": 1510297061667284.8,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.052243747029420855
   },
   {
    "key": "NAUTILUS_STRIKE",
@@ -155,7 +162,8 @@
    "share": 0.039520593119238605,
    "boss_dps": 1142487647942277.5,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.039520593119238605
   },
   {
    "key": "NAUTILUS_FINAL_ATTACK",
@@ -164,7 +172,8 @@
    "share": 0.017952459236908348,
    "boss_dps": 518981657650541.44,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.017952459236908348
   },
   {
    "key": "RAPID_FIRE",
@@ -173,7 +182,8 @@
    "share": 0.11576493738312363,
    "boss_dps": 3346609971818612.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.11576493738312363
   },
   {
    "key": "BROADSIDE_BURST",
@@ -182,7 +192,8 @@
    "share": 0.036030170365117825,
    "boss_dps": 1041584180460196.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.036030170365117825
   },
   {
    "key": "BROADSIDE_SUSTAINED",
@@ -191,7 +202,8 @@
    "share": 0.2515806645744353,
    "boss_dps": 7272861540063323.0,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.2515806645744353
   },
   {
    "key": "MAJESTIC_PRESENCE",
@@ -200,7 +212,8 @@
    "share": 0.055546686301453305,
    "boss_dps": 1605780631683939.2,
    "normal_dps": 0.0,
-   "unlocked": true
+   "unlocked": true,
+   "phase_share": 0.055546686301453305
   }
  ],
  "companion": {
@@ -242,7 +255,10 @@
    "dmg_n": 1.1917229817644066e+17,
    "upl_b": 1.0621352223461394e+17,
    "upl_n": 0.0
-  }
+  },
+  "phase_share": 0.11601164514678418,
+  "own_phase_share": 0.06352440815057217,
+  "effects_phase_share": 0.05248723699621201
  },
  "engine_on": false,
  "engine": null,
