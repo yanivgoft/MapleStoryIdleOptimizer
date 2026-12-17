@@ -273,13 +273,22 @@ def hold_floors(actions, entries, boss_ms=0):
 
 class Timeline:
     def potion_variants(self):
-        """{first-potion threshold %: (casts, potion uses)} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
-        evaluates the distinct ones with the full model."""
+        """{first-potion threshold %: rotation key} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
+        builds the model once per DISTINCT key.  The key is what the damage can see of a rotation: every cast's timing and amplification flag, and - only for the MP thresholds the
+        model reads (Element Amplification's / MP Eater's 35 %, Icy Soul Rock's 50 % and 75 %) - when the pool is at or above each.  MP amounts, costs and the potion moments themselves
+        are not part of it: two thresholds with the same key give the same Total DPS."""
+        marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule} | ({50, 75} if self.icy_equipped else set()))
         out = {}
         for threshold in potion_candidates(self.job):
-            casts, uses, _, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
-                                                   self.amp, self.eater, self.holds, agile=self.agile, threshold=threshold)
-            out[threshold] = (casts, tuple(uses))
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
+                                                       self.amp, self.eater, self.holds, agile=self.agile, threshold=threshold)
+            flags, last = [], None
+            for at, mp in balances or ():
+                state = tuple(100 * mp >= mark * self.capacity for mark in marks)
+                if state != last:
+                    flags.append((at, state))
+                    last = state
+            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else ())
         return out
 
     def sweet_spots(self):

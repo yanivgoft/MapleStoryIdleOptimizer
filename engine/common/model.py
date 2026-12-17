@@ -52,7 +52,7 @@ class ModelBase:
             inputs = dict(inputs, timeline_hold=hold)
             if hold:
                 from .potion import choose_potion
-                inputs = dict(inputs, timeline_potion=choose_potion(type(self), dict(inputs, timeline_potion=None)))     # the held skills change the rotation: choose the potion again
+                inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs, near=inputs.get("timeline_potion")))     # the held skills change the rotation: choose the potion again (around the first choice)
         self._build(Inputs(inputs))
         if self.content.timeline:
             from .event_damage import project
@@ -100,6 +100,9 @@ class ModelBase:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
+        if inp.raw("_timeline_only"):             # the potion choice enumerates its candidates from the bare timeline (engine/common/potion.py)
+            from .potion import TimelineOnly
+            raise TimelineOnly(ct.timeline)
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))

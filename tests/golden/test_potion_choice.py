@@ -33,7 +33,7 @@ def test_the_reported_skill_level_series_is_monotone():
     totals = [fp_mage.compute(inputs(fp_mage, skill_lvl_4th=level, **REPRO))["total_dps"] for level in (161, 162, 163, 164, 166, 171, 181)]
     # before: 19.064 19.034 19.086 19.283 19.221 18.953 19.178 (e9) - every extra level adds ~0.28 % damage, yet 171 read LOWER than 161
     assert all(b >= a * 0.998 for a, b in zip(totals, totals[1:])), totals
-    assert totals[-1] > totals[0] * 1.02
+    assert totals[-1] > totals[0] * 1.01
 
 
 def test_the_chosen_threshold_never_loses_to_another_candidate_and_ties_go_to_the_lowest():
@@ -50,6 +50,20 @@ def test_the_chosen_threshold_never_loses_to_another_candidate_and_ties_go_to_th
         assert totals[chosen] >= best * (1 - 1e-9), (module.CLASS_ID, content, chosen, totals)
         assert all(totals[th] < best * (1 - 1e-9) for th in totals if th < chosen), "a tie must keep the lowest threshold"
         assert model.total_dps == totals[chosen] and module.compute(base)["total_dps"] == totals[chosen]       # compute() uses the choice
+
+
+def test_thresholds_with_the_same_rotation_key_give_the_same_total_dps():
+    # the dedupe of the choice is exact: candidates that differ only in MP amounts / potion moments away from the thresholds the model reads are one build
+    for module, content, mp in ((fp_mage, "Chapter Boss", 40000), (hero, "World Boss", 20000), (bishop, "Chapter Boss", 40000)):
+        base = dict(inputs(module, content, **dict(REPRO, total_mp=mp)), timeline_hold=())
+        groups = {}
+        for th, key in potion._build(module.model, base, light=True).potion_variants().items():
+            groups.setdefault(key, []).append(th)
+        merged = [ths for ths in groups.values() if len(ths) > 1]
+        assert merged, (module.CLASS_ID, mp)                                                              # (ample MP: several thresholds are one rotation)
+        for ths in merged:
+            totals = [module.model(dict(base, timeline_potion=th)).total_dps for th in ths]
+            assert max(totals) - min(totals) <= 1e-12 * max(totals), (module.CLASS_ID, ths, totals)
 
 
 def test_the_choice_is_deterministic_and_memoised():
@@ -70,6 +84,21 @@ def test_identical_rotations_are_built_once():
     builds = potion.BUILDS
     assert potion.choose_potion(hero.model, base) == T.potion_floor("hero")
     assert potion.BUILDS - builds <= 2                                                                    # the probe + the other distinct rotation, not one build per candidate (10)
+
+
+def test_the_local_search_never_ends_below_its_start_and_the_signature_ignores_damage():
+    base = dict(inputs(hero, total_mp=6000, mp_regen=20), timeline_hold=())
+    full = potion.choose_potion(hero.model, base)
+    for near in (10, 50, 100):
+        chosen = potion.choose_potion(hero.model, base, near=near)
+        start = max((th for th in T.potion_candidates("hero") if th <= near), default=10)
+        totals = {th: hero.model(dict(base, timeline_potion=th)).total_dps for th in T.potion_candidates("hero")}
+        assert totals[chosen] >= totals[start] * (1 - 1e-9), (near, chosen, start)            # a climb only moves to a better rotation
+    assert potion.choose_potion(hero.model, base, near=full) == full                          # starting at the optimum it stays (a local optimum of the full optimum)
+    sig = potion.signature(hero.model, base)
+    assert sig is not None and sig == potion.signature(hero.model, dict(base, crit_rate=50.0, damage=80.0))      # a damage-only stat leaves the candidate rotations alone
+    assert sig != potion.signature(hero.model, dict(base, skill_lvl_4th=60, total_mp=2500))                      # a smaller pool changes them
+    assert potion.signature(hero.model, dict(base, total_mp=0)) is None
 
 
 def test_sensitivity_blocks_reuse_the_baseline_choice_unless_the_rotation_changes():

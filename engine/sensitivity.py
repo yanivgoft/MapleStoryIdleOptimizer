@@ -228,7 +228,9 @@ class _Base:
             self.inputs["timeline_hold"] = choose_hold(self.module.model, self.inputs)          # every block compares the same phase placement
             if self.inputs["timeline_hold"]:
                 from .common.potion import choose_potion
-                self.inputs["timeline_potion"] = choose_potion(self.module.model, dict(self.inputs, timeline_potion=None))     # the held skills change the rotation
+                self.inputs["timeline_potion"] = choose_potion(self.module.model, self.inputs, near=self.inputs.get("timeline_potion"))     # the held skills change the rotation (around the first choice)
+        from .common.potion import signature
+        self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -246,11 +248,11 @@ class _Base:
         return resolve_stars(self.inputs)
 
     # ---- block evaluation ----
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None):
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
         """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
         moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
         levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
-        ``rechoose`` True / False forces either."""
+        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``)."""
         d = dict(self.inputs)
         if overrides:
             d.update(overrides)
@@ -271,15 +273,16 @@ class _Base:
         if rechoose is None:
             rechoose = bool((overrides and any(k in RECHOOSE_KEYS for k in overrides)) or (sens and "mp_extra" in sens))
         if rechoose and _num(d.get("total_mp")) > 0:
-            from .common.potion import choose_potion
-            d["timeline_potion"] = choose_potion(self.module.model, d)
+            from .common.potion import choose_potion, signature
+            if self.potion_signature is None or signature(self.module.model, d) != self.potion_signature:        # (the same candidate rotations = only the damage moved: keep the choice)
+                d["timeline_potion"] = choose_potion(self.module.model, d, near=self.inputs.get("timeline_potion") if local else None)
         m = self.module.model(d)
         res = m.result()
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
-    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None):
+    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
         """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
-        return self.block(overrides, sens, rebuild, full_search, rechoose)
+        return self.block(overrides, sens, rebuild, full_search, rechoose, local)
 
     def weighted_ratio(self, new_boss, new_normal):
         w = self.w
@@ -778,7 +781,7 @@ def cdr_table(base):
     rows = []
     prev = None
     for cdr in CDR_SWEEP_VALUES:
-        total, _b, _n = base.block({"skill_cooldown_decrease": cdr}, {}, rebuild=True, full_search=True)
+        total, _b, _n = base.block({"skill_cooldown_decrease": cdr}, {}, rebuild=True, full_search=True, local=True)       # (a milestone table: the potion is searched around the baseline's choice)
         rows.append(dict(cdr=cdr, total_dps=total, step_gain=(total - prev) if prev is not None else 0.0,
                          pct_gain=(0 if base.total == 0 else (total - base.total) / base.total * 100)))
         prev = total
