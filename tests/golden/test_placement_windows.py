@@ -122,12 +122,20 @@ def test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom():
 
 def test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same():
     """The plan must not depend on how many dollars a phase happens to be worth (owner: 'casting Meteor against boss or normal monsters should generally have the SAME weight' with Equal):
-    scaling the normal branch (Normal Damage, enemies hit) or the boss branch (Boss Damage) by a large factor leaves the placement unchanged."""
+    scaling the normal branch (Normal Damage, enemies hit) or the boss branch (Boss Damage) by a large factor leaves the plan unchanged - or, where the per-skill scheduler (its proposals are ranked by
+    estimates and a rounding tie can take another path) ends in another plan, one of the same value: each plan scores within 0.1 % of the other in the scaled character."""
     inp = owner_case()
     plan = placement.choose_hold(fp_mage.model, inp)
     assert plan
     for over in (dict(normal_damage=400), dict(boss_damage=400), dict(max_enemies_hit=3)):
-        assert placement.choose_hold(fp_mage.model, dict(inp, **over)) == plan, over
+        scaled = dict(inp, **over)
+        got = placement.choose_hold(fp_mage.model, scaled)
+        if got == plan:
+            continue
+        pot = fp_mage.model(scaled).raw_inputs.get("timeline_potion")
+        ref = branch_totals(fp_mage.model(dict(scaled, timeline_hold=(), timeline_potion=pot)))
+        a, b = (objective(fp_mage.model(dict(scaled, timeline_hold=h, timeline_potion=pot)), ref) for h in (plan, got))
+        assert abs(a / b - 1) < 1e-3, (over, a, b)
 
 
 def test_the_objective_is_the_time_weighted_blend_of_relative_growth():
@@ -412,7 +420,7 @@ def test_the_stun_stage_never_lowers_the_plan_and_the_search_stays_bounded():
         started = time.time()
         with_stun = placement._choose(lambda i: (builds.append(1), fp_mage.model(i))[1], searched)
         assert len(builds) <= placement.MAX_EVALUATIONS and time.time() - started < 60
-        with patch.object(placement._Search, "stun_skills", lambda self: {}):
+        with patch.object(placement._Search, "stun_skills", lambda self: {}), patch.object(placement, "SCHEDULER", False):       # (the climbs without the stun stage: the scheduler only ever adds to a plan)
             without = placement._choose(fp_mage.model, searched)
         assert objective(fp_mage.model(dict(searched, timeline_hold=with_stun)), ref) >= objective(fp_mage.model(dict(searched, timeline_hold=without)), ref) * (1 - 1e-9), over
         again = placement._choose(fp_mage.model, searched)
