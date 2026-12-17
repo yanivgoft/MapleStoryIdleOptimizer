@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 68631389.72079304,
+     "gain": 68631389.71881701,
      "first": true,
-     "group": 68631389.72079304,
-     "factor": 1.0060000000001725
+     "group": 68631389.71881701,
+     "factor": 1.0059999999999998
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 1231845456.4916632,
+     "gain": 1231845456.4916313,
      "first": true,
-     "group": 1231845456.4916632,
-     "factor": 1.1076923076923104
+     "group": 1231845456.4916313,
+     "factor": 1.1076923076923078
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 270913380.4690213,
+     "gain": 270913380.4690264,
      "first": true,
-     "group": 270913380.4690213,
-     "factor": 1.0236842105263155
+     "group": 270913380.4690264,
+     "factor": 1.023684210526316
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 1609757118.5537028,
-   "pct": 14.073068825930735
+   "total_gain": 1533373438.2530441,
+   "pct": 13.405295546558715
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 100659371.59049645,
+     "gain": 103885667.45811027,
      "first": true,
-     "group": 100659371.59049645,
-     "factor": 1.008800000000253
+     "group": 103885667.45811027,
+     "factor": 1.009082054251012
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 686313897.1882107,
+     "gain": 670089283.8357352,
      "first": true,
-     "group": 686313897.1882107,
-     "factor": 1.0600000000000014
+     "group": 670089283.8357352,
+     "factor": 1.0585815866396762
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 817040353.7954673,
+     "gain": 789216267.6287514,
      "first": true,
-     "group": 817040353.7954673,
-     "factor": 1.0714285714285712
+     "group": 789216267.6287514,
+     "factor": 1.068996090931174
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 439944805.8898797,
+     "gain": 489183636.9599702,
      "first": true,
-     "group": 439944805.8898797,
-     "factor": 1.0384615384615394
+     "group": 489183636.9599702,
+     "factor": 1.0427661720647774
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 2170745493.581398,
-   "pct": 18.977428571458656
+   "total_gain": 1933052499.5477543,
+   "pct": 16.899431943319865
   },
-  "delta_pct": 4.9043597455279215,
-  "delta_dps": 560988375.0276952,
+  "delta_pct": 3.4941363967611494,
+  "delta_dps": 399679061.29471016,
   "better": "new",
-  "class_id": "night_walker",
   "baseline_total": 11438564953.136581,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "night_walker",
   "crit_rate_total": 60.0,
   "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 995107.1621507433,
    "Main Stat %": 35546005.624719426,
@@ -170,7 +173,10 @@
    "Skill Damage %": 54184229.01899637,
    "Attack Speed %": 55161796.73908265,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 61427783.21629151,
+   "Buff Duration Increase %": 56374007.04028103,
+   "Companion Summoning Time Increase %": 17259921.99255571
   }
  }
 }

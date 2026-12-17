@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 77999114136873.4,
+     "gain": 77999114170102.11,
      "first": true,
-     "group": 77999114136873.4,
-     "factor": 1.0012404906052366
+     "group": 77999114170102.11,
+     "factor": 1.001240490605765
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 816138396671447.0,
+     "gain": 816138396671495.9,
      "first": true,
-     "group": 816138396671447.0,
-     "factor": 1.0129797886148704
+     "group": 816138396671495.9,
+     "factor": 1.0129797886148713
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 385307950974106.06,
+     "gain": 0.0,
      "first": true,
-     "group": 385307950974106.06,
-     "factor": 1.0061279015613893
+     "group": 0.0,
+     "factor": 1.0
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 1285943264405802.5,
-   "pct": 2.045152122578431
+   "total_gain": 893125098827498.2,
+   "pct": 1.4204177914794225
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 114398700734081.0,
+     "gain": 123294599394304.62,
      "first": true,
-     "group": 114398700734081.0,
-     "factor": 1.0018193862210136
+     "group": 123294599394304.62,
+     "factor": 1.0019608657600476
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 3772658034213750.0,
+     "gain": 3838096376823680.0,
      "first": true,
-     "group": 3772658034213750.0,
-     "factor": 1.06
+     "group": 3838096376823680.0,
+     "factor": 1.0610407252714105
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 1591570213556144.0,
+     "gain": 1673955793051815.5,
      "first": true,
-     "group": 1591570213556144.0,
-     "factor": 1.0253121835977033
+     "group": 1673955793051815.5,
+     "factor": 1.026622436137136
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 291477998811231.06,
+     "gain": 316970686816960.4,
      "first": true,
-     "group": 291477998811231.06,
-     "factor": 1.0046356387910251
+     "group": 316970686816960.4,
+     "factor": 1.0050410721132272
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 5901418163619122.0,
-   "pct": 9.385560170203489
+   "total_gain": 5821860519150174.0,
+   "pct": 9.259032437638092
   },
-  "delta_pct": 7.340408047625058,
-  "delta_dps": 4615474899213320.0,
+  "delta_pct": 7.838614646158669,
+  "delta_dps": 4928735420322676.0,
   "better": "new",
-  "class_id": "dark_knight",
   "baseline_total": 6.287763390356245e+16,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "dark_knight",
   "crit_rate_total": 157.291,
-  "crit_priced_as_crit_damage": true,
+  "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 1007060598116.8906,
    "Main Stat %": 172941055313114.62,
@@ -170,7 +173,10 @@
    "Skill Damage %": 155142899151530.62,
    "Attack Speed %": 148394896549646.0,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 977091519534951.1,
+   "Buff Duration Increase %": 124036409577441.48,
+   "Companion Summoning Time Increase %": 69938899466163.164
   }
  }
 }

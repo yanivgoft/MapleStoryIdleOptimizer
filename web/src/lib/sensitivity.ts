@@ -93,6 +93,8 @@ export interface SummonRow {
   boss_damage_change: number | null;
   normal_dps_change: number;
   weighted_dps_change: number;
+  /** the whole model at this total (the player's own DPS moves too, e.g. a 2nd stun); preferred when present */
+  exact_weighted_dps_change?: number;
 }
 
 export interface SummonPart {

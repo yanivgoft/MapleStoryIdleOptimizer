@@ -37,18 +37,18 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 74796848.82552803,
+     "gain": 74796848.82752931,
      "first": true,
-     "group": 74796848.82552803,
-     "factor": 1.0059999999998395
+     "group": 74796848.82752931,
+     "factor": 1.006
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 1342507543.0582514,
+     "gain": 1342507543.058218,
      "first": true,
-     "group": 1342507543.0582514,
-     "factor": 1.1076923076923104
+     "group": 1342507543.058218,
+     "factor": 1.1076923076923078
     },
     {
      "stat": "Critical Rate %",
@@ -61,92 +61,95 @@
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 1758279603.4310906,
-   "pct": 14.104441277884018
+   "total_gain": 1674236002.0684564,
+   "pct": 13.430266341265284
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 109702044.94410777,
+     "gain": 113185525.09829417,
      "first": true,
-     "group": 109702044.94410777,
-     "factor": 1.0087999999997646
+     "group": 113185525.09829417,
+     "factor": 1.009079435313588
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 747968488.2753098,
+     "gain": 730075758.3741746,
      "first": true,
-     "group": 747968488.2753098,
-     "factor": 1.0600000000000014
+     "group": 730075758.3741746,
+     "factor": 1.0585646938194648
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 890438676.5182022,
+     "gain": 859867004.307363,
      "first": true,
-     "group": 890438676.5182022,
-     "factor": 1.0714285714285712
+     "group": 859867004.307363,
+     "factor": 1.0689761949429255
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 479466979.6636612,
+     "gain": 532975415.8929942,
      "first": true,
-     "group": 479466979.6636612,
-     "factor": 1.0384615384615394
+     "group": 532975415.8929942,
+     "factor": 1.0427538398406564
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 2365753093.3171988,
-   "pct": 18.977428571401056
+   "total_gain": 2106099595.4240425,
+   "pct": 16.8945587556535
   },
-  "delta_pct": 4.872987293517038,
-  "delta_dps": 607473489.8861082,
+  "delta_pct": 3.464292414388215,
+  "delta_dps": 431863593.35558605,
   "better": "new",
-  "class_id": "dawn_warrior",
   "baseline_total": 12466141471.254875,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "dawn_warrior",
   "crit_rate_total": 69.512,
   "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 1084502.008184908,
    "Main Stat %": 38739259.39759573,
@@ -170,7 +173,10 @@
    "Skill Damage %": 58333744.15237141,
    "Attack Speed %": 64759730.38593177,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 701245676.5545263,
+   "Buff Duration Increase %": 70695733.13199697,
+   "Companion Summoning Time Increase %": 21912051.653053176
   }
  }
 }

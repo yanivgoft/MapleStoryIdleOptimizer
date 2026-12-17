@@ -93,7 +93,7 @@ def test_meta_matches_engine_tables(client):
     assert m["milestones"] == cubes.CUBE_MILESTONES and m["csv_columns"] == cubes.CSV_COLUMNS and len(m["csv_columns"]) == 57
     assert "Companion Summoning Time Increase %" in m["stats_by_slot"]["boots"] and "Companion Summoning Time Increase %" not in m["stats_by_slot"]["head"]
     assert "Skill Cooldown Decrease (seconds)" in m["stats_by_slot"]["head"]
-    assert m["equipment"]["stats"] == equipment.DROPDOWN_STATS and len(m["equipment"]["stats"]) == 23 and m["equipment"]["lines"] == 5
+    assert m["equipment"]["stats"] == equipment.DROPDOWN_STATS and len(m["equipment"]["stats"]) == 21 + len(equipment.ENGINE_ONLY_STATS) and m["equipment"]["lines"] == 5
     ap = m["artifact_potentials"]
     assert ap["rarities"] == potentials.RARITIES and ap["line_min_star"] == {"Epic": [2, 4], "Unique": [1, 3], "Legendary": [1, 3, 5]} and len(ap["artifacts"]) == len(artifact_data.ARTIFACT_LABELS)
     assert {a["lines"] for a in ap["artifacts"]} == {2, 3} and ap["values"]["Damage %"]["Legendary"] == 14
@@ -264,9 +264,13 @@ def test_row_cache_hit_partial_and_invalidation():
     p = c.post(CUBES, json={**CASE, "gear": gear2, "only": ["head", "ring"]})
     assert p.headers["x-cache"] == "PARTIAL"
     assert c.post(CUBES, json={**CASE, "gear": gear2, "only": ["head", "ring"]}).headers["x-cache"] == "HIT"
-    # changing the boots' summoning-time lines moves the pricing for everybody
+    # (lines mode, 2026-12-17) changing the boots' summoning-time lines does not move the other rows: the typed total contains them and each row removes its OWN lines
     gear3 = [dict(g) for g in GEAR]
     gear3[1] = dict(gear3[1], lines=[{"stat": "Companion Summoning Time Increase %", "value": 12}])
+    typed20 = {**CASE, "companion_summon_time_increase_pct": 20}
+    assert c.post(CUBES, json={**typed20, "gear": GEAR, "only": ["head"]}).headers["x-cache"] == "MISS"
+    assert c.post(CUBES, json={**typed20, "gear": gear3, "only": ["head"]}).headers["x-cache"] == "HIT"
+    # ... unless the lines exceed the typed total (typed 0 here): the clamp makes every row's base depend on the gear
     assert c.post(CUBES, json={**CASE, "gear": gear3, "only": ["head"]}).headers["x-cache"] == "MISS"
     assert c.post(CUBES, json={**CASE, "gear": GEAR, "only": ["head"], "flat_attack": 123456}).headers["x-cache"] == "MISS"
 
@@ -301,21 +305,22 @@ def test_held_summoning_time_line_is_priced_from_b0_and_carries_its_removal_loss
     out = r.json()
     row = next(x for x in out["rows"] if x["potential_type"] == "Potential")
     g = _exact_factor(BT, "companion_summon_time_increase_pct", 10.0, 0.0)
-    assert row["current_value"] / out["baseline_total"] + 1 == pytest.approx(g, rel=1e-12)
+    assert 1 / (1 - row["current_value"] / out["baseline_total"]) == pytest.approx(g, rel=1e-12)       # (lines mode: the worn line is worth what removing it takes off)
     assert g > 1 and row["row_loss"] > 0 and row["row_loss"] == pytest.approx(out["baseline_total"] * (1 - 1 / g), rel=1e-12)
     assert row["line_loss"] == [pytest.approx(row["row_loss"]), None, None] and row["line_loss_pct"][0] == pytest.approx(row["row_loss"] / out["baseline_total"] * 100)
     bonus = next(x for x in out["rows"] if x["potential_type"] == "Bonus Potential")
     assert bonus["current_value"] == 0 and bonus["row_loss"] == 0 and bonus["line_loss"] == [None, None, None]
-    # the Bonus row's rerolls sit on top of the OTHER row's held 10: its rolls are priced from 10 (crossing 13.667 only when they really do), not from b0 = 0
-    inputs = dict(engine_inputs(BT), companion_potential_lines_pct=10)
-    sens = sensitivity.run(fp_mage, dict(inputs), which=["stats", "cdr", "summon_time"])
+    # the Bonus row's rerolls sit on top of the OTHER row's held 10: its rolls are priced from 10 (crossing 13.667 only when they really do), not from 0
+    inputs = dict(engine_inputs(BT))
+    sens = sensitivity.run(fp_mage, dict(inputs), which=["stats"])
     pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), fp_mage)
-    assert pricing.companion.b0 == 0.0
     model = cubes.CubeModel(pricing)
-    up = lambda extra, other: model.combined_dps_gain([(S_STAT, extra)], None, other) / pricing.baseline_dps + 1
-    assert up(5.0, 10.0) == pytest.approx(_exact_factor(BT, "companion_summon_time_increase_pct", 15.0, 10.0), rel=1e-12)
-    assert up(5.0, 10.0) > up(5.0, 0.0) and up(5.0, 10.0) > up(5.0, 20.0)
-    # nothing on the gear: the typed 10 is other sources, b0 = 10 (the old positive-only pricing of the same candidates); the held-line row value is 0
+    rows = [cubes._normalise_row(r) for r in engine_gear([held, {"slot": "boots", "potential_type": "Bonus Potential", "rarity": "unique", "lines": []}])]
+    bonus_row = next(r for r in rows if r["slot"] == "boots" and r["potential_type"] == "Bonus Potential")
+    bases = model.row_bases(bonus_row, rows)
+    up = lambda extra: model.combined_dps_gain([(S_STAT, extra)], None, 0.0, bases) / bases["_scale"] + 1
+    assert up(5.0) == pytest.approx(_exact_factor(BT, "companion_summon_time_increase_pct", 15.0, 10.0), rel=1e-12)
+    # nothing on the gear: the typed 10 is other sources (priced on top of it); the held-line row value is 0
     none = c.post(CUBES, json={**BT, "gear": [], "only": ["boots"]}).json()
     assert all(x["current_value"] == 0 and x["row_loss"] == 0 for x in none["rows"])
 
@@ -348,8 +353,8 @@ def test_cooldown_and_buff_rows_are_exact_and_row_cache_follows_the_base():
     rows = {(x["slot"], x["potential_type"]): x for x in a.json()["rows"]}
     base_total = a.json()["baseline_total"]
     head, belt = rows[("head", "Potential")], rows[("belt", "Potential")]
-    assert 1 + head["current_value"] / base_total == pytest.approx(_exact_factor(body, "skill_cooldown_decrease", 4.2, 1.7), rel=1e-12)
-    assert 1 + belt["current_value"] / base_total == pytest.approx(_exact_factor(body, "buff_duration_increase_pct", 35.0, 25.0), rel=1e-12)
+    assert 1 / (1 - head["current_value"] / base_total) == pytest.approx(_exact_factor(body, "skill_cooldown_decrease", 4.2, 1.7), rel=1e-12)
+    assert 1 / (1 - belt["current_value"] / base_total) == pytest.approx(_exact_factor(body, "buff_duration_increase_pct", 35.0, 25.0), rel=1e-12)
     assert head["row_loss"] > 0 and belt["row_loss"] > 0
     # edit the hat inside the typed total: ring stays cached (PARTIAL: head recomputed), edit it beyond the typed total: ring recomputed too
     gear2 = [dict(gear[0], lines=[{"stat": C_STAT, "value": 1.5}]), gear[1], gear[2]]
@@ -487,8 +492,9 @@ def test_equipment_matches_engine_directly(client):
     sens = sensitivity.run(fp_mage, dict(inputs), which=["stats"])
     rates, total = cubes.sweep_rates(sens), sens["baseline_total"]
     m = fp_mage.model(dict(inputs))
-    direct = equipment.compare({"attack": 1500, "lines": [("Damage %", 14), ("Critical Rate %", 3)]},
-                               {"attack": 2200, "lines": [("Final Damage %", 6), ("Min Damage %", 15), ("Damage %", 5)]}, rates, total, m.crit_rate)
+    from engine import line_pricing
+    direct = line_pricing.equipment_exact(fp_mage, dict(inputs), {"attack": 1500, "lines": [("Damage %", 14), ("Critical Rate %", 3)]},
+                                          {"attack": 2200, "lines": [("Final Damage %", 6), ("Min Damage %", 15), ("Damage %", 5)]}, equipment.STAT_TO_SWEEP_KEY)      # (whole items on the real model, 2026-12-17)
     for k in ("current", "new", "delta_pct", "delta_dps", "better"):
         _same(direct[k], out[k], k, rel=1e-9)       # (the timeline path re-evaluates the item on the model: total_new - total_base of ~1e10-sized totals carries ~1e-12 of cancellation noise)
     assert out["baseline_total"] == pytest.approx(total, rel=1e-12) and out["crit_priced_as_crit_damage"] is False

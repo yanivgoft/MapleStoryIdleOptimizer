@@ -137,6 +137,16 @@ def test_a_the_row_result_carries_the_removal_value_and_does_not_depend_on_the_o
     assert by["Potential"]["line_loss"][0] == by["Potential"]["row_loss"] and by["Potential"]["line_loss"][1] is None
 
 
+def test_a_the_stat_values_summoning_time_table_has_the_whole_model_column():
+    """``summon_time`` rows keep the workbook's companion-only ``weighted_dps_change`` and add ``exact_weighted_dps_change`` (the whole model: the player's DPS moves with a 2nd stun)."""
+    inp = inputs(fp_mage, "Breakthrough", comp=True, chapter_stage="30-5", companion_summon_time_increase_pct=12, companion_potential_lines_pct=12, boss_normal_weight_choice="More Boss",
+                 attack_speed=60)
+    rows = {r["total_pct"]: r for r in sensitivity.run(fp_mage, dict(inp), which=["summon_time"])["summon_time"]["rows"]}
+    w = weight(fp_mage, inp)
+    close(rows[12]["exact_weighted_dps_change"] + 1, growth(fp_mage, w, dict(inp, companion_summon_time_increase_pct=0), inp))
+    assert rows[0]["exact_weighted_dps_change"] == 0 and rows[12]["exact_weighted_dps_change"] > rows[12]["weighted_dps_change"] + 0.03
+
+
 # ---- (b) Skill Cooldown Decrease: Cubes and Equipment compare --------------------------------------------------------------------------------------------------------
 def test_b_cooldown_decrease_lines_cubes_and_equipment():
     inp = inputs(fp_mage, "World Boss", skill_cooldown_decrease=3.0)

@@ -5032,7 +5032,10 @@
    "Skill Damage %",
    "Attack Speed %",
    "Max MP (flat)",
-   "Max MP %"
+   "Max MP %",
+   "Skill Cooldown Decrease (seconds)",
+   "Buff Duration Increase %",
+   "Companion Summoning Time Increase %"
   ],
   "lines": 5,
   "attack_stat": "Attack (flat)",

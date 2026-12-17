@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 70969833314290.86,
+     "gain": 70969833306389.33,
      "first": true,
-     "group": 70969833314290.86,
-     "factor": 1.0012404906059027
+     "group": 70969833306389.33,
+     "factor": 1.0012404906057646
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 742587997094702.9,
+     "gain": 742587997094734.6,
      "first": true,
-     "group": 742587997094702.9,
-     "factor": 1.0129797886148704
+     "group": 742587997094734.6,
+     "factor": 1.0129797886148708
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 364866715409246.8,
+     "gain": 0.0,
      "first": true,
-     "group": 364866715409246.8,
-     "factor": 1.006377551020408
+     "group": 0.0,
+     "factor": 1.0
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 1184540100654750.5,
-   "pct": 2.070472479017882
+   "total_gain": 812636656966777.1,
+   "pct": 1.4204177914794003
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 104089088860959.92,
+     "gain": 112183288998774.88,
      "first": true,
-     "group": 104089088860959.92,
-     "factor": 1.0018193862219906
+     "group": 112183288998774.88,
+     "factor": 1.0019608657600472
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 3432666058570261.0,
+     "gain": 3492207097161375.0,
      "first": true,
-     "group": 3432666058570261.0,
-     "factor": 1.06
+     "group": 3492207097161375.0,
+     "factor": 1.0610407252714105
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 1448137891735770.2,
+     "gain": 1523098882073344.0,
      "first": true,
-     "group": 1448137891735770.2,
-     "factor": 1.0253121835977066
+     "group": 1523098882073344.0,
+     "factor": 1.0266224361371359
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 265209998962393.88,
+     "gain": 288405285697990.5,
      "first": true,
-     "group": 265209998962393.88,
-     "factor": 1.0046356387910251
+     "group": 288405285697990.5,
+     "factor": 1.005041072113227
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 5369582306215631.0,
-   "pct": 9.385560170310514
+   "total_gain": 5297194397313540.0,
+   "pct": 9.259032437638071
   },
-  "delta_pct": 7.315087691292632,
-  "delta_dps": 4185042205560880.5,
+  "delta_pct": 7.838614646158671,
+  "delta_dps": 4484557740346763.0,
   "better": "new",
-  "class_id": "fp_mage",
   "baseline_total": 5.721110097617096e+16,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "fp_mage",
   "crit_rate_total": 152.5,
-  "crit_priced_as_crit_damage": true,
+  "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 1024565094163.1787,
    "Main Stat %": 156794328712763.0,
@@ -170,7 +173,10 @@
    "Skill Damage %": 175613785569616.78,
    "Attack Speed %": 117935274758367.11,
    "Max MP (flat)": 0.0,
-   "Max MP %": 0.0
+   "Max MP %": 0.0,
+   "Skill Cooldown Decrease (seconds)": 1333165170647795.8,
+   "Buff Duration Increase %": 176697722762425.7,
+   "Companion Summoning Time Increase %": 74813343562358.95
   }
  }
 }

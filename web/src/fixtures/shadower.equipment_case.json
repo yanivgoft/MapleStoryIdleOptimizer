@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 121812926461327.61,
+     "gain": 121812926480482.6,
      "first": true,
-     "group": 121812926461327.61,
-     "factor": 1.0012404906055696
+     "group": 121812926480482.6,
+     "factor": 1.0012404906057646
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 1274581225305706.0,
+     "gain": 1274581225305444.5,
      "first": true,
-     "group": 1274581225305706.0,
-     "factor": 1.0129797886148735
+     "group": 1274581225305444.5,
+     "factor": 1.0129797886148708
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 591157051079498.9,
+     "gain": 0.0,
      "first": true,
-     "group": 591157051079498.9,
-     "factor": 1.006020089900009
+     "group": 0.0,
+     "factor": 1.0
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 1997548245612535.2,
-   "pct": 2.0342174716910133
+   "total_gain": 1394813045749667.5,
+   "pct": 1.4204177914794114
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 178658958809947.16,
+     "gain": 192551878713770.2,
      "first": true,
-     "group": 178658958809947.16,
-     "factor": 1.0018193862215021
+     "group": 192551878713770.2,
+     "factor": 1.0019608657600476
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 5891842755490790.0,
+     "gain": 5994039249670939.0,
      "first": true,
-     "group": 5891842755490790.0,
-     "factor": 1.0600000000000014
+     "group": 5994039249670939.0,
+     "factor": 1.0610407252714107
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 2485590092596289.0,
+     "gain": 2614253458134966.0,
      "first": true,
-     "group": 2485590092596289.0,
-     "factor": 1.0253121835977033
+     "group": 2614253458134966.0,
+     "factor": 1.026622436137136
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 455207580466323.6,
+     "gain": 495020070170419.8,
      "first": true,
-     "group": 455207580466323.6,
-     "factor": 1.0046356387910262
+     "group": 495020070170419.8,
+     "factor": 1.0050410721132275
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 9216374115891790.0,
-   "pct": 9.385560170257069
+   "total_gain": 9092127198425174.0,
+   "pct": 9.259032437638105
   },
-  "delta_pct": 7.3513426985660555,
-  "delta_dps": 7218825870279255.0,
+  "delta_pct": 7.838614646158693,
+  "delta_dps": 7697314152675506.0,
   "better": "new",
-  "class_id": "shadower",
   "baseline_total": 9.819737925817757e+16,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "shadower",
   "crit_rate_total": 158.12594834285716,
-  "crit_priced_as_crit_damage": true,
+  "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 1758567924901.3162,
    "Main Stat %": 269122458743631.44,
@@ -170,7 +173,10 @@
    "Skill Damage %": 336330587412553.06,
    "Attack Speed %": 146898451485451.06,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 1382745138315146.0,
+   "Buff Duration Increase %": 319035158582956.3,
+   "Companion Summoning Time Increase %": 58203926596501.72
   }
  }
 }

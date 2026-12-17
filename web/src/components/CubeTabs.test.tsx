@@ -167,14 +167,14 @@ describe("Equipment compare tab", () => {
   const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
   const view = (over: Partial<Parameters<typeof EquipmentView>[0]> = {}) =>
     strip(renderToString(<EquipmentView meta={meta} metaStatus={IDLE_STATUS} state={eqState} onState={noop} result={fx.equipment.result} status={IDLE_STATUS} {...over} />));
-  it("two editors with the 23-stat dropdown, the fixed Attack line and 5 lines each", () => {
+  it("two editors with the 26-stat dropdown, the fixed Attack line and 5 lines each", () => {
     const html = view({ result: null });
     for (const side of ["Current equip", "New equip"]) {
       expect(html).toContain(`aria-label="${side} attack"`);
       for (let i = 1; i <= 5; i++) expect(html).toContain(`aria-label="${side} line ${i} stat"`);
     }
     const select = html.match(/<select aria-label="Current equip line 1 stat"[\s\S]*?<\/select>/)![0];
-    expect((select.match(/<option /g) ?? []).length).toBe(24); // (none) + 21 workbook stats + the 2 engine-only MP stats
+    expect((select.match(/<option /g) ?? []).length).toBe(27); // (none) + 21 workbook stats + the 5 engine-only stats (Max MP flat / %, Cooldown Decrease, Buff Duration, Summoning Time)
     expect(html).toContain("Waiting for the first comparison");
     expect(html).toContain('value="1500"');
   });
@@ -187,8 +187,7 @@ describe("Equipment compare tab", () => {
     expect(html).toContain('aria-label="New equip result"');
     const dup = compareEquip({ current: { attack: 0, lines: [{ stat: "Damage %", value: 5 }, { stat: "Damage %", value: 6 }] }, new: { attack: 0, lines: [] } }, fx.equipment.result.rate_by_stat, fx.equipment.result.baseline_total);
     expect(view({ result: { ...fx.equipment.result, ...dup } })).toContain("same stat"); // a second line of the same stat merges into the first
-    expect(html).toContain("crit rate is at or above 100%"); // the fixture's sample character is over the cap (152.5%): its Critical Rate line is priced as Critical Damage
-    expect(view({ result: { ...fx.equipment.result, crit_priced_as_crit_damage: false } })).not.toContain("crit rate is at or above 100%");
+    expect(html).not.toContain("crit rate is at or above 100%"); // (2026-12-17) Critical Rate lines are no longer priced as Critical Damage: the whole model is evaluated
     expect(view({ result: { ...fx.equipment.result, better: "current", delta_pct: -2.5 } })).toContain("Your current equip is better");
   });
   it("states: loading, pending, error with retry, 501", () => {

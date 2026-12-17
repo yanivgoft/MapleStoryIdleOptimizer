@@ -16,6 +16,10 @@ Methodology = the script's (see its docstring): every cube re-rolls all 3 lines,
 from the full line1 x line2 x line3 enumeration (``combined_dps_gain``: same-stat lines add, different stats multiply), Skill Cooldown Decrease is priced
 from the CDR milestone curve and Companion Summoning Time from the companion model (both step functions).
 
+LINES MODE (2026-12-17, the default of ``pricing_from_sensitivity`` with the character's inputs; ``Pricing.line_curves``): the typed stats contain every worn line, a worn line is worth
+f(typed) against f(typed - own) and a roll f(typed - own + candidate) against f(typed), every stat with a non-linear response being read off the whole class model (see
+``line_pricing`` and KNOWN_GAPS "Lines priced by removal"); the paragraph below describes the 2026-11-25 behaviour that ``exact_stats="legacy"`` keeps.
+
 Step / capped stats (2026-11-25): Skill Cooldown Decrease, Buff Duration Increase % and Companion Summoning Time are priced on the REAL model at every total
 (``ExactCurve`` / ``CompanionPricing``, memoised per total) when the pricing comes from ``pricing_from_sensitivity`` with ``inputs``.  The Inputs value INCLUDES every
 line of that stat on the gear (both potential tracks, any slot), so b0 = max(0, typed - all held lines) and a row is priced on top of ``b0 + the OTHER rows' lines``
@@ -577,7 +581,8 @@ class CubeModel:
             base, exceeds = curve.row_base(o, held.get(cid, {}))
             bases[cid] = base
             if exceeds:
-                self.notes.add(f"{self.EXCEED_TAGS.get(cid, 'lines')}_lines_exceed_inputs:{state['slot']}/{state['potential_type']}")
+                tag = self.EXCEED_TAGS.get(cid)
+                self.notes.add(f"{tag + '_' if tag else ''}lines_exceed_inputs:{state['slot']}/{state['potential_type']}")
         for stat, o in lin_own.items():
             bases[("lin", stat)] = o
         g_own = self.lines_factor(state["lines"], bases)

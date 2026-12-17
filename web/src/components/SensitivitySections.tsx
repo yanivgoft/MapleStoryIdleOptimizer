@@ -65,7 +65,7 @@ export function SummonTable({ part }: { part: SummonPart }) {
               <td className="num">{sig(r.summon_time_increase_pct)}</td>
               <td className="num">{sig(r.summon_time_s, 4)}</td>
               <td className="num">{sig(r.window_s, 4)}</td>
-              <td className={`num${r.weighted_dps_change < 0 ? " neg" : ""}`}>{frac(r.weighted_dps_change)}</td>
+              <td className={`num${(r.exact_weighted_dps_change ?? r.weighted_dps_change) < 0 ? " neg" : ""}`}>{frac(r.exact_weighted_dps_change ?? r.weighted_dps_change)}</td>
               <td className="num">{frac(r.normal_dps_change)}</td>
               {part.boss_phase_content && <td className="num">{frac(r.avg_boss_dps_change)}</td>}
             </tr>

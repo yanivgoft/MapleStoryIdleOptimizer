@@ -729,6 +729,10 @@ def summon_time_table(base):
     tb0 = m.content.boss_appear
     tbp = max(0.000001, (teff - tb0) if tb0 > 0 else 1)
     results = {x: comp_mod.run(host, choice, lvl, b0 + x) for x in COMPANION_POT_TOTALS}
+    # the WHOLE model at every total (2026-12-17): the companion-only columns above hold the player's DPS fixed, so a stun that raises the PLAYER's boss damage (Blaze Wizard's
+    # 2nd Maelstrom) is invisible in ``weighted_dps_change``; ``exact_weighted_dps_change`` is the real gain (Arwen's Glass Shoes is added by the model itself)
+    typed_wo_lines = max(0, _num(base.inputs.get("companion_summon_time_increase_pct")) - own_lines)
+    exact = {x: base.block({"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True) for x in COMPANION_POT_TOTALS}
 
     def dm(r):
         return pb * tbp + r["dmg_b"] + r["upl_b"] + r["ext"]
@@ -749,6 +753,8 @@ def summon_time_table(base):
         row["normal_dps_change"] = ((pn + r["comp_norm_dps"]) / (pn + r0["comp_norm_dps"]) - 1) if (pn + r0["comp_norm_dps"]) != 0 else 0.0
         row["weighted_dps_change"] = ((1 - w) * _ratio_div(pb + r["comp_boss_dps"], pb + r0["comp_boss_dps"])
                                       + w * _ratio_div(pn + r["comp_norm_dps"], pn + r0["comp_norm_dps"]) - 1)
+        e0, e = exact[0], exact[x]
+        row["exact_weighted_dps_change"] = (1 - w) * _ratio_div(e[1], e0[1]) + w * _ratio_div(e[2], e0[2]) - 1
         rows.append(row)
     return dict(b0=b0, companion=choice, companion_level=lvl, boss_phase_content=tb0 > 0, rows=rows)
 

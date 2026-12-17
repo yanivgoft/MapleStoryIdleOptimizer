@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 37465696841005.805,
+     "gain": 37465696846900.61,
      "first": true,
-     "group": 37465696841005.805,
-     "factor": 1.0012404906055696
+     "group": 37465696846900.61,
+     "factor": 1.0012404906057648
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 392019756636244.8,
+     "gain": 392019756636358.75,
      "first": true,
-     "group": 392019756636244.8,
-     "factor": 1.0129797886148673
+     "group": 392019756636358.75,
+     "factor": 1.012979788614871
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 163606936342847.12,
+     "gain": 0.0,
      "first": true,
-     "group": 163606936342847.12,
-     "factor": 1.0054170317023758
+     "group": 0.0,
+     "factor": 1.0
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 595907857247921.9,
-   "pct": 1.973053115328982
+   "total_gain": 428999156657876.0,
+   "pct": 1.4204177914794225
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 54949688700141.85,
+     "gain": 59222699294943.19,
      "first": true,
-     "group": 54949688700141.85,
-     "factor": 1.0018193862215021
+     "group": 59222699294943.19,
+     "factor": 1.0019608657600476
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 1812139326462731.2,
+     "gain": 1843571646335545.8,
      "first": true,
-     "group": 1812139326462731.2,
-     "factor": 1.0599999999999987
+     "group": 1843571646335545.8,
+     "factor": 1.0610407252714105
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 764486722267399.5,
+     "gain": 804059391505798.9,
      "first": true,
-     "group": 764486722267399.5,
-     "factor": 1.0253121835977033
+     "group": 804059391505798.9,
+     "factor": 1.026622436137136
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 140007055941516.0,
+     "gain": 152252083731897.75,
      "first": true,
-     "group": 140007055941516.0,
-     "factor": 1.004635638791024
+     "group": 152252083731897.75,
+     "factor": 1.0050410721132272
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 2834657114234086.5,
-   "pct": 9.385560170256559
+   "total_gain": 2796442800873072.0,
+   "pct": 9.259032437638092
   },
-  "delta_pct": 7.412507054927577,
-  "delta_dps": 2238749256986164.5,
+  "delta_pct": 7.838614646158669,
+  "delta_dps": 2367443644215196.0,
   "better": "new",
-  "class_id": "marksman",
   "baseline_total": 3.020232210771283e+16,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "marksman",
   "crit_rate_total": 152.5,
-  "crit_priced_as_crit_damage": true,
+  "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 540878334201.9653,
    "Main Stat %": 82773320905288.7,
@@ -170,7 +173,10 @@
    "Skill Damage %": 78864378361822.88,
    "Attack Speed %": 70629484923377.5,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 803462431373372.2,
+   "Buff Duration Increase %": 39592798721634.79,
+   "Companion Summoning Time Increase %": 29797612628838.848
   }
  }
 }

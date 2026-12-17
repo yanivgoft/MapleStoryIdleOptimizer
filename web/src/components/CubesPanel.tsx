@@ -539,6 +539,10 @@ export function noteText(n: string): string {
     return `${n.split(":")[1]}: the Buff Duration lines you entered exceed the Buff Duration on the Calculator tab; the rest of the character counts as 0.`;
   if (n.startsWith("companion_lines_exceed_inputs:"))
     return `${n.split(":")[1]}: the Companion Summoning Time lines you entered exceed the value on the Calculator tab; the rest of the character counts as 0.`;
+  if (n.startsWith("mp_lines_exceed_inputs:"))
+    return `${n.split(":")[1]}: the Max MP % lines you entered exceed the MP % you typed on the Calculator tab; the rest of the character counts as 0.`;
+  if (n.startsWith("lines_exceed_inputs:"))
+    return `${n.split(":")[1]}: the lines you entered on the cube rows exceed the matching stat on the Calculator tab; the rest of the character counts as 0.`;
   if (n.startsWith("mock mode")) return n;
   return n;
 }

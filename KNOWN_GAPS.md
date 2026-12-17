@@ -2679,3 +2679,62 @@ is slow)?  (3) The Breakthrough boss's spawn / walk-in margin (E depends on a 0.
 extra passes, e.g. FP Mage Enhancement 0.86 -> 1.16, Ice / Lightning 0.85 -> 1.14, Bishop 0.97 -> 1.24), 17 went DOWN by 0.5-2.5 pp (Breakthrough / Hero Dungeon: the objective gives up Total DPS for the weighted gain and the pack's discrete
 stun windows, e.g. Dawn Warrior Hero Dungeon 1.25 -> 1.14); the envelope test passes unchanged.  `api/tests/test_timeline.py` follows the new plan of the observed 39-2 profile; `test_placement.py` / `test_placement_windows.py` assert the objective
 instead of Total DPS; `test_defense.py` pins `timeline_hold=()` (the order search would re-plan between the two runs).  No workbook golden, engine-native snapshot (they pin Average mode) or web fixture moved.
+
+## Lines priced by removal (2026-12-17, engine / API / web only; owner report)
+
+**Bug report.**  A line already worn was priced as "what adding that much MORE would give" (the marginal rate at the current total); the true value of a worn line is what happens when it is REMOVED, and the value of a
+candidate roll is what happens when it REPLACES the worn lines.  Root causes of the four reported cases:
+* (a) **Companion Summoning Time**: `CompanionPricing` ran the companion model alone with the PLAYER's DPS frozen (`player_boss` / `player_norm`), so a summon time that gives a 2nd stun (Blaze Wizard, Breakthrough: stuns raise the player's boss damage) was priced at the
+  companion's own DPS change only (Breakthrough 30-5, attack speed 60: 5 % against 13-17 % from two full runs).  The same flaw was in the Stat values "summoning time potential" table's `weighted_dps_change`.
+* (b) **Cooldown Decrease / Buff Duration** were exact in Cubes only (2026-11-25); Equipment compare had no such stats and priced everything by rate.
+* (c) **Critical Rate**: marginal rate (0 at 202 % crit rate) plus the "past the cap, price it as Critical Damage" substitution (bug 13) - blind to Ring of Cycles' Basic Attack Damage (it grows to 200 % total), Book of Ancient / Rainbow dependents: a worn 15 % line at 202 % was worth ~0, removing it
+  (202 -> 187) really loses 3.1 % of Total DPS in the test character.
+* (d) **Min Damage vs Max Damage**: the spread is `(min(min, max) + max) / 2`; with min >= max a Min Damage line has marginal rate 0 although taking it out drops the effective minimum below the maximum (15 % line, min 314 / max 312: 2.1 % of Total DPS).
+Beyond the cases: the roll's EV was `Total x (G(roll) - G(worn))` with every G measured against the CURRENT total instead of the base state without the worn lines (overstating EV by the worn lines' own factor), and multiplicative / diminishing-returns stats (Final Damage, Defense
+Penetration, Attack Speed) were un-composed as if additive.
+
+**What is exact now** (`engine/line_pricing.py`, `engine/cubes.py` "lines mode", the default of `pricing_from_sensitivity(sens, inputs, ...)`; `exact_stats="legacy"` = the 2026-11-25 behaviour, `exact_stats=None` / `Pricing.from_dict` = the workbook table, untouched for `cubes_golden.json`):
+* The typed Inputs / preset numbers CONTAIN every worn line.  A row's base state = typed minus the row's OWN lines of each stat (the other rows' lines stay); `G(lines)` = DPS with those lines over the base state; a roll is worth `scale x (G(roll) - 1)`, `scale` = the base state's DPS = Total / G(worn).  So
+  `current_value` = Total x (1 - 1/G(worn)) = `row_loss` (what removing the row takes off) and a reroll's EV = `Total x (G(roll)/G(worn) - 1)` = f(typed - own + candidate) against f(typed) in % of Total.  `line_loss` removes one line while the others stay.
+* Priced by running the WHOLE class model at the composed typed total (`LineRunner`, with the Stat values' block-only terms `_stat_sens`: Book of Ancient's dependent Crit Damage, the main stat's flat-Attack channel, passive levels ...; memoised per total, shared by all rows of a pricing):
+  Critical Rate, Attack Speed (diminishing returns, factor 150), Defense Penetration (factor 100), All Skill Level, Basic Attack Target Increase, Cooldown Decrease, Buff Duration, Companion Summoning Time (the companion's whole effect incl. stuns), Max MP %.
+  Lines of one stat combine by the stat's kind (additive; Attack Speed / Def Pen / Final Damage multiplicatively).  Main stat flat / % (and "Main Stat Per Level" / "% per 4 Levels"): a parabola through 3 model runs, CHECKED by a 4th run (`SmoothCurve`; falls back to a run per total if the check fails).
+  Final Damage: analytic `(1 + FD)` ratio (`MultCurve`).  Min / Max Damage: the analytic spread of the model's EFFECTIVE min / max, jointly (`PairCurve`).  Both analytic curves are asserted equal to the full model in all 16 classes (`test_final_damage_and_min_max_curves_equal_the_full_model_in_every_class`).
+* Stats without a curve (Damage %, Critical Damage %, Skill / Basic Attack Damage %, Boss / Normal ..., sub stats, Dex %, flat Attack) keep the linear rate, now measured against the row's base state (`1 + lines x rate / (Total - worn x rate)`): EXACTLY the old numbers for rows without worn lines and for a roll on the same stat as the worn line;
+  a roll on ANOTHER stat than a worn line gets the second-order cross term `-eps_worn x delta_roll` (the worn line's removal leaves a weaker character: what two plain runs give).
+* Lines of ONE stat in one roll (about 1 % of rerolls) outside the slot's own special stat are priced as the product of their single lines instead of a model run per sum (`lines_factor(special=...)`); the worn lines themselves are always priced exactly.  Several STATS on one row multiply independent factors (cross terms between, say, Attack Speed and
+  Defense Penetration are ignored; one test pins the mixed row within 1 % of the joint run).
+* **Equipment compare** (`line_pricing.equipment_exact`, API `run_equipment`): the typed stats contain the CURRENT item, so B = typed minus its lines; current = B + current (= typed), new = B + new, each ONE model run with every changed stat applied together (no product approximation).  A side's `pct` = its value over the empty slot in % of Total DPS
+  (the current one: what removing it takes off); `delta_pct` = new - current = the change of Total DPS by swapping; per-line `gain` = what removing that line alone takes off its item.  The old rate-based `equipment.compare` stays as the frozen workbook sheet (`tests/golden/test_equipment.py`) and as the web's mock-mode estimate.  New engine-only dropdown stats:
+  Skill Cooldown Decrease, Buff Duration Increase %, Companion Summoning Time Increase % (26 stats).  `crit_priced_as_crit_damage` is always false now (the cap substitution of bug 13 is gone from the app; it remains in the table path `dps_per_unit_table` for the workbook comparisons); the old "timeline: line gains are estimates" note is gone.
+* Stat values: the summoning-time table's rows gain `exact_weighted_dps_change` (the whole model); the web shows it.
+* Blended content (Breakthrough / Hero Dungeon): each stat's growth blends the two branches by the time weight (bug 9), different stats multiply the BLENDED factors, and a worn line's value is `Total x (1 - 1/G)` with G the growth from without to with (the direction-invariant convention of item 15); the two directions of a removal are not exact inverses under the blend (as for the artifact rows).
+* API: the pricing cache key no longer contains the gear's summoning-time lines; the row cache key holds the gear-wide lines of a model-priced stat only when they exceed the typed total (then the base is clamped: note `<cdr|buff|companion|mp>_lines_exceed_inputs:slot/type`, or `lines_exceed_inputs:` for the others).  `cubes_pricing` runs only the Stat values `stats` part (no cooldown / summoning-time tables).  Equipment compare keeps a cached `LineRunner` per character (edits of the two items reuse every shared state).
+* Typed value convention unchanged: the Calculator numbers contain the worn gear; rows that are not entered on the Cubes tab are "other sources" and are never taken out.  A held line above the typed total is noted and the base clamps at 0.
+
+**Linearity audit** (max relative error of `rate x value` against the exact model for the roll values of that stat, adding at the typed total / removing, 4 classes x 3 characters; error measured against the larger of the two numbers):
+| stat | add | remove | pricing now |
+|---|---|---|---|
+| Damage %, Critical Damage %, Defense %, sub-stat Dex | 0 | 0 | linear rate |
+| Skill Damage %, Basic Attack Damage % | <= 2.0 % | <= 3.5 % (one jittery cast-timing case, <= 0.1 pp of Total) | linear rate |
+| flat main stat (Int / Str / Luk) | 0.35 % | 0.35 % | parabola (checked) |
+| main stat % | 0.72 % | 0.83 % | parabola (checked) |
+| Basic Attack Target Increase | 0.8 % | 3.5 % | model run |
+| All Skill Level | 2.5 % | 31 % | model run |
+| Final Damage | 0 | 10.7 % (multiplicative) | analytic |
+| Max Damage | 46 % (min >= max) | 0 | analytic pair |
+| Min Damage | 0 | 100 % (min >= max) | analytic pair |
+| Critical Rate | 2.4 % (Ring / Book, 0 at the 100 % cap) | 100 % at the cap | model run |
+| Defense Penetration | 15 % | 12 % | model run |
+| Attack Speed | 189 % (timeline: whole-cast steps) | 146 % | model run |
+| Max MP % | 66-100 % | 93-125 % | model run |
+| Cooldown Decrease / Buff Duration | 145 % / 79 % | 185 % / 71 % | model run |
+| Companion Summoning Time | (stun steps: the old companion-only pricing was off by 70 %) | | model run |
+The audit script is in `tests/golden/test_line_removal_pricing.py` (the exactness tests) and was run with scratch characters; Skill / Basic Attack Damage stay linear because their only deviations are cast-timing jitter of the timeline (<= 0.1 pp of Total) - add them to `LINE_MODEL_KEYS` to price them by run.
+
+**Runtime** (API client, no numpy, one request of all 32 rows with lines on every row, Breakthrough 39-2, Timeline, Ring of Cycles + Book of Ancient + Blaze Wizard; Equipment compare = first call incl. the character's rates / next edit):
+before: FP Mage 9.8 s, Hero 6.9 s, Night Lord 6.6 s, Bishop 6.8 s; equipment 1.6 / 0.8 / 1.0 / 1.2 s first, 0.03-0.07 s per edit.  after: FP Mage 13.8 s, Hero 7.9 s, Night Lord 7.7 s, Bishop 8.3 s; equipment 2.1 / 1.0 / 1.1 / 1.8 s first, 0.08-0.17 s per edit.
+A random full FP Mage sheet needs ~150 model runs (memoised, shared by the web's 6-row chunks through the cached pricing); the test bounds a full sheet to < 600 runs.
+
+Still approximate: several different stats on one row (independent factors), blended-content products of blended factors, same-stat multi-line rolls outside the slot's special stat, the linear stats listed above, Attack Speed's chaotic cast-timing response (priced exactly as the model says, so it jitters from total to total), and a worn line not entered on the Cubes tab (counts as other sources).
+Tests: `tests/golden/test_line_removal_pricing.py` (each of (a)-(d), equipment, analytic curves in 16 classes, linear unchanged, runtime), `api/tests/test_line_removal_api.py`.  Native snapshots (cube cases only) were refreshed: "engine-native snapshot: pins the engine".

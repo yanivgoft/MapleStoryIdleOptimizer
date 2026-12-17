@@ -37,116 +37,119 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 35422842021840.945,
+     "gain": 35422842017887.586,
      "first": true,
-     "group": 35422842021840.945,
-     "factor": 1.0012404906059027
+     "group": 35422842017887.586,
+     "factor": 1.0012404906057644
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 370644484846358.1,
+     "gain": 370644484846285.25,
      "first": true,
-     "group": 370644484846358.1,
-     "factor": 1.0129797886148735
+     "group": 370644484846285.25,
+     "factor": 1.0129797886148708
     },
     {
      "stat": "Critical Rate %",
      "value": 3.0,
-     "gain": 142879078255003.84,
+     "gain": 0.0,
      "first": true,
-     "group": 142879078255003.84,
-     "factor": 1.0050035554528935
+     "group": 0.0,
+     "factor": 1.0
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 551440267052113.44,
-   "pct": 1.9311168498926445
+   "total_gain": 405607545862656.6,
+   "pct": 1.4204177914794114
   },
   "new": {
    "rows": [
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 51953501632033.39,
+     "gain": 55993522009497.72,
      "first": true,
-     "group": 51953501632033.39,
-     "factor": 1.0018193862219906
+     "group": 55993522009497.72,
+     "factor": 1.0019608657600472
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 1713330605808042.5,
+     "gain": 1743049046803798.2,
      "first": true,
-     "group": 1713330605808042.5,
-     "factor": 1.06
+     "group": 1743049046803798.2,
+     "factor": 1.0610407252714105
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 722802314296478.5,
+     "gain": 760217243915415.1,
      "first": true,
-     "group": 722802314296478.5,
-     "factor": 1.02531218359771
+     "group": 760217243915415.1,
+     "factor": 1.0266224361371359
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 132373030302270.77,
+     "gain": 143950385627960.84,
      "first": true,
-     "group": 132373030302270.77,
-     "factor": 1.0046356387910262
+     "group": 143950385627960.84,
+     "factor": 1.0050410721132272
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     },
     {
      "stat": "(none)",
      "value": 0.0,
-     "gain": 0,
+     "gain": 0.0,
      "first": false,
-     "group": 0,
+     "group": 0.0,
      "factor": 1
     }
    ],
-   "total_gain": 2680094582074455.5,
-   "pct": 9.385560170310981
+   "total_gain": 2643963942595799.5,
+   "pct": 9.259032437638105
   },
-  "delta_pct": 7.454443320418337,
-  "delta_dps": 2128654315022342.0,
+  "delta_pct": 7.838614646158693,
+  "delta_dps": 2238356396733143.0,
   "better": "new",
-  "class_id": "bowmaster",
   "baseline_total": 2.8555510096800684e+16,
+  "evaluations": 10,
+  "exact": true,
+  "class_id": "bowmaster",
   "crit_rate_total": 152.5,
-  "crit_priced_as_crit_damage": true,
+  "crit_priced_as_crit_damage": false,
+  "timeline": false,
   "rate_by_stat": {
    "Main Stat (flat)": 511386398659.84735,
    "Main Stat %": 78260022273362.88,
@@ -170,7 +173,10 @@
    "Skill Damage %": 87316281000330.28,
    "Attack Speed %": 42568251139326.18,
    "Max MP %": 0.0,
-   "Max MP (flat)": 0.0
+   "Max MP (flat)": 0.0,
+   "Skill Cooldown Decrease (seconds)": 165207603861129.7,
+   "Buff Duration Increase %": 33935448056693.855,
+   "Companion Summoning Time Increase %": 26996132252353.94
   }
  }
 }
