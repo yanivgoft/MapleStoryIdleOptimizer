@@ -14,7 +14,7 @@ Corsair were substantially closed out via `maplestoryidle.info`. Companions (all
 (FP-Mage 2026-11-11..14, the other 11 ported 2026-11-14..17 incl. each class's own stun skills; shared modules
 `src/companion_model.py`, `src/status_timeline.py`; see KNOWN_GAPS "Companions"); MP
 consumption has no scaling data on either source (see that section) and may stay permanently out of scope. Artifacts (Equip Effects
-for all 36 workbook artifacts (39 in the app since the 2026-11-26 patch), plus a reference-only Artifact Potentials calculator) has already shipped for
+for all 36 workbook artifacts (40 in the app since the 2026-11-26 patch and the 2026-12-17 Arkarium Statue), plus a reference-only Artifact Potentials calculator) has already shipped for
 all 12 classes — see the "Artifacts (\<Class\>)" sections in `KNOWN_GAPS.md` for each class's own
 wiring decisions.
 
@@ -38,7 +38,7 @@ One app for every class listed by `/api/classes` (the user picks the class; the 
 `engine/README.md` the engine layout. The user intends to STOP using the Excel workbooks once the app is live, so the workbooks/builders/verify scripts are now the
 frozen reference (not extended: e.g. the 5th artifact slot exists only in the app); fix a workbook only when an app bug needs the reference corrected.
 - `engine/` — plain-Python (stdlib only) calculation package: `engine/classes/<id>.py` (`compute/defaults/fields`), `engine/common/*` (content/fight/schema/blend/...),
-  `engine/artifacts.py` (39 effects: 36 of the workbooks + 3 from the 2026-11-26 patch in `engine/data/artifacts_extra.py`; `MAX_SLOTS=5`; stars 0-5, Legendary 0-7), `engine/sensitivity.py` + `engine/sens_specs/<id>.py` (stat values), `engine/cubes.py`, `engine/equipment.py`,
+  `engine/artifacts.py` (40 effects: 36 of the workbooks + 3 from the 2026-11-26 patch + the no-effect Arkarium Statue (2026-12-17) in `engine/data/artifacts_extra.py`; `MAX_SLOTS=5`; stars 0-5, Legendary 0-7), `engine/sensitivity.py` + `engine/sens_specs/<id>.py` (stat values), `engine/cubes.py`, `engine/equipment.py`,
   `engine/potentials.py`. It imports the shared `src/companion_kits.py`, `src/companion_python_model.py`, `src/status_timeline.py` (through `engine/_src.py`).
 - `api/` — stateless FastAPI (Cloud Run): classes/schema/defaults/compute/sensitivity/cubes/equipment-compare/artifact-potentials, rate limits, caches, CORS via env.
 - `web/` — React + TypeScript + Vite (Firebase Hosting): schema-driven forms, profiles (localStorage, optional Google account sync to Firestore through an explicit

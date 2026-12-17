@@ -43,7 +43,7 @@ def test_static():
     assert tuple(bm.COMPANION_FULL_SEARCH_KEYS) == tuple(patch_2026_11_26.workbook_keys(SPEC.companion_full_search_keys, search=True))
     assert tuple(bm.SUMMON_TIME_KEYS) == tuple(SPEC.summon_time_keys)
     assert list(bm.CDR_SWEEP_VALUES) == list(sensitivity.CDR_SWEEP_VALUES)
-    assert list(bm.ARTIFACT_LABELS) == list(AD.WORKBOOK_ARTIFACT_LABELS) and sorted(bm.ARTIFACT_NO_DPS_EFFECT) == sorted(AD.ARTIFACT_NO_DPS_EFFECT)
+    assert list(bm.ARTIFACT_LABELS) == list(AD.WORKBOOK_ARTIFACT_LABELS) and sorted(bm.ARTIFACT_NO_DPS_EFFECT) == sorted(AD.WORKBOOK_ARTIFACT_NO_DPS_EFFECT)
     # passive-level deltas: the block's crit_rate_delta / crit_dmg_delta / min_dmg_delta / attack_speed_delta rows, each with the Skills-sheet row's own (base, factor index, job step)
     col = {name: i for i, name in enumerate(bm.SKILL_COLUMNS)}
     rows = {r[col["Key"]]: r for r in bm.SKILL_ROWS}

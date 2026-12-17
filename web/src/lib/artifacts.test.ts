@@ -55,6 +55,33 @@ describe("artifact data coverage (engine schema vs web wording)", () => {
   });
 });
 
+describe("Arkarium Statue (game update 2026-12-17): a Unique artifact with no DPS effect in the modelled content", () => {
+  it.each(MODELLED.map((c) => [c.info.id, c] as const))("%s: listed, flagged no-DPS with a reason, selectable in a slot, no effect text", (_id, c) => {
+    const a = c.schema.artifacts as ArtifactSchema;
+    const x = a.artifacts.find((y) => y.key === "arkarium_statue")!;
+    expect(x.name).toBe("Arkarium Statue");
+    expect(x.rank).toBe("Unique");
+    expect(x.no_dps_effect).toBe(true);
+    expect(x.reason).toBeTruthy();
+    expect(a.slot_options).toContain("Arkarium Statue");
+    expect(effectText("arkarium_statue", 3).summary).toBe("");            // unknown star values: nothing is invented
+    expect(EFFECTS.arkarium_statue.live).toEqual([]);
+    expect(STAR_VALUES).not.toHaveProperty("arkarium_statue");
+    expect(normalizeSlots(["arkarium_statue"], a)).toContain("arkarium_statue");
+  });
+});
+
+describe("Arkarium Statue: saved profiles that predate it", () => {
+  it("an old per-artifact table without it gets the default entry (Unique default star, no lines typed); old slot lists stay valid", () => {
+    const old = emptyArtifacts(art) as Record<string, unknown>;
+    delete old.arkarium_statue;
+    const n = normalizeArtifacts(old, art);
+    expect(n.arkarium_statue).toEqual(defaultEntry(art, "arkarium_statue"));
+    expect(n.arkarium_statue.star).toBe(defaultStarFor(art, "arkarium_statue"));
+    expect(normalizeSlots(["candle", "pigs_ribbon"], art)).not.toContain("arkarium_statue");
+  });
+});
+
 describe("star options and effect text", () => {
   it("star options come from the schema; the tooltip says Not unlocked acts as star 0", () => {
     const o = starOptions(art);
@@ -201,8 +228,9 @@ describe("the per-artifact table state", () => {
     expect(visibleArtifacts(art, t, { text: "", onlyActive: false })).toHaveLength(art.artifacts.length);
     expect(visibleArtifacts(art, t, { text: " BADGE ", onlyActive: false }).map((a) => a.key)).toEqual(["alliance_badge"]);
     const active = visibleArtifacts(art, t, { text: "", onlyActive: true }, ["candle"]).map((a) => a.key);
-    // default-unlocked Epic (4) + Unique (9) artifacts, plus the two touched Legendary ones
-    expect(active).toHaveLength(4 + 9 + 2);
+    // default-unlocked Epic + Unique artifacts (counted from the schema), plus the two touched Legendary ones
+    expect(active).toHaveLength(art.artifacts.filter((a) => a.rank === "Epic" || a.rank === "Unique").length + 2);
+    expect(art.artifacts.filter((a) => a.rank === "Epic" || a.rank === "Unique").length).toBeGreaterThan(0);
     expect(active).toContain("candle");
     expect(active).toContain("alliance_badge");
     expect(active).not.toContain("chalice");
@@ -211,9 +239,10 @@ describe("the per-artifact table state", () => {
 });
 
 describe("badges come from the engine's flags", () => {
-  it("no-DPS-effect artifacts (the 7 flagged) get the badge with the engine's reason", () => {
+  it("no-DPS-effect artifacts (as flagged by the engine) get the badge with the engine's reason", () => {
     const flagged = art.artifacts.filter((a) => a.no_dps_effect);
-    expect(flagged).toHaveLength(7);
+    expect(flagged.length).toBeGreaterThanOrEqual(8);            // the seven of the workbooks + Arkarium Statue (2026-12-17)
+    expect(flagged.map((a) => a.key)).toContain("arkarium_statue");
     for (const a of flagged) {
       const b = badgesFor(a);
       expect(b).toHaveLength(1);

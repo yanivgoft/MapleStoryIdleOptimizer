@@ -123,6 +123,8 @@ def test_meta(client):
     assert {"key", "label", "type", "step", "semantics"} <= set(m["stats"][0])
     assert len(m["artifacts"]) == len(artifact_data.ARTIFACT_LABELS) and {"key", "label", "rank", "no_dps_effect", "reason"} <= set(m["artifacts"][0])
     assert m["cdr_values"][0] == 0.5 and "LOWER" in m["metric"]["units_per_1pct"]
+    ark = next(a for a in m["artifacts"] if a["key"] == "arkarium_statue")             # game update 2026-12-17: Unique, no DPS effect in the modelled content
+    assert ark["label"] == "Arkarium Statue" and ark["rank"] == "Unique" and ark["no_dps_effect"] is True and ark["reason"]
 
 
 # ---- cache -----------------------------------------------------------------------------------------------------------------------------------

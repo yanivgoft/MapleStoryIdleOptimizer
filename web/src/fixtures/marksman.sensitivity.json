@@ -1278,6 +1278,24 @@
     "dps_gain": 1707083330854342.8,
     "pct_gain": 105.49494356877965,
     "rank_position": null
+   },
+   {
+    "key": "arkarium_statue",
+    "label": "Arkarium Statue",
+    "rank": "Unique",
+    "effect": "no_dps_effect",
+    "no_dps_effect": true,
+    "reason": "Arkarium content (not modelled)",
+    "equipped": false,
+    "star": 3,
+    "unlocked": true,
+    "potential_gain": 0.0,
+    "baked_into_inputs": false,
+    "new_total": 3.1066439709288304e+16,
+    "ratio": 1.0,
+    "dps_gain": 0.0,
+    "pct_gain": 100.0,
+    "rank_position": 14
    }
   ],
   "ranking": [
@@ -1293,7 +1311,8 @@
    "clear_spring_water",
    "zakums_stone_piece",
    "horntails_scale",
-   "pink_beans_giant_rib"
+   "pink_beans_giant_rib",
+   "arkarium_statue"
   ]
  },
  "companions": {

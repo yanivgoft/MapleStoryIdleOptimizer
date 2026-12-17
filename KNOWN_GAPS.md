@@ -2382,6 +2382,15 @@ the base per star by the user's rule, the stack counts and the 3 s interval do n
 (`typed_artifacts.FACTOR_ROWS`); its kill stacks, Shiny Watch and Mummydog's Bandages are not.  The Sensitivity specs of every class carry `shiny_watch_equipped` / `mummydogs_bandages_equipped`
 (strip rebuild) and `shiny_watch_equipped` (full summon search) on top of the builders' lists (`engine/sens_specs/__init__.py`).  The Excel import has no rows for them (they stay at their defaults).
 
+**Arkarium Statue (game update 2026-12-17, owner request)**: a new UNIQUE artifact (`arkarium_statue`).  The owner reports that it has no effect in any content the calculator models, so it is a
+no-DPS-effect artifact: `engine/data/artifacts_extra.py` (`EXTRA_LABELS` / `EXTRA_RANK` = "Unique" / `EXTRA_NO_DPS_EFFECT`, merged by the same footer; `WORKBOOK_ARTIFACT_NO_DPS_EFFECT` keeps the workbook subset
+that the frozen-builder comparisons in `tests/golden/sens_extras/*.py` use), `web/src/lib/artifacts.ts` (`EFFECTS`: `live: []`), the Help text ("Eight artifacts have no DPS effect").  It is selectable in the
+slots (5 max), listed greyed with the reason in the Artifacts tab / Sensitivity / equip lists, its equip-toggle row is 0, the typed-stats strip has nothing to do for it, the Excel import has no row for it
+(engine-only), a saved profile that predates it simply does not list it.  Its effect text and star values are NOT KNOWN and were not invented: like Zakum's Stone Piece it has no star-value table; the artifact
+potential reference calculator treats it as any Unique artifact (default star 3, 2 lines, no DPS gain).  An Awakening-star dropdown goes 0..5 (Unique).  MISSING_DATA.md row 12 asks for the real text / values;
+when they arrive and the effect is live, move it out of `EXTRA_NO_DPS_EFFECT` and wire it like the 2026-11-26 artifacts.  Test: `tests/golden/test_arkarium_statue.py` (zero DPS effect in every class, content and
+star; 5 slots; typed stats; Sensitivity row; potentials; web registration).  Engine-native snapshots were refreshed (only the new artifact's rows / cases were added; no existing value moved).
+
 **Companion result split (2026-11-26, user request)**: `result.companion` carries `own_dps` / `effects_dps` (+ boss / normal): the companion's own damage and what it does for the player (stun uplift = Status Effect
 Damage on your hits while enemies are stunned, buff snapshots, boss-phase extension); `own + effects == dps`.  The Calculator shows them as two rows / bars ("Companion damage", "Companion buffs to you").
 

@@ -340,6 +340,7 @@ export const EFFECTS: Record<string, EffectSpec> = {
   zakums_stone_piece: { live: [] },
   horntails_scale: { live: [] },
   pink_beans_giant_rib: { live: [] },
+  arkarium_statue: { live: [] },      // game update 2026-12-17: its effect is outside the modelled content (star values not known)
   chalice: {
     live: ["+{chalice_final_damage}% Final Damage"],
     note: "A 30 s window at the end of a fixed fight (a kill-rate proc in steady-state normal content), longer with Buff Duration; normal / breakthrough content only.",

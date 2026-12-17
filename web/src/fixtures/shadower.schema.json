@@ -1168,7 +1168,8 @@
    "Ring of Cycles",
    "Sealed Bottle",
    "Shiny Watch",
-   "Mummydog's Bandages"
+   "Mummydog's Bandages",
+   "Arkarium Statue"
   ],
   "artifacts": [
    {
@@ -1560,6 +1561,16 @@
     "effect": "live",
     "no_dps_effect": false,
     "reason": null
+   },
+   {
+    "key": "arkarium_statue",
+    "name": "Arkarium Statue",
+    "rank": "Unique",
+    "default_star": 3,
+    "max_star": 5,
+    "effect": "no_dps_effect",
+    "no_dps_effect": true,
+    "reason": "Arkarium content (not modelled)"
    }
   ]
  },

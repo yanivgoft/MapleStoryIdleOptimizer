@@ -1042,6 +1042,28 @@
      }
     ],
     "total": 0.0
+   },
+   {
+    "key": "arkarium_statue",
+    "label": "Arkarium Statue",
+    "rank": "Unique",
+    "equipped": false,
+    "star": 3,
+    "lines": [
+     {
+      "rarity": "Rare",
+      "stat": "(none)",
+      "active": true,
+      "gain": 0.0
+     },
+     {
+      "rarity": "Rare",
+      "stat": "(none)",
+      "active": true,
+      "gain": 0.0
+     }
+    ],
+    "total": 0.0
    }
   ]
  },

@@ -177,8 +177,8 @@ export const CONVENTIONS: HelpSection = {
           <strong>Five artifact slots</strong>: up to five artifacts can be equipped per content type.  Order does not matter, an artifact counts once, and nothing in an effect depends on which slot it sits in.
         </li>
         <li>
-          <strong>Seven artifacts have no DPS effect here</strong> (Pig's Ribbon, Mushmom's Cap, Zakum's Stone Piece, Horntail's Scale, Pink Bean's Giant Rib, Lunar Dew, Ancient Text Piece): their stat is
-          not used by the calculator or their content (raids, Guild Conquest) is not covered.  They are listed greyed with the reason.
+          <strong>Eight artifacts have no DPS effect here</strong> (Pig's Ribbon, Mushmom's Cap, Zakum's Stone Piece, Horntail's Scale, Pink Bean's Giant Rib, Lunar Dew, Ancient Text Piece, Arkarium Statue): their stat is
+          not used by the calculator or their content (raids, Guild Conquest, Arkarium) is not covered.  They are listed greyed with the reason.
         </li>
       </ul>
       <h4>Boss and normal monsters, fight length</h4>
