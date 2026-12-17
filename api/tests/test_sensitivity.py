@@ -67,7 +67,7 @@ def test_matches_engine_directly(client):
     body = r.json()
     direct = sensitivity.run(fp_mage, engine_inputs(CASE))
     _same(direct, body)
-    assert len(body["stats"]["rows"]) == 27 and len(body["artifacts"]["rows"]) == len(artifact_data.ARTIFACT_LABELS) and len(body["companions"]["rows"]) == 16
+    assert len(body["stats"]["rows"]) == 27 + 2 and len(body["artifacts"]["rows"]) == len(artifact_data.ARTIFACT_LABELS) and len(body["companions"]["rows"]) == 16
     assert r.headers["x-cache"] == "MISS"
     json.loads(r.text)                                   # strictly valid JSON (no NaN / Infinity tokens)
     assert "NaN" not in r.text and "Infinity" not in r.text

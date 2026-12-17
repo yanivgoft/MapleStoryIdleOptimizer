@@ -6,8 +6,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -38,7 +36,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -47,9 +45,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": 0
+  "timeline_mode": "Timeline"
  },
  "Breakthrough": {
   "level": 200,
@@ -58,8 +54,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": 0,
-  "icy_mp": "Estimated average",
-  "rush_walk": 0,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -90,7 +84,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -99,9 +93,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": 0
+  "timeline_mode": "Timeline"
  },
  "PvP": {
   "level": 200,
@@ -110,8 +102,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -142,7 +132,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -151,9 +141,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": 15,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "EXP Dungeon": {
   "level": 200,
@@ -162,8 +150,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": "Estimated",
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -194,7 +180,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -203,9 +189,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "Equipment Dungeon": {
   "level": 200,
@@ -214,8 +198,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -246,7 +228,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -255,9 +237,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "Weapon Dungeon": {
   "level": 200,
@@ -266,8 +246,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -298,7 +276,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -307,9 +285,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "Enhancement Dungeon": {
   "level": 200,
@@ -318,8 +294,6 @@
   "world_boss_stage": null,
   "first_down": 21,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -350,7 +324,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -359,9 +333,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "Hero Dungeon": {
   "level": 200,
@@ -370,8 +342,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -402,7 +372,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -411,9 +381,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "World Boss": {
   "level": 200,
@@ -422,8 +390,6 @@
   "world_boss_stage": 20,
   "first_down": 24,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -454,7 +420,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -463,9 +429,7 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": "Timeline",
-  "timeline_summon": 0,
-  "timeline_shield": null
+  "timeline_mode": "Timeline"
  },
  "Chapter Hunt": {
   "level": 200,
@@ -474,8 +438,6 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "icy_mp": "Estimated average",
-  "rush_walk": null,
   "exp_extensions": null,
   "flat_attack": 10000,
   "attack_pct": 0,
@@ -506,7 +468,7 @@
   "skill_cooldown_decrease": 0,
   "basic_attack_target_increase": 1,
   "buff_duration_increase_pct": 0,
-  "total_mp": 0,
+  "total_mp": 30000,
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
@@ -515,8 +477,6 @@
   "companion_choice": "None",
   "companion_level": 0,
   "pvp_fight_length": null,
-  "timeline_mode": null,
-  "timeline_summon": null,
-  "timeline_shield": null
+  "timeline_mode": null
  }
 }

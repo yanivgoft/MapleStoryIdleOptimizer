@@ -457,35 +457,54 @@ STEADY_WINDOW_S = 600       # long enough that the full pool the character start
 STEADY_KEYS = ("level", "total_mp", "mp_regen", "attack_speed", "buff_duration_increase_pct", "skill_cooldown_decrease", "skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
 
 
-def _steady_run(job, inputs, capacity, window_s):
+def _steady_run(job, inputs, capacity, window_s, icy=False):
     actions = tuple(player_actions(job, inputs))
     speed = inputs.get("attack_speed") or 0
     bdi = inputs.get("buff_duration_increase_pct") or 0
     amp, eater, agile = mp_rules(job, inputs)
     end = window_s * 1000
     reference = rotate(actions, end, speed, bdi=bdi, agile=agile)
-    casts, _, _, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, False, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S))
+    casts, _, balances, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, icy, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S))
     from collections import Counter
     ref, got = Counter(c.skill for c in reference), Counter(c.skill for c in casts)
     funded = {skill: min(1.0, got.get(skill, 0) / n) for skill, n in ref.items() if n}
     attacks = [c for c in casts if c.basic or c.skill in SOURCES]
     amped = (sum(1 for c in attacks if c.amped) / len(attacks)) if (attacks and amp) else 1.0
     basics = [a["id"] for a in actions if a["basic"]]
-    return dict(funded=funded, amped=amped, amp_fd=(amp[2] if amp else 0.0), has_amp=bool(amp), basic_id=(basics[-1] if basics else None))
+    return dict(funded=funded, amped=amped, amp_fd=(amp[2] if amp else 0.0), has_amp=bool(amp), basic_id=(basics[-1] if basics else None),
+                icy_stacks=_icy_average(balances, capacity, end) if icy and balances else None)
+
+
+def _icy_average(balances, capacity, end):
+    """Icy Soul Rock's crit-damage stacks (``timed_artifacts.icy_windows``: 0 below 50 % MP, 1 from 50 %, 2 from 75 %) averaged over the second half of the steady-state window
+    (the character starts with a full pool, which is not the steady state)."""
+    from .timed_artifacts import icy_windows
+    changes = icy_windows(balances, capacity, end)
+    start = end // 2
+    total, stacks, last = 0, 0, start
+    for at, value in changes:
+        if at <= start:
+            stacks = value
+            continue
+        total += stacks * (at - last)
+        stacks, last = value, at
+    total += stacks * (end - last)
+    return total / (end - start)
 
 
 @lru_cache(maxsize=256)
 def _steady_cached(job, key):
     inputs = dict(key)
-    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S)
+    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")))
 
 
-def steady_mp(job, inputs):
+def steady_mp(job, inputs, icy=False):
     """Continuous content (Chapter Hunt): the share of each cast the character can pay for in steady state (``funded`` {skill id: 0..1}), and the share of attacks cast while
-    Element Amplification is active (``amped``) - from a long simulation of the same rotation with the same MP rules.  None while no Total MP is entered."""
+    Element Amplification is active (``amped``) - from a long simulation of the same rotation with the same MP rules (``icy``: with Icy Soul Rock's MP recovery,
+    and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered."""
     if not inputs.get("total_mp"):
         return None
-    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS))
+    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))),))
 
 
 @lru_cache(maxsize=64)

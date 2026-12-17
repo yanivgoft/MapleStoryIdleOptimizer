@@ -5,8 +5,6 @@
  "world_boss_stage": null,
  "first_down": null,
  "resist_ignore": null,
- "icy_mp": "Estimated average",
- "rush_walk": null,
  "exp_extensions": null,
  "flat_attack": 250000,
  "attack_pct": 1800,
@@ -45,7 +43,5 @@
  "companion_choice": "Blaze Wizard",
  "companion_level": 10,
  "pvp_fight_length": null,
- "timeline_mode": "Average",
- "timeline_summon": 0,
- "timeline_shield": 0
+ "timeline_mode": "Average"
 }

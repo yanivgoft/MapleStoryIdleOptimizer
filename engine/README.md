@@ -574,14 +574,14 @@ This diagnostic starts from resolved fields. It does not infer which modifiers a
 
 ### Optional combat timeline
 
-For a fixed fight, set `timeline_mode` to `Buffs first` or `Table order`. The default `Average` preserves the original interface. PvP and Chapter Hunt use the existing calculations. Set `timeline_summon` in seconds for a manual summon. Zero compares candidates. A positive `timeline_mp` starts the player with a full, limited pool. Set `timeline_recovery` and `timeline_tick` for periodic recovery. Optional `timeline_potion` (1–30), `timeline_step` (0–9) and `timeline_threshold` (percent) enable automatic MP potions. `timeline_skill_level` sets the common base level for costs before job and all-skill bonuses.
+For a fixed fight, `timeline_mode` = `Timeline` (the schema default; the old names `Buffs first` / `Table order` are aliases) scores the rotation cast by cast; `Average` (what the goldens and tests pin) keeps the closed-form cast rates. The field is HIDDEN in the schema (`"hidden": true`): the user does not choose the model, and Chapter Hunt averages a 600 s steady state of the same rotation automatically. A positive `total_mp` starts the player with a full, limited pool (the engine reads 0 as unlimited MP, the API / app never sends 0: see api/README.md). `mp_regen` gives periodic recovery. MP potions are automatic (full restore, 12 s cooldown, best first use). The companion's summon time is always searched by the engine; the hidden engine inputs `timeline_summon` (seconds, 0 = search) and `timeline_shield` (boss shield lifetime in seconds, 0 = not scored) exist for tests only: no schema field, the API ignores them (they were user inputs until 2026-12-16). The same goes for the removed `rush_walk` (the Breakthrough boss walks in for `WALK_IN_S` = 1 s, `engine/data/encounters.py`) and `icy_mp` (Icy Soul Rock's band always follows the simulated MP).
 
 ```python
 from engine.classes import fp_mage
 
 profile = dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2", level=200,
                attack_speed=57.3, companion_choice="Blaze Wizard", companion_level=4,
-               companion_summon_time_increase_pct=40, timeline_summon=6,
+               companion_summon_time_increase_pct=40,
                skill_cooldown_decrease=0, resist_ignore=0, timeline_mode="Buffs first")
 trace = fp_mage.compute(profile)["timeline"]
 assert trace["end_ms"] == 42140

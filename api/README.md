@@ -39,6 +39,8 @@ An optional boolean `"typed_includes_artifacts"` (not a schema field, like `arti
 With `true` the result's `artifacts.typed` = `{includes_artifacts, notes, typed, base, amounts}` (what was stripped; `notes` e.g. `typed_below_artifact:<id>`); Calculator, Stat values, Cubes, Equipment compare and Artifact potentials all price the same
 character (their `baseline_total` is the Calculator's Total DPS).  See `engine/README.md` "Typed stats include the equipped artifacts".
 
+**Inputs the app removed on 2026-12-17** (the model knows them, or they are a `MISSING_DATA.md` row): `rush_walk`, `icy_mp`, `timeline_summon`, `timeline_shield`.  A saved profile / old client may still send them: they are accepted and dropped silently (`validation.REMOVED_KEYS`, no 422, the result is the same as without them).  `timeline_mode` is a HIDDEN schema field (`"hidden": true`; the UI never shows it, it stays an API parameter for tests / goldens / fixtures; default `Timeline`).  **Total MP is required** (schema `min` 1, default 30,000 = `engine/data/mp_defaults.py`; the engine itself still reads 0 as unlimited MP): a blank / 0 value is replaced by the placeholder and `compute` adds a message to `result["notes"]` (`validation.PLACEHOLDER_KEYS`); `defaults` and `schema` carry the placeholder (`registry.app_schema`).
+
 An engine failure is `500 {"detail": "computation failed for these inputs"}` (the traceback goes to the log only).  Other statuses: 404 unknown
 class, 413 body too large, 429 rate limited (+ `Retry-After`).
 

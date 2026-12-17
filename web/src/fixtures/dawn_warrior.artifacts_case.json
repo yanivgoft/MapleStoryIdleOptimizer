@@ -351,6 +351,9 @@
    "fight_duration": 70,
    "normal_weight": 0.0,
    "fixed_duration_active": true
-  }
+  },
+  "notes": [
+   "Total MP was not entered: the placeholder 30,000 was used (a typical pool; enter yours from the preset page)."
+  ]
  }
 }

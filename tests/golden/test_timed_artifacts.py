@@ -43,20 +43,15 @@ class TimedArtifactTests(unittest.TestCase):
         balances = [(0, 1000), (300, 500), (410, 499), (790, 750)]
         self.assertEqual(icy_windows(balances, 1000, 1000), [(0, 0), (200, 2), (500, 1), (700, 0), (800, 2)])
 
-    def test_crit_windows_and_band_override(self):
+    def test_crit_windows_follow_the_mp(self):
         from engine.common.timed_artifacts import CriticalWindows
         p = dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Buffs first",
-                 crit_rate=95, crit_damage=100, total_mp=5000, icy_mp="Estimated average",
+                 crit_rate=95, crit_damage=100, total_mp=5000,
                  artifacts=[dict(key="icy_soul_rock", star=0), dict(key="rainbow_snail_shell", star=0)])
         m = fp_mage._Model(p)
         c = CriticalWindows(m, p, 75000)
         self.assertEqual(m.event_info["icy_stacks"][1], (200, 2))
         self.assertAlmostEqual(c.factor(200, True) / c.factor(0, True), 260 / 220)
-        manual = dict(p, icy_mp="Below 50%")
-        fixed = fp_mage._Model(manual)
-        self.assertNotIn("icy_stacks", fixed.event_info)
-        c = CriticalWindows(fixed, manual, 75000)
-        self.assertAlmostEqual(c.factor(14999, True) / c.factor(15000, True), 220 / 195)
 
     def test_ring_polls_and_rainbow_expiry(self):
         from engine.common.timed_artifacts import CriticalWindows

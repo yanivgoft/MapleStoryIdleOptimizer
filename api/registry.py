@@ -45,13 +45,24 @@ def _sensitivity_module():
     return sensitivity
 
 
+def app_schema(schema):
+    """The engine schema as the app serves it: Total MP is a required stat (minimum 1, a documented placeholder default; the engine itself still reads 0 as unlimited MP for
+    Average mode, goldens and tests)."""
+    from engine.data.mp_defaults import DEFAULT_TOTAL_MP, MIN_TOTAL_MP
+    out = dict(schema)
+    out["fields"] = [dict(f, min=MIN_TOTAL_MP, default=DEFAULT_TOTAL_MP,
+                          help="Your maximum MP as the preset page shows it (every % already included). Required: while it is blank or 0 a typical placeholder of "
+                               f"{DEFAULT_TOTAL_MP:,} is used and the result says so.") if f["key"] == "total_mp" else f for f in schema["fields"]]
+    return out
+
+
 class ClassEntry:
     __slots__ = ("id", "module", "name", "_schema", "_sens_meta")
 
     def __init__(self, id_, module):
         self.id = id_
         self.module = module
-        self._schema = module.schema()
+        self._schema = app_schema(module.schema())
         self._sens_meta = None
         self.name = self._schema.get("name") or getattr(module, "CLASS_NAME", id_)
 
@@ -117,7 +128,8 @@ class ClassEntry:
         return self._sens_meta
 
     def defaults(self, content_type=None):
-        return self.module.defaults(content_type) if content_type else self.module.defaults()
+        from engine.data.mp_defaults import DEFAULT_TOTAL_MP
+        return dict(self.module.defaults(content_type) if content_type else self.module.defaults(), total_mp=DEFAULT_TOTAL_MP)
 
     def compute(self, inputs):
         return self.module.compute(inputs)

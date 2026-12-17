@@ -6,7 +6,9 @@ valid).  Rules:
 * ``content_type`` first (enum from the schema); the rest of the defaults come from ``defaults_for(content_type)``.
 * a key missing from the body takes the workbook default for that content type; ``None`` is allowed for numeric fields (reads as 0, like a
   blank cell) unless the schema's ``min`` is above 0 (level, PvP fight length); fields that do not apply to the content type are forced to ``None``; computed fields are ignored.
-* unknown keys are rejected (typos must not silently do nothing); ``artifacts`` is accepted when the class models artifacts (others get a clear 422).
+* unknown keys are rejected (typos must not silently do nothing), except ``REMOVED_KEYS`` (inputs the app dropped on 2026-12-17: ignored silently);
+* ``total_mp`` is required (the schema minimum is 1): a blank / 0 value is replaced by the schema's placeholder default and ``CleanInputs.result_notes`` says so;
+* ``artifacts`` is accepted when the class models artifacts (others get a clear 422).
 * ``typed_includes_artifacts`` (optional boolean, not a schema field like ``artifacts``): the typed stats already contain the equipped artifacts' effects (the values of
   the in-game preset page).  The API fills it TRUE when a request omits it; ``false`` asks for the workbooks' convention (artifacts added on top of the typed values).
 * numeric ranges are the schema's own ``min`` / ``max``, with one exception: Defense Penetration reached 100 in older versions (saved profiles, workbooks, API clients), so a value
@@ -18,6 +20,10 @@ import re
 
 TYPED_FLAG = "typed_includes_artifacts"       # engine.typed_artifacts.FLAG (not imported: the validation module stays engine-free)
 MP_POTENTIALS_KEY = "mp_pct_potentials"       # optional hidden input: Max MP % of the Cubes tab's lines (part of Total MP; splits flat from % MP when pricing)
+# inputs removed from the app on 2026-12-17 (the model knows them or they are a MISSING_DATA row): a saved profile / old client may still send them, they are dropped silently
+REMOVED_KEYS = ("rush_walk", "icy_mp", "timeline_summon", "timeline_shield")
+# fields the app cannot leave blank: a missing / 0 value is replaced by the schema default and the result says so
+PLACEHOLDER_KEYS = {"total_mp": "Total MP was not entered: the placeholder {value:,} was used (a typical pool; enter yours from the preset page)."}
 CHAPTER_STAGE_RE = re.compile(r"^\d{1,3}(-\d{1,2})?$")
 # Ranges come from the schema (``field["min"]`` / ``field["max"]``, engine/common/schema.py).  A schema snapshot without them (older engine)
 # falls back to these permissive limits.
@@ -29,6 +35,7 @@ CLAMP_TO_MAX_UP_TO = {"def_pen": 100}
 class CleanInputs(dict):
     """The validated inputs (a plain dict for every consumer) plus ``notes``: the adjustments made while validating (clamped values)."""
     notes = ()
+    result_notes = ()                          # placeholders that stood in for a missing required stat (the compute route adds them to result["notes"])
 
 
 def _range(field):
@@ -126,7 +133,7 @@ def validate_inputs(schema, defaults_for, body):
     for key in body:
         if key == "artifacts" and not art_schema:
             errors.append({"field": key, "message": "artifacts are not modelled for this class yet"})
-        elif key not in fields and key not in ("artifacts", TYPED_FLAG, MP_POTENTIALS_KEY):
+        elif key not in fields and key not in ("artifacts", TYPED_FLAG, MP_POTENTIALS_KEY) + REMOVED_KEYS:
             errors.append({"field": key, "message": "unknown field"})
     typed_flag = body.get(TYPED_FLAG, True)
     if not isinstance(typed_flag, bool):
@@ -142,7 +149,7 @@ def validate_inputs(schema, defaults_for, body):
 
     defaults = defaults_for(ct)
     clean = CleanInputs()
-    notes = []
+    notes, result_notes = [], []
     for key, field in fields.items():
         if field["computed"]:
             continue
@@ -154,6 +161,9 @@ def validate_inputs(schema, defaults_for, body):
             clean[key] = None
             continue
         raw = body.get(key, defaults.get(key))
+        if key in PLACEHOLDER_KEYS and (raw is None or raw == 0):
+            raw = field["default"]
+            result_notes.append(PLACEHOLDER_KEYS[key].format(value=raw))
         if key == "timeline_mode" and raw in ("Buffs first", "Table order"):
             raw = "Timeline"                       # the pre-2026-12-16 names of the one timed mode (saved profiles / old clients)
         if key == "max_enemies_hit" and (raw is None or raw == 0):
@@ -185,6 +195,7 @@ def validate_inputs(schema, defaults_for, body):
             clean["artifacts"] = value
     clean[TYPED_FLAG] = typed_flag
     clean.notes = tuple(notes)
+    clean.result_notes = tuple(result_notes)
     if body.get(MP_POTENTIALS_KEY) is not None:
         v = body[MP_POTENTIALS_KEY]
         if not _is_number(v) or not 0 <= v <= 100000:

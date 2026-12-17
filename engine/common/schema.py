@@ -86,13 +86,17 @@ def _bounds(key, type, unit):
 
 
 def field(key, label, group, type="float", unit="", default=0, per_content=True, applicable=None, options=None, computed=False,
-          help=None, default_by_content=None, min=None, max=None):
+          help=None, default_by_content=None, min=None, max=None, hidden=False):
+    """``hidden`` (only written when true): an engine / API parameter the UI never shows (the model is not the user's choice: ``timeline_mode``)."""
     lo, hi = _bounds(key, type, unit)
     if computed:
         lo = hi = None
-    return dict(key=key, label=label, group=group, type=type, unit=unit, default=default, per_content=per_content,
+    out = dict(key=key, label=label, group=group, type=type, unit=unit, default=default, per_content=per_content,
                 applicable=applicable, options=options, computed=computed, help=help if help is not None else FIELD_HELP.get(key),
                 default_by_content=default_by_content, min=lo if min is None else min, max=hi if max is None else max)
+    if hidden:
+        out["hidden"] = True
+    return out
 
 
 def common_fields(main_stat_fields, companion_choices):
@@ -112,11 +116,6 @@ def common_fields(main_stat_fields, companion_choices):
           help="Second the first knockdown starts (World Boss 24 s, Enhancement Dungeon 21 s unless you enter a measured one; the World Boss one repeats after 35 s). A start at or beyond the fight length (75 s / 25 s) means no knockdown."),
         f("resist_ignore", "Ignore Debuff Resistance", "Character", "int", "", 0, min=0, max=100,
           applicable=["Breakthrough"], help="Points against the rush boss’s 40 resistance. Applies to stun duration, separate from avoidance."),
-        f("icy_mp", "Icy Soul Rock MP band", "Character", "enum", "", "Estimated average",
-          options=["Estimated average", "Below 50%", "50% to under 75%", "75% or more"],
-          help="Choose a sustained MP band. Estimated average preserves the previous 1.5 bonuses."),
-        f("rush_walk", "Boss walk before stuns", "Character", "float", "s", 0, min=0, max=20,
-          applicable=["Breakthrough"], help="Chapters 3 and up. Enter measured walking time up to 20 s. Zero uses the chapter estimate."),
         f("exp_extensions", "EXP time bonuses earned", "Character", "enum", "", "Estimated",
           applicable=["EXP Dungeon"], options=["Estimated", "0", "1", "2", "3", "4", "5"],
           help="Start at 22 s and add 4 s per time bonus. Estimated keeps the original 40 s average."),
@@ -204,17 +203,11 @@ def default_inputs(fields, content_type="Chapter Boss"):
 
 
 def timeline_fields():
+    """The one hidden field of the old "Combat timeline" section: the rotation model.  The user does not choose it (owner, 2026-12-17): Timeline everywhere (Chapter Hunt is
+    averaged over its steady state automatically); tests, goldens and fixtures pin ``Average`` through this key.  The manual summon time / boss shield lifetime fields were removed:
+    the engine's candidate search decides, and the shield lifetime is a ``MISSING_DATA.md`` row (``timeline_summon`` / ``timeline_shield`` stay hidden ENGINE inputs for tests)."""
     timed = [c for c in C.CONTENT_TYPES if c != "Chapter Hunt"]          # (PvP is timed since 2026-12-16: a single-target fight of its own length)
-
-    def option(key, label, kind, unit, default, **kwargs):
-        return field("timeline_" + key, label, "Combat timeline", kind, unit, default, applicable=timed, **kwargs)
-
     return [
-        option("mode", "Rotation for DPS", "enum", "", "Timeline", options=["Average", "Timeline"],
-               help="Timeline casts your buffs first, then your skills by priority, and scores individual casts (with your MP) for DPS and gear gains. Average uses cast rates and assumes enough MP. Passive triggers remain estimates."),
-        option("summon", "Manual summon time", "float", "s", 0, min=0, max=300,
-               help="Zero compares summon candidates. Set your World Boss timing here. Summons start at 6 s or later."),
-        field("timeline_shield", "Boss shield lifetime", "Combat timeline", "float", "s", 0,
-              min=0, max=300, applicable=["Chapter Boss", "Breakthrough"],
-              help="Chapters 31 and 44 only. Enter seconds from shield appearance to depletion without Peach. Zero leaves shield damage bonuses unscored. Peach can still dispel chapter 31’s shield."),
+        field("timeline_mode", "Rotation for DPS", "Combat timeline", "enum", "", "Timeline", applicable=timed, options=["Average", "Timeline"], hidden=True,
+              help="Timeline casts your buffs first, then your skills by priority, and scores individual casts (with your MP) for DPS and gear gains. Average uses cast rates and assumes enough MP. Passive triggers remain estimates."),
     ]

@@ -113,10 +113,10 @@ class Ctx:
     """The numbers the artifact effects read from the rest of the model."""
 
     __slots__ = ("content_type", "monster_type", "fight_duration", "pvp_len", "fixed_duration_active", "aps", "startup",
-                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "icy_mp", "boss_appear")
+                 "crit_rate", "attack_speed", "horn_uptime", "bdi", "icy_stacks", "boss_appear")
 
     def __init__(self, content_type, monster_type, fight_duration, pvp_len, fixed_duration_active, aps=0.0, startup=0.0, crit_rate=0.0,
-                 attack_speed=0.0, horn_uptime=0.0, icy_mp=None, bdi=0.0, boss_appear=0.0):
+                 attack_speed=0.0, horn_uptime=0.0, icy_stacks=None, bdi=0.0, boss_appear=0.0):
         self.content_type = content_type
         self.monster_type = monster_type
         self.fight_duration = fight_duration            # the Inputs "Fixed Fight Duration" (0 = steady state and PvP)
@@ -127,7 +127,7 @@ class Ctx:
         self.crit_rate = crit_rate                      # Inputs Crit Rate (raw, before artifact sources)
         self.attack_speed = attack_speed                # Inputs Attack Speed (base)
         self.horn_uptime = horn_uptime
-        self.icy_mp = icy_mp                            # Inputs "Icy Soul Rock MP band" (None / "Estimated average" = estimated)
+        self.icy_stacks = icy_stacks                    # Icy Soul Rock's time-averaged crit-damage stacks of the Chapter Hunt steady-state simulation (None = the averaged 1.5 estimate)
         self.bdi = bdi                                  # Buff Duration Increase %: Chalice's 30 s window is a buff on the player and scales with it (Peach Tree / Silver Pendant debuff the target: unaffected)
         self.boss_appear = boss_appear                  # second the boss appears (``Content.boss_appear``; 0 where the content has no normal phase first)
 
@@ -381,7 +381,7 @@ class Effects:
         ru = rainbow_uptime(c)
         rows["rainbow_crit_rate"] = val("rainbow_snail_shell", "rainbow_snail_shell_crit_rate") * ru if on("rainbow_snail_shell") else 0
         rows["rainbow_crit_damage"] = val("rainbow_snail_shell", "rainbow_snail_shell_crit_damage") * ru if on("rainbow_snail_shell") else 0
-        icy_stacks = {"Below 50%": 0, "50% to under 75%": 1, "75% or more": 2}.get(c.icy_mp, 1.5)
+        icy_stacks = 1.5 if c.icy_stacks is None else c.icy_stacks
         rows["icy_soul_rock"] = icy_stacks * val("icy_soul_rock", "icy_soul_rock_crit_damage") if on("icy_soul_rock") else 0
         thr = c.crit_rate + rows["rainbow_crit_rate"]                                       # Ring of Cycles threshold (excl. itself)
         rows["roc_threshold_cr"] = thr

@@ -105,6 +105,13 @@ frozen reference (not extended: e.g. the 5th artifact slot exists only in the ap
   the extra toggle keys of the new artifacts); the artifacts the game added after the workbooks live in `engine/data/artifacts_extra.py` (merged by the footer that `gen_artifact_data.py` writes; the generated
   part still equals the builder, `WORKBOOK_ARTIFACT_LABELS` / `_RANK` / `_STAR_VALUES` are the workbook subset the builder comparisons use).  A new game-added artifact = rows in that file + the `Pre` / `Effects`
   wiring in `engine/artifacts.py` + a typed row (`typed_artifacts`) or a `NO_TYPED` entry + `EFFECTS` wording in `web/src/lib/artifacts.ts`; never hard-code the artifact count in a test (derive it from `AD.ARTIFACT_LABELS` / the schema).
+- **Inputs principle** (owner, 2026-12-17): the app asks only for numbers the user can SEE on the in-game preset page (stats, levels, Total MP ...) plus plain choices (content, chapter / stage, companion); everything else
+  the model must know.  Removed that day: Boss walk before stuns (`rush_walk`: the Breakthrough boss walks in for the constant `WALK_IN_S` = 1 s, `engine/data/encounters.py`; boss spawn + walk-in = `Content.boss_appear` 20 s),
+  Icy Soul Rock MP band (`icy_mp`: always the simulated MP, Chapter Hunt = time-averaged steady-state stacks), Manual summon time (`timeline_summon`), Boss shield lifetime (`timeline_shield`, MISSING_DATA row 1) and the
+  `timeline_mode` choice (a HIDDEN schema field, `"hidden": true`).  API requests / saved profiles that still carry the four removed keys are accepted and ignored (`api/validation.py` `REMOVED_KEYS`).  `timeline_summon` /
+  `timeline_shield` survive only as hidden ENGINE inputs for tests.  **Total MP is required in the app** (schema min 1, placeholder default `engine/data/mp_defaults.py`, a blank / 0 is replaced with a note in `result["notes"]`;
+  the engine still reads 0 as unlimited for Average mode / goldens).  The LEGACY mode of `factors` (workbook goldens) also means "no walk-in" (Breakthrough 19 s + 20 s like the workbooks); production is 20 s + 19 s.
+  The remaining non-preset inputs are listed in `MISSING_DATA.md` ("Inputs that are not preset-page numbers (owner to decide)").
 - **Blank numeric inputs**: the engine reads a missing/None value as 0 (an empty Excel cell; the goldens pin this) - the one exception is typed by the user: "Max Enemies In Range" blank/0
   means uncapped (999), applied in `api/validation.py` (`validate_inputs`) only for content where the field applies. "0 enemies hit" was a bug (0 DPS in Chapter Hunt,
   ZeroDivisionError in Ice/Lightning Mage and Bishop). Do NOT put such a rule inside `engine/common/fight.py`: it changes the intermediate normal-branch numbers of boss content and

@@ -188,20 +188,20 @@ export const CONVENTIONS: HelpSection = {
           The Stat values ranking blends the stats' <em>relative</em> gains by that same time weight, so a stat is not favoured just because normal-monster damage numbers are bigger.
         </li>
         <li>
-          In Average mode, Chapter Hunt uses sustained damage. When a timed fight has a stun or KO window (a stunning companion, KO phases, Status Effect
+          Chapter Hunt uses sustained damage (averaged over a long steady state). When a timed fight has a stun or KO window (a stunning companion, KO phases, Status Effect
           Damage) and a single target, the calculator switches to a <strong>second-by-second schedule</strong>: it casts your buffs and cooldown skills at the moments that pay most, and damage inside a stun or KO second is
           multiplied.
         </li>
         <li>
           Skill stuns (a companion's and your own) <strong>do not stun a boss</strong> in Chapter Boss, Weapon Dungeon, Enhancement Dungeon, World Boss and Hero Dungeon: those bosses are only stunned
           where the content itself does it (World Boss and Enhancement Dungeon knock-out windows).  In Chapter Breakthrough the boss can be stunned but has 40 resistance. Stuns are 53% shorter at zero ignore and 34% shorter at 20 ignore.
-          From chapter 3 the Breakthrough boss appears at 19 s. We estimate another 20 s of walking through chapter 38 and 17.5 s from chapter 39, before stuns.
+          From chapter 3 the Breakthrough boss spawns at 19 s and we assume it walks in for 1 s (an estimate): 20 s of normal monsters, then 19 s of boss through chapter 38 and 16.5 s from chapter 39. Stuns count from 20 s.
         </li>
       </ul>
       <h4>Companions</h4>
       <ul>
         <li>
-          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  The calculator compares a few summon times starting at <strong>6 s</strong>. In Combat timeline, set your own summon time for World Boss or another timed fight. Zero leaves the choice to the calculator.
+          A companion is summoned for <strong>30 s x (1 + Summoning Time Increase %)</strong> with a <strong>90 s cooldown</strong>.  The calculator compares a few summon times starting at <strong>6 s</strong>. The calculator picks the summon time that pays most.
         </li>
         <li>
           We estimate a 0.3 s startup. In Timeline mode the companion keeps the attack speed you had at summon, including active Nimble Feet.
@@ -231,11 +231,11 @@ export const CONVENTIONS: HelpSection = {
 /** Genuinely important assumptions (at most ~12), condensed from KNOWN_GAPS.md. */
 export const LIMITATIONS: ReactNode[] = [
   <>
-    <strong>MP and cast timing.</strong> In Combat timeline, choose Timeline to use individual casts for DPS and equipment comparisons.
-    Enter your Total MP, the MP % of your equipment and your MP recovery per second (leave Total MP at 0 for unlimited MP). You start full and an MP potion (full restore, 12 s cooldown) is used
+    <strong>MP and cast timing.</strong> Your DPS and equipment comparisons use individual casts (a timeline) in every fixed-length fight.
+    Enter your Total MP, the MP % of your equipment and your MP recovery per second. Total MP is required: until you type yours a typical placeholder is used and the result says so. Icy Soul Rock's crit damage bonuses follow your simulated MP. You start full and an MP potion (full restore, 12 s cooldown) is used
     at the best moment. The MP sweet spot under the Total DPS is the Total MP after which more MP adds no DPS.
     Scored rotation shows the times used in your result.
-    Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt keeps its existing calculation.
+    Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt averages a long steady state of the same rotation.
   </>,
   <>
     <strong>Some skill curves are assumptions.</strong>  Where the game tables give only a level-1 value, the growth shape is assumed.  Bishop's Divine Protection has only its level-1 value (25% Defense) and an assumed

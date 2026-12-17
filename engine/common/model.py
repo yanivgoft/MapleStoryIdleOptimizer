@@ -79,7 +79,7 @@ class ModelBase:
         self.raw_inputs = inp.d
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
-                                                inp("boss_normal_weight_choice"), walk=inp("rush_walk"), extensions=inp.raw("exp_extensions"),
+                                                inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"),
                                                 resist_ignore=inp("resist_ignore"))
         self.notes = ct.notes                       # appended to by the timeline projection; ``result()["notes"]`` when non-empty
         from .timeline import Timeline, timeline_on
@@ -126,15 +126,32 @@ class ModelBase:
             return steady_sweet_spot(self.DATA.__name__.split(".")[-1], self.raw_inputs)
         return None
 
-    def mp_steady_factor(self, key):
-        """Chapter Hunt (continuous content, Total MP entered): the share of this row's casts the character can pay for in steady state, times Element Amplification's Final
-        Damage averaged over the attacks cast while its MP condition holds (relative to the always-on value the row already contains).  1.0 everywhere else."""
+    def steady_data(self):
+        """Chapter Hunt (continuous content, Total MP entered): the 600 s steady-state simulation of the rotation (``timeline.steady_mp``) and the skill id of each DPS row; None
+        elsewhere.  Icy Soul Rock changes the simulation (MP recovery), so it is part of the cache key."""
         if self.monster_type != "normal" or self.fight_duration or not self.raw_inputs.get("total_mp"):
-            return 1.0
+            return None
         steady = self.__dict__.get("_mp_steady")
         if steady is None:
             from .timeline import steady_mp, SOURCES
-            steady = self._mp_steady = (steady_mp(self.DATA.__name__.split(".")[-1], dict(self.raw_inputs, total_mp=self.raw_inputs["total_mp"] + self.sens.get("mp_extra", 0))), {k: sid for sid, keys in SOURCES.items() for k in keys.split()})
+            steady = self._mp_steady = (steady_mp(self.DATA.__name__.split(".")[-1], dict(self.raw_inputs, total_mp=self.raw_inputs["total_mp"] + self.sens.get("mp_extra", 0)),
+                                                  icy="icy_soul_rock" in self.eq), {k: sid for sid, keys in SOURCES.items() for k in keys.split()})
+        return steady
+
+    def icy_steady_stacks(self):
+        """Icy Soul Rock's crit-damage stacks, time-averaged over the Chapter Hunt steady state (0 stacks below 50 % MP, 1 from 50 %, 2 from 75 %; owner, 2026-12-17: the band always
+        follows the simulated MP).  None = no simulation (fixed-length content has its own windows: ``timed_artifacts.CriticalWindows``; Average mode keeps the 1.5 estimate)."""
+        if "icy_soul_rock" not in self.eq:
+            return None
+        steady = self.steady_data()
+        return None if steady is None or steady[0] is None else steady[0]["icy_stacks"]
+
+    def mp_steady_factor(self, key):
+        """Chapter Hunt (continuous content, Total MP entered): the share of this row's casts the character can pay for in steady state, times Element Amplification's Final
+        Damage averaged over the attacks cast while its MP condition holds (relative to the always-on value the row already contains).  1.0 everywhere else."""
+        steady = self.steady_data()
+        if steady is None:
+            return 1.0
         data, by_key = steady
         if data is None:
             return 1.0
