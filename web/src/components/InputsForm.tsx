@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Sections that start collapsed (everything else is open); a section with a field error always opens. */
-export const COLLAPSED_SECTIONS = ["Combat timeline", "Skill levels", "Additional bonuses", "Fight setup (calculated)"];
+export const COLLAPSED_SECTIONS = ["Skill levels", "Additional bonuses", "Fight setup (calculated)"];
 export const FORM_HINT = "Enter the values shown on your preset page in game.";
 export const CONTENT_TYPE_HINT = "Each content type keeps its own stats.";
 

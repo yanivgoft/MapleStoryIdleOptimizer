@@ -172,45 +172,6 @@
    "max": 100
   },
   {
-   "key": "icy_mp",
-   "label": "Icy Soul Rock MP band",
-   "group": "Character",
-   "type": "enum",
-   "unit": "",
-   "default": "Estimated average",
-   "per_content": true,
-   "applicable": null,
-   "options": [
-    "Estimated average",
-    "Below 50%",
-    "50% to under 75%",
-    "75% or more"
-   ],
-   "computed": false,
-   "help": "Choose a sustained MP band. Estimated average preserves the previous 1.5 bonuses.",
-   "default_by_content": null,
-   "min": null,
-   "max": null
-  },
-  {
-   "key": "rush_walk",
-   "label": "Boss walk before stuns",
-   "group": "Character",
-   "type": "float",
-   "unit": "s",
-   "default": 0,
-   "per_content": true,
-   "applicable": [
-    "Breakthrough"
-   ],
-   "options": null,
-   "computed": false,
-   "help": "Chapters 3 and up. Enter measured walking time up to 20 s. Zero uses the chapter estimate.",
-   "default_by_content": null,
-   "min": 0,
-   "max": 20
-  },
-  {
    "key": "exp_extensions",
    "label": "EXP time bonuses earned",
    "group": "Character",
@@ -690,14 +651,14 @@
    "group": "Additional bonuses",
    "type": "int",
    "unit": "MP",
-   "default": 0,
+   "default": 30000,
    "per_content": true,
    "applicable": null,
    "options": null,
    "computed": false,
-   "help": "Your maximum MP as the preset page shows it (every % already included). 0 = not entered: skills cost no MP in the calculation.",
+   "help": "Your maximum MP as the preset page shows it (every % already included). Required: while it is blank or 0 a typical placeholder of 30,000 is used and the result says so.",
    "default_by_content": null,
-   "min": 0,
+   "min": 1,
    "max": 100000000
   },
   {
@@ -1002,52 +963,8 @@
    "help": "Timeline casts your buffs first, then your skills by priority, and scores individual casts (with your MP) for DPS and gear gains. Average uses cast rates and assumes enough MP. Passive triggers remain estimates.",
    "default_by_content": null,
    "min": null,
-   "max": null
-  },
-  {
-   "key": "timeline_summon",
-   "label": "Manual summon time",
-   "group": "Combat timeline",
-   "type": "float",
-   "unit": "s",
-   "default": 0,
-   "per_content": true,
-   "applicable": [
-    "Chapter Boss",
-    "Breakthrough",
-    "PvP",
-    "EXP Dungeon",
-    "Equipment Dungeon",
-    "Weapon Dungeon",
-    "Enhancement Dungeon",
-    "Hero Dungeon",
-    "World Boss"
-   ],
-   "options": null,
-   "computed": false,
-   "help": "Zero compares summon candidates. Set your World Boss timing here. Summons start at 6 s or later.",
-   "default_by_content": null,
-   "min": 0,
-   "max": 300
-  },
-  {
-   "key": "timeline_shield",
-   "label": "Boss shield lifetime",
-   "group": "Combat timeline",
-   "type": "float",
-   "unit": "s",
-   "default": 0,
-   "per_content": true,
-   "applicable": [
-    "Chapter Boss",
-    "Breakthrough"
-   ],
-   "options": null,
-   "computed": false,
-   "help": "Chapters 31 and 44 only. Enter seconds from shield appearance to depletion without Peach. Zero leaves shield damage bonuses unscored. Peach can still dispel chapter 31\u2019s shield.",
-   "default_by_content": null,
-   "min": 0,
-   "max": 300
+   "max": null,
+   "hidden": true
   }
  ],
  "dps_rows": [

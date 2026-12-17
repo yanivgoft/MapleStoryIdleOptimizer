@@ -25,13 +25,16 @@ def breakthrough(module, **over):
 def test_a_hold_delays_the_first_cast_to_the_boss_and_never_hurts_the_score():
     base = breakthrough(hero, boss_normal_weight_choice="More Boss")
     held = choose_hold(hero.model, base)
-    assert held == (12020,)                                                  # Flash Slash: worth more on the boss than on the pack
+    # With the boss at 20 s (19 s spawn + 1 s walk-in, 2026-12-17) no hold of Hero's Flash Slash pays any more (at 19 s it did, +0.1 .. 0.3 %): the search keeps a hold ONLY when it raises Total DPS
+    assert held in ((), (12020,))
     free = hero.model(dict(base, timeline_hold=()))
+    forced = hero.model(dict(base, timeline_hold=(12020,)))                    # a forced hold: the first Flash Slash waits for the boss
+    boss = round(1000 * forced.content.boss_appear)
+    assert boss == 20000
+    assert min(c.start for c in forced.content.timeline.casts if c.skill == 12020) >= boss
+    assert min(c.start for c in free.content.timeline.casts if c.skill == 12020) < boss
     pinned = hero.model(dict(base, timeline_hold=held))
-    boss = round(1000 * pinned.content.boss_appear)
-    first = min(c.start for c in pinned.content.timeline.casts if c.skill == 12020)
-    assert first >= boss and min(c.start for c in free.content.timeline.casts if c.skill == 12020) < boss
-    assert pinned.total_dps > free.total_dps                                  # the search keeps a hold only when it raises Total DPS
+    assert pinned.total_dps >= free.total_dps                                 # the search keeps a hold only when it raises Total DPS
     assert hero.compute(base)["total_dps"] == pinned.total_dps               # compute() picks the same placement
 
 
@@ -42,9 +45,11 @@ def test_content_without_a_boss_phase_or_timeline_holds_nothing():
 
 def test_sensitivity_blocks_reuse_the_placement_of_the_base():
     from engine import sensitivity
-    base = sensitivity._Base(breakthrough(hero, boss_normal_weight_choice="More Boss"), class_module=hero)
-    assert base.inputs["timeline_hold"] == (12020,)
-    assert base.model.raw_inputs["timeline_hold"] == (12020,)
+    inputs = breakthrough(hero, boss_normal_weight_choice="More Boss")
+    base = sensitivity._Base(inputs, class_module=hero)
+    held = choose_hold(hero.model, inputs)
+    assert base.inputs["timeline_hold"] == held
+    assert base.model.raw_inputs["timeline_hold"] == held
 
 
 def test_continuous_content_pays_for_its_casts_in_steady_state():

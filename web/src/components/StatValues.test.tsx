@@ -14,8 +14,8 @@ const fx = sensFixture();
 
 describe("stat table", () => {
   const html = strip(renderToString(<StatTable rows={fx.result.stats!.rows} meta={fx.meta} />));
-  it("renders all 27 stats in game stat order with the columns (no rank column, no sorting)", () => {
-    expect((html.match(/data-stat=/g) ?? []).length).toBe(27);
+  it("renders all 27 stats + the 2 Max MP rows in game stat order with the columns (no rank column, no sorting)", () => {
+    expect((html.match(/data-stat=/g) ?? []).length).toBe(27 + 2);
     for (const h of ["Units per +1% DPS", "% gained per step", "Relative value", "After one step", "Current"]) expect(html).toContain(h);
     expect((html.match(/<th scope="col"/g) ?? []).length).toBe(7);
     expect(html).not.toContain("DPS gained per step");
@@ -134,7 +134,7 @@ describe("mock mode serves the fixture", () => {
   it("fp_mage: parts filter, meta; every stat-values class has its fixture, the others answer 501", async () => {
     const { api, ApiError } = await mockApi();
     const all = await api.sensitivity("fp_mage", {});
-    expect(all.stats!.rows).toHaveLength(27);
+    expect(all.stats!.rows).toHaveLength(27 + 2);      // + the two Max MP rows (Total MP is always entered)
     const some = await api.sensitivity("fp_mage", {}, ["cdr"]);
     expect(some.cdr).toBeDefined();
     expect(some.stats).toBeUndefined();
@@ -144,7 +144,7 @@ describe("mock mode serves the fixture", () => {
     for (const c of WITH_STAT_VALUES) {       // classes.json says stat values are modelled -> the generator dumped both sensitivity fixtures
       const r = await api.sensitivity(c.info.id, {}, ["stats"]);
       expect(r.stats!.rows.length, c.info.id).toBeGreaterThan(0);
-      expect((await api.sensitivityMeta(c.info.id)).stats.length, c.info.id).toBe(r.stats!.rows.length + 2);      // + the two MP rows the meta always lists (the table shows them once Total MP is entered)
+      expect((await api.sensitivityMeta(c.info.id)).stats.length, c.info.id).toBe(r.stats!.rows.length);      // (the MP rows are in every result now: Total MP is always entered)
     }
     for (const c of NO_STAT_VALUES) {
       await expect(api.sensitivity(c.info.id, {}, ["stats"])).rejects.toBeInstanceOf(ApiError);

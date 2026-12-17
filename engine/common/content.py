@@ -6,6 +6,8 @@ Everything here mirrors the workbook's Inputs-sheet computed rows (``monster_typ
 carry byte-identical copies).
 """
 
+from ..data.encounters import WALK_IN_S
+
 CONTENT_TYPES = [
     "Chapter Boss", "Breakthrough", "PvP", "EXP Dungeon", "Equipment Dungeon",
     "Weapon Dungeon", "Enhancement Dungeon", "Hero Dungeon", "World Boss", "Chapter Hunt",
@@ -73,23 +75,33 @@ def compute_monster_defense(content_type, chapter, stage, defense):
     return defense  # PvP fallback - manual, opponent-dependent
 
 
-# Scheduled spawn at 19s from chapter 3. Keep estimated walk time separate.
-# No tagged rush boss in chapters 1-2, so preserve the legacy fallback there.
+# Breakthrough: the boss is scheduled at 19 s and walks in for ``WALK_IN_S`` (1 s, engine/data/encounters.py), so the normal-monster phase is 20 s and the rest of the fight
+# is the boss phase (19 s; 16.5 s from chapter 39).  The total fight lengths (39 s / 36.5 s) are unchanged.  No tagged rush boss in chapters 1-2: the legacy 20 + 20 fallback.
+# The LEGACY mode of ``factors`` (the frozen workbooks' behaviour, tests only) has no walk-in: 19 s + 20 s / 17.5 s, which is what the workbook-derived goldens pin.
 BREAKTHROUGH_FALLBACK = (20, 20)
-BREAKTHROUGH_PHASES = (19, 20)
-BREAKTHROUGH_PHASES_LATE = (19, 17.5)
-BREAKTHROUGH_SPAWN = 19          # the scheduled boss spawn (chapters 3 and up); a measured walk is added to it
-BREAKTHROUGH_MAX_WALK = 20
+BREAKTHROUGH_SPAWN = 19          # the scheduled boss spawn (chapters 3 and up)
+BREAKTHROUGH_TOTAL = 39          # chapters 3-38
+BREAKTHROUGH_TOTAL_LATE = 36.5   # from BREAKTHROUGH_LATE_CHAPTER (player observation)
 BREAKTHROUGH_LATE_CHAPTER = 39
+
+
+def walk_in_s():
+    """Seconds the Breakthrough boss walks in after it spawns: ``WALK_IN_S`` (0 in the legacy workbook mode, ``factors.legacy_clamp``)."""
+    from . import factors
+    return 0 if factors.legacy_clamp_enabled() else WALK_IN_S
+
+
 # Boss-only contents whose boss cannot be stunned by skills at all (user, 2026-12-14): it is only stunned / knocked out where the content itself does it
 # (World Boss and Enhancement Dungeon: ``ko_windows``).  Hero Dungeon's boss phase is the same; the Breakthrough boss IS stunnable (reduced).
 BOSS_STUN_IMMUNE_CONTENT = ("Chapter Boss", "Weapon Dungeon", "Enhancement Dungeon", "World Boss")
 
 
 def breakthrough_phases(chapter):
+    """(normal-monster phase, boss phase) in seconds."""
     if chapter < 3:
         return BREAKTHROUGH_FALLBACK
-    return BREAKTHROUGH_PHASES_LATE if chapter >= BREAKTHROUGH_LATE_CHAPTER else BREAKTHROUGH_PHASES
+    normal = BREAKTHROUGH_SPAWN + walk_in_s()
+    return (normal, (BREAKTHROUGH_TOTAL_LATE if chapter >= BREAKTHROUGH_LATE_CHAPTER else BREAKTHROUGH_TOTAL) - normal)
 
 
 def compute_fight_duration(content_type, chapter=0, stage=None):
@@ -114,10 +126,10 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
 
 def boss_appear_time(content_type, chapter=0):
     """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
-    (``BREAKTHROUGH_SPAWN`` from chapter 3, the legacy 20 s before; a measured walk is added to the fight length, not to the spawn); Hero Dungeon: 30 s.
+    (spawn + walk-in = 20 s from chapter 3, the fallback's 20 s before); Hero Dungeon: 30 s.
     A function of the content and chapter, never inferred from the fight length."""
     if content_type == "Breakthrough":
-        return BREAKTHROUGH_SPAWN if chapter >= 3 else BREAKTHROUGH_FALLBACK[0]
+        return BREAKTHROUGH_SPAWN + walk_in_s() if chapter >= 3 else BREAKTHROUGH_FALLBACK[0]
     return 30 if content_type == "Hero Dungeon" else 0
 
 
@@ -195,7 +207,7 @@ class Content:
     __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
                  "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline", "notes")
 
-    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, walk=0, extensions=None, resist_ignore=0):
+    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, extensions=None, resist_ignore=0):
         self.timeline = None
         self.notes = []                   # user-facing messages about inputs that cannot apply (``result()["notes"]``), never silence
         self.resist_ignore = resist_ignore
@@ -209,12 +221,8 @@ class Content:
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
         self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)
-        if walk and not 0 <= walk <= BREAKTHROUGH_MAX_WALK:
-            raise ValueError(f"rush_walk must be between 0 and {BREAKTHROUGH_MAX_WALK} seconds (got {walk!r})")
         if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
-        if content_type == "Breakthrough" and self.chapter >= 3 and 0 < walk:
-            self.fight_duration = BREAKTHROUGH_SPAWN + walk
         if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
             self.fight_duration = 22 + 4 * int(str(extensions))
         self.boss_appear = boss_appear_time(content_type, self.chapter)

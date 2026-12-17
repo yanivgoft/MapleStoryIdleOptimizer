@@ -309,3 +309,7 @@ From the repository root (engine output changes -> refresh these so mock mode an
 ```
 
 The schema fixtures hold `artifacts.max_slots` = 5 (2026-11-23: the 5th artifact slot; the workbooks keep 4).  Fixtures are regenerated whenever engine output or schema changes; the vitest suite checks they still match the schema logic (the `.result.json` of a class is the API's answer for its sample inputs).
+
+## Inputs removed 2026-12-17
+
+The form shows only preset-page numbers and plain choices.  Gone from the schema / form / help: Boss walk before stuns, Icy Soul Rock MP band, Manual summon time, Boss shield lifetime and the "Rotation for DPS" dropdown (the schema keeps `timeline_mode` with `"hidden": true`: `groupFields` skips hidden fields, `normalizeState` forces every saved mode to `Timeline`; the empty "Combat timeline" section is gone).  The Scored-rotation panel (`CastPlanner.tsx`) no longer has a projectile / distance box (`lib/projectiles.ts` deleted).  Total MP is required (schema `min` 1, a placeholder default; blank or 0 is replaced by the API with a note in the result's notes).  Saved profiles that still contain the removed keys are harmless (the request is built from the schema's fields only).

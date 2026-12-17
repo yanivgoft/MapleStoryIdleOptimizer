@@ -16,7 +16,9 @@ const field = (k: string) => schema.fields.find((f) => f.key === k)!;
 describe("grouping and applicability", () => {
   it("groups editable fields in schema order and keeps computed ones apart", () => {
     const groups = groupFields(schema);
-    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "Combat timeline", "PvP"]);
+    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "PvP"]);
+    expect(groups.flatMap((g) => g.fields).some((f) => f.key === "timeline_mode")).toBe(false);        // hidden: the user does not choose the model
+    expect(field("timeline_mode").hidden).toBe(true);
     expect(groups.flatMap((g) => g.fields).some((f) => f.computed)).toBe(false);
     expect(computedFields(schema).map((f) => f.key)).toContain("monster_defense");
   });
@@ -208,7 +210,7 @@ describe.each(ALL.map((c) => [c.info.id, c] as const))("every class: %s", (_id, 
   it("form groups cover every editable field exactly once, sections in the fixed order", () => {
     const groups = groupFields(sch);
     const keys = groups.flatMap((g) => g.fields.map((f) => f.key));
-    expect(keys.sort()).toEqual(sch.fields.filter((f) => !f.computed).map((f) => f.key).sort());
+    expect(keys.sort()).toEqual(sch.fields.filter((f) => !f.computed && !f.hidden).map((f) => f.key).sort());
     const rank = (n: string) => GROUP_ORDER.indexOf(n);
     const known = groups.map((g) => rank(g.name)).filter((r) => r >= 0);
     expect(known).toEqual([...known].sort((a, b) => a - b));
@@ -429,13 +431,15 @@ it("fills newly introduced fields when restoring an older profile", () => {
   const restored = normalizeState(schema, JSON.parse(JSON.stringify(old)));
   expect(getValue(restored, field("exp_extensions"))).toBe("Estimated");
   expect(getValue(restored, field("timeline_mode"))).toBe("Timeline");
-  expect(getValue(restored, field("total_mp"))).toBe(0);
+  expect(getValue(restored, field("total_mp"))).toBe(field("total_mp").default);       // Total MP is required: the schema carries a placeholder default
+  expect(field("total_mp").min).toBe(1);
+  for (const gone of ["rush_walk", "icy_mp", "timeline_summon", "timeline_shield"]) expect(schema.fields.some((f) => f.key === gone), gone).toBe(false);
 });
 
 describe("legacy rotation mode names", () => {
-  it("loads profiles saved with Buffs first / Table order as Timeline", () => {
+  it("loads profiles saved with Buffs first / Table order / Average as Timeline", () => {
     const ct = "World Boss";
-    for (const old of ["Buffs first", "Table order"]) {
+    for (const old of ["Buffs first", "Table order", "Average"]) {
       const base = initialState(schema, defaults[ct], ct);
       const state = normalizeState(schema, { ...base, perContent: { ...base.perContent, [ct]: { ...base.perContent[ct], timeline_mode: old } } });
       expect(state.perContent[ct].timeline_mode).toBe("Timeline");

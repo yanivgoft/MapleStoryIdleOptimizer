@@ -21,17 +21,17 @@ export const COMPANION_GROUP = "Main companion";
 /** Fields moved into COMPANION_GROUP (presentation only: the engine schema keeps its own groups) in display order. */
 export const COMPANION_GROUP_KEYS = ["companion_choice", "companion_level", "companion_summon_time_increase_pct"];
 /** Display order of sections; sections not listed go just before "PvP". */
-export const GROUP_ORDER = ["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "Combat timeline", "PvP"];
+export const GROUP_ORDER = ["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "PvP"];
 
 export function groupOf(field: Field): string {
   return COMPANION_GROUP_KEYS.includes(field.key) ? COMPANION_GROUP : field.group;
 }
 
-/** Editable (non-computed) fields grouped (sections in GROUP_ORDER, fields in schema order); computed fields are ``computedFields``. */
+/** Editable (non-computed, non-hidden) fields grouped (sections in GROUP_ORDER, fields in schema order); computed fields are ``computedFields``. */
 export function groupFields(schema: ClassSchema): FieldGroup[] {
   const groups: FieldGroup[] = [];
   for (const f of schema.fields) {
-    if (f.computed) continue;
+    if (f.computed || f.hidden) continue;
     const name = groupOf(f);
     let g = groups.find((x) => x.name === name);
     if (!g) groups.push((g = { name, fields: [] }));
@@ -301,8 +301,8 @@ export function normalizeState(schema: ClassSchema, loaded: FormState): FormStat
       if (f.computed || f.key === "content_type" || sk.has(f.key)) continue;
       if (!(f.key in v)) v[f.key] = defaultFor(f, ct);
     }
-    // the rotation modes saved before 2026-12-16 ("Buffs first" / "Table order") are the one timed mode "Timeline" now
-    if (v.timeline_mode === "Buffs first" || v.timeline_mode === "Table order") v.timeline_mode = "Timeline";
+    // the rotation model is not the user's choice any more (2026-12-17): every saved mode ("Buffs first" / "Table order" before 2026-12-16, "Average") is "Timeline" now
+    if (typeof v.timeline_mode === "string") v.timeline_mode = "Timeline";
     perContent[ct] = v;
   }
   // owned companions + levels: profiles saved before the Companions tab keep their chosen companion(s) at the old shared level

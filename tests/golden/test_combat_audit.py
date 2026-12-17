@@ -93,15 +93,24 @@ class CombatAudit(unittest.TestCase):
         self.assertEqual(crit_probability(120), 1)
         self.assertEqual(crit_probability(-3), 0)
 
-    def test_icy_mp_and_candle(self):
+    def test_icy_stacks_and_candle(self):
         from engine.classes import hero
-        def rows(ct, band):
-            profile = dict(hero.defaults(ct), icy_mp=band, typed_includes_artifacts=False,
+        from engine import artifacts as art_mod
+        # the Icy Soul Rock band always follows the simulated MP (owner, 2026-12-17: no manual band): Chapter Hunt averages the stacks of the 600 s steady state
+        def model(mp):
+            profile = dict(hero.defaults("Chapter Hunt"), total_mp=mp, typed_includes_artifacts=False,
                            artifacts=[dict(key="icy_soul_rock", star=0), dict(key="candle", star=0)])
-            return hero.model(profile).art_effects.rows
-        for band, expected in [("Below 50%", 0), ("50% to under 75%", 20), ("75% or more", 40)]:
-            self.assertEqual(rows("World Boss", band)["icy_soul_rock"], expected)
-        self.assertAlmostEqual(rows("World Boss", None)["candle_final_damage"], 8 * 40 / 75)
+            return hero.model(profile)
+        rich = model(10 ** 7)
+        self.assertEqual(rich.art_ctx.icy_stacks, 2)                                   # a huge pool never drops under 75 %
+        self.assertEqual(rich.art_effects.rows["icy_soul_rock"], 40)
+        poor = model(2000)
+        self.assertTrue(0 <= poor.art_ctx.icy_stacks < 2)
+        self.assertAlmostEqual(poor.art_effects.rows["icy_soul_rock"], 20 * poor.art_ctx.icy_stacks)
+        self.assertIsNone(model(0).art_ctx.icy_stacks)                                 # unlimited MP (engine only): the averaged 1.5 estimate
+        self.assertEqual(model(0).art_effects.rows["icy_soul_rock"], 30)
+        wb = hero.model(dict(hero.defaults("World Boss"), typed_includes_artifacts=False, artifacts=[dict(key="candle", star=0)]))
+        self.assertAlmostEqual(wb.art_effects.rows["candle_final_damage"], 8 * 40 / 75)
 
     def test_early_campaign_defense(self):
         from engine.common.content import Content
@@ -112,8 +121,9 @@ class CombatAudit(unittest.TestCase):
 
     def test_encounter_overrides(self):
         from engine.classes import hero
-        m = hero.model(dict(hero.defaults("Breakthrough"), chapter_stage="39-2", rush_walk=16.8))
-        self.assertEqual((m.content.boss_appear, m.fight_duration), (19, 35.8))
+        # Breakthrough: the boss spawns at 19 s and walks in for 1 s (engine/data/encounters.py), the fight length is the chapter's (no input any more)
+        m = hero.model(dict(hero.defaults("Breakthrough"), chapter_stage="39-2", rush_walk=16.8))      # a stale rush_walk is ignored
+        self.assertEqual((m.content.boss_appear, m.fight_duration), (20, 36.5))
         for bonuses, duration in [("Estimated", 40), ("0", 22), ("1", 26), ("5", 42)]:
             m = hero.model(dict(hero.defaults("EXP Dungeon"), exp_extensions=bonuses))
             self.assertEqual(m.fight_duration, duration)
@@ -154,7 +164,7 @@ class CombatAudit(unittest.TestCase):
         self.assertAlmostEqual(result["summon_time_s"], 6)
         self.assertAlmostEqual(result["details"]["E"], (2 * 1.5 + 2 * 4.5) * .47)
         self.assertAlmostEqual(result["window_s"], 36.14)
-        self.assertAlmostEqual(model.stf_b, 5.64 / 17.5)
+        self.assertAlmostEqual(model.stf_b, 5.64 / 16.5)      # boss phase = 36.5 - 20 (19 s spawn + 1 s walk-in)
         profile.update(companion_summon_time_increase_pct=0)
         self.assertAlmostEqual(fp_mage.compute(profile)["companion"]["details"]["E"], 3.525)
 

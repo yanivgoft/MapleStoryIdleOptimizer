@@ -24,6 +24,7 @@ export interface Field {
   default_by_content: Record<string, Scalar> | null;
   min?: number | null; // inclusive numeric bounds from the schema (null / absent for enum, text, computed)
   max?: number | null;
+  hidden?: boolean; // an engine / API parameter the form never shows (the rotation model: the user does not choose it)
 }
 
 export interface ArtifactInfo {

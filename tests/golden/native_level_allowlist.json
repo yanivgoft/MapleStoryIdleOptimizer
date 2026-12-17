@@ -13,6 +13,12 @@
         "content_type": "Breakthrough",
         "companion": false,
         "reason": "Darkness Ascending adds a startup cast at level 69. With 1 s CDR, the third Shadow Spark and explosion move from 2.386 + 2 × 18 = 38.386 s to 3.181 + 2 × 18 = 39.181 s, beyond the 39 s Breakthrough cutoff."
+      },
+      {
+        "level": 63,
+        "content_type": "Breakthrough",
+        "companion": false,
+        "reason": "Shadow Double unlocks at level 63 and its cast (133020, at 1.355 s and again at 30.8 s) pushes the third Shadow Spark cast from 36.892 s to 38.082 s: its explosion (about 1 s after the event at 38.582 s) then lands beyond the 39 s Breakthrough cutoff, the same cutoff effect as the level-69 entry.  First flagged on 2026-12-17 (the Breakthrough boss now arrives at 20 s: 19 s spawn + 1 s walk-in)."
       }
     ],
     "wind_archer": []

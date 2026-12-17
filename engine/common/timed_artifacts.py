@@ -89,7 +89,7 @@ class CriticalWindows:
                            model.basic_attack_damage + sum(getattr(model, k, 0)
                                for k in ("ec_ba_avg", "sd_ba_avg", "gfe_basic_avg")))
             self.mean_source = (eff.rows["roc_skill_damage"], eff.rows["roc_basic_attack_damage"])
-        if t.icy and inputs.get("icy_mp") in (None, "Estimated average"):
+        if t.icy:        # the band always follows the simulated MP (owner, 2026-12-17: no manual band)
             self.icy = icy_windows(t.balances, t.capacity, end)
             self.per_stack = sv("icy_soul_rock_crit_damage", eff.equipped["icy_soul_rock"])
             self.mean_damage += eff.rows["icy_soul_rock"]

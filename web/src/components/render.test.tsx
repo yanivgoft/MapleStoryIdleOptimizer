@@ -86,6 +86,7 @@ describe("render smoke, every class", () => {
       const html = form(id, ct);
       for (const f of c.schema.fields) {
         if (f.computed) continue;
+        if (f.hidden) { expect(html, `${id}/${ct}/${f.key}`).not.toContain(`for="f-${f.key}"`); continue; }     // hidden fields (the rotation model) are never shown
         const applicable = f.applicable === null || f.applicable.includes(ct);
         if (applicable && f.key !== "content_type" && f.key !== "companion_level") expect(html, `${id}/${ct}/${f.key}`).toContain(`for="f-${f.key}"`);
         if (f.key === "companion_level") expect(html, `${id}/${ct}/${f.key}`).not.toContain('for="f-companion_level"'); // read-only line: the level lives on the Companions tab
