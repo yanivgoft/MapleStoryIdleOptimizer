@@ -306,9 +306,9 @@ class Timeline:
     def potion_variants(self):
         """{first-potion threshold %: rotation key} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
         builds the model once per DISTINCT key.  The key is what the damage can see of a rotation: every cast's timing and amplification flag, and - only for the MP thresholds the
-        model reads (Element Amplification's / MP Eater's 35 %, Icy Soul Rock's 50 % and 75 %) - when the pool is at or above each.  MP amounts, costs and the potion moments themselves
+        model reads (Element Amplification's / MP Eater's 35 %) - when the pool is at or above it - and Icy Soul Rock's crit-damage windows (``icy_windows``).  MP amounts, costs and the potion moments themselves
         are not part of it: two thresholds with the same key give the same Total DPS."""
-        marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule} | ({50, 75} if self.icy_equipped else set()))
+        marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule})
         out = {}
         for threshold in potion_candidates(self.job):
             casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
@@ -319,7 +319,11 @@ class Timeline:
                 if state != last:
                     flags.append((at, state))
                     last = state
-            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else ())
+            icy = ()
+            if self.icy_equipped and balances and self.icy_crit:  # Icy Soul Rock reads the pool through its own 200 ms polls (``timed_artifacts.icy_windows``): key on the stacks it yields
+                from .timed_artifacts import icy_windows
+                icy = tuple(icy_windows(balances, self.capacity, self.duration))
+            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else (), icy)
         return out
 
     def sweet_spots(self):
@@ -392,6 +396,8 @@ class Timeline:
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
+        from ..artifacts import sv
+        self.icy_crit = bool(self.icy_equipped and sv("icy_soul_rock_crit_damage", slots["icy_soul_rock"]))     # its stack windows only matter while a stack is worth Critical Damage at this star
         self._regen = inputs.get("mp_regen") or 0
         self.amp, self.eater, self.agile = mp_rules(job, inputs)             # (the Element Amplification Final Damage only matters once a Total MP is entered: ``amp_rule`` in event_damage)
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss

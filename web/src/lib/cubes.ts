@@ -303,8 +303,10 @@ export function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** Rows per request of a Calculate run: 6 rows (3 slots) = 6 requests for the whole 32-row sheet, comfortably under the API's 20 per minute for cube calls. */
-export const CUBES_CHUNK_ROWS = 6;
+/** Rows per request of a Calculate run: 3 rows = 11 requests for the whole 32-row sheet (the API allows 20 per minute for cube calls), so that no single request is long: the heaviest
+ *  class (FP Mage with Icy Soul Rock and a companion, whose model build is ~0.1 s and every Max MP % / Skill Cooldown Decrease / Buff Duration line is priced on the real model with the
+ *  MP potion chosen by Total DPS) needs a few seconds of server time per row.  The first chunk also builds the shared pricing. */
+export const CUBES_CHUNK_ROWS = 3;
 
 /** Parse a line / pity / attack input: blank = null, otherwise a non-negative number (the API's own bounds are re-checked server side). */
 export function parseNonNegative(text: string, whole = false, max: number | null = null) {

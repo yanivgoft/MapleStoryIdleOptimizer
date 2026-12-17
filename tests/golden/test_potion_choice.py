@@ -66,6 +66,89 @@ def test_thresholds_with_the_same_rotation_key_give_the_same_total_dps():
             assert max(totals) - min(totals) <= 1e-12 * max(totals), (module.CLASS_ID, ths, totals)
 
 
+def test_the_estimate_short_list_of_the_expensive_class_finds_the_full_search_winner():
+    # FP Mage ranks its candidates with a cheap poison DP and builds only the best exactly (``potion._short_list``); the winner must be the full search's, in every probe kind
+    probes = [dict(REPRO, skill_lvl_4th=171), dict(REPRO, skill_lvl_4th=176, total_mp=9000), dict(REPRO, total_mp=6500), dict(REPRO, attack_speed=63.0, total_mp=12000), dict(REPRO, total_mp=30000)]
+    seen = potion.ESTIMATES
+    for content in ("Chapter Boss", "World Boss"):
+        for over in probes:
+            base = dict(inputs(fp_mage, content, **over), timeline_hold=())
+            chosen = potion.choose_potion(fp_mage.model, base)
+            clean = {k: v for k, v in base.items() if k != "timeline_potion"}
+            groups = {}
+            for th, key in potion._build(fp_mage.model, clean, light=True).potion_variants().items():
+                groups.setdefault(key, []).append(th)
+            best = None
+            for ths in sorted(groups.values()):
+                total = potion._build(fp_mage.model, clean, ths[0]).total_dps
+                if best is None or total > best[0] * (1 + 1e-9):
+                    best = (total, ths[0])
+            assert chosen == best[1], (content, over, chosen, best)
+    assert potion.ESTIMATES > seen                                                                          # the short list was used (and Hero never uses it: no POTION_ESTIMATE_TOL)
+    before = potion.ESTIMATES
+    potion.choose_potion(hero.model, dict(inputs(hero, total_mp=6000, mp_regen=20), timeline_hold=(), skill_lvl_4th=77))
+    assert potion.ESTIMATES == before
+
+
+def _reference_distribution(events, end, tick_ms, life):
+    """The original (pre-2026-12-17) poison stack DP with defaultdicts, kept here to pin the optimised one bit for bit."""
+    from collections import defaultdict
+    states = {(0, 0, 0, False): 1.}
+    stacks = []
+    damage = defaultdict(float)
+    for at, seed in (*events, (end, None)):
+        updated = defaultdict(float)
+        for (n, expiry, tick, seeded), p in states.items():
+            if p < 1e-13:
+                continue
+            while n and tick <= min(at, expiry, end - 1):
+                damage[tick, n, seeded] += p
+                tick += tick_ms
+            if expiry <= at:
+                n = tick = expiry = 0
+                seeded = False
+            if seed is None or (seed and n):
+                updated[n, expiry, tick, seeded] += p
+            elif seed:
+                updated[3, at + life, at + tick_ms, True] += p
+            else:
+                updated[n, expiry, tick, seeded] += p / 2
+                updated[min(5, n + 1), at + life, tick or at + tick_ms, False] += p / 2
+        states = updated
+        probabilities = [0.] * 6
+        for (n, _, _, _), p in states.items():
+            probabilities[n] += p
+        stacks.append(tuple(probabilities))
+    return stacks[:-1], tuple(damage.items())
+
+
+def test_the_optimised_poison_dp_is_bit_identical_and_the_strip_cache_is_not_mutated():
+    import copy
+    from engine.common import poison
+    captured = []
+    real = poison.distribution
+
+    def spy(events, end, tol=1e-13):
+        captured.append((events, end))
+        return real(events, end, tol)
+    spy.cache_clear = real.cache_clear
+    poison.distribution = spy
+    try:
+        first = fp_mage.model(dict(inputs(fp_mage, **dict(REPRO, skill_lvl_4th=171)), timeline_hold=(), timeline_potion=60))
+    finally:
+        poison.distribution = real
+    assert captured
+    for events, end in captured:
+        assert real.__wrapped__(events, end) == _reference_distribution(events, end, poison.TICK, poison.LIFE)
+    from engine.common.status import stl
+    snapshot = copy.deepcopy(list(stl._SOLVE_CACHE.values()))
+    again = fp_mage.model(dict(inputs(fp_mage, **dict(REPRO, skill_lvl_4th=171)), timeline_hold=(), timeline_potion=60))
+    assert again.total_dps == first.total_dps                                                       # (the second build reads the memoised strips)
+    assert [v for k, v in stl._SOLVE_CACHE.items()][:len(snapshot)] == snapshot                    # nobody mutated a shared strip
+    stl._SOLVE_CACHE.clear()
+    assert fp_mage.model(dict(inputs(fp_mage, **dict(REPRO, skill_lvl_4th=171)), timeline_hold=(), timeline_potion=60)).total_dps == first.total_dps       # cold = cached, bit for bit
+
+
 def test_the_choice_is_deterministic_and_memoised():
     base = inputs(hero, total_mp=6000, mp_regen=20)
     first = potion.choose_potion(hero.model, base)

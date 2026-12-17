@@ -21,6 +21,7 @@ from .timeline import timeline_on, potion_candidates
 _CACHE = {}
 _CACHE_SIZE = 256
 BUILDS = 0                      # full model builds made by the choice (tests: cache reuse)
+ESTIMATES = 0                   # cheap ranking builds (``_short_list``)
 
 
 class TimelineOnly(Exception):
@@ -74,7 +75,7 @@ def choose_potion(build, inputs, near=None):
     then applies).  ``build(inputs)`` -> an evaluated model (``total_dps``).  Memoised per (class, inputs); a ``timeline_hold`` in the inputs is kept (the potion is chosen for that
     placement), without one the hold is ``()``.  ``near`` (a threshold, usually the baseline's choice) = the LOCAL search for bulk pricing (cube / exact-curve probes): start at the
     candidate rotation of that threshold and climb to a neighbouring one while Total DPS rises - about half the model builds of the full search, a local optimum (measured:
-    the full optimum in 80 - 96 % of the probes, KNOWN_GAPS "Potion timing chosen by DPS")."""
+    the full optimum in 80 - 96 % of the probes, KNOWN_GAPS "Potion timing chosen by DPS"). """
     if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
         return None
     key = (getattr(build, "__module__", ""), getattr(build, "__qualname__", repr(build)), json.dumps(inputs, sort_keys=True, default=str), near)
@@ -85,16 +86,50 @@ def choose_potion(build, inputs, near=None):
     return _CACHE[key]
 
 
+def _groups(job, variants):
+    groups = {}
+    for threshold in potion_candidates(job):         # ascending: the first member of a group is its lowest threshold
+        groups.setdefault(variants[threshold], []).append(threshold)
+    return sorted(groups.values())                   # candidate rotations, by their lowest threshold
+
+
+ESTIMATE_BAND = 1e-4         # a candidate whose cheap estimate is within this share of the best is always built exactly (the estimate ranks candidates to within ~1e-5 of each other: measured pair error 7.7e-6)
+ESTIMATE_MIN = 1             # the best estimate is always built exactly
+
+
+def _short_list(build, inputs, job, order):
+    """Indices of the candidate rotations to build exactly.  A class whose model is expensive (``POTION_ESTIMATE_TOL`` in its data module: FP Mage, where the poison DP is most of a
+    ~0.1 s build) first ranks ALL candidates with a CHEAP build (the poison DP drops states below that probability: ~4x faster, its Total DPS up to 8 % off but the ranking the
+    same) and builds exactly only the best two distinct estimates and anything within ``ESTIMATE_BAND`` of the best.  Measured on 129 FP Mage choices (World Boss / Chapter Boss / Breakthrough,
+    4,000 .. 20,000 Total MP, every Stat values probe) the exact winner was the best estimate in 126 and the second in 3; ``test_potion_choice`` pins the agreement.  Every other class
+    (or <= 3 candidates) builds all of them."""
+    from importlib import import_module
+    tol = getattr(import_module(f"engine.data.{job}"), "POTION_ESTIMATE_TOL", None)
+    if not tol or len(order) <= 3:      # (with 3 candidates the estimates cost as much as building them)
+        return list(range(len(order)))
+    global ESTIMATES
+    est = []
+    for g in order:
+        ESTIMATES += 1
+        est.append(build(dict(inputs, timeline_potion=g[0], timeline_hold=inputs.get("timeline_hold", ()), _no_sweet_spot=True, _poison_tol=tol)).total_dps)
+    # candidates whose estimates are bit-identical are one rotation as far as the damage goes (651 such pairs measured, none with different exact totals): build the lowest only
+    first = {}
+    for i, value in enumerate(est):
+        first.setdefault(value, i)
+    reps = sorted(first.values())
+    top = max(est)
+    ranked = sorted(reps, key=lambda i: (-est[i], i))
+    keep = set(ranked[:ESTIMATE_MIN]) | {i for i in reps if est[i] >= top * (1 - ESTIMATE_BAND)}
+    return sorted(keep)
+
+
 def _choose(build, inputs, near=None):
     inputs = {k: v for k, v in inputs.items() if k not in ("timeline_potion", "_timeline_only")}
     found = _variants(build, inputs)
     if found is None:
         return None
     job, variants, _ = found
-    groups = {}
-    for threshold in potion_candidates(job):         # ascending: the first member of a group is its lowest threshold
-        groups.setdefault(variants[threshold], []).append(threshold)
-    order = sorted(groups.values())                  # candidate rotations, by their lowest threshold
+    order = _groups(job, variants)
     if len(order) == 1:
         return order[0][0]
     totals = {}
@@ -104,8 +139,9 @@ def _choose(build, inputs, near=None):
             totals[i] = _build(build, inputs, order[i][0]).total_dps
         return totals[i]
     if near is None:                                 # the full search: every distinct rotation, ties keep the lowest threshold
-        best = 0
-        for i in range(1, len(order)):
+        pool = _short_list(build, inputs, job, order)
+        best = pool[0]
+        for i in pool[1:]:
             if total(i) > total(best) * (1 + 1e-9):
                 best = i
         return order[best][0]
