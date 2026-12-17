@@ -136,6 +136,10 @@ def potential_line_totals():
 COMPANION_POT_TOTALS = [0] + list(potential_line_totals().keys())
 
 LEVEL_KEYS = ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
+# Blocks that change the ROTATION (its MP cost, cast speed or cooldowns: these keys, ``_sens["mp_extra"]``, or an artifact toggle = ``_sens["eq"]``) choose the first MP-potion moment
+# again; every other block (damage-only stats) keeps the baseline's, so a tiny stat never flips it.  Measured in KNOWN_GAPS "Potion timing chosen by DPS".
+ROTATION_ARTIFACTS = ("icy_soul_rock", "athena_gloves", "shamaness_marble")       # the artifacts that change the player's rotation itself (MP recovery, attack speed, buff duration); a test checks no other one does
+RECHOOSE_KEYS = LEVEL_KEYS + ("total_mp", "attack_speed", "skill_cooldown_decrease", "buff_duration_increase_pct")
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -216,9 +220,15 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
+        if "timeline_potion" not in self.inputs:
+            from .common.potion import choose_potion
+            self.inputs["timeline_potion"] = choose_potion(self.module.model, self.inputs)      # every block compares the same first MP-potion moment (by Total DPS)
         if "timeline_hold" not in self.inputs:
             from .common.placement import choose_hold
             self.inputs["timeline_hold"] = choose_hold(self.module.model, self.inputs)          # every block compares the same phase placement
+            if self.inputs["timeline_hold"]:
+                from .common.potion import choose_potion
+                self.inputs["timeline_potion"] = choose_potion(self.module.model, dict(self.inputs, timeline_potion=None))     # the held skills change the rotation
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -236,8 +246,11 @@ class _Base:
         return resolve_stars(self.inputs)
 
     # ---- block evaluation ----
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False):
-        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``."""
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None):
+        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
+        moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
+        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
+        ``rechoose`` True / False forces either."""
         d = dict(self.inputs)
         if overrides:
             d.update(overrides)
@@ -255,13 +268,18 @@ class _Base:
             if self.spec.passive_deltas_in_model:      # the class module adds ``own passive value - the main model's`` itself (Paladin, see SensSpec)
                 s["passive_ref"] = self.model.passive_values
             d["_sens"] = s
+        if rechoose is None:
+            rechoose = bool((overrides and any(k in RECHOOSE_KEYS for k in overrides)) or (sens and "mp_extra" in sens))
+        if rechoose and _num(d.get("total_mp")) > 0:
+            from .common.potion import choose_potion
+            d["timeline_potion"] = choose_potion(self.module.model, d)
         m = self.module.model(d)
         res = m.result()
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
-    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False):
+    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None):
         """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
-        return self.block(overrides, sens, rebuild, full_search)
+        return self.block(overrides, sens, rebuild, full_search, rechoose)
 
     def weighted_ratio(self, new_boss, new_normal):
         w = self.w
@@ -609,7 +627,7 @@ def _toggle_block(base, art, equipped, star, steps=()):
                 sens[k] = sens[k] + v if (isinstance(v, (int, float)) and isinstance(sens.get(k), (int, float))) else v
             rebuild = rebuild or skey in base.spec.status_rebuild_keys
             full = full or skey in base.spec.companion_full_search_keys
-    return base.block_rel(overrides or None, sens, rebuild=rebuild, full_search=full)
+    return base.block_rel(overrides or None, sens, rebuild=rebuild, full_search=full, rechoose=True if art in ROTATION_ARTIFACTS else None)
 
 
 def _compose(base, equipped, total, boss, normal, pot=0.0):

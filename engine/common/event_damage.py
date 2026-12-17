@@ -291,7 +291,7 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
-    if not model.sens:                       # (not inside a Sensitivity block: the search simulates the rotation ~100 times)
+    if not model.sens and not model.raw_inputs.get("_no_sweet_spot"):      # (not inside a Sensitivity block: the search simulates the rotation ~100 times; nor in the potion choice's candidate builds)
         info["mp_sweet_spot"] = t.sweet_spots()
     if peach:
         info["peach"] = peach.trace
