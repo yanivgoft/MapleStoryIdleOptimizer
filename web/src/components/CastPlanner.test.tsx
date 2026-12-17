@@ -45,3 +45,16 @@ test("held casts are listed with their reason and no DPS figure", () => {
   expect(html).toContain("Meteor (cast 1) is held until 14.8 s (plain rotation: 3.5 s): Infinity stack");
   expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);       // (no absolute DPS figure: only the word)
 });
+
+test("the PvP cast order is listed with the first cast times and no DPS figure", () => {
+  const timeline = {
+    end_ms: 15000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+    stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+    cast_order: [{skill: 53020, name: "Poison Mist", first_ms: 1300}, {skill: 54040, name: "Flame Haze", first_ms: 2000}, {skill: 52030, name: "Poison Breath", first_ms: 2700}],
+  };
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={15} timeline={timeline} />);
+  expect(html).toContain("Cast order");
+  expect(html.indexOf("Poison Mist")).toBeLessThan(html.indexOf("Flame Haze"));
+  expect(html).toContain("Flame Haze · first cast at 2 s");
+  expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);
+});

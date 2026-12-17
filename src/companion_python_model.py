@@ -328,8 +328,46 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
                 if tb0 <= time < Teff + E:
                     stun_events.append(("Companion", time, stun_dur(r) * fb, r["stun_p"]))
         stun_events.sort(key=lambda row: row[1])
+    # the stuns of the NORMAL-monster phase as discrete windows (engine only, for ``event_damage.impact_weight``: a cast inside a stun window of the pack takes Status Effect Damage, like one on
+    # the boss): the same casts ``normal_phase_stun`` sums into stunfracN (clipped at the boss's arrival, full length: the pack has no debuff tolerance, periodic stuns stay an average)
+    pack_events = []
+    if timeline and pvp:
+        # a duel (single target, whole fight): the opponent's stun windows, the same casts ``stunfrac`` / ``pl_frac`` average (full length: PvP has no debuff tolerance, ``fb`` = 1)
+        for e in pst:
+            if e.get("typ") == "periodic" or e["cd"] <= 0:
+                continue
+            time = e["t0"]
+            while time < Teff - 1e-9:
+                pack_events.append(("Player", time, e["dur"] * fb, e["p"]))
+                time += e["cd"]
+        if sel:
+            for r in scheduled(s):
+                if r["kind"] != "hit" or not ct_ok(r) or r["stun"] <= 0 or r["g_br"] == "nonboss":
+                    continue
+                for j in range(r["stun_skip"], _casts(r, W)):
+                    time = s + _impact(r, j)
+                    if time < Teff:
+                        pack_events.append(("Companion", time, stun_dur(r) * fb, r["stun_p"]))
+        pack_events.sort(key=lambda row: row[1])
+    elif timeline and tb0 > 0:
+        for e in pst:
+            if e.get("typ") == "periodic" or e["cd"] <= 0:
+                continue
+            time = e["t0"]
+            while time < tb0 - 1e-9:
+                pack_events.append(("Player", time, min(e["dur"], tb0 - time), e["p"]))
+                time += e["cd"]
+        if sel:
+            for r in scheduled(s):
+                if r["kind"] != "hit" or not ct_ok(r) or r["stun"] <= 0 or r["g_br"] == "boss":
+                    continue
+                for j in range(r["stun_skip"], _casts(r, W)):
+                    time = s + _impact(r, j)
+                    if time < tb0:
+                        pack_events.append(("Companion", time, min(stun_dur(r), tb0 - time), r["stun_p"]))
+        pack_events.sort(key=lambda row: row[1])
     return dict(comp_boss_dps=comp_b, comp_norm_dps=comp_n, comp_blend_dps=(1 - w) * comp_b + w * comp_n, own_boss_dps=own_b, own_norm_dps=own_n,
-                **({"stun_events": stun_events} if timeline else {}),
+                **({"stun_events": stun_events, "pack_stun_events": pack_events} if timeline else {}),
                 best=idx + 1, s=s, W=W, E=E, ext=ext, horn_uptime=horn_uptime, s0=s0, W0=W0, stunfracB=stf_b, stunfracN=stf_n,
                 hasstun=1 if (fb > 0 and ((sel and stunners('b')) or pst)) else 0, stun_vector=stun_vector,
                 dmg_b=dmg_b, dmg_n=dmg_n, upl_b=upl_b, upl_n=upl_n)

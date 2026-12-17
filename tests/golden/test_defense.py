@@ -38,7 +38,7 @@ class DefenseTests(unittest.TestCase):
         for cid in registry.ALL:
             with self.subTest(cid=cid):
                 module = importlib.import_module("engine.classes." + cid)
-                profile = dict(module.defaults(), content_type="PvP", companion="None", def_pen=0, defense=0)
+                profile = dict(module.defaults(), content_type="PvP", companion="None", def_pen=0, defense=0, timeline_hold=())      # (a fixed rotation: the cast-order search would re-plan between the two runs)
                 zero = module.compute(profile)["total_dps"]
                 # Keep personal defense fixed for classes whose offensive stats depend on it.
                 if cid in ("bishop", "dark_knight"):
