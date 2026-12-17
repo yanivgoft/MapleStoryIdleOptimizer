@@ -462,8 +462,11 @@ class _Model(model_mod.ModelBase):
         if (choice != "None" and c_level >= 1) or pl_on or sens.get("want_comp_host"):   # (Sensitivity: the comparison tables need the host with no companion / stun too)
             basic_pair = self.ledger.pairs["CHAIN_LIGHTNING"]
             den = (1 - w) * basic_pair[3] + w * basic_pair[4]
-            basic_b = chain_dps * basic_pair[3] / den
-            basic_n = chain_dps * basic_pair[4] / den
+            if den:
+                basic_b = chain_dps * basic_pair[3] / den
+                basic_n = chain_dps * basic_pair[4] / den
+            else:                                   # the basic attack is not funded at all (a very low Total MP in Chapter Hunt): nothing to split
+                basic_b = basic_n = 0.0
             att_full, fd_full = 0.0, 1.0
             for key, b in BUFFS.items():
                 if not unlocked(key):

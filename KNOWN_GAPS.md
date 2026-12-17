@@ -2519,3 +2519,7 @@ The game added an equipment slot "Necklace 2" (id `neck2`).  Its special potenti
 * Equipment compare has no slot concept (an equip = Attack + up to 5 lines), so nothing changed there: a Necklace 2 piece is just a Final Damage % line.
 * Engine-native snapshots (cube pricing over all slots) were refreshed: only neck2 rows were added.
 
+
+## Skill Level stat rows and very low Total MP (2026-12-17, owner report)
+* With a Total MP entered, +1 skill level raises every skill's MP cost (it scales with the same level as the damage), and whole casts / the Element Amplification threshold turn one level into a jump - it could read negative and the page showed n/a.  The Skill Level rows (1st / 2nd / 3rd / 4th / All) are now the gain per level AVERAGED over +5 / +10 / +20 level probes (`LEVEL_PROBES`, like the MP rows); with an MP-starved rotation a row can still be small or negative (the extra cost really costs casts).  Without a Total MP the rows are the old single step.
+* A very low Total MP (Chapter Hunt, the basic attack not funded at all) used to raise ZeroDivisionError in FP Mage, Ice/Lightning Mage and Bishop; the basic-attack split now returns 0 for that case.

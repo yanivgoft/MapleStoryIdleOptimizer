@@ -549,8 +549,11 @@ class _Model(model_mod.ModelBase):
             pb_total, pn_total, pu_total = self.pb_total, self.pn_total, self.pu_total
             basic_pair = pairs["BASIC_ATTACK"]
             den = (1 - w) * basic_pair[3] + w * basic_pair[4]
-            basic_b = self.basic_dps * basic_pair[3] / den
-            basic_n = self.basic_dps * basic_pair[4] / den
+            if den:
+                basic_b = self.basic_dps * basic_pair[3] / den
+                basic_n = self.basic_dps * basic_pair[4] / den
+            else:                                   # the basic attack is not funded at all (a very low Total MP in Chapter Hunt): nothing to split
+                basic_b = basic_n = 0.0
             att_full, fd_full = 0.0, 1.0
             for key, b in BUFFS.items():
                 if not unlocked(key):

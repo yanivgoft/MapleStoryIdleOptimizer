@@ -70,6 +70,9 @@ STAT_LIST = [tuple(e) for e in _FP_SPEC.stat_list]
 ENGINE_STATS = (("mp_flat", "Max MP (flat)", "flat"), ("mp_pct_equips", "Max MP %", "pct"))
 # MP is spent in whole casts, so DPS is a staircase of MP: the per-unit value is the AVERAGE of the gain per unit at +100, +300, +500 and +1000 Total MP (owner, 2026-12-16)
 MP_PROBES = (100, 300, 500, 1000)
+# Skill Level rows with a Total MP entered: +1 level raises every skill's MP cost (it scales with the same level as the damage), and whole casts / the Element Amplification threshold make a single
+# step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.
+LEVEL_PROBES = (5, 10, 20)
 ENGINE_SEMANTICS = {"mp_flat": "average gain per flat MP point over +100, +300, +500 and +1000 Total MP (MP is spent in whole casts, so one point alone rarely changes anything)",
                     "mp_pct_equips": "average gain per percentage point of MP % over +100, +300, +500 and +1000 Total MP; the base MP is Total MP / (1 + MP % of your equipment and potential lines)"}
 STEP_TEXT = {"flat": "+1", "pct": "+1 percentage point", "level": "+1 skill level", "mult": "x1.01 (multiplicative source)",
@@ -380,6 +383,19 @@ def _gain_fields(base, new_total, new_boss, new_normal):
     return ratio, base.total * (ratio - 1), ratio * 100
 
 
+def _level_average(base, key, cur, new, spec):
+    """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size)."""
+    per_level = []
+    for amount in LEVEL_PROBES:
+        probe = cur + amount * (new - cur)
+        sens = _stat_sens(base, key, cur, probe)
+        total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
+        r, _, _ = _gain_fields(base, total, boss, normal)
+        per_level.append((r - 1) / amount)
+    mean = 1 + sum(per_level) / len(per_level)
+    return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
+
+
 def stat_table(base):
     rows = []
     spec = base.spec
@@ -394,6 +410,8 @@ def stat_table(base):
         sens = _stat_sens(base, key, cur, new)
         total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
+        if has_mp and key in LEVEL_KEYS:
+            ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)
         d = pct - 100
         # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
         typed_cur = _num(base.typed_inputs.get(key))
