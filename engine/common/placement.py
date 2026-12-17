@@ -44,6 +44,7 @@ EVAL_PER_PASS = 4        # full-model evaluations of the best-ranked candidates 
 MAX_BUILDS = 24          # full-model evaluations in total (the cost bound of one search: 0.05-0.25 s each in the slowest class)
 STUN_PATH_BUILDS = 16    # full-model evaluations of the climb that starts from a stun-alignment plan
 SEED_BUILDS = 10         # full-model evaluations of the climb that starts from a ``timeline_seed`` (cast times of another setting's plan)
+SCHED_BUILDS = 7         # full-model evaluations of the per-skill scheduler (engine/common/schedule.py), which follows the climbs
 STUN_BUILDS = 4          # full-model evaluations of the stun-alignment holds (``stun_candidates``), on top of the plan the ranked search found
 STAGE1_FLOOR = -2e-2     # a candidate's rigid own-rows estimate may be this negative and still go to stage 2 (the exact rotation), while the best STAGE1_KEEP are taken
 STAGE1_KEEP = 10         # candidates (by their own rows' estimate) whose whole rotation is re-derived exactly
@@ -58,11 +59,12 @@ BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start i
 STUN_KEEP = 2            # stun-alignment candidates (by the boss stun time they win) offered to the full-model evaluation per pass, ahead of the estimate's ranking
 BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
 
-MAX_EVALUATIONS = 1 + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed)
+MAX_EVALUATIONS = 1 + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
 ORDER_CONTENTS = ("PvP",)                # contents whose cast order is searched (the others keep the table order: see KNOWN_GAPS "Value-window placement")
+SCHEDULER = True                         # the per-skill scheduler (engine/common/schedule.py) is one more start of the search (False = the climbs only; the matrix measurements switch it)
 
 _CACHE = {}
 _CACHE_SIZE = 256
@@ -511,6 +513,20 @@ class _Search:
         return found[:BUFF_KEEP]
 
 
+_SEARCHES = []                      # the last few probed models with their ``_Search`` (the climb's last pass and the scheduler's first round read the same model: its value curves are built once)
+
+
+def search_of(base, ref):
+    """``_Search(base, ref)``, built once per model (the value curves are the cost of it)."""
+    for model, r, search in _SEARCHES:
+        if model is base and r == ref:
+            return search
+    search = _Search(base, ref)
+    _SEARCHES.append((base, ref, search))
+    del _SEARCHES[:-4]
+    return search
+
+
 def merge(entries, entry):
     """``entries`` with ``entry`` replacing any entry of the same (skill, cast)."""
     return tuple(e for e in entries if (e[0], e[1]) != (entry[0], entry[1])) + (entry,)
@@ -580,7 +596,7 @@ def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_
     builds, stunned = 0, 0
     for number in range(passes):
         winner = None
-        search = _Search(base, ref)
+        search = search_of(base, ref)
         only_stun = stun_first and number == 0
         ranked = [] if only_stun else search.candidates(entries, tried)
         stunning = search.stun_candidates(entries, tried) if stun_builds else []
@@ -650,6 +666,9 @@ def _choose(build, inputs, trace=None):
             from_seed = _climb(run, ref, (seed, seeded, objective(seeded, ref), set(), {}), MAX_PASSES, SEED_BUILDS, trace)
             if from_seed[2] > state[2] * (1 + MIN_GAIN):
                 state = from_seed
+    if SCHEDULER and inputs.get("content_type") not in NO_WAITING:
+        from . import schedule
+        state = schedule.improve(run, ref, state, trace)
     entries, base, best = state[:3]
     entries = _prune(base, entries)
     if inputs.get("content_type") in ORDER_CONTENTS:

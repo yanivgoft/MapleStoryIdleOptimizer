@@ -51,8 +51,8 @@ class ModelBase:
             hold = choose_hold(type(self), inputs)               # held long-cooldown skills (phase-aware placement); () when the content has no boss phase / no timeline
             inputs = dict(inputs, timeline_hold=hold)
             if hold:
-                from .potion import choose_potion
-                inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs, near=inputs.get("timeline_potion")))     # the held skills change the rotation: choose the potion again (around the first choice)
+                from .potion import choose_after_hold
+                inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
         self._build(Inputs(inputs))
         if self.content.timeline:
             from .event_damage import project

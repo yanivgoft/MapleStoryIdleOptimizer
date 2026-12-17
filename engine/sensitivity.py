@@ -227,8 +227,8 @@ class _Base:
             from .common.placement import choose_hold
             self.inputs["timeline_hold"] = choose_hold(self.module.model, self.inputs)          # every block compares the same phase placement
             if self.inputs["timeline_hold"]:
-                from .common.potion import choose_potion
-                self.inputs["timeline_potion"] = choose_potion(self.module.model, self.inputs, near=self.inputs.get("timeline_potion"))     # the held skills change the rotation (around the first choice)
+                from .common.potion import choose_after_hold
+                self.inputs["timeline_potion"] = choose_after_hold(self.module.model, self.inputs)     # the held skills change the rotation (around the first choice)
         from .common.potion import signature
         self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))

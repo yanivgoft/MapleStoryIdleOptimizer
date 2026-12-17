@@ -86,6 +86,14 @@ def choose_potion(build, inputs, near=None):
     return _CACHE[key]
 
 
+FULL_AFTER_HOLD = True          # the potion is chosen again after a placement hold with the FULL search (2026-12-17, with the scheduler: its plans make the potion landscape bimodal and the local search around the first choice stranded at the wrong peak; +4 % search time)
+
+
+def choose_after_hold(build, inputs):
+    """The first-potion threshold for ``inputs`` that carry a placement hold: the held skills change the rotation, so it is chosen again - around the first choice (local) unless ``FULL_AFTER_HOLD``."""
+    return choose_potion(build, inputs, near=None if FULL_AFTER_HOLD else inputs.get("timeline_potion"))
+
+
 def _groups(job, variants):
     groups = {}
     for threshold in potion_candidates(job):         # ascending: the first member of a group is its lowest threshold
