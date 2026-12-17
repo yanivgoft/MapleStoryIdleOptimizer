@@ -42,7 +42,7 @@ describe("About this tab: collapsed, at the bottom", () => {
   it("the long intro paragraphs are gone from the top of the tabs", () => {
     expect(tabs.companions.indexOf("Damage multiplier by level")).toBeGreaterThan(tabs.companions.indexOf(about));
     expect(tabs.artifacts.indexOf("Potential lines are a reference calculator")).toBeGreaterThan(tabs.artifacts.indexOf(about));
-    expect(tabs.equipment.indexOf("priced against your Total DPS")).toBeGreaterThan(tabs.equipment.indexOf(about));
+    expect(tabs.equipment.indexOf("so it is taken out")).toBeGreaterThan(tabs.equipment.indexOf(about));
   });
 });
 

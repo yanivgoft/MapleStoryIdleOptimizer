@@ -85,12 +85,12 @@ export const HOW_TO_USE: HelpSection = {
         <li>
           <strong>Cubes</strong> - enter the potential and bonus-potential lines of your equipment slots, Necklace 2 included (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
           worth rolling.  The numbers on your Calculator tab already contain the lines you wear, so a worn line is priced by what you would lose without it and a roll by what you would gain
-          by swapping it in for the worn lines, both on the full model (a Critical Rate line past 100%, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun
+          by swapping it in for the worn lines, both worked out on your whole character (a Critical Rate line past 100%, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun
           and the like are worth what they really do).  Enter the lines you wear so they can be taken out.
         </li>
         <li>
           <strong>Equipment compare</strong> - type the lines of the equip you wear and the one you could swap to; shows which is better and by how much.  The stats on your Calculator tab
-          contain the equip you wear: it is taken out and the new one put in on the full model, so thresholds and caps count (Cooldown Decrease, Buff Duration and Summoning Time lines too).
+          contain the equip you wear: it is taken out and the new one put in on your whole character, so thresholds and caps count (Cooldown Decrease, Buff Duration and Summoning Time lines too).
         </li>
         <li>
           <strong>Profiles</strong> - save the current setup in this browser, load it later, or export it to a file and import it on another device.  Stats, companion levels, artifacts and the cube / equipment
@@ -223,7 +223,7 @@ export const CONVENTIONS: HelpSection = {
           <strong>Units per +1% DPS: lower is better.</strong>  It is how many units of that stat give +1% Total DPS, so a smaller number means each unit is worth more.  "n/a" means one step gives no gain at all.
         </li>
         <li>
-          Units differ between stats (+1 flat INT is not +1 percentage point): compare the % gained per step, or the units against what a unit costs you in game.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on the full model instead.
+          Units differ between stats (+1 flat INT is not +1 percentage point): compare the % gained per step, or the units against what a unit costs you in game.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on your whole character instead.
         </li>
       </ul>
     </>

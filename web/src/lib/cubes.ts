@@ -488,7 +488,7 @@ export function potentialExplainer(meta: CubesMeta | null): string[] {
     "The pity count is how many cubes you have already spent on the current rarity without an upgrade. Every cube re-rolls all 3 lines; the average gain assumes you keep " +
       "the best result so far and stop at the best moment.",
     "The numbers on your Calculator tab already contain the lines you wear: a worn line is priced by what you lose when it is taken out, a roll by what you gain when it takes the place " +
-      "of the worn lines, both on the full model (Critical Rate past 100% with Ring of Cycles, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun, " +
+      "of the worn lines, both worked out on your whole character (Critical Rate past 100% with Ring of Cycles, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun, " +
       "Cooldown Decrease steps and so on are worth what they really do). Enter the lines you wear on every row so they can be taken out.",
   ];
 }

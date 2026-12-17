@@ -558,7 +558,13 @@ def run_equipment(service, entry, clean, current, new):
     mapping = _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY
     out = equipment_exact(entry.module, clean, current, new, mapping, runner=service.equipment_runner(entry, clean))
     rbs = equipment.stat_rates(ctx["rates"], ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"], mapping)
-    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=False, timeline=False, rate_by_stat=rbs)
+    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=False, timeline=_timeline_on(entry, clean), rate_by_stat=rbs)
+
+
+def _timeline_on(entry, clean):
+    """Was the character evaluated through the cast timeline (informational: both items are whole-model runs either way)."""
+    from engine.common.timeline import timeline_on
+    return bool(timeline_on(clean.get("timeline_mode")) and entry.module.model(clean).content.timeline)
 
 
 def run_potentials(service, entry, clean, state):

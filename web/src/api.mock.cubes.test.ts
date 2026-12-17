@@ -47,10 +47,10 @@ describe("mock mode, cube tabs", () => {
     ctl.abort();
     await expect(p).rejects.toMatchObject({ name: "AbortError" });
   });
-  it("equipment compare recomputes edits with the engine's formula", async () => {
+  it("equipment compare: the fixture's own request is the engine's answer, edits are estimated from the rates", async () => {
     const { api } = await mockApi();
     const same = await api.equipmentCompare("fp_mage", inputs, fx.equipment.request);
-    expect(same.delta_pct).toBeCloseTo(fx.equipment.result.delta_pct, 9);
+    expect(same.delta_pct).toBe(fx.equipment.result.delta_pct);
     expect(same.baseline_total).toBe(fx.equipment.result.baseline_total);
     const better = await api.equipmentCompare("fp_mage", inputs, { current: fx.equipment.request.current, new: { attack: 1e9, lines: fx.equipment.request.new.lines } });
     expect(better.new.pct).toBeGreaterThan(same.new.pct);

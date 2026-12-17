@@ -147,9 +147,10 @@ async function mockCubes(id: string, gear: GearPayloadRow[], only: RowRef[]): Pr
 
 async function mockEquipment(id: string, body: ReturnType<typeof equipPayload>): Promise<EquipResult> {
   if (!fixtureLoaders[`./fixtures/${id}.equipment_case.json`]) throw noFeature();
-  const c = await fixture<{ result: EquipResult }>(`${id}.equipment_case`);
+  const c = await fixture<{ request: unknown; result: EquipResult }>(`${id}.equipment_case`);
+  if (JSON.stringify(c.request) === JSON.stringify(body)) return c.result;          // the fixture's own request: the engine's exact answer
   const { rate_by_stat: rate, baseline_total: total } = c.result;
-  return { ...c.result, ...compareEquip(body, rate, total) };
+  return { ...c.result, ...compareEquip(body, rate, total) };                         // anything else: the rate x value estimate (mock mode has no server)
 }
 
 async function mockPotentials(id: string, inputs: Record<string, unknown>, state: PotentialsState): Promise<PotentialsResult> {

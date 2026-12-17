@@ -104,20 +104,20 @@ def cid(request):
     return request.param
 
 
-def _same(a, b, path=""):
+def _same(a, b, path="", rel=1e-12):
     if isinstance(a, float):
         if not math.isfinite(a):
             assert b is None, path
         else:
-            assert math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12), path
+            assert math.isclose(a, b, rel_tol=rel, abs_tol=1e-12), path
     elif isinstance(a, dict):
         assert {str(k) for k in a} == set(b), path
         for k in a:
-            _same(a[k], b[str(k)], f"{path}.{k}")
+            _same(a[k], b[str(k)], f"{path}.{k}", rel)
     elif isinstance(a, (list, tuple)):
         assert len(a) == len(b), path
         for i, (x, y) in enumerate(zip(a, b)):
-            _same(x, y, f"{path}[{i}]")
+            _same(x, y, f"{path}[{i}]", rel)
     else:
         assert a == b, path
 
@@ -243,11 +243,11 @@ def test_equipment_compare_main_stat(client, cid):
     sens = sensitivity.run(c.module, dict(inputs), which=["stats"])
     rates = cubes.sweep_rates(sens)
     m = c.module.model(dict(inputs))
-    kw = {"stat_to_key": features.STAT_TO_KEY_BY_CLASS[cid]["equipment"]} if c.spec_maps else {}
-    direct = equipment.compare({"attack": 1000, "lines": [("Main Stat %", 5), (line, line_value)]}, {"attack": 1500, "lines": [("Main Stat (flat)", 300)]},
-                               rates, sens["baseline_total"], m.crit_rate_total, **kw)
+    from engine import line_pricing
+    mapping = features._map(cid, "equipment") or equipment.STAT_TO_SWEEP_KEY
+    direct = line_pricing.equipment_exact(c.module, dict(inputs), {"attack": 1000, "lines": [("Main Stat %", 5), (line, line_value)]}, {"attack": 1500, "lines": [("Main Stat (flat)", 300)]}, mapping)
     for k in ("current", "new", "delta_pct", "delta_dps", "better"):
-        _same(direct[k], out[k], k)
+        _same(direct[k], out[k], k, 1e-9)
     flat = c.main[1]
     assert out["rate_by_stat"]["Main Stat (flat)"] == rates[flat] > 0
     if c.defense_rates:

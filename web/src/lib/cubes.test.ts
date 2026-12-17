@@ -29,13 +29,12 @@ describe("meta (real engine tables)", () => {
     expect(pityHint(meta, "Potential", "mystic")).toBe("top tier");
     expect(pityCap(null, "Potential", "normal")).toBe(0);
   });
-  it("the pity text and the explainer come from the meta, with the crit-rate note", () => {
+  it("the pity text and the explainer come from the meta, with the worn-line note", () => {
     expect(pityCapsText(meta)).toBe("Normal 30 / 42, Rare 60 / 75, Epic 120 / 150, Unique 333 / 417, Legendary 714");
     const text = potentialExplainer(meta).join(" ");
     expect(text).toContain("Normal 30 / 42");
     expect(text).toContain("Ring of Cycles");
-    expect(text).toContain("Book of");
-    expect(text).toContain("100%");
+    expect(text).toContain("what you lose when it is taken out");
     expect(pityCapsText(null)).toBe("");
   });
   it("stat options: ONLY the stats the slot can roll (no 'other stats' tail)", () => {
