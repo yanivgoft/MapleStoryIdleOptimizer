@@ -43,21 +43,21 @@ def client():
     return make_client()
 
 
-def _same(a, b, path=""):
+def _same(a, b, path="", rel=1e-12):
     """Deep equality of engine output vs the API's JSON (tuples are lists, NaN / inf are null, int dict keys are strings)."""
     if isinstance(a, float):
         if not math.isfinite(a):
             assert b is None, path
         else:
-            assert math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12), path
+            assert math.isclose(a, b, rel_tol=rel, abs_tol=1e-12), path
     elif isinstance(a, dict):
         assert {str(k) for k in a} == set(b), path
         for k in a:
-            _same(a[k], b[str(k)], f"{path}.{k}")
+            _same(a[k], b[str(k)], f"{path}.{k}", rel)
     elif isinstance(a, (list, tuple)):
         assert len(a) == len(b), path
         for i, (x, y) in enumerate(zip(a, b)):
-            _same(x, y, f"{path}[{i}]")
+            _same(x, y, f"{path}[{i}]", rel)
     else:
         assert a == b, path
 
@@ -490,7 +490,7 @@ def test_equipment_matches_engine_directly(client):
     direct = equipment.compare({"attack": 1500, "lines": [("Damage %", 14), ("Critical Rate %", 3)]},
                                {"attack": 2200, "lines": [("Final Damage %", 6), ("Min Damage %", 15), ("Damage %", 5)]}, rates, total, m.crit_rate)
     for k in ("current", "new", "delta_pct", "delta_dps", "better"):
-        _same(direct[k], out[k], k)
+        _same(direct[k], out[k], k, rel=1e-9)       # (the timeline path re-evaluates the item on the model: total_new - total_base of ~1e10-sized totals carries ~1e-12 of cancellation noise)
     assert out["baseline_total"] == pytest.approx(total, rel=1e-12) and out["crit_priced_as_crit_damage"] is False
     assert len(out["current"]["rows"]) == 6 and len(out["new"]["rows"]) == 6 and set(out["rate_by_stat"]) == set(equipment.DROPDOWN_STATS)
     assert out["delta_pct"] == pytest.approx(out["new"]["pct"] - out["current"]["pct"], rel=1e-12)

@@ -76,7 +76,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     interval = max(1, interval)
     tick = interval if capacity and recovery else end + 1
     check = 1000 if capacity and potion else end + 1
-    ready, windows, casts = dict(holds or {}), {}, []           # holds: {cooldown group: first moment it may be cast} (phase-aware placement)
+    ready, windows, casts = {}, {}, []
+    holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
@@ -104,6 +105,11 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
+            if group in holds:
+                floors = holds[group]
+                done = made.get(group, 0)
+                if done < len(floors) and floors[done] > at:
+                    at = floors[done]
             if time < at:
                 wake = min(wake, at)
                 continue
@@ -129,6 +135,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
             casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped))
             ready[group] = time + row["cd"]
+            made[group] = made.get(group, 0) + 1
             buff = EFFECTS.get(row["id"], {}).get("AttackSpeed")
             if buff and events:
                 windows[group] = (events[0], events[0] + ms(buff[1] * (1 + bdi / 100)), buff[0])
@@ -250,6 +257,20 @@ def player_actions(job, inputs):
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
+def hold_floors(actions, entries, boss_ms=0):
+    """``{cooldown group: (earliest start of its 1st, 2nd, ... cast)}`` from the internal input ``timeline_hold`` (engine/common/placement.py): a tuple of ``(skill id, cast number, earliest
+    start ms[, reason])`` entries; a bare skill id (the first, boss-arrival-only placement) means 'the first cast waits for the boss'.  A missing cast number has no floor."""
+    group_of = {a["id"]: a.get("group", a["id"]) for a in actions}
+    floors = {}
+    for entry in entries or ():
+        skill, number, at = tuple(entry[:3]) if isinstance(entry, (tuple, list)) else (entry, 0, boss_ms)
+        if skill not in group_of or not at:
+            continue
+        row = floors.setdefault(group_of[skill], {})
+        row[number] = max(row.get(number, 0), int(at))
+    return {group: tuple(row.get(i, 0) for i in range(max(row) + 1)) for group, row in floors.items()}
+
+
 class Timeline:
     def potion_variants(self):
         """{first-potion threshold %: (casts, potion uses)} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
@@ -334,7 +355,8 @@ class Timeline:
         self._regen = inputs.get("mp_regen") or 0
         self.amp, self.eater, self.agile = mp_rules(job, inputs)             # (the Element Amplification Final Damage only matters once a Total MP is entered: ``amp_rule`` in event_damage)
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
-        self.holds = {a.get("group", a["id"]): boss_ms for a in self.actions if a["id"] in set(inputs.get("timeline_hold") or ())} if boss_ms else {}
+        self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
+        self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
         self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
             job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile,
             threshold=inputs.get("timeline_potion"))          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)

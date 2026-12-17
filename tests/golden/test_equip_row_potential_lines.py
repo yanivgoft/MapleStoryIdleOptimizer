@@ -32,7 +32,8 @@ LINES = {"bottle_of_emotion": {"star": 1, "lines": [{"rarity": "Legendary", "sta
 def inputs(equipped, **over):
     arts = [{"key": k, "star": s} for k, s in OTHERS] + ([{"key": "bottle_of_emotion", "star": 1}] if equipped else [])
     d = dict(fp_mage.defaults("Breakthrough"), **STATS)
-    d.update(artifacts=arts, artifact_stars={"bottle_of_emotion": 1}, artifact_lines=LINES, typed_includes_artifacts=True)
+    d.update(artifacts=arts, artifact_stars={"bottle_of_emotion": 1}, artifact_lines=LINES, typed_includes_artifacts=True,
+             timeline_hold=())          # value-window placement pinned off: the row is a fixed-plan what-if, the reference two plain recomputations
     d.update(over)
     return d
 

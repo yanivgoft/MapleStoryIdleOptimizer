@@ -67,8 +67,8 @@ class Poison:
             phase.extend((at, None) for at in {t + LIFE for t, _ in phase if t + LIFE < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
             rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
-            self.toxin.update(toxin_attempts_cached(tuple(phase), tuple(t for t in fire if start <= t < stop), tuple(events[D.TOXIN_SKILL]),
-                                                   tuple(sorted((t, tuple(c)) for t, c in rolls.items()))))
+            self.toxin.update(_toxin_cached(tuple(phase), tuple(t for t in fire if start <= t < stop), tuple(events[D.TOXIN_SKILL]),
+                                            tuple(sorted((t, tuple(chances)) for t, chances in rolls.items()))))
             probabilities, damage = distribution(tuple(phase), stop)
             self.clock.append(start - 1)
             self.empty.append(1.)
@@ -90,10 +90,10 @@ class Poison:
 
 
 @lru_cache(maxsize=256)
-def toxin_attempts_cached(phase, fires, windows, rolls):
-    """``toxin_attempts`` as a tuple of ``(time, hit probability)``, memoised: it is a pure function of the poison-relevant events and by far the slowest step of an FP Mage build
-    (80 % of it), and every Sensitivity block / potion candidate that leaves those events unchanged repeats the identical call."""
-    return tuple(toxin_attempts(list(phase), fires, windows, dict(rolls)))
+def _toxin_cached(phase, fires, windows, rolls):
+    """``toxin_attempts`` of one phase, memoised: the placement search rebuilds the model many times and most candidates leave one phase's attempts / fire hits unchanged (a pure function, the
+    result is bit-identical)."""
+    return tuple(toxin_attempts(phase, fires, windows, {t: list(chances) for t, chances in rolls}))
 
 
 def toxin_attempts(phase, fires, windows, rolls=None):

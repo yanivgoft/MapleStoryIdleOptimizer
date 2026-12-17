@@ -30,7 +30,7 @@ ARTS = [{"key": "bottle_of_emotion", "star": 1}, {"key": "athena_gloves", "star"
 
 
 def inputs(artifacts):
-    return dict(shadower.defaults("Breakthrough"), content_type="Breakthrough", artifacts=artifacts, typed_includes_artifacts=True, **STATS)
+    return dict(shadower.defaults("Breakthrough"), content_type="Breakthrough", artifacts=artifacts, typed_includes_artifacts=True, timeline_hold=(), **STATS)      # (placement pinned off: fixed-plan row vs plain recomputation)
 
 
 def test_unchanged_block_equals_the_main_model():
@@ -60,6 +60,7 @@ def test_charm_equip_row_matches_the_full_model_with_a_companion():
     from engine.classes import corsair
     inp = dict(corsair.defaults("Chapter Boss"), level=150, companion_choice="Blaze Wizard", companion_level=3, flat_attack=200000, attack_pct=300, crit_rate=80, crit_damage=150,
                attack_speed=70, boss_damage=100, normal_damage=100, final_damage=30, status_effect_damage=40, companion_summon_time_increase_pct=10, typed_includes_artifacts=False,
+               timeline_hold=(),            # (placement pinned off: the fixed-plan row is compared with two plain recomputations)
                artifacts=[{"key": "horn_flute", "star": 3}, {"key": "hexagon_necklace", "star": 3}])
     row = next(r for r in sensitivity.run(corsair, inp, which=["artifacts"])["artifacts"]["rows"] if r["key"] == "charm_of_the_undead")
     base = corsair.compute(inp)["total_dps"]
