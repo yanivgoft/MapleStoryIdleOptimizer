@@ -538,6 +538,14 @@
    "effect": "live",
    "no_dps_effect": false,
    "reason": null
+  },
+  {
+   "key": "arkarium_statue",
+   "label": "Arkarium Statue",
+   "rank": "Unique",
+   "effect": "no_dps_effect",
+   "no_dps_effect": true,
+   "reason": "Arkarium content (not modelled)"
   }
  ],
  "cdr_values": [

@@ -858,10 +858,10 @@
    ],
    "options": null,
    "computed": false,
-   "help": "How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. Fights over 75 s use the Average rotation.",
+   "help": "How long the duel lasts (5-15 s is typical). Timeline casts your buffs first and your skills for exactly this long against one opponent; shorter fights count fewer damage-over-time and summon ticks and less buff uptime. The game ends a duel after 30 s.",
    "default_by_content": null,
    "min": 1,
-   "max": 600
+   "max": 30
   },
   {
    "key": "monster_type",
@@ -1164,7 +1164,8 @@
    "Ring of Cycles",
    "Sealed Bottle",
    "Shiny Watch",
-   "Mummydog's Bandages"
+   "Mummydog's Bandages",
+   "Arkarium Statue"
   ],
   "artifacts": [
    {
@@ -1556,6 +1557,16 @@
     "effect": "live",
     "no_dps_effect": false,
     "reason": null
+   },
+   {
+    "key": "arkarium_statue",
+    "name": "Arkarium Statue",
+    "rank": "Unique",
+    "default_star": 3,
+    "max_star": 5,
+    "effect": "no_dps_effect",
+    "no_dps_effect": true,
+    "reason": "Arkarium content (not modelled)"
    }
   ]
  }

@@ -156,9 +156,10 @@ def sample_inputs(cid):
 def stars():
     from sens_cases import STARS
     from engine.data import artifacts as AD
+    from engine import artifacts as art_mod
     out = dict(STARS)
-    for key in AD.ARTIFACT_LABELS:                 # the artifacts the game added after the workbooks (engine/data/artifacts_extra.py): the new Legendary maximum, star 7
-        out.setdefault(key, 7)
+    for key in AD.ARTIFACT_LABELS:                 # the artifacts the game added after the workbooks (engine/data/artifacts_extra.py): their own maximum star (Legendary 7, Unique 5)
+        out.setdefault(key, art_mod.max_star(key))
     return out
 
 

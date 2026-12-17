@@ -154,7 +154,7 @@ describe("the table view: filter, potential lines, gains", () => {
   });
   it("show only unlocked / equipped: Epic + Unique defaults are unlocked, locked Legendary ones are hidden unless equipped", () => {
     const html = view(emptyArtifacts(art), { initialOnlyActive: true, equipped: ["candle"] });
-    expect(html.match(/<tr data-artifact="/g)).toHaveLength(4 + 9 + 1);
+    expect(html.match(/<tr data-artifact="/g)).toHaveLength(art.artifacts.filter((a) => a.rank === "Epic" || a.rank === "Unique").length + 1);      // (the Epic + Unique count comes from the schema)
     expect(html).toContain('data-artifact="candle"');
     expect(html).not.toContain('data-artifact="chalice"');
     expect(html).toContain('id="art-only-active" type="checkbox" checked=""');

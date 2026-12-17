@@ -42,7 +42,7 @@ def test_static():
     assert tuple(bm.COMPANION_FULL_SEARCH_KEYS) == tuple(patch_2026_11_26.workbook_keys(SPEC.companion_full_search_keys, search=True))
     assert tuple(bm.SUMMON_TIME_KEYS) == tuple(SPEC.summon_time_keys)
     assert list(bm.CDR_SWEEP_VALUES) == list(sensitivity.CDR_SWEEP_VALUES)
-    assert list(bm.ARTIFACT_LABELS) == list(AD.WORKBOOK_ARTIFACT_LABELS) and sorted(bm.ARTIFACT_NO_DPS_EFFECT) == sorted(AD.ARTIFACT_NO_DPS_EFFECT)
+    assert list(bm.ARTIFACT_LABELS) == list(AD.WORKBOOK_ARTIFACT_LABELS) and sorted(bm.ARTIFACT_NO_DPS_EFFECT) == sorted(AD.WORKBOOK_ARTIFACT_NO_DPS_EFFECT)
     # passive-level deltas: every PASSIVE_DELTA_SLOT row is a PassiveLevel with the Skills-sheet row's own (job step, base, factor index) and unlock level
     col = {name: i for i, name in enumerate(bm.SKILL_COLUMNS)}
     rows = {r[col["Key"]]: r for r in bm.SKILL_ROWS}

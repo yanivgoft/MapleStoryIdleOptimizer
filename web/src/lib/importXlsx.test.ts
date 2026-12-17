@@ -44,7 +44,7 @@ const WITH_LAYOUT = ALL.filter((c) => c.schema.class_id in XLSX_MAP);
 const WITHOUT_LAYOUT = ALL.filter((c) => !(c.schema.class_id in XLSX_MAP));
 
 /** Artifacts of the 2026-11-26 patch: in the app only, the frozen workbooks have no row for them (engine/data/artifacts_extra.py). */
-const ENGINE_ONLY_ARTIFACTS = ["sealed_bottle", "shiny_watch", "mummydogs_bandages"];
+const ENGINE_ONLY_ARTIFACTS = ["sealed_bottle", "shiny_watch", "mummydogs_bandages", "arkarium_statue"];
 
 describe("xlsx_map.json matches the engine schemas", () => {
   it.each(WITH_LAYOUT.map((c) => [c.schema.class_id, c] as const))("%s: each workbook-backed input has a row and the layout fits the schema", (_id, c) => {

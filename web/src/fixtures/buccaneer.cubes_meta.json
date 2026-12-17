@@ -5329,6 +5329,14 @@
     "lines": 3,
     "default_star": "Not Unlocked",
     "max_star": 7
+   },
+   {
+    "key": "arkarium_statue",
+    "label": "Arkarium Statue",
+    "rank": "Unique",
+    "lines": 2,
+    "default_star": 3,
+    "max_star": 5
    }
   ]
  },

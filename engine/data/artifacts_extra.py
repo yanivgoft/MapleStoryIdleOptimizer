@@ -22,8 +22,13 @@ def _steps(base):
     return [round(base * (1 + 0.2 * star), 10) for star in range(6)]
 
 
-EXTRA_LABELS = {"sealed_bottle": "Sealed Bottle", "shiny_watch": "Shiny Watch", "mummydogs_bandages": "Mummydog's Bandages"}
+EXTRA_LABELS = {"sealed_bottle": "Sealed Bottle", "shiny_watch": "Shiny Watch", "mummydogs_bandages": "Mummydog's Bandages",
+                "arkarium_statue": "Arkarium Statue"}                                  # Arkarium Statue: game update 2026-12-17
 EXTRA_RANK = {key: "Legendary" for key in EXTRA_LABELS}
+EXTRA_RANK["arkarium_statue"] = "Unique"
+# Arkarium Statue (2026-12-17): its effect is in content the calculator does not model, so it is a no-DPS-effect artifact; like the other
+# no-effect artifacts (Zakum's Stone Piece, ...) it has NO star-value table, because its star values / effect text are unknown (MISSING_DATA.md).
+EXTRA_NO_DPS_EFFECT = {"arkarium_statue": "Arkarium content (not modelled)"}
 EXTRA_STAR_VALUES = {
     "sealed_bottle_final_damage": _steps(6),
     "sealed_bottle_normal_damage_per_kill": _steps(1),
@@ -42,3 +47,5 @@ def extend(ns):
     ns["ARTIFACT_LABELS"].update(EXTRA_LABELS)
     ns["ARTIFACT_RANK"].update(EXTRA_RANK)
     ns["ARTIFACT_STAR_VALUES"].update(EXTRA_STAR_VALUES)
+    ns["WORKBOOK_ARTIFACT_NO_DPS_EFFECT"] = dict(ns["ARTIFACT_NO_DPS_EFFECT"])
+    ns["ARTIFACT_NO_DPS_EFFECT"].update(EXTRA_NO_DPS_EFFECT)

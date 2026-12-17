@@ -261,7 +261,7 @@ def class_case(cid):
                 pos.append("")                                          # (none) / a repeat / an unknown name: that slot stays empty
         loadouts[ct] = eq
         slots[ct] = pos + [""] * (max_slots - len(pos))                 # the app's slots of that content type: slot i = the workbook's Slot i, the 5th is free
-    order = [a["key"] for a in schema["artifacts"]["artifacts"]]
+    order = [a["key"] for a in schema["artifacts"]["artifacts"] if a["key"] in stars]      # (the artifacts the game added after the workbooks have no row: they stay at their defaults)
     table = {k: {"star": None if stars[k] == "Not Unlocked" else stars[k], "lines": [{"rarity": r, "stat": st} for r, st in lines[k]]} for k in order}
     expected["loadouts"] = loadouts                      # content type -> equipped artifact keys (schema order is applied by the app)
     expected["slots"] = slots                            # content type -> the app's slots (artifact key or "" per slot, max_slots entries)
