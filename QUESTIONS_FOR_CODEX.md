@@ -1,6 +1,6 @@
 # Open questions for Codex (to answer later)
 
-## Corsair Brain Scrambler: one proc roll per cast or one per damage line?
+## Corsair Brain Scrambler: one proc roll per cast or one per damage line?  - ANSWERED 2026-12-19 (Codex handoff: one eligible OnAttack opportunity per target, the two lines share one operation): our rule stands, nothing to change.
 
 Brain Scrambler has two damage lines inside one OnAttack operation.  Our rule (owner, 2026-11-04: "proc chances roll once per ATTACK per ENEMY HIT, never per damage
 line") gives ONE roll per cast for Majestic Presence; both the Average and the Timeline model now do that (`engine/classes/corsair.py`, `rolls = 1 if k == "BRAIN_SCRAMBLER"`).
