@@ -214,8 +214,8 @@ class _Model(model_mod.ModelBase):
         dark_impale_final_attack_addition = (
             final_attack_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.FINAL_ATTACK_SHARE
             if unlocked("FINAL_ATTACK_HELPER") else 0.0)
-        dark_impale_mastery_damage = gated(D.DARK_IMPALE_MASTERY)
-        self.dark_impale_mastery_boss_damage = dark_impale_mastery_boss_damage = gated(D.DARK_IMPALE_BOSS_MASTERY)
+        dark_impale_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.DARK_IMPALE_MASTERY)
+        self.dark_impale_mastery_boss_damage = dark_impale_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.DARK_IMPALE_BOSS_MASTERY)
         dark_impale_pct = self.skill_coefficient_base * (1 + dark_impale_mastery_damage / 100) + dark_impale_final_attack_addition
         dark_impale_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.DARK_IMPALE_HITS

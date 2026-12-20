@@ -196,8 +196,8 @@ class _Model(model_mod.ModelBase):
             final_attack_crossbow_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.EPA_FINAL_ATTACK_SHARE
             if unlocked("FINAL_ATTACK_CROSSBOW_HELPER") else 0.0
         )
-        epa_damage_mastery = gated(D.EPA_MASTERY)
-        self.epa_boss_mastery = epa_boss_mastery = gated(D.EPA_BOSS_MASTERY)
+        epa_damage_mastery = self.early_basic.damage if self.early_basic else gated(D.EPA_MASTERY)
+        self.epa_boss_mastery = epa_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.EPA_BOSS_MASTERY)
 
         # ---- Attack% bucket: Marksmanship (base + conditional) + Illusion Step + Blink Bolt (unconditional), summed additively ----
         mk = D.MARKSMANSHIP

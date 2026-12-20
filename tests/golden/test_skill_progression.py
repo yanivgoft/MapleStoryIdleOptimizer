@@ -43,13 +43,44 @@ class Progression(unittest.TestCase):
         with factors.legacy_clamp(False):
             for job in CLASSES:
                 module = import_module("engine.classes." + job)
-                for level, hits in [(1, 2), (29, 2), (30, 3), (59, 3), (60, 5), (99, 5)]:
+                for level, hits in [(1, 2), (29, 2), (30, 3), (55, 3), (56, 4), (59, 4), (60, 5), (95, 5), (96, 6), (99, 6)]:
                     for mode in ("Average", "Timeline"):
                         model = module.model(dict(module.defaults("Chapter Boss"), level=level, timeline_mode=mode))
                         self.assertEqual(model.early_basic.hits, hits, (job, level))
                         row = model.result()["skills"][0]
                         self.assertGreater(row["dps"], 0, (job, level, mode))
                         self.assertEqual(row["name"], model.early_basic.name)
+
+    def test_every_class_scores_each_early_mastery_type(self):
+        from dataclasses import replace
+        from importlib import import_module
+        from unittest.mock import patch
+        from engine.common.early import resolve
+        for job in timeline.PLAYERS:
+            module = import_module("engine.classes." + job)
+            for level, field in [(26, "damage"), (47, "boss_damage"), (56, "hits"), (22, "targets")]:
+                ct = "Chapter Hunt" if field == "targets" else "Chapter Boss"
+                p = dict(module.defaults(ct), timeline_mode="Average", level=level, max_enemies_hit=999)
+                full = module.compute(p)["skills"][0]["dps"]
+
+                def reduced(*args):
+                    basic = resolve(*args)
+                    return replace(basic, **{field: getattr(basic, field) - 1})
+
+                with patch("engine.common.early.resolve", reduced):
+                    self.assertLess(module.compute(p)["skills"][0]["dps"], full, (job, field))
+
+    def test_early_mastery_boundaries(self):
+        from engine.common.early import resolve
+        expected = {1: (0, 0, 3), 12: (15, 0, 3), 15: (15, 0, 4), 22: (35, 0, 5),
+                    26: (55, 0, 5), 30: (0, 0, 5), 37: (15, 0, 6), 47: (35, 15, 6),
+                    52: (55, 15, 6), 60: (0, 0, 6), 71: (21, 10, 6), 84: (46, 20, 6),
+                    99: (75, 20, 6)}
+        for job in timeline.PLAYERS:
+            for level, want in expected.items():
+                b = resolve(job, level, factors.SkillLevels(level, 0, 0, 0, 0, 0))
+                self.assertEqual((b.damage, b.boss_damage, b.targets), want, (job, level))
+            self.assertIsNone(resolve(job, 100, None))
 
     def test_divine_protection(self):
         from types import SimpleNamespace

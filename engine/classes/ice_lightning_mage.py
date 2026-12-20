@@ -168,8 +168,8 @@ class _Model(model_mod.ModelBase):
         self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CHAIN_LIGHTNING_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Chain Lightning (basic attack) and the level-resolved damage rows ----
-        chain_lightning_mastery = gated(D.CHAIN_LIGHTNING_MASTERY)
-        chain_lightning_boss_mastery = gated(D.CHAIN_LIGHTNING_BOSS_MASTERY)
+        chain_lightning_mastery = self.early_basic.damage if self.early_basic else gated(D.CHAIN_LIGHTNING_MASTERY)
+        chain_lightning_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.CHAIN_LIGHTNING_BOSS_MASTERY)
         chain_lightning_hits = self.basic_hits(self.tier(D.CHAIN_LIGHTNING_HITS))
         self.chain_lightning_hits = chain_lightning_hits
         SKILLS = self.skills = {

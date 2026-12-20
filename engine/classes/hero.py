@@ -167,8 +167,8 @@ class _Model(model_mod.ModelBase):
             final_attack_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.FINAL_ATTACK_RAGING_BLOW_SHARE
             if unlocked("FINAL_ATTACK_HELPER") else 0.0
         )
-        raging_blow_mastery_damage = gated(D.RAGING_BLOW_MASTERY)
-        self.raging_blow_mastery_boss_damage = raging_blow_mastery_boss_damage = gated(D.RAGING_BLOW_BOSS_MASTERY)
+        raging_blow_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.RAGING_BLOW_MASTERY)
+        self.raging_blow_mastery_boss_damage = raging_blow_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.RAGING_BLOW_BOSS_MASTERY)
         raging_blow_pct = self.skill_coefficient_base * (1 + raging_blow_mastery_damage / 100) + raging_blow_final_attack_addition
         raging_blow_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.RAGING_BLOW_HITS

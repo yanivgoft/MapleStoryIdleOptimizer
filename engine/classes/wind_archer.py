@@ -309,8 +309,8 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Fairy Spiral (basic attack): its own damage chain + boss chain, hits, targets ----
-        fs_mastery = gated(D.FS_MASTERY)
-        self.fs_mastery_boss = fs_mastery_boss = gated(D.FS_BOSS_MASTERY)
+        fs_mastery = self.early_basic.damage if self.early_basic else gated(D.FS_MASTERY)
+        self.fs_mastery_boss = fs_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.FS_BOSS_MASTERY)
         fs_pct = self.skill_coefficient_base * (1 + fs_mastery / 100)
         self.fs_targets = self.basic_targets(D.FS_BASE_TARGETS) + basic_attack_target_increase
         h0, hl, h1 = D.FS_HITS

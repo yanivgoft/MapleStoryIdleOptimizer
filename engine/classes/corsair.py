@@ -224,8 +224,8 @@ class _Model(model_mod.ModelBase):
         eight_legs_easton_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.EASTON_HITS
         EIGHT_LEGS_EASTON_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
-        eight_legs_easton_mastery_damage = gated(D.EASTON_MASTERY)
-        self.easton_boss_mastery = eight_legs_easton_mastery_boss_damage = gated(D.EASTON_BOSS_MASTERY)
+        eight_legs_easton_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.EASTON_MASTERY)
+        self.easton_boss_mastery = eight_legs_easton_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.EASTON_BOSS_MASTERY)
         eight_legs_easton_pct = self.skill_coefficient_base * (1 + eight_legs_easton_mastery_damage / 100)
 
         # ---- Quickdraw (Lv125) closed-form fixed point: B* = (APS - c0 - x0)/(1 + K*x0); f = 1 + K*B* ----

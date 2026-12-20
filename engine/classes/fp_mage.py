@@ -166,8 +166,8 @@ class _Model(model_mod.ModelBase):
 
         # ---- level-gated skill constants ----
         gated = lambda pairs: factors.level_gated_sum(level, pairs)  # noqa: E731
-        basic_attack_mastery = gated(D.BASIC_ATTACK_MASTERY)
-        basic_attack_boss_mastery = gated(D.BASIC_ATTACK_BOSS_MASTERY)
+        basic_attack_mastery = self.early_basic.damage if self.early_basic else gated(D.BASIC_ATTACK_MASTERY)
+        basic_attack_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.BASIC_ATTACK_BOSS_MASTERY)
         mist_eruption_hits_normal = 4 if level >= 108 else 3
         mist_eruption_mastery = 100 if level >= 122 else 0
         meteor_shower_mastery = 50 if level >= 134 else 0

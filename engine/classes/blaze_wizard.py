@@ -320,8 +320,8 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Final Orbital Flame (basic attack): its own damage chain + boss chain, hits, targets per branch ----
-        fof_mastery = gated(D.FOF_MASTERY)
-        self.fof_mastery_boss = fof_mastery_boss = gated(D.FOF_BOSS_MASTERY)
+        fof_mastery = self.early_basic.damage if self.early_basic else gated(D.FOF_MASTERY)
+        self.fof_mastery_boss = fof_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.FOF_BOSS_MASTERY)
         fof_pct = self.skill_coefficient_base * (1 + fof_mastery / 100)
         self.fof_targets_boss = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase
         self.fof_targets_normal = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase + lion_basic_target

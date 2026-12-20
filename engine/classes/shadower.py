@@ -210,8 +210,8 @@ class _Model(model_mod.ModelBase):
         basic_lvl = self.sl.input_level(4)
         self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CRUEL_STAB_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
-        cruel_stab_mastery = gated(D.CRUEL_STAB_MASTERY)
-        cruel_stab_boss_mastery = gated(D.CRUEL_STAB_BOSS_MASTERY)
+        cruel_stab_mastery = self.early_basic.damage if self.early_basic else gated(D.CRUEL_STAB_MASTERY)
+        cruel_stab_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.CRUEL_STAB_BOSS_MASTERY)
         hits0, hits_lvl, hits1 = D.CRUEL_STAB_HITS
         cruel_stab_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 

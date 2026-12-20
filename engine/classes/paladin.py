@@ -332,8 +332,8 @@ class _Model(model_mod.ModelBase):
             final_attack_pct / 100 * D.FINAL_ATTACK_BLAST_SHARE * (1 + D.FINAL_ATTACK_MAPLE_SHARE * maple_hero_pct / 100)
             if unlocked("FINAL_ATTACK_HELPER") else 0.0
         )
-        blast_mastery_damage = gated(D.BLAST_MASTERY)
-        self.blast_mastery_boss_damage = blast_mastery_boss_damage = gated(D.BLAST_BOSS_MASTERY)
+        blast_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.BLAST_MASTERY)
+        self.blast_mastery_boss_damage = blast_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.BLAST_BOSS_MASTERY)
         blast_pct = self.skill_coefficient_base * (1 + blast_mastery_damage / 100) + blast_final_attack_addition
         blast_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.BLAST_HITS

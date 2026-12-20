@@ -389,8 +389,8 @@ class _Model(model_mod.ModelBase):
         self.ph_b, self.ph_n = art_mod.phase_state_ratios(self.content.boss_appear, fight_duration, pre.hex_v, pre.hex_avg, self.attack_bucket_avg, pre.charm_val, pre.charm_avg)
 
         # ---- Quintuple Star (basic attack): its own damage chain + boss chain, hits, targets ----
-        qs_mastery = gated(D.QS_MASTERY)
-        self.qs_mastery_boss = qs_mastery_boss = gated(D.QS_BOSS_MASTERY)
+        qs_mastery = self.early_basic.damage if self.early_basic else gated(D.QS_MASTERY)
+        self.qs_mastery_boss = qs_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.QS_BOSS_MASTERY)
         qs_pct = self.skill_coefficient_base * (1 + qs_mastery / 100)
         qs_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.QS_HITS

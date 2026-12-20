@@ -334,8 +334,8 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Celestial Vision III (basic attack): its own damage chain + boss chain, hits, targets ----
-        cv_mastery = gated(D.CV_MASTERY)
-        self.cv_mastery_boss = cv_mastery_boss = gated(D.CV_BOSS_MASTERY)
+        cv_mastery = self.early_basic.damage if self.early_basic else gated(D.CV_MASTERY)
+        self.cv_mastery_boss = cv_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.CV_BOSS_MASTERY)
         cv_pct = self.skill_coefficient_base * (1 + cv_mastery / 100)
         cv_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.CV_HITS

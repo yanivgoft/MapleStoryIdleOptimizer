@@ -188,8 +188,8 @@ class _Model(model_mod.ModelBase):
         hb_hits0, hb_hits_lvl, hb_hits1 = D.HOOK_BOMBER_HITS
         hook_bomber_targets = self.basic_targets(6) + basic_attack_target_increase
         HOOK_BOMBER_HITS = self.basic_hits(hb_hits1 if level >= hb_hits_lvl else hb_hits0)
-        hook_bomber_mastery_damage = gated(D.HOOK_BOMBER_MASTERY)
-        hook_bomber_mastery_boss_damage = gated(D.HOOK_BOMBER_BOSS_MASTERY)
+        hook_bomber_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.HOOK_BOMBER_MASTERY)
+        hook_bomber_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.HOOK_BOMBER_BOSS_MASTERY)
         hook_bomber_pct = skill_coefficient_base * (1 + hook_bomber_mastery_damage / 100)
 
         # ---- Actions Per Second: raw Attack Speed + the duty-cycle-averaged AS buffs (Nimble Feet + Speed Infusion) via the diminishing-returns stack ----

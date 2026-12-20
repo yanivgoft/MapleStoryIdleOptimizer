@@ -193,8 +193,8 @@ class _Model(model_mod.ModelBase):
         self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BIG_BANG_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Big Bang (basic attack) and the level-resolved damage rows ----
-        big_bang_mastery = gated(D.BIG_BANG_MASTERY)
-        big_bang_boss_mastery = gated(D.BIG_BANG_BOSS_MASTERY)
+        big_bang_mastery = self.early_basic.damage if self.early_basic else gated(D.BIG_BANG_MASTERY)
+        big_bang_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.BIG_BANG_BOSS_MASTERY)
         big_bang_hits = self.big_bang_hits = self.basic_hits(self.tier(D.BIG_BANG_HITS))
         SKILLS = self.skills = {}
         self.normal_targets = {}

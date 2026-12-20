@@ -330,8 +330,8 @@ class _Model(model_mod.ModelBase):
             qc["base"] - qc["scale"] * min(qc["cap"], (actions_per_second - 1) / qc["aps_span"]))
 
         # ---- Arrow Stream (basic attack) ----
-        self.arrow_stream_mastery_damage = gated(D.ARROW_STREAM_MASTERY)
-        self.arrow_stream_mastery_boss_damage = arrow_stream_mastery_boss_damage = gated(D.ARROW_STREAM_BOSS_MASTERY)
+        self.arrow_stream_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.ARROW_STREAM_MASTERY)
+        self.arrow_stream_mastery_boss_damage = arrow_stream_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.ARROW_STREAM_BOSS_MASTERY)
         arrow_stream_pct = self.skill_coefficient_base * (1 + self.arrow_stream_mastery_damage / 100)
         arrow_stream_targets = self.basic_targets(6) + basic_attack_target_increase
         arrow_stream_hit = self.hit_damage(arrow_stream_pct, True)
