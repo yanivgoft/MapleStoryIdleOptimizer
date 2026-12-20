@@ -45,4 +45,30 @@ The four installed APK hashes matched the December 14 recovery (Android 1.19.1, 
 | Blaze Wizard | 815410 travel 70 ms per metre, 815461 basic-only trigger |
 | Dawn Warrior | See COMBAT_EVIDENCE.md for HP, mark and penetration timing |
 
-World Boss proc probabilities use eligible operations and cooldowns. Multi-line damage does not automatically imply multiple rolls. Unverified secondary chains, individual positions and exact movement remain sources of error. Shadower estimates dispel damage and available buffs. It does not replay player defence or change Peach selection when Shadower removes a buff first. The independent planner searches a bounded set of rotations. Rankings near a tie need matched gameplay comparisons.
+World Boss proc probabilities use eligible operations and cooldowns. Multi-line damage does not automatically imply multiple rolls. Unverified secondary chains, individual positions and exact movement remain sources of error. Shadower credits player damage recovered by removing Defence Up outside Peach cycles. Overlapping dispels are described below. The independent planner searches a bounded set of rotations. Rankings near a tie need matched gameplay comparisons.
+
+## Timing and inheritance follow-up
+
+### What belongs to the player
+
+In a timed Golem fight the player support ledger integrates actual damage between stat transitions. The first 100 ms matter. Skill operations 804470, 805450, 806450, 806480, 807450, 808450, 809460, 810450, 810460, 812450, 812480, 814450, 814470, 815450, 815470, 815480, 816450 and 816470 have delayed friend effects. See FRIEND_DELAY in common/ally_impact.py for the row map. Applying the same offset to the self row would incorrectly delay effects such as Corsair's own haste.
+
+A Bishop comparison must include the difference in player damage between runs. The direct attack total excludes support. The companion ledger adds timed support but some effects already changed player damage upstream. Compare total damage against a no-companion run, then subtract direct damage to estimate the net player gain. Adding that net gain to the entire companion ledger double counts support.
+
+Bishop 806420 watches HP at 100 ms intervals and requires at least 30% for its Attack bonus. 806430 follows the 15-second toughness effect. 806460 checks the target's MP after recovery and refreshes a single Final Damage state. 806480 recalculates with HP every 200 ms. Without a player HP trace we still assume the Heal condition passes and use the full-HP tier of 806480 from level 3. Exact refresh timing and whether an active friend buff outlasts despawn remain uncertain.
+
+### What belongs to the snapshot
+
+43080, 53080 and 63080 apply FinalDamage to the caster while MpRatio is at least 350 per thousand. All three mage hit units already include the bonus. At summon the companion multiplier divides it out below the threshold. Later recovery changes the player's live hits, without rewriting the linked snapshot. The game watches the condition every 100 ms. The model samples the current MP ledger at summon, so the last 100 ms around a crossing can be ambiguous. Unlimited MP keeps the bonus.
+
+### Shadower and projectile checks
+
+* 810410 adds a fixed 200 ms after the speed-scaled attack tick. 810440 chains to 810441 or 810442. Both follow-ups use another 700 ms animation with a 400 ms hit. The 30% branch carries the stun. Do not add that stun to the initial damage.
+* 810400 clears two buffs at summon even at level 1. 810470 rolls once per eligible attack with a three-second cooldown. For Golem casts untouched by Peach, one random dispel has a half chance to remove Defence Up. The second clears both and loses the Flaming Lava buff condition. Integrate the change over landed player damage until natural expiry, averaging the possible start milliseconds.
+* A cast already assigned to Peach keeps the retry-for-defence assumption. No extra player adjustment is made for that cast. A Shadower-first dispel could redirect Peach to another buff or a later cycle. This order remains unresolved. Music Box uses its average in the incremental adjustment, and the companion's own attacks do not get a separate defence correction here.
+* Moving targets can reverse projectile arrival order. Sort arrivals before clipping by phase or summon end. Do not reorder the launch schedule used for animation locks.
+* Persistent damage still uses the tick-time Attack read described in COMBAT_EVIDENCE.md. The trace does not establish a universal rule for secondary projectiles or all skill coefficients.
+
+### Reproducing a comparison
+
+Run tests/golden/test_companion_audit.py and tests/golden/test_bishop_support.py with the project interpreter. For manual validation record the preset, companion level, artifacts and stars, potion threshold, first skill times, summon time, KO banners and cumulative score every five seconds. Compare the same rotation first, then independently optimize every candidate. Test summon shifts of at least one video sampling interval. A ranking that flips inside the measurement uncertainty is a practical tie.
