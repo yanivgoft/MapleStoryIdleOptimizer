@@ -4,7 +4,15 @@ Run `.venv/bin/python -m engine.encounter_replay < recording.json` from the repo
 
 ## Old Music Box
 
-Without a replay, Weapon uses first contact at 6.9 s and World Boss uses a 7.45 s first cast. Mapped Chapter Boss stages use the midpoint of initial cooldown ranges, queue offsets and leaf ticks from the candidate index. Simultaneous contacts count once. A chapter with no eligible candidates scores zero. These estimates assume grounded contact and uninterrupted casts. A linked skill can add delays that the nominal schedule misses.
+The [boss schedule](encounters.md) selects deliberate contacts and skips unneeded avoidable debuffs. The displayed times use midpoint starts. For Weapon and World Boss the score averages the following timing ranges over integer milliseconds.
+
+| Encounter | Nominal plan | Expected buff time |
+| --- | --- | --- |
+| Weapon, 22 s | Take the first stun at 6.9 s, dodge the second at 15.9 s | 14.9 s, or 67.7% |
+| World Boss, 75 s | Attack Down at 9.45 and 44.45 s triggers the box. Dodge local stuns | 50 s with no duration bonus, 65.35 s at +40% |
+| Enhancement | No eligible state in the mapped chain | Zero |
+
+World Boss rolls the first Attack Down and Defence Up together at 8–10.9 s. Their repeat shares the same roll 35 s later. Timed player hits weight each Peach removal case by the Attack bonus active for that same roll. This keeps the World Boss defence retry assumption. The stun area uses a 2 s queue after the 9.5 s chain tick. The 15,000 mm effects are assumed to reach the player.
 
 ```json
 {
@@ -21,7 +29,7 @@ Each pair is battle milliseconds and the independent probability that an eligibl
 
 The [clock](../../engine/common/music_box.py) branches on failed and successful rolls. It models a 20 s cooldown from the trigger, a 200 ms queue and a refreshing Attack% effect lasting 25 s × (1 + Buff Duration Increase / 100). The recovered state `Artifact_5_2` is a positive, single-stack override buff. `CalcDurationWithStat` (0xb6ea1dc) reads the recipient’s BuffDurationRatio. At +40% the buff lasts 35 s. Neither the cooldown nor the queue scales with that stat. In this 22 s example the second contact is inside cooldown. The first grants 25 points from 6.2 s to the end, averaging 17.95 points. Confirm the queue propagation and refresh behavior in recordings. The calculator replaces the mean in the additive Attack bucket at timed hits and summon snapshots. Damage without timestamps retains the mean.
 
-For Weapon stage 1–160, 9100110 requires a grounded target inside its rectangle. Its queue puts nominal first contact at 5.4–8.4 s. For World Boss, use the actual 9100840 start where available. Its self-centered AttackDown area occurs two seconds later. The linked Weakness and stuns need separate eligibility checks. The nominal helpers return opportunities only. A replay fixes the supplied debuff times while the World Boss defense model still averages its possible start times. Do not interpret this as a joint simulation of a measured defense roll.
+Weapon skill 9100110 requires a grounded target inside its rectangle. Its queue puts first contact at 5.4–8.4 s. Measured applications replace the automatic trigger plan. They do not replace the World Boss defence schedule or supply a damage-contact recording for Shadow Shifter. Use an explicit hit rate for the latter. A cleanse removes one random eligible debuff. The optimizer assumes the linked buff activates after 200 ms and does not simulate which debuff remains or its impact on survival.
 
 ## Chapter shields
 

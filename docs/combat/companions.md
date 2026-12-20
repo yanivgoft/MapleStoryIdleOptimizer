@@ -6,8 +6,8 @@ Start with [kits](../../src/companion_kits.py) and the [companion model](../../s
 
 Use 57.3% attack speed, +40% summon duration, earliest summon and opening Nimble Feet as a reproducible scenario. Record the companion level, chapter and unlocked skills along with those settings.
 
-1. Read the resolved summon start and base duration. Apply the extension once: the duration is the base times (1 + Summoning Time increase). Worked example with a hypothetical 6 s base and +40%: 8.4 s. The companion's real base is 30 s (so +40% gives 42 s); 6 s is only the earliest summon time, not a duration. A recording of the expiry is needed to confirm the base.
-2. In [blaze_timing.py](../../engine/common/blaze_timing.py), average mode assumes an opening Nimble Feet and samples its bonus when the summon occurs. Compare summons just before and at expiry. Treat inheritance and snapshot behavior as modeling assumptions when interpreting a recording.
+1. The earliest summon is at 6 s. The base duration is 30 s, so +40% extends the summon to 42 s.
+2. The companion snapshots the player’s stats at summon. Include active Nimble Feet and Old Music Box bonuses. Later player buff changes do not update an existing snapshot. Compare summons before and after expiry in [blaze_timing.py](../../engine/common/blaze_timing.py).
 3. Follow `ally_rotation` in [timeline.py](../../engine/common/timeline.py). The average bridge selects the first event of each Maelstrom cast (815430) and converts milliseconds to seconds. Add the summon offset once when comparing with battle time.
 4. List Poison Breath and Maelstrom contacts separately. Check each against [boss arrival and immunity](encounters.md), summon expiry and fight end. Compare two player and two companion applications with the observed run. Report overlap separately from application count.
 

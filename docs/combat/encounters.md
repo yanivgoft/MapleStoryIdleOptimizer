@@ -21,10 +21,26 @@ The 554 mapped assignments use each stage's own spawn and starting positions. Mi
 
 - EXP Dungeon starts with 22 seconds and five four-second bonuses. A partial run can override the count.
 - A blank target cap uses the peak number of normal monsters within the basic attack rectangle centered at a camp. Rushes use overlapping waves within the time to cross that rectangle, capped by the map limit. This is a maximum before kills, shared by player and companion. Each skill retains its target limit. Enter 999 to remove the map cap.
-- A blank Shadow Shifter rate counts one opportunity per damaging boss action in Chapter Boss, World Boss, Enhancement and Weapon. The estimator schedules cooldowns around animation locks and includes damaging child skills with their parent. It assumes contact and does not simulate dodge, immunity or individual projectile hits. Unmapped content keeps one hit per second. A measured rate, including zero, wins.
+- A blank Shadow Shifter rate uses landed damaging contacts from the [boss schedule](../../engine/common/boss_schedule.py). Separate damaging ticks can count separately. Simultaneous damage lines from the same skill count once. A state without damage can activate Music Box without funding Shadow Shifter. Unmapped content keeps one hit per second. A measured rate, including zero, wins.
 - KO defaults remain the observed 24 s for World Boss and 21 s for Enhancement. The nominal World Boss start range is 22.3–25.2 s. Enhancement's uninterrupted chain gives 20.6–24.6 s. Enter an observed first knockdown when it differs.
 
 To regenerate from the local exports, run `python3 data/porting/stage_geometry.py RECOVERY_ROOT` and `python3 data/porting/boss_cadence.py RECOVERY_ROOT/outputs` at the repository root. Check the stage boundary cases in `tests/golden/test_combat_audit.py` before updating snapshots.
+
+## Boss attacks and deliberate contacts
+
+Open **Calculator → Scored rotation → Boss attacks** in a timed boss fight. The schedule covers 50 Chapter Boss encounters plus Weapon, Enhancement and World Boss. Mapped single-boss finales use the same chapter rules. Moving rush and ordinary monster packs have no inferred boss debuff schedule.
+
+The generator reads the active and basic skill roster, follows chained skills and projectile children, and accounts for operation-specific tick selectors and queue offsets. A linked state inherits its parent hit’s timing and shape. The debuff candidate list is filtered against the state table. Neither shield qualifies. Rebuild with both the recovery exports and the sibling `work/rows` directory available.
+
+The scheduler reserves the major Weapon, World, Enhancement and shield casts. Other skills use cooldown readiness, with active skills before basic attacks. Full chain durations block new actions. Use the first possible projectile contact when travel depends on the target. Overlapping areas of one skill at one instant share one contact. These are scheduling assumptions. The separate observed knockdown inputs still set the player's damage windows.
+
+| Plan | Interpretation |
+| --- | --- |
+| Expected | Direct hits and large fields without a modeled escape route land automatically. |
+| Dodge | Treat local areas, ground checks, directed projectiles and warnings as avoidable. Movement costs no attack time. |
+| Take hit | Accept a dodgeable debuff when doing so improves Music Box uptime. |
+
+The optimizer compares taking and skipping each optional contact, accounting for later guaranteed triggers, cooldown, refresh overlap and the end of the fight. Equal uptime favors fewer voluntary hits. It optimizes buff time. It does not model survival, the damage lost to an uncleansed stun, or deliberate hits purely to trigger Shadow Shifter. See [Music Box replay](replay.md) for measured applications.
 
 ## Diagnose a control effect
 

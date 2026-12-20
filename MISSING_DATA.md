@@ -12,15 +12,18 @@
 - **11, 12 and 14.** Keep PvP opponent modeling, Arkarium Statue and the Total MP fallback unchanged by owner decision.
 - **EXP Dungeon** assumes the player kills all five time-extension monsters. The default is 42 seconds. Explicit selections from zero to five remain valid.
 
+- **Companions** snapshot player stats at summon, including active temporary bonuses. Treat this as settled.
+- **8. Early progression** assumes every [eligible mastery](docs/combat/rotation.md) is purchased when its required level is reached.
+- **Animation cancellation** is outside the planned rotation. Assume the player avoids cancellations.
+
 ## Measurements that would improve estimates
 
 | # | Implemented | What to measure |
 |---|---|---|
 | 1 | [Shield depletion](docs/combat/replay.md) in timed chapters 31 and 44 | Validate tier HP, replacement on recast, simultaneous hits and actual depletion under different DPS. |
-| 8 | [Earlier basics](engine/common/early.py) with [320 mastery increments](docs/combat/rotation.md) across all 16 classes | Check mastery purchases and passive ownership against real early accounts. The ledger keeps stable row IDs. |
 | 9 | [Encounter clocks](docs/combat/encounters.md) from stage geometry and observed KO starts | Capture interruptions, early wall times and actual KO starts. |
 | 13 | Size-adjusted basic attack reach for 554 rush assignments | Check player movement, vertical alignment and individual skill reach against recordings. |
-| 15 | [Old Music Box](docs/combat/replay.md) with Buff Duration Increase on scheduled boss debuffs | Verify range, airborne misses, immunity, cooldown refresh and overlapping applications. |
+| 15 | [Old Music Box](docs/combat/replay.md) with Buff Duration Increase on scheduled boss debuffs | Validate which attacks can be dodged, random cleanse outcomes with multiple debuffs and actual cast times against recordings. |
 
 ## Inputs and overrides
 
