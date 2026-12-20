@@ -52,6 +52,35 @@ export interface ArtifactRow {
   dps_gain: number;
   pct_gain: number; // 100 + gain
   rank_position: number | null;
+  /** chance artifacts only (Silver Pendant, Peach Tree): the same gain in a run with better luck than 75% / 90% of the runs (absent = no chance component in the model) */
+  gain_p75?: ArtifactLuckGain;
+  gain_p90?: ArtifactLuckGain;
+  rng?: ArtifactRng;
+}
+
+/** The row's gain at a better-luck percentile: same units and adding / removal convention as `pct_gain` / `dps_gain` of the row (the mean). */
+export interface ArtifactLuckGain {
+  pct_gain: number; // 100 + gain
+  dps_gain: number;
+  effect_ratio: number; // the percentile run's effect as a multiple of the mean effect
+}
+
+/** Dice-roll facts of an artifact row: `kind` is the artifact id for a chance artifact with a p75 / p90 gain, "chalice_best_case" for the Chalice of a fixed fight (information only). */
+export interface ArtifactRng {
+  kind: string;
+  runs: number;
+  weights?: string; // "impacts" (the model's own damage per impact) | "attacks"
+  attacks?: number; // qualifying attacks of the run
+  relative_sd?: number; // standard deviation of a run's effect / the mean effect
+  quantiles?: Record<string, number>; // p5 .. p95 of the effect as a multiple of the mean
+  effect?: Record<string, number>;
+  // "chalice_best_case": the model's 30 s window against the real process (time-weighted uptimes, share of runs that get the whole boss phase)
+  model_normal?: number;
+  model_boss?: number;
+  mean_normal?: number;
+  mean_boss?: number | null;
+  p_full_boss?: number | null;
+  p_any?: number;
 }
 
 export interface ArtifactsPart {
@@ -245,6 +274,32 @@ export function statFlags(r: StatRow, all: StatRow[]): string[] {
 // ---- artifact equip ranking ------------------------------------------------------------------------------------------------------------------
 export type EquipGroup = "ranked" | "no_effect" | "locked";
 
+/** What the artifact ranking is ordered by: the mean gain (the engine's rank), or the gain in a run with better luck than 75% / 90% of the runs. */
+export type LuckSort = "mean" | "p75" | "p90";
+
+/** `pct_gain` (100 + gain) of a row at a luck level: the mean row's own for "mean" and for artifacts without a chance component (their effect does not vary from run to run). */
+export function luckPct(r: ArtifactRow, level: LuckSort): number {
+  return (level === "p75" ? r.gain_p75?.pct_gain : level === "p90" ? r.gain_p90?.pct_gain : undefined) ?? r.pct_gain;
+}
+
+/** Does any row carry a better-luck gain (so the p75 / p90 columns are worth showing)? */
+export function hasLuckSpread(rows: ArtifactRow[]): boolean {
+  return rows.some((r) => r.gain_p75 !== undefined || r.gain_p90 !== undefined);
+}
+
+/** "Luck" text of a row for its tooltip: the relative spread of one run's effect, or (Chalice of a fixed fight) how often the best-case window the % gain assumes really happens. */
+export function luckNote(r: ArtifactRow): string | null {
+  const g = r.rng;
+  if (!g) return null;
+  if (g.kind === "chalice_best_case") {
+    const share = g.p_full_boss ?? g.p_any;
+    return share === null || share === undefined
+      ? null
+      : `The % gain assumes the 30 s window is up for the whole last 30 s. It needs a 2% proc per kill: about ${Math.round(share * 100)}% of real runs get it, the rest get less.`;
+  }
+  return g.relative_sd === undefined ? null : `The effect is a dice roll per attack: one run's effect varies by about ±${Math.round(g.relative_sd * 100)}% around the mean (the % gain).`;
+}
+
 export interface EquipEntry {
   group: EquipGroup;
   row: ArtifactRow;
@@ -254,13 +309,17 @@ export interface EquipEntry {
  * Display order of the equip toggles: unlocked artifacts with an effect first (by the engine's rank_position, best % gain first), then unlocked artifacts
  * with no DPS effect (greyed, with their reason), then not-unlocked ones (greyed; their values are what-ifs at star 0 and unranked).
  */
-export function rankEquip(rows: ArtifactRow[], opts: { includeLocked?: boolean; includeNoEffect?: boolean } = {}): EquipEntry[] {
-  const { includeLocked = true, includeNoEffect = true } = opts;
+export function rankEquip(rows: ArtifactRow[], opts: { includeLocked?: boolean; includeNoEffect?: boolean; sortBy?: LuckSort } = {}): EquipEntry[] {
+  const { includeLocked = true, includeNoEffect = true, sortBy = "mean" } = opts;
   const idx = new Map(rows.map((r, i) => [r.key, i]));
   const byOrder = (a: ArtifactRow, b: ArtifactRow) => idx.get(a.key)! - idx.get(b.key)!;
   const ranked = rows
     .filter((r) => r.unlocked && !r.no_dps_effect)
-    .sort((a, b) => (a.rank_position ?? 1e9) - (b.rank_position ?? 1e9) || b.pct_gain - a.pct_gain || byOrder(a, b));
+    .sort(
+      sortBy === "mean"
+        ? (a, b) => (a.rank_position ?? 1e9) - (b.rank_position ?? 1e9) || b.pct_gain - a.pct_gain || byOrder(a, b)
+        : (a, b) => luckPct(b, sortBy) - luckPct(a, sortBy) || b.pct_gain - a.pct_gain || byOrder(a, b),
+    );
   const noEffect = rows.filter((r) => r.unlocked && r.no_dps_effect).sort(byOrder);
   const locked = rows.filter((r) => !r.unlocked).sort(byOrder);
   return [

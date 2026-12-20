@@ -177,6 +177,12 @@ export const CONVENTIONS: HelpSection = {
           counted too).
         </li>
         <li>
+          <strong>p75 / p90 next to the % gain</strong> (Stat values and Artifacts tabs): the gain of an artifact that is a <em>dice roll per attack</em> (Silver Pendant, Peach Tree Herb Pouch) in a run with better luck than
+          75% / 90% of runs.  The % gain itself is the mean over many runs and is what the ranking uses; a single run can differ a lot (Silver Pendant's stacks vary by roughly a quarter from run to run in a one-minute boss
+          fight), so a lucky run of such an artifact can beat a steady one that the mean ranks above it.  Artifacts without a chance component show a dash: they give the same gain every run.  The p75 / p90 values come
+          from simulating the dice on the same attacks the calculation uses and re-running the whole calculation at that run's effect.  The &quot;Order by&quot; buttons above the table sort by p75 or p90 instead of the mean.
+        </li>
+        <li>
           <strong>Five artifact slots</strong>: up to five artifacts can be equipped per content type.  Order does not matter, an artifact counts once, and nothing in an effect depends on which slot it sits in.
         </li>
         <li>

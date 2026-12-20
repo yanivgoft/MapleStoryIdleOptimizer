@@ -113,6 +113,15 @@ describe("every other tab shows no absolute DPS", () => {
     );
     expectNoAbsolute(`${id}/stat values`, stat, [sens.result]);
     expect(stat).not.toContain("Total DPS now");
+    // the better-luck gains (p75 / p90 of the chance artifacts) carry absolute DPS in the data too: only their % is shown
+    const luck = (sens.result.artifacts?.rows ?? []).filter((r) => r.gain_p75 && r.gain_p90);
+    if (luck.length) expect(stat).toContain(">p75<");
+    for (const r of luck) {
+      for (const g of [r.gain_p75!, r.gain_p90!]) {
+        expect(Math.abs(g.dps_gain)).toBeGreaterThan(1e6);
+        for (const text of renderings(g.dps_gain)) expect(count(stat, text), `${id}/${r.key}: better-luck DPS "${text}" is shown`).toBe(0);
+      }
+    }
 
     const comp = strip(
       renderToString(

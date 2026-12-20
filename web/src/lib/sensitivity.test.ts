@@ -3,8 +3,11 @@ import {
   formatStatValue,
   formatUnits,
   gainPct,
+  hasLuckSpread,
   hasValue,
   loadedParts,
+  luckNote,
+  luckPct,
   mergeResult,
   missingParts,
   rankEquip,
@@ -104,6 +107,43 @@ describe("equip ranking", () => {
   it("options drop groups", () => {
     expect(rankEquip(rows, { includeLocked: false }).map((e) => e.row.key)).toEqual(["first", "second", "third", "noeff", "noeff2"]);
     expect(rankEquip(rows, { includeLocked: false, includeNoEffect: false }).map((e) => e.row.key)).toEqual(["first", "second", "third"]);
+  });
+});
+
+describe("better-luck gains of the chance artifacts (p75 / p90)", () => {
+  const lucky = (key: string, mean: number, p75: number, p90: number, over: Partial<ArtifactRow> = {}) =>
+    art(key, {
+      pct_gain: mean, gain_p75: { pct_gain: p75, dps_gain: 0, effect_ratio: 1.2 }, gain_p90: { pct_gain: p90, dps_gain: 0, effect_ratio: 1.4 },
+      rng: { kind: key, runs: 1500, relative_sd: 0.24 }, ...over,
+    });
+  const rows = [
+    art("steady", { pct_gain: 115, rank_position: 1 }),
+    lucky("dice", 112, 118, 123, { rank_position: 2 }),
+    art("small", { pct_gain: 104, rank_position: 3 }),
+    lucky("dice2", 103, 105, 106, { rank_position: 4 }),
+  ];
+  it("the level of a row: its own p75 / p90, the mean for 'mean' and for artifacts without a chance component", () => {
+    expect(luckPct(rows[1], "mean")).toBe(112);
+    expect(luckPct(rows[1], "p75")).toBe(118);
+    expect(luckPct(rows[1], "p90")).toBe(123);
+    expect(luckPct(rows[0], "p90")).toBe(115);
+  });
+  it("the columns exist only when some row has a spread", () => {
+    expect(hasLuckSpread(rows)).toBe(true);
+    expect(hasLuckSpread(rows.filter((r) => !r.gain_p75))).toBe(false);
+  });
+  it("ranking by the mean keeps the engine's order; by p75 / p90 a lucky run of a dice artifact can overtake a steady one", () => {
+    expect(rankEquip(rows).map((e) => e.row.key)).toEqual(["steady", "dice", "small", "dice2"]);
+    expect(rankEquip(rows, { sortBy: "mean" }).map((e) => e.row.key)).toEqual(["steady", "dice", "small", "dice2"]);
+    expect(rankEquip(rows, { sortBy: "p75" }).map((e) => e.row.key)).toEqual(["dice", "steady", "dice2", "small"]);
+    expect(rankEquip(rows, { sortBy: "p90" }).map((e) => e.row.key)).toEqual(["dice", "steady", "dice2", "small"]);
+  });
+  it("tooltip text: the spread of a dice artifact, the odds of the Chalice's best-case window, nothing for the rest", () => {
+    expect(luckNote(rows[1])).toContain("±24%");
+    expect(luckNote(rows[0])).toBeNull();
+    const chalice = art("chalice", { rng: { kind: "chalice_best_case", runs: 1500, p_full_boss: 0.483 } });
+    expect(luckNote(chalice)).toContain("48%");
+    expect(luckNote(art("chalice2", { rng: { kind: "chalice_best_case", runs: 1500, p_full_boss: null, p_any: undefined } }))).toBeNull();
   });
 });
 

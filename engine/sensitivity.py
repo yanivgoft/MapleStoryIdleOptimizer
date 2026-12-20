@@ -48,6 +48,7 @@ CLAUDE.md item 15 (in blended content the equipped row inverts the per-branch re
 ``inputs['typed_includes_artifacts']`` (the API default): the typed stats already contain the equipped artifacts, ``_Base`` evaluates every block on the character WITHOUT them
 (``engine/typed_artifacts.py``), so the equip toggles are what-ifs on that base and Current / New of the stat table still show the typed numbers.  ``naive=True`` evaluates every block as a plain re-run instead (for documenting the differences; ``semantic_differences``).
 """
+import copy
 import math
 
 from .classes import fp_mage as _fp
@@ -57,6 +58,7 @@ from .common import factors
 from .data import artifacts as AD
 from . import artifacts as art_mod
 from . import potentials
+from . import rng_variance
 from . import typed_artifacts
 from . import sens_specs
 
@@ -649,7 +651,7 @@ def potential_rows(class_module, inputs, state, equipped_slots=None):
     return rows
 
 
-def _toggle_block(base, art, equipped, star, steps=()):
+def _toggle_block(base, art, equipped, star, steps=(), scale=None):
     """(total, boss, normal) of the equip toggle of ``art`` WITH its potential lines applied to the typed stats: adding the artifact adds the lines, removing it removes them (the
     preset page contains the lines of what is equipped).  Exact: the lines are real stat changes of the same block, not a rate x points estimate (a line on a stat the artifact's
     own effect shares - Boss Damage next to Star Rock, Crit Rate next to Ring of Cycles, Damage % next to the Hexagon Necklace - or a diminishing-returns stat is worth different
@@ -658,7 +660,7 @@ def _toggle_block(base, art, equipped, star, steps=()):
     key = f"{art}_equipped"
     rebuild = key in base.spec.status_rebuild_keys
     full = key in base.spec.companion_full_search_keys
-    overrides = {}
+    overrides = {"artifact_effect_scale": {art: scale}} if scale is not None else {}       # ``scale``: the chance artifact's effect in a run with other luck (engine/rng_variance.py)
     if steps:
         view_eq = {k: v for k, v in _eq.items() if not (art == "book_of_ancient" and not equipped and k == art)}    # (adding Book: its dependent Crit Damage already follows the total crit rate)
         view = _EqView(base, view_eq)
@@ -724,7 +726,44 @@ def artifact_row(base, art, pot=0.0, steps=None):
     if ratio_add is not None:
         row["ratio_adding"] = ratio_add
     row.update(dps_gain=dollar, pct_gain=pct)
+    if rng_variance.has_spread(art):
+        row.update(_spread_fields(base, art, equipped, star, steps, pot, (total, boss, normal)))
+    elif art == "chalice":
+        # no p75 / p90: the model's fixed-fight window is the owner's best case (a deterministic rule); the real odds of getting it are information only
+        info = rng_variance.chalice_fixed_fight(base.model.art_ctx)
+        if info is not None:
+            row["rng"] = dict(kind="chalice_best_case", **info)
     return row
+
+
+def _spread_fields(base, art, equipped, star, steps, pot, block):
+    """``gain_p75`` / ``gain_p90`` (+ ``rng``) of the equip row of a CHANCE artifact (Silver Pendant, Peach Tree): the row's own gain in a run with better luck than 75 % / 90 % of
+    the runs, same units and same adding / removal convention as ``pct_gain`` / ``dps_gain`` (``{"pct_gain", "dps_gain", "effect_ratio"}``).  Exact on the model: the percentile run's
+    effect (a multiple of the mean effect, ``rng_variance.spread``) is fed back as the hidden input ``artifact_effect_scale`` and the SAME toggle is evaluated again -
+    unequipped: the block with the artifact added at that effect against the baseline; equipped: the baseline model with the artifact at that effect against the block without it
+    (``block`` = the mean row's own without-artifact block).  {} when the artifact has no chance component in this content."""
+    spread = rng_variance.spread(base, art)
+    if spread is None:
+        return {}
+    total, boss, normal = block
+    out = {"rng": {k: v for k, v in spread.items() if k not in ("scale",)}}
+    for name, scale in spread["scale"].items():
+        # Only the BOSS side is a run: the dice are rolled on the boss's qualifying attacks (a pack of normal monsters averages its stacks over its targets and stays at its mean), so in a
+        # blended fight (Breakthrough / Hero Dungeon) the normal-monster branch keeps the mean row's own numbers - the re-run's normal DPS carries a small residual of the scaled average
+        # rows (the expected-value rows and the companion read ``art_effects.rows``) which is not a run
+        if equipped:
+            with_total, with_boss, _with_normal = base.block_rel({"artifact_effect_scale": {art: scale}})
+            view = copy.copy(base)                      # the model with the artifact at this run's effect plays the baseline: ``_compose`` then reads the same removal convention
+            view.total, view.boss_only = with_total, with_boss
+            reference = view                            # (view.normal_only stays the mean model's)
+        else:
+            total, boss, _normal = _toggle_block(base, art, False, star, steps or (), scale)
+            normal = block[2]
+            reference = base
+        pot_eff = 0.0 if steps else (pot * (total / reference.total) if reference.total else pot)
+        dollar, pct, _ratio, _ratio_add, _hyp = _compose(reference, equipped, total, boss, normal, pot_eff)
+        out[f"gain_{name}"] = dict(pct_gain=pct, dps_gain=dollar, effect_ratio=spread["effect"][name])
+    return out
 
 
 def artifact_table(base):

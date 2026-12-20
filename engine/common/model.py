@@ -6,6 +6,7 @@ from . import companion as comp_mod
 from . import content as content_mod
 from . import factors
 from .. import typed_artifacts
+from .. import artifacts as art_mod
 
 MAX_TIMED_FIGHT = 300       # seconds: the longest fight the timeline simulates
 MAX_TIMED_PVP = comp_mod.stl.NB_MAX      # seconds: the longest timed PvP duel = the status strip's bins (75, like World Boss); a longer PvP fight stays on the averaged model
@@ -53,10 +54,12 @@ class ModelBase:
             if hold:
                 from .potion import choose_after_hold
                 inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
-        self._build(Inputs(inputs))
-        if self.content.timeline:
-            from .event_damage import project
-            project(self, inputs)
+        # hidden ``artifact_effect_scale`` ({artifact id: multiplier}, engine/rng_variance.py): the chance artifacts' effect in a run with better / worse luck (absent = the model's mean)
+        with art_mod.effect_scales(inputs.get("artifact_effect_scale")):
+            self._build(Inputs(inputs))
+            if self.content.timeline:
+                from .event_damage import project
+                project(self, inputs)
 
     # ------------------------------------------------------------------------------------------------------------------
     def unlocked(self, key):

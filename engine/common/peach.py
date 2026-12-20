@@ -149,11 +149,16 @@ def toughness(case, at):
 
 
 class Peach:
-    def __init__(self, profile, star, hits, split, end, baseline):
+    def __init__(self, profile, star, hits, split, end, baseline, mean_baseline=None):
+        from ..artifacts import effect_scale
         self.hits = sorted(hits)
         self.amount = table()["ranks"][star]
         self.split = split
         self.baseline = baseline
+        # hidden ``artifact_effect_scale`` (engine/rng_variance.py): 1.0 = the model's mean; only the REGULAR roll is scaled, never the dispel; ``mean_baseline`` = the
+        # row without the scale (the normal-monster phase keeps its mean)
+        self.scale = effect_scale("peach_tree")
+        self.mean_baseline = baseline if mean_baseline is None else mean_baseline
         self.cases = list(battle_cases(profile, self.hits, split, end))
         times = defaultdict(float)
         targets = set()
@@ -177,9 +182,11 @@ class Peach:
 
     def regular(self, at):
         if at < self.split:
-            return self.baseline
+            return self.mean_baseline
         # OnAttack follows damage. OnTryAttack precedes it. Expiry is exclusive.
         n = bisect_left(self.hits, at) - bisect_right(self.hits, at - 5000)
+        if self.scale != 1.0:
+            return self.amount * min(1.0, self.scale * (1 - .8 ** n))
         return self.amount * (1 - .8 ** n)
 
     def value(self, at):
@@ -195,7 +202,7 @@ def equipped_peach(model, split, end):
     if profile is None:
         return None
     hits = opportunities(model.content.timeline, split, end)
-    return Peach(profile, star, hits, split, end, model.art_effects.rows["peach_enemy_dmg_taken"])
+    return Peach(profile, star, hits, split, end, model.art_effects.rows["peach_enemy_dmg_taken"], model.art_effects.mean_rows["peach_enemy_dmg_taken"])
 
 
 def boss_mitigation(model, peach, split, end):
@@ -227,13 +234,14 @@ def silver_stacks(n):
 
 
 def equipped_silver(model, peach, split, end):
-    from ..artifacts import sv
+    from ..artifacts import sv, effect_scale
     star = model.art_effects.equipped.get("silver_pendant")
     if star is None or encounter(model.content) is None:
         return None
     hits = peach.hits if peach else sorted(opportunities(model.content.timeline, split, end))
-    amount = sv("silver_pendant_enemy_dmg_taken", star)
-    baseline = model.art_effects.rows["silver_enemy_dmg_taken"]
+    scale = effect_scale("silver_pendant")          # hidden ``artifact_effect_scale`` (engine/rng_variance.py): 1.0 = the model's mean
+    amount = sv("silver_pendant_enemy_dmg_taken", star) * scale
+    baseline = model.art_effects.mean_rows["silver_enemy_dmg_taken"]        # (the row carries the scale: the normal-monster phase keeps its mean)
 
     def value(at):
         if at < split:

@@ -17,6 +17,12 @@
 .sens-table td.step { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
 .sens-table .sub { display: block; color: var(--muted); font-size: 0.75rem; }
 .sens-table .neg { color: var(--danger); }
+.sens-table .luck { color: var(--muted); }
+.sens-table th.luck { text-transform: none; }
+.equip-ranking .luck-sort { font-size: 0.8rem; color: var(--muted); margin: 0 0 6px; }
+.equip-ranking .luck-sort button { margin-left: 6px; padding: 1px 8px; font-size: 0.8rem; }
+.equip-ranking .luck-sort button.on { font-weight: 600; color: var(--text, inherit); }
+.equip-ranking .luck-hint { color: var(--muted); font-size: 0.8rem; margin: 8px 0 0; }
 .sens-table .pos { color: var(--ok); }
 .sens-bar { display: inline-block; width: 90px; height: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 4px; overflow: hidden; vertical-align: middle; }
 .sens-bar > span { display: block; height: 100%; background: var(--bar); border-radius: 4px; }

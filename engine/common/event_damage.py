@@ -205,6 +205,7 @@ def project(model, inputs):
     delayed = []
     procs = {}
     probe_rows = {}
+    impact_samples = {}
     passives = getattr(model, "timed_passives", {})
     key = candle_bucket = None
     for key in model.DATA.DPS_ROW_ORDER:
@@ -294,10 +295,13 @@ def project(model, inputs):
             normal /= model.ph_n
         normal /= 1 + status * model.stf_n
         rows[key] = golem.score(bd * boss, samples, key == "ELEMENTAL_DRAIN") if golem else bd * boss, nd * normal
+        if samples:
+            impact_samples[key] = (samples, rows[key])
         if inputs.get("_probe") and a is not None and samples:
             probe_rows[key] = (a["id"], tuple(samples), rows[key])
 
     model.event_rows = rows
+    model.impact_samples = impact_samples           # {row key: (samples, (boss, normal) DPS of the row)}: the model's own damage per impact (engine/rng_variance.py weights the chance artifacts' windows with it)
     if inputs.get("_probe"):
         from .timeline import PLAYERS
         model.probe = dict(weight=weight_of, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, pack_stuns=pack_stuns, status=status, effects=t.effects,

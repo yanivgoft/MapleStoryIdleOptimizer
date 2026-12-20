@@ -328,3 +328,29 @@ def test_artifact_lines_validation(client):
         r = client.post(URL, json={**ARWEN_CASE, **bad})
         assert r.status_code == 422, bad
         assert field in {e["field"] for e in r.json()["errors"]}, (field, r.json())
+
+
+# ---- the chance artifacts' better-luck gains (engine/rng_variance.py, 2026-12-20) ----------------------------------------------------------------
+LUCK_CASE = {"content_type": "Chapter Boss", "companion_choice": "Blaze Wizard", "companion_level": 10, "which": ["artifacts"], "typed_includes_artifacts": False}
+
+
+def test_chance_artifact_rows_carry_p75_and_p90_and_the_others_do_not(client):
+    r = client.post(URL, json=LUCK_CASE)
+    assert r.status_code == 200, r.text
+    rows = {x["key"]: x for x in r.json()["artifacts"]["rows"]}
+    for key in ("silver_pendant", "peach_tree"):
+        row = rows[key]
+        assert row["gain_p75"]["pct_gain"] < row["gain_p90"]["pct_gain"], key
+        assert row["pct_gain"] < row["gain_p75"]["pct_gain"], key
+        assert {"pct_gain", "dps_gain", "effect_ratio"} == set(row["gain_p75"]) and row["rng"]["relative_sd"] > 0
+    assert all("gain_p75" not in x and "gain_p90" not in x for k, x in rows.items() if k not in ("silver_pendant", "peach_tree"))
+    # engine parity (JSON of the same rows)
+    direct = sensitivity.run(fp_mage, engine_inputs({k: v for k, v in LUCK_CASE.items() if k != "which"}), which=["artifacts"])
+    want = {x["key"]: x for x in direct["artifacts"]["rows"]}["silver_pendant"]
+    assert rows["silver_pendant"]["gain_p90"]["pct_gain"] == pytest.approx(want["gain_p90"]["pct_gain"], rel=1e-12)
+
+
+def test_the_effect_scale_is_a_hidden_input_a_client_cannot_send(client):
+    for url in (URL, "/api/classes/fp_mage/compute"):
+        r = client.post(url, json={**LUCK_CASE, "artifact_effect_scale": {"silver_pendant": 1.3}})
+        assert r.status_code == 422 and any(e["field"] == "artifact_effect_scale" for e in r.json()["errors"]), url

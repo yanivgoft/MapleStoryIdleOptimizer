@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { sensFixture } from "../test/sensFixture";
 import { NO_STAT_VALUES, WITH_STAT_VALUES } from "../test/fixtures";
 import { formatNumber } from "../lib/format";
+import { gainPct } from "../lib/sensitivity";
 import { IDLE } from "../lib/sensitivityLoader";
 import { EquipRanking } from "./EquipRanking";
 import { StatTable } from "./StatTable";
@@ -33,6 +34,42 @@ describe("stat table", () => {
     expect(html).not.toMatch(/<tr[^>]* title=/);
     expect(html).not.toMatch(/<th[^>]* title=/);
     expect(html).not.toContain("class=\"info\"");
+  });
+});
+
+describe("equip ranking: better-luck columns", () => {
+  const rows = fx.result.artifacts!.rows;
+  const chance = rows.filter((r) => r.gain_p75 !== undefined);
+  it("p75 / p90 columns and the explanation appear exactly when the result has chance artifacts, a value for them and a dash for the rest", () => {
+    const html = strip(renderToString(<EquipRanking rows={rows} />));
+    if (chance.length === 0) {
+      expect(html).not.toContain(">p75<");
+      return;
+    }
+    expect(html).toContain(">p75<");
+    expect(html).toContain(">p90<");
+    expect(html).toContain("a run with better luck");
+    expect(html).toContain("Order by");
+    expect(html).not.toContain("<select");
+    const cells = (key: string) => {
+      const row = html.split("<tr ").find((r) => r.includes(`data-group="ranked"`) && r.includes(`>${rows.find((x) => x.key === key)!.label}<`))!;
+      return [...row.matchAll(/<td class="num luck"[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
+    };
+    for (const r of chance) {
+      if (!r.unlocked) continue;
+      const [p75, p90] = cells(r.key);
+      expect(p75).toBe(gainPct(r.gain_p75!.pct_gain));
+      expect(p90).toBe(gainPct(r.gain_p90!.pct_gain));
+      expect(r.gain_p75!.pct_gain).toBeLessThan(r.gain_p90!.pct_gain);
+    }
+    const plain = rows.find((r) => r.unlocked && !r.no_dps_effect && r.gain_p75 === undefined)!;
+    expect(cells(plain.key)).toEqual(["–", "–"]);
+  });
+  it("without any chance artifact the table has no extra column and no order menu", () => {
+    const html = strip(renderToString(<EquipRanking rows={rows.map(({ gain_p75, gain_p90, rng, ...rest }) => rest)} />));
+    expect(html).not.toContain(">p75<");
+    expect(html).not.toContain("Order by");
+    expect(html).not.toContain("better luck");
   });
 });
 

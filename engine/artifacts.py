@@ -20,6 +20,8 @@ at the star-0 value).  The same artifact in two slots is equipped once.
 
 Every function takes plain numbers and mirrors the operation order of the Excel generators; it needs NO workbook.
 """
+import contextlib
+import contextvars
 import math
 
 from .common.damage import defense_reduction, crit_probability
@@ -27,6 +29,31 @@ from .data import artifacts as AD
 from .data import artifacts_extra as AX
 
 NONE_LABEL = "(none)"
+
+# ----------------------------------------------------------------------------------------------------------------------
+# hidden input ``artifact_effect_scale`` ({artifact id: multiplier}, engine/rng_variance.py): the effect of a CHANCE artifact (Silver Pendant, Peach Tree Herb Pouch) in a run
+# with better / worse luck than the model's mean, expressed as a multiple of the mean effect.  ``ModelBase`` enters ``effect_scales`` around the whole model build (a context
+# variable, so concurrent API workers never see each other's scale); an absent id reads 1.0 and multiplying by 1.0 is exact, so a run without the input is bit-identical.
+# ----------------------------------------------------------------------------------------------------------------------
+_EFFECT_SCALE = contextvars.ContextVar("artifact_effect_scale", default=None)
+
+
+def effect_scale(key):
+    """The multiplier of artifact ``key``'s effect in the model being built (1.0 = the model's mean)."""
+    scales = _EFFECT_SCALE.get()
+    return 1.0 if not scales else float(scales.get(key, 1.0))
+
+
+@contextlib.contextmanager
+def effect_scales(scales):
+    """``with effect_scales({id: multiplier}):`` builds the models inside with those effect multipliers (None / {} = none)."""
+    token = _EFFECT_SCALE.set(dict(scales) if scales else None)
+    try:
+        yield
+    finally:
+        _EFFECT_SCALE.reset(token)
+
+
 MAX_SLOTS = 5          # the game gained a 5th artifact slot (2026-11-23).  The workbooks keep 4 slot rows: with 5 equipped the engine composes the verified
 #                        per-artifact effects itself (same buckets, same formulas, nothing slot-specific) - not verifiable against Excel (KNOWN_GAPS "Fifth artifact slot")
 WORKBOOK_SLOTS = 4     # what the workbooks / golden tests can check
@@ -224,6 +251,12 @@ def chalice_uptimes(c):
     return normal_uptime, boss_uptime
 
 
+def _scaled_uptime(key, uptime):
+    """An uptime scaled by the artifact's effect multiplier, never above 'always up' (a multiplier of exactly 1 returns ``uptime`` untouched)."""
+    scale = effect_scale(key)
+    return uptime if scale == 1.0 else min(1.0, uptime * scale)
+
+
 def peach_uptime(aps):
     """Poisson-refreshed fixed 5 s window: 1 - exp(-lambda * 5), lambda = 0.2 x actions per second.  A debuff on the TARGET: Buff Duration Increase does not apply (user, 2026-12-08)."""
     lam = 0.2 * aps
@@ -406,10 +439,17 @@ class Effects:
             rows["candle_boss_damage"] = 0
 
         # ---- Peach Tree Herb Pouch / Silver Pendant (enemy damage taken) ----
-        rows["peach_enemy_dmg_taken"] = (val("peach_tree", "peach_tree_enemy_dmg_taken") * peach_uptime(c.aps)
+        rows["peach_enemy_dmg_taken"] = (val("peach_tree", "peach_tree_enemy_dmg_taken") * _scaled_uptime("peach_tree", peach_uptime(c.aps))
                                          if (on("peach_tree") and ct != "Chapter Hunt") else 0)
-        rows["silver_enemy_dmg_taken"] = (val("silver_pendant", "silver_pendant_enemy_dmg_taken") * silver_avg_stacks(c.aps)
+        rows["silver_enemy_dmg_taken"] = (val("silver_pendant", "silver_pendant_enemy_dmg_taken") * silver_avg_stacks(c.aps) * effect_scale("silver_pendant")
                                           if (on("silver_pendant") and ct != "Chapter Hunt") else 0)
+        # the same two rows WITHOUT ``artifact_effect_scale`` (the timeline keeps the normal-monster phase at its mean: engine/common/peach.py)
+        self.mean_rows = {k: rows[k] for k in ("peach_enemy_dmg_taken", "silver_enemy_dmg_taken")}
+        if effect_scale("peach_tree") != 1.0 or effect_scale("silver_pendant") != 1.0:
+            self.mean_rows["peach_enemy_dmg_taken"] = (val("peach_tree", "peach_tree_enemy_dmg_taken") * peach_uptime(c.aps)
+                                                       if (on("peach_tree") and ct != "Chapter Hunt") else 0)
+            self.mean_rows["silver_enemy_dmg_taken"] = (val("silver_pendant", "silver_pendant_enemy_dmg_taken") * silver_avg_stacks(c.aps)
+                                                        if (on("silver_pendant") and ct != "Chapter Hunt") else 0)
 
         # ---- Hexagon / Charm / Old Music Box / Secret Map / Reindeer / Bottle / Alliance (Attack% and Damage buckets) ----
         rows["hexagon_avg_stacks"] = hexagon_avg_stacks(c)
