@@ -60,7 +60,7 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     steady = (not pvp) and h["T"] == 0
     Teff = h["pvp_len"] if pvp else h["T"]
     period = max(D, SUMMON_COOLDOWN) if steady else Teff
-    lvlmult = LEVEL_MULT[min(10, max(1, lvl)) - 1] / 100
+    lvlmult = h.get("linked_attack", LEVEL_MULT[min(10, max(1, lvl)) - 1] / 100)
     isBT = 1 if h["content"] == "Breakthrough" else 0
     chboss = 1 if h["content"] == "Chapter Boss" else 0
     tb0 = 20 if h["content"] == "Breakthrough" else (30 if h["content"] == "Hero Dungeon" else 0)
