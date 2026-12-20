@@ -728,11 +728,6 @@ def artifact_row(base, art, pot=0.0, steps=None):
     row.update(dps_gain=dollar, pct_gain=pct)
     if rng_variance.has_spread(art):
         row.update(_spread_fields(base, art, equipped, star, steps, pot, (total, boss, normal)))
-    elif art == "chalice":
-        # no p75 / p90: the model's fixed-fight window is the owner's best case (a deterministic rule); the real odds of getting it are information only
-        info = rng_variance.chalice_fixed_fight(base.model.art_ctx)
-        if info is not None:
-            row["rng"] = dict(kind="chalice_best_case", **info)
     return row
 
 

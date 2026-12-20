@@ -138,12 +138,9 @@ describe("better-luck gains of the chance artifacts (p75 / p90)", () => {
     expect(rankEquip(rows, { sortBy: "p75" }).map((e) => e.row.key)).toEqual(["dice", "steady", "dice2", "small"]);
     expect(rankEquip(rows, { sortBy: "p90" }).map((e) => e.row.key)).toEqual(["dice", "steady", "dice2", "small"]);
   });
-  it("tooltip text: the spread of a dice artifact, the odds of the Chalice's best-case window, nothing for the rest", () => {
+  it("tooltip text: the spread of a dice artifact, nothing for the rest", () => {
     expect(luckNote(rows[1])).toContain("±24%");
     expect(luckNote(rows[0])).toBeNull();
-    const chalice = art("chalice", { rng: { kind: "chalice_best_case", runs: 1500, p_full_boss: 0.483 } });
-    expect(luckNote(chalice)).toContain("48%");
-    expect(luckNote(art("chalice2", { rng: { kind: "chalice_best_case", runs: 1500, p_full_boss: null, p_any: undefined } }))).toBeNull();
   });
 });
 

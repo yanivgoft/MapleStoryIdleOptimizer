@@ -261,22 +261,10 @@ def test_cost_is_bounded():
     assert time.perf_counter() - t < 0.5
 
 
-def test_chalice_fixed_fight_diagnostic():
-    """The model's Chalice is the best case (a window over the whole last 30 s); the real process needs a 2 % proc per kill.  Breakthrough: a long window (Buff Duration) covers the
-    boss phase iff ANY proc happens in the normal phase."""
-    base = base_of("Breakthrough")
-    ctx = base.model.art_ctx
-    info = R.chalice_fixed_fight(ctx)
-    assert info["model_boss"] == 1.0
-    kills = int((ctx.boss_appear) / (60 / AD.CHALICE_KILLS_PER_MINUTE))
-    want = 1 - (1 - AD.CHALICE_PROC_CHANCE) ** kills
-    if 30 * (1 + ctx.bdi / 100) >= ctx.fight_duration:
-        assert math.isclose(info["p_full_boss"], want, abs_tol=0.04), (info["p_full_boss"], want)
-    assert info["mean_boss"] < info["model_boss"] and info["mean_normal"] < info["model_normal"] + 1e-9
-    assert R.chalice_fixed_fight(base_of("Chapter Boss").model.art_ctx) is None             # boss-only content: no Chalice
-    assert R.chalice_fixed_fight(sensitivity._Base(timed("Chapter Hunt"), class_module=fp_mage).model.art_ctx) is None      # continuous
+def test_chalice_keeps_the_old_model_without_a_spread_or_a_note():
+    """Owner decision 2026-12-20: Chalice is ASSUMED to proc (the old model); no p75 / p90 and no information row."""
     row = {r["key"]: r for r in sensitivity.artifact_table(base_of("Breakthrough", extra=({"key": "chalice", "star": 1},)))["rows"]}["chalice"]
-    assert row["rng"]["kind"] == "chalice_best_case" and "gain_p75" not in row
+    assert "rng" not in row and "gain_p75" not in row and "gain_p90" not in row
 
 
 def test_old_music_box_and_the_deterministic_artifacts_have_no_spread():

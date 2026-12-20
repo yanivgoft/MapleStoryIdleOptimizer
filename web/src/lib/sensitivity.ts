@@ -65,7 +65,7 @@ export interface ArtifactLuckGain {
   effect_ratio: number; // the percentile run's effect as a multiple of the mean effect
 }
 
-/** Dice-roll facts of an artifact row: `kind` is the artifact id for a chance artifact with a p75 / p90 gain, "chalice_best_case" for the Chalice of a fixed fight (information only). */
+/** Dice-roll facts of an artifact row: `kind` is the artifact id of a chance artifact with a p75 / p90 gain. */
 export interface ArtifactRng {
   kind: string;
   runs: number;
@@ -74,13 +74,6 @@ export interface ArtifactRng {
   relative_sd?: number; // standard deviation of a run's effect / the mean effect
   quantiles?: Record<string, number>; // p5 .. p95 of the effect as a multiple of the mean
   effect?: Record<string, number>;
-  // "chalice_best_case": the model's 30 s window against the real process (time-weighted uptimes, share of runs that get the whole boss phase)
-  model_normal?: number;
-  model_boss?: number;
-  mean_normal?: number;
-  mean_boss?: number | null;
-  p_full_boss?: number | null;
-  p_any?: number;
 }
 
 export interface ArtifactsPart {
@@ -287,16 +280,10 @@ export function hasLuckSpread(rows: ArtifactRow[]): boolean {
   return rows.some((r) => r.gain_p75 !== undefined || r.gain_p90 !== undefined);
 }
 
-/** "Luck" text of a row for its tooltip: the relative spread of one run's effect, or (Chalice of a fixed fight) how often the best-case window the % gain assumes really happens. */
+/** "Luck" text of a row for its tooltip: the relative spread of one run's effect. */
 export function luckNote(r: ArtifactRow): string | null {
   const g = r.rng;
   if (!g) return null;
-  if (g.kind === "chalice_best_case") {
-    const share = g.p_full_boss ?? g.p_any;
-    return share === null || share === undefined
-      ? null
-      : `The % gain assumes the 30 s window is up for the whole last 30 s. It needs a 2% proc per kill: about ${Math.round(share * 100)}% of real runs get it, the rest get less.`;
-  }
   return g.relative_sd === undefined ? null : `The effect is a dice roll per attack: one run's effect varies by about ±${Math.round(g.relative_sd * 100)}% around the mean (the % gain).`;
 }
 

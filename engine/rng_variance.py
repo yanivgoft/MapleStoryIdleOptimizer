@@ -21,8 +21,7 @@ Weights: ``impacts`` = each impact of the timed rotation carries the damage the 
 ``impact_weight``; the weakness bucket itself is not divided out - a first-order weighting, the final number comes from the full model re-run); ``attacks`` = the Average mode
 (no timeline) and any model without impact data: every qualifying attack counts equally, attacks at the steady-state action rate over the fight length.
 
-Chalice, Old Music Box and everything else: see KNOWN_GAPS "Chance artifacts: p75 / p90 (2026-12-20)" - the Chalice window of a fixed fight is the owner's 'fish for the outcome' best
-case (a deterministic rule), Chapter Hunt is continuous (a 'run' has no length), Old Music Box's debuff schedule is missing data (MISSING_DATA row 15).
+Chalice (assumed to proc: the old model, owner 2026-12-20) and everything else: see KNOWN_GAPS "Chance artifacts: p75 / p90 (2026-12-20)" (Old Music Box: its debuff schedule is missing data, MISSING_DATA row 15).
 
 Cost: one pass of ``RUNS`` Monte Carlo runs over ~100 qualifying attacks is ~50-100 ms; the result is memoised on the attack times, the impact weights, the process and the seed.
 """
@@ -199,45 +198,3 @@ def _window_levels(model, art, hits, times):
         return [1.0 - (1.0 - chance) ** (bisect_left(hits, t) - bisect_right(hits, t - WINDOW_MS)) for t in times]
     uptime = art_mod.peach_uptime(model.art_ctx.aps)
     return [uptime] * len(times)
-
-
-def chalice_fixed_fight(ctx, runs=RUNS, seed=SEED):
-    """DIAGNOSTIC, not wired to the artifact rows (see the module docstring): the real Chalice process in a FIXED fight against the model's own assumption.
-
-    The model books the 30 s Final Damage window as 'always up during the last 30 s' (``artifacts.chalice_uptimes``: the owner's 'fish for the outcome' rule - a run is repeated until
-    the proc happens).  The real process: normal monsters die at ``CHALICE_KILLS_PER_MINUTE`` while they are on the field (the whole fight in normal content, the normal phase of
-    Breakthrough / Hero Dungeon), every kill procs with ``CHALICE_PROC_CHANCE`` and the window lasts ``30 (1 + Buff Duration)`` s from the proc (a later proc refreshes it).
-    Returns ``dict(model_normal, model_boss, mean_normal, mean_boss, p_full_boss, p_any, runs)`` - TIME-weighted uptimes of the normal / boss phase, and the share of runs whose
-    window covers the whole boss phase (the model's assumption) - or ``None`` where the model has no fixed-fight Chalice (boss-only content, PvP, Chapter Hunt's steady state)."""
-    from . import artifacts as art_mod
-    from .data import artifacts as AD
-    if ctx.monster_type not in ("normal", "breakthrough") or ctx.fight_duration <= 0:
-        return None
-    fight = ctx.fight_duration
-    split = ctx.boss_appear if ctx.monster_type == "breakthrough" else fight
-    window = 30 * (1 + ctx.bdi / 100)
-    gap = 60.0 / AD.CHALICE_KILLS_PER_MINUTE
-    kills = [gap * k for k in range(1, int(split / gap) + 1) if gap * k <= split]
-    model_normal, model_boss = art_mod.chalice_uptimes(ctx)
-    rand = random.Random(seed).random
-    normal_sum = boss_sum = 0.0
-    full = anything = 0
-    for _ in range(runs):
-        procs = [t for t in kills if rand() < AD.CHALICE_PROC_CHANCE]
-        covered = 0.0                                   # union of [t, t + window) clipped to the normal phase
-        boss_covered = 0.0
-        end = -1.0
-        for t in procs:
-            start = max(t, end)
-            stop = t + window
-            if stop > start:
-                covered += max(0.0, min(stop, split) - min(start, split))
-                boss_covered += max(0.0, min(stop, fight) - max(start, split))
-                end = stop
-        normal_sum += covered / split if split > 0 else 0.0
-        if fight > split:
-            boss_sum += boss_covered / (fight - split)
-            full += boss_covered >= (fight - split) - 1e-9
-        anything += bool(procs)
-    return dict(model_normal=model_normal, model_boss=model_boss, mean_normal=normal_sum / runs, mean_boss=boss_sum / runs if fight > split else None,
-                p_full_boss=full / runs if fight > split else None, p_any=anything / runs, runs=runs)
