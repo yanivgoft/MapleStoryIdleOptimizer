@@ -131,6 +131,24 @@ class MusicBoxTests(unittest.TestCase):
                 meteor = next(row for row in rows if row[0] == 54030)
                 self.assertEqual(meteor[2] + search.lead(54030, 0, search.casts_of[54030][0]), at)
 
+    def test_group_holds_across_classes(self):
+        from engine import CLASSES
+        from importlib import import_module
+        from engine.common import placement as P
+        from engine.common.music_placement import burst
+        for job in CLASSES:
+            module = import_module("engine.classes." + job)
+            p = dict(module.defaults("World Boss"), level=200, _probe=True, timeline_hold=(),
+                     artifacts=[dict(key="old_music_box", star=0)])
+            plain = module.model(p)
+            search = P.search_of(plain, P.branch_totals(plain))
+            for at in (8200, 9650, 11100):
+                holds = burst(search, at, "test")
+                self.assertGreater(len(holds), 1, job)
+                moved = search.casts_under(holds)
+                self.assertTrue(all(c.start >= at for c in moved if c.skill in {e[0] for e in holds}), job)
+                self.assertTrue(any(c.basic and c.start < at for c in moved), job)
+
     def test_world_chain(self):
         from engine.common.boss_schedule import plan
         p = plan("World Boss", 75000, 0)

@@ -14,16 +14,26 @@ def attack_plans(search, entries, at, reason):
     for action in P.movable(search.t.actions):
         skill = action["id"]
         casts = search.casts_of.get(skill, ())
-        if skill not in search.owned:
-            continue
+
         # Move the last cast whose first hit precedes the target. Do not
         # remove a different cast's floor, or change the skill order.
         for j in reversed(range(len(casts))):
-            floor = at - search.lead(skill, j, casts[j])
+            cast = casts[j]
+            lead = (search.lead(skill, j, cast) if skill in search.owned
+                    else (cast.events[0] - cast.start if cast.events else 0))
+            floor = at - lead
             if floor <= casts[j].start:
                 continue
             yield P.merge(entries, (skill, j, floor, reason))
             break
+
+
+def burst(search, at, reason):
+    """Delay all eligible attacks together. The rotation still fills time
+    with basics and resolves actual action locks, cooldowns and MP costs.
+    """
+    return tuple((a["id"], 0, at, reason) for a in P.movable(search.t.actions)
+                 if search.casts_of.get(a["id"]) and search.casts_of[a["id"]][0].start < at)
 
 
 def improve(run, ref, state, trace):
@@ -48,8 +58,22 @@ def improve(run, ref, state, trace):
         if score > best * (1 + P.MIN_GAIN):
             entries, base, best = candidate, model, score
 
-    for at in targets(box, search.end):
+    times = list(targets(box, search.end))
+    for at in times:
+        if at > box.starts[0] + box.spread:
+            break
+        label = f"opening burst for Old Music Box at {at / 1000:g} s"
+        opening = burst(search, at, label)
+        if len(opening) > 1:
+            evaluate(opening, label)
+    for at in times:
         label = f"Old Music Box at {at / 1000:g} s"
         for candidate in attack_plans(search, state[0], at, label):
             evaluate(candidate, label)
+        if at > box.starts[0] + box.spread:
+            group = state[0]
+            for candidate in attack_plans(search, (), at, "coordinated burst for " + label):
+                group = P.merge(group, candidate[-1])
+            if group != state[0]:
+                evaluate(group, label)
     return entries, base
