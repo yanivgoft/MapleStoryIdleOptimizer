@@ -149,6 +149,21 @@ class MusicBoxTests(unittest.TestCase):
                 self.assertTrue(all(c.start >= at for c in moved if c.skill in {e[0] for e in holds}), job)
                 self.assertTrue(any(c.basic and c.start < at for c in moved), job)
 
+    def test_combined_windows_compare_full_rotations(self):
+        from engine.classes import hero
+        from engine.common import placement as P
+        from unittest.mock import patch
+        d = dict(hero.defaults("World Boss"), level=200, damage=300, timeline_potion=None,
+                 artifacts=[dict(key=k, star=0) for k in ("old_music_box", "peach_tree", "hexagon_necklace")])
+        trace = []
+        picked = P._choose(hero.model, d, trace)
+        with patch.object(P, "MUSIC_BUILDS", 0):
+            original = P._choose(hero.model, d)
+        self.assertGreaterEqual(hero.model(dict(d, timeline_hold=picked)).total_dps,
+                                hero.model(dict(d, timeline_hold=original)).total_dps)
+        for reason in ("knockdown", "Peach Weakness", "Hexagon Necklace", "opening burst"):
+            self.assertTrue(any(reason in str(row[0]) and "Music Box" in str(row[0]) for row in trace), reason)
+
     def test_snapshot_search_and_manual_pin(self):
         from engine.classes import hero
         from engine.common.timeline import MUSIC_SUMMON

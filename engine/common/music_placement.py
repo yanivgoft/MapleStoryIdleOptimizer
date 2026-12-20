@@ -36,6 +36,27 @@ def burst(search, at, reason):
                  if search.casts_of.get(a["id"]) and search.casts_of[a["id"]][0].start < at)
 
 
+def overlaps(model):
+    """Other effect starts during Music Box, plus names for shared starts.
+    Keep the likeliest Peach timing within each five-second cluster.
+    """
+    box = model.art_pre.music_box
+    info = model.event_info
+    end = info["end_ms"]
+    intervals = [(round(a * 1000), round(b * 1000), "knockdown") for a, b in info["down_windows"]]
+    if model.art_pre.hex_v:
+        intervals.extend((at, end, "Hexagon Necklace") for at in (20000, 40000, 60000))
+    chosen = []
+    for at, chance in sorted(info.get("peach", {}).get("dispels", ()), key=lambda r: -r[1]):
+        if chance and all(abs(at - t) >= 5000 for t in chosen):
+            chosen.append(at)
+            intervals.append((at, at + 5000, "Peach Weakness"))
+    boundaries = set(targets(box, end))
+    boundaries.update(a for a, _, _ in intervals if 0 < a < end and box.mean + box.delta(a) > 1e-9)
+    return {at: ", ".join(dict.fromkeys(name for a, b, name in intervals if a <= at < b))
+            for at in sorted(boundaries)}
+
+
 def improve(run, ref, state, trace):
     entries, base, best = state[:3]
     box = base.art_pre.music_box
@@ -58,6 +79,7 @@ def improve(run, ref, state, trace):
         if score > best * (1 + P.MIN_GAIN):
             entries, base, best = candidate, model, score
 
+    windows = overlaps(state[1])
     times = list(targets(box, search.end))
     for at in times:
         if at > box.starts[0] + box.spread:
@@ -67,7 +89,7 @@ def improve(run, ref, state, trace):
         if len(opening) > 1:
             evaluate(opening, label)
     for at in times:
-        label = f"Old Music Box at {at / 1000:g} s"
+        label = f"Old Music Box at {at / 1000:g} s" + (f" with {windows[at]}" if windows[at] else "")
         for candidate in attack_plans(search, state[0], at, label):
             evaluate(candidate, label)
         if at > box.starts[0] + box.spread:
@@ -76,6 +98,26 @@ def improve(run, ref, state, trace):
                 group = P.merge(group, candidate[-1])
             if group != state[0]:
                 evaluate(group, label)
+    # Compare combined windows against the best schedule found so far.
+    # Rebuild each candidate: delaying a hit can also change Peach itself.
+    combined = P.search_of(base, ref)
+    anchor = entries
+    groups = []
+    for at, effects in overlaps(base).items():
+        if at in times or not effects:
+            continue
+        label = f"Old Music Box with {effects} at {at / 1000:g} s"
+        plans = list(attack_plans(combined, anchor, at, label))
+        group = anchor
+        for candidate in plans:
+            group = P.merge(group, candidate[-1])
+        if plans:
+            groups.append((label, [group] + plans))
+    # Round robin gives each window a chance before individual refinements.
+    for i in range(max((len(plans) for _, plans in groups), default=0)):
+        for label, plans in groups:
+            if i < len(plans):
+                evaluate(plans[i], label)
     return entries, base
 
 
@@ -90,8 +132,10 @@ def summon(run, ref, entries, base, trace):
     best, winner = P.objective(base, ref), entries
     current = round(base.companion_result["s"] * 1000)
     earliest = round(EARLIEST_SUMMON * 1000)
-    feasible = {max(earliest, at) for at in targets(box, t.duration)}
-    for at in sorted(feasible - {current})[:P.MUSIC_SUMMON_BUILDS]:
+    moments = [*targets(box, t.duration), *overlaps(base)]
+    feasible = dict.fromkeys(max(earliest, at) for at in moments)
+    feasible.pop(current, None)
+    for at in list(feasible)[:P.MUSIC_SUMMON_BUILDS]:
         candidate = entries + ((MUSIC_SUMMON, 0, at),)
         m = run(candidate)
         score = P.objective(m, ref)
