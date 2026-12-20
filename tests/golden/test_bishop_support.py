@@ -24,6 +24,16 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual(balances, [(0, 440), (3000, 470), (5000, 500)])
         self.assertEqual(boosts, [5000])
 
+    def test_angel_cooldown_and_travel(self):
+        from types import SimpleNamespace
+        from engine.common.ally_impact import world_procs
+        from engine.common.movement import Motion
+        timeline = SimpleNamespace(motion=Motion(3000, 0, 0, 2000))
+        rows = [dict(kind="basic", impacts=[0, 1, 3, 3.9])]
+        hits = list(world_procs(timeline, "Bishop", 3, 6, 4, rows, dict(chance=.2, icd=3)))
+        self.assertEqual([at for at, _ in hits], [.3, 1.3, 3.3])
+        self.assertAlmostEqual(sum(p for _, p in hits), .2 + .16 + .168)
+
     def test_player_clock(self):
         from engine.common.timeline import rotate
         kit = [dict(id=1, duration=1000, events=[500], cd=0)]

@@ -25,3 +25,32 @@ def scheduled(row, motion, summon):
             return dict(row, impacts=[(cosmic_contact(motion, start + round(t * 1000)) - start) / 1000
                                      for t in row["impacts"]])
     return row
+
+
+def world_procs(timeline, choice, level, summon, duration, rows, proc):
+    """Eligible World Boss attack events and expected arrivals for one passive."""
+    from .passive import activations
+    from .timeline import ally_rotation, ms
+
+    origin, end = ms(summon * 1000), ms(duration * 1000)
+    motion = getattr(timeline, "motion", None)
+    if choice == "Dawn Warrior":
+        # 816460 triggers on basic skill activation. Its child is queued
+        # for 200 ms of animation time before 816411 reserves damage.
+        speed = timeline.snapshot(origin)[0]
+        casts = ally_rotation(choice, level, round(speed, 6), end)
+        queue = ms(200 / (1 + speed / 100))
+        attempts = [c.start + queue for c in casts if c.basic]
+        delay = 80
+    else:
+        # 806470 and 809480 are OnAttack. One attempt per damage event.
+        attempts = sorted(ms(t * 1000) for row in rows
+                          if row["kind"] == "basic" or (row["kind"] == "hit" and row["atk"])
+                          for t in row.get("impacts", ()))
+        delay = 150 if choice == "Bishop" else 0
+    rolls = ((t, proc["chance"]) for t in attempts if t < end)
+    for at, mass in activations(rolls, ms(proc["icd"] * 1000)):
+        if motion and delay:
+            at += int(motion.distance(origin + at) * delay / 1000)
+        if at < end:
+            yield at / 1000, mass

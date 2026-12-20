@@ -592,7 +592,11 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                         n_roll += sum(casts(x) * x["atk"] * (1 - (1 - ce) ** tgt_n(x)) for x in hits)
                 x_ = n_roll / W
                 tg = tgt_n(r)
-            procs = W * x_ / (1 + r["icd"] * x_)
+            if branch == "b" and h.get("world_procs"):
+                procs = sum(mass * watch_count([at], branch)
+                            for at, mass in h["world_procs"](s, W, rows, r))
+            else:
+                procs = W * x_ / (1 + r["icd"] * x_)
             echo = sum(e["lines"] * e["pct"] for e in rows if e["kind"] == "echoproc" and e["src"] == str(r["slot"]) and ct_ok(e))
             total += procs * (r["lines"] * r["pct"] * tg + echo)
         return total

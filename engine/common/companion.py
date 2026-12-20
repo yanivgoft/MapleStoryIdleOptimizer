@@ -36,6 +36,9 @@ def run(host, choice, lvl, inc, pin=None):
             host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
                 timeline, round(s * 1000), host["avgbuff_snap"], charm, extra)
     if timeline and choice != "None" and lvl >= 1:
+        if host["content"] == "World Boss" and choice in ("Bishop", "Dawn Warrior", "Night Lord"):
+            from .ally_impact import world_procs
+            host["world_procs"] = lambda s, d, rows, proc: world_procs(timeline, choice, lvl, s, d, rows, proc)
         from .timeline import schedule_rows
         host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
     elif host.get("maelstrom_events") and choice == MAELSTROM["companion"] and host["content"] == MAELSTROM["content"] and host["T"]:
