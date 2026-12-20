@@ -777,10 +777,11 @@ def companion_table(base, level=None):
     pb, pn, w = m.pb_total, m.pn_total, base.w
     cur = m.companion_dps
     levels = _companion_levels(base, level)
-    # Compare each companion against the same player clock. Bishop's faster
+    from .common.support import changes_rotation
+    # Compare each companion against the same player clock. Faster
     # casts are player damage and must not leak into the other candidates.
     neutral = m
-    if getattr(m.content.timeline, "bishop", None):
+    if getattr(m.content.timeline, "bishop", None) or getattr(m.content.timeline, "support_start", None) is not None:
         neutral = base.module.model(dict(base.inputs, companion_choice="None", companion_level=0,
                                          _sens={"want_comp_host": True}))
         host = neutral.comp_host
@@ -790,7 +791,7 @@ def companion_table(base, level=None):
         lvl = levels[name]
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
         candidate = neutral
-        if name == "Bishop" and lvl >= 1 and m.content.timeline:
+        if changes_rotation(name, lvl) and m.content.timeline:
             candidate = m if m.companion_choice == name and m.companion_level == lvl else base.module.model(
                 dict(base.inputs, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
             r = candidate.companion_result

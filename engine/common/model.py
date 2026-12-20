@@ -61,7 +61,8 @@ class ModelBase:
         # Pin the choice so the added casts cannot move their own cause.
         from .timeline import timeline_on
         choice, level = comp_mod.normalise_companion(inputs.get("companion_choice"), inputs.get("companion_level"))
-        if (choice == "Bishop" and level >= 1
+        from .support import changes_rotation, haste
+        if (changes_rotation(choice, level)
                 and timeline_on(inputs.get("timeline_mode")) and not inputs.get("_support_probe")
                 and not factors.legacy_clamp_enabled()):
             probe = type(self)(dict(inputs, _support_probe=True, _timeline_only=False,
@@ -69,7 +70,11 @@ class ModelBase:
                                     timeline_potion=inputs.get("timeline_potion")))
             if probe.content.timeline and probe.companion_result:
                 cr = probe.companion_result
-                inputs = dict(inputs, _bishop=(round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000), level))
+                start, stop = round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)
+                if choice == "Bishop":
+                    inputs = dict(inputs, _bishop=(start, stop, level))
+                else:
+                    inputs = dict(inputs, _support_start=start, _support_haste=haste(choice, start, stop))
         self._build(Inputs(inputs))
         if finale:
             self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")

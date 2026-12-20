@@ -30,6 +30,25 @@ class BishopSupportTests(unittest.TestCase):
         self.assertLessEqual(len(builds), 1 + p.SUPPORT_BUILDS)
         self.assertTrue(all(m.companion_result["s"] == 40 for m in builds.values()))
 
+    def test_fixed_companion_haste(self):
+        from engine.common.support import haste
+        inputs = dict(fp_mage.defaults("World Boss"), level=122, companion_level=2,
+                      timeline_summon=10, timeline_hold=(), timeline_potion=None, total_mp=0)
+        plain = fp_mage.model(dict(inputs, companion_choice="None"))
+        for name, bonus, end in (("Bow Master", 20, 30100), ("Shadower", 15, 40000),
+                                 ("Buccaneer", 15, 25100), ("Corsair", 10, 40000)):
+            with self.subTest(companion=name):
+                skill, spans = haste(name, 10000, 40000)
+                self.assertEqual(spans, ((10100, end, bonus),))
+                self.assertEqual(haste(name, 10000, 10099)[1], ())
+                m = fp_mage.model(dict(inputs, companion_choice=name))
+                t = m.content.timeline
+                self.assertEqual(m.companion_result["s"], 10)
+                self.assertEqual(t.snapshot(10000), plain.content.timeline.snapshot(10000))
+                self.assertTrue(any(k == skill for _, k, _ in t.active(10100)))
+                self.assertFalse(any(k == skill for _, k, _ in t.active(end)))
+                self.assertGreater(len(t.casts), len(plain.content.timeline.casts))
+
     def test_big_bang_and_speed(self):
         for level, offset in [(2, 500), (3, 417)]:
             casts = ally_rotation("Bishop", level, 0, 6000)
@@ -125,7 +144,7 @@ class BishopSupportTests(unittest.TestCase):
             rows = sensitivity.companion_table(bishop, 10)["rows"]
             for row, other in zip(rows, sensitivity.companion_table(neutral, 10)["rows"]):
                 self.assertAlmostEqual(row["pct_gain"], other["pct_gain"], msg=(job, row["name"]))
-                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior"):
+                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior", "Bow Master", "Shadower", "Buccaneer", "Corsair"):
                     equipped = bishop if row["name"] == "Bishop" else build(row["name"])
                     self.assertAlmostEqual(row["pct_gain"], 100 * equipped.total / neutral.total, msg=job)
 

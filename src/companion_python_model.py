@@ -159,6 +159,8 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
         # Replay pin only. Leave the user-facing summon setting untouched
         # so Music Box can still search alternative summon times.
         manual = timeline.bishop[0] / 1000
+    if getattr(timeline, "support_start", None) is not None:
+        manual = timeline.support_start / 1000
     if manual:
         s_a = max(EARLIEST_SUMMON_, manual)
     E0, E_prev = ext_for(s_a)
@@ -687,7 +689,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             rp = ratios("p", branch)
             core_p = (((1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)) * rp["fdR"] * rp["crR"]
                       * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
-            timed_haste = choice == "Bishop" and getattr(h.get("timeline"), "bishop", None)
+            timed_haste = (getattr(h.get("timeline"), "support_start", None) is not None or
+                           (choice == "Bishop" and getattr(h.get("timeline"), "bishop", None)))
             as_ratio = 1 if timed_haste else _aps_after(h["aps"], rp["asd"]) / h["aps"]
             pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
             share = pb / pl if pl > 0 else 0.0
