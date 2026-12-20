@@ -79,6 +79,24 @@ class BishopSupportTests(unittest.TestCase):
             if summon:
                 self.assertEqual(base.model.companion_result["s"], summon)
 
+    def test_world_boss_comparison_replays_player(self):
+        from importlib import import_module
+        from engine import CLASSES
+        for job in CLASSES:
+            cls = import_module("engine.classes." + job)
+            inputs = dict(cls.defaults("World Boss"), level=200, attack_speed=57.3, total_mp=5000,
+                          companion_summon_time_increase_pct=40, companion_level=10,
+                          companion_levels={}, timeline_hold=(), timeline_potion=None)
+            def build(name):
+                return sensitivity._Base(dict(inputs, companion_choice=name), class_module=cls, naive=False)
+            neutral, bishop = build("None"), build("Bishop")
+            rows = sensitivity.companion_table(bishop, 10)["rows"]
+            for row, other in zip(rows, sensitivity.companion_table(neutral, 10)["rows"]):
+                self.assertAlmostEqual(row["pct_gain"], other["pct_gain"], msg=(job, row["name"]))
+                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior"):
+                    equipped = bishop if row["name"] == "Bishop" else build(row["name"])
+                    self.assertAlmostEqual(row["pct_gain"], 100 * equipped.total / neutral.total, msg=job)
+
     def test_comparison_without_equipped_companion(self):
         inputs = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="None",
                       companion_level=0, timeline_hold=(), timeline_potion=None)
