@@ -159,6 +159,7 @@ export function CompanionsView({ schema, state, onState, result, status, support
             Damage multiplier by level: 60/64/68/72/75/78/81/84/87/90% (90% from Lv10 on), +25% Final Damage at Lv5, Lv8 and Lv10.
           </li>
           <li>
+            {state.contentType === "World Boss" && <>Support buffs are worth more when they overlap your burst. Rankings use the current player rotation and estimate damage inside each summon window. </>}
             &quot;DPS it adds&quot; compares the companion with having none, in the current content type. Status Effect Damage and Companion Summoning Time Increase % are stats, so they stay on the Calculator
             {onOpenCalculator && (
               <>

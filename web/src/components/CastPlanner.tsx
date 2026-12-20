@@ -18,7 +18,7 @@ export function CastPlanner(props: Props) {
       <summary>Scored rotation · {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
       <p>Player times show activation and events. Companion times show the first event.
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
-        {t.boss_ms > 0 && <> Boss appears at {seconds(t.boss_ms)} s.</>}
+        {t.boss_ms > 0 && <> Boss phase starts at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
       {!!t.placement?.length && <details open>
         <summary>Held casts · {t.placement.length}</summary>
@@ -103,8 +103,9 @@ export function CastPlanner(props: Props) {
           </details>)}
       </details>}
       {!!t.delayed_hits?.length && <details><summary>Delayed damage events</summary>
+      <p>Travel times use estimated target positions. Fixed delays and projectile flight affect when damage lands. They do not extend the cast.</p>
       {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
-        {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · fires at {seconds(hit)} s
+        {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {seconds(launch)} s · lands at {seconds(hit)} s
       </p>)}</details>}
       {t.icy_stacks && <details>
         <summary>Icy Soul Rock · critical damage bonuses</summary>
