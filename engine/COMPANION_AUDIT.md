@@ -21,3 +21,28 @@ The audited ARM64 build gets the leader at 0xbbc2154. The filter at 0xbbc2374 us
 | Exclusions | Weakness, BuffDurationRatio, CoolTimeReduceRatio, CoolTimeReduce, all job and all-skill levels, BaseAttackMaxHitCount and SupporterDurationRatio lack IsSupporterStat | Weakness is target-side. Summon duration changes the owner's summon timer. Player skill levels and cooldown reduction do not automatically transfer. |
 
 All 16 classes start from a class-specific 100% basic hit with neutral mastery arguments. The audit confirms the transfer list and branch arithmetic. It cannot prove each class-specific composite multiplier belongs in that hit unit. The workbook compatibility path retains the original fixed level factors.
+
+## Version and timing coverage
+
+The four installed APK hashes matched the December 14 recovery (Android 1.19.1, build 10003387). Downloaded balance data can change independently. The newer gameplay recording cannot validate every constant from that build.
+
+| Kit | Timing or trigger checked |
+|---|---|
+| Hero | 801440 queued at 1000 ms, 801430 travel 80 ms per metre |
+| Paladin | 802431 child at 700 ms, 802481 proc at 500 ms |
+| Dark Knight | 803450 self haste, 803440 at 900 ms, Revenge at 600 ms |
+| Ice/Lightning | Basic travel 100 ms per metre, delayed weakness on 804441 |
+| Fire/Poison | 805430 queues three events at 300, 400 and 500 ms plus 1000 ms |
+| Bishop | See COMBAT_EVIDENCE.md for player rotation, recovery, HP and haste gates |
+| Bow Master | 807420 movement and three damage events, 807440 up to 20 hits |
+| Marksman | 808420 movement, debuff and damage events |
+| Night Lord | See COMBAT_EVIDENCE.md for projectile and passive handling |
+| Shadower | 810470 dispel rolls against Golem buffs with 3 s cooldown |
+| Buccaneer | 811400 self haste, 811430 boss follow-up after 200 ms, delayed serpent |
+| Corsair | 812450 self haste, ship delay 3500 ms, tick origin 4200 ms |
+| Night Walker | 813410 and 813420 direct plus child after 400 ms |
+| Wind Archer | 814440 up to 13 hits, 814430 mark on second hit 600 ms later |
+| Blaze Wizard | 815410 travel 70 ms per metre, 815461 basic-only trigger |
+| Dawn Warrior | See COMBAT_EVIDENCE.md for HP, mark and penetration timing |
+
+World Boss proc probabilities use eligible operations and cooldowns. Multi-line damage does not automatically imply multiple rolls. Unverified secondary chains, individual positions and exact movement remain sources of error. Shadower estimates dispel damage and available buffs. It does not replay player defence or change Peach selection when Shadower removes a buff first. The independent planner searches a bounded set of rotations. Rankings near a tie need matched gameplay comparisons.
