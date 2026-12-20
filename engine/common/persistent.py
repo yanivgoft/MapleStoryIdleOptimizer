@@ -1,6 +1,7 @@
 """Persistent player effects. All times are battle milliseconds."""
 from collections import defaultdict
 
+from .impact import haze_contact
 from ..data import fp_mage as D
 
 
@@ -19,7 +20,13 @@ def persistent_hits(model, actions, events, split, end):
     for key in getattr(model, "periodic_counts", {}):
         if key in actions and key != "CREEPING_TOXIN":
             group = "mist" if key in D.MIST_ROWS else key
-            groups[group].extend((at, key) for at in events[actions[key]["id"]])
+            for at in events[actions[key]["id"]]:
+                if key == "FLAME_HAZE_DOT":
+                    timeline = getattr(getattr(model, "content", None), "timeline", None)
+                    at = haze_contact(getattr(timeline, "motion", None), at, end)
+                    if at is None:
+                        continue
+                groups[group].append((at, key))
     result = defaultdict(list)
     for group, launches in groups.items():
         launches.sort()

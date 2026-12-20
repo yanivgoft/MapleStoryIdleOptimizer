@@ -31,6 +31,17 @@ class TravelTests(unittest.TestCase):
         self.assertIsNone(land("BASIC_ATTACK", 134010, end=1081))
         self.assertEqual(land("BASIC_ATTACK", 14010), 1000)
 
+    def test_projectiles(self):
+        from engine.common.impact import haze_contact, landed_time
+        from engine.common.movement import Motion
+        m = Motion(4000, 0, 0, 3000)
+        self.assertEqual(haze_contact(m, 500, 5000), 1600)
+        self.assertIsNone(haze_contact(m, 500, 1600))
+        self.assertEqual(landed_time("FLAME_HAZE_BURST", 54040, 500, 0, 5000, m), 2400)
+        self.assertEqual(landed_time("COSMIC_MATTER", 162030, 500, 0, 5000, m), 750)
+        moving = Motion(4000, 19000, 0, 3000, 1000)
+        self.assertEqual(landed_time("COSMIC_MATTER", 162030, 19000, 19000, 22000, moving), 19231)
+
     def test_rush(self):
         stage = SimpleNamespace(content_type="Breakthrough", chapter=39, stage=2)
         motion = estimate(stage, [dict(basic=True, id=134010)], 20000,

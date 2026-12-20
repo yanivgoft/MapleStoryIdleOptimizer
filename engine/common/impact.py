@@ -50,6 +50,8 @@ PER_METRE = {
 def landed_time(key, skill, event, split, end, motion=None):
     at = impact_time(key, skill, event)
     reserved = motion is not None and skill in PER_METRE and key != "SHADOW_SPARK_EXPLOSION"
+    if skill == 162030 and motion is not None:
+        at = cosmic_contact(motion, event)
     if reserved:
         at += int(motion.distance(event) * PER_METRE[skill] / 1000)
     if at >= end or ((reserved or skill in TARGET_BOUND) and event < split <= at):
@@ -61,3 +63,28 @@ def boss_followup(skill, event, split, end):
     """Time of the second operation of a skill in ``BOSS_FOLLOWUP_MS`` (Octopunch): it requires a boss already hit by operation 1; None otherwise."""
     delay = BOSS_FOLLOWUP_MS.get(skill)
     return event + delay if delay and split <= event and event + delay < end else None
+
+
+def haze_contact(motion, event, end):
+    """54040 advances 150 mm before each 100 ms check, with 1400 mm forward reach."""
+    if motion is None:
+        return event
+    for tick in range(1, 20):
+        at = event + tick * 100
+        if at >= end:
+            break
+        if -1200 <= min(3000, motion.distance(at)) - 150 * tick <= 1400:
+            return at
+    return None
+
+
+def cosmic_contact(motion, event):
+    """First millisecond a 12 mm/ms homing projectile can reach its target."""
+    lo, hi = 0, 3000
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if 12 * mid >= min(4500, motion.distance(event + mid)):
+            hi = mid
+        else:
+            lo = mid + 1
+    return event + lo
