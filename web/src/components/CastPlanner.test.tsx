@@ -76,3 +76,13 @@ test("boss schedule explains when to take a debuff and when to dodge", () => {
     expect(html).toContain(text);
   }
 });
+
+test("Bishop shows the scored haste interval and successful MP checks", () => {
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40}
+    timeline={{end_ms: 40000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+      stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      bishop: {haste_ms: [6100, 36000], pulses: 14, boosts_ms: [8000, 12000], unlimited: false}}} />);
+  expect(html).toContain("2 of 14 MP pulses");
+  expect(html).toContain("from 6.1 to 36 s");
+  expect(html).toContain("refreshed at 8, 12 s");
+});

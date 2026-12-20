@@ -330,6 +330,12 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, pack_stun_events=[list(e) for e in pack_stuns], end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if t.bishop:
+        start, stop, level = t.bishop
+        stop = min(stop, end)
+        info["bishop"] = dict(haste_ms=[start + 100, stop] if level >= 3 and start + 100 < stop else None,
+                              pulses=len(range(start + 2000, stop, 2000)),
+                              boosts_ms=[at for at in t.boosts if at < end], unlimited=not t.capacity)
     if model.boss_plan and not model.sens and not inputs.get("_probe"):
         info["boss_contacts"] = model.boss_plan.report()
         if pre.music_box:

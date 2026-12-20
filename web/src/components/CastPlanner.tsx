@@ -20,6 +20,13 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss phase starts at {seconds(t.boss_ms)} s.</>}
         {t.down_windows.map(([start, end]) => <span key={start}> Knockdown {start}–{end} s.</span>)}</p>
+      {t.bishop && <details>
+        <summary>Bishop support · {t.bishop.boosts_ms.length} of {t.bishop.pulses} MP pulses granted Final Damage</summary>
+        {t.bishop.haste_ms && <p>Player attack speed buff (+20% at full HP) from {seconds(t.bishop.haste_ms[0])} to {seconds(t.bishop.haste_ms[1])} s. Cast times include this bonus.</p>}
+        <p>Every 2 s Bishop restores 3% of maximum MP. At 50% MP or more after recovery, +8% Final Damage lasts 5 s. Further pulses refresh the duration.
+          {t.bishop.unlimited && " Unlimited MP is assumed."}</p>
+        {!!t.bishop.boosts_ms.length && <p>Buff applied or refreshed at {t.bishop.boosts_ms.map(seconds).join(", ")} s.</p>}
+      </details>}
       {!!t.placement?.length && <details open>
         <summary>Held casts · {t.placement.length}</summary>
         <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then),

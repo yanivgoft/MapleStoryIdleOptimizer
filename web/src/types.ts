@@ -131,6 +131,7 @@ export interface ComputeResult {
       targets?: string[]; dispels: [number, number][]; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
     lava?: {buff: number; debuff: number; shield: number; shield_ms: number; shield_durations_ms?: number[];
       shield_kind: "removable" | "fixed" | null; world: boolean};
+    bishop?: {haste_ms: [number, number] | null; pulses: number; boosts_ms: number[]; unlimited: boolean};
     horn_window?: [number, number];
     watch_stacks?: [number, number][];
     icy_stacks?: [number, number][];
