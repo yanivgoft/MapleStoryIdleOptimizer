@@ -420,8 +420,6 @@ class Timeline:
             self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
                                 if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
         self.bishop = inputs.get("_bishop")
-        if self.bishop:
-            self.summon = self.bishop[0] / 1000
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
         from ..artifacts import sv

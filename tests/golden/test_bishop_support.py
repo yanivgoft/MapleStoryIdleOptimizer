@@ -86,6 +86,7 @@ class BishopSupportTests(unittest.TestCase):
             ranking = sensitivity.companion_table(base, 10)
             bishop = next(r for r in ranking["rows"] if r["name"] == "Bishop")
             self.assertAlmostEqual(bishop["companion_dps"] / base.model.companion_dps, 1)
+            self.assertEqual(base.model.content.timeline.summon, summon)
             if summon:
                 self.assertEqual(base.model.companion_result["s"], summon)
 

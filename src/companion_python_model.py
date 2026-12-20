@@ -155,6 +155,10 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
 
     s_a = 0.0 if steady else max(EARLIEST_SUMMON_, Teff - D)
     manual = timeline.summon if timeline and sel else 0
+    if choice == "Bishop" and getattr(timeline, "bishop", None):
+        # Replay pin only. Leave the user-facing summon setting untouched
+        # so Music Box can still search alternative summon times.
+        manual = timeline.bishop[0] / 1000
     if manual:
         s_a = max(EARLIEST_SUMMON_, manual)
     E0, E_prev = ext_for(s_a)
