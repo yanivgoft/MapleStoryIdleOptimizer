@@ -343,6 +343,7 @@ def project(model, inputs):
     if lava:
         info["lava"] = dict(buff=round(lava.buff * 100, 3), debuff=round(lava.debuff * 100, 3),
                             shield=round(lava.shield * 100, 3), shield_ms=lava.shield_ms,
+                            shield_durations_ms=list(lava.shield_durations),
                             shield_kind="removable" if lava.shield_only else "fixed" if lava.fixed_shield else None,
                             world=lava.world)
     if horn and horn.stop > horn.start:

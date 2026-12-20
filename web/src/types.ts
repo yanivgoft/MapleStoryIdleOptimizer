@@ -129,7 +129,7 @@ export interface ComputeResult {
     mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null };
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
       targets?: string[]; dispels: [number, number][]; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
-    lava?: {buff: number; debuff: number; shield: number; shield_ms: number;
+    lava?: {buff: number; debuff: number; shield: number; shield_ms: number; shield_durations_ms?: number[];
       shield_kind: "removable" | "fixed" | null; world: boolean};
     horn_window?: [number, number];
     watch_stacks?: [number, number][];

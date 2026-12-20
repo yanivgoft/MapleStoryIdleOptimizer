@@ -20,6 +20,10 @@ test("passive estimates distinguish wave hits from alternate target scenarios", 
   expect(render("boss")).toContain("2 active bonuses");
   expect(render("boss")).toContain("Peach cannot remove it");
   expect(render("boss")).toContain("Shield bonus excluded");
+  const cycles = renderToStaticMarkup(<CastPlanner classId="hero" inputs={{}} duration={70}
+    timeline={{...timeline, lava: {...timeline.lava, shield_durations_ms: [24000, 16700]}}} />);
+  expect(cycles).toContain("24 s, 16.7 s");
+  expect(cycles).not.toContain("Shield bonus excluded");
   expect(render("boss")).toContain("up to 2 stacks");
   expect(render("boss")).toContain("player bonus from 6 to 36 s");
   expect(render("boss")).toContain("1 active bonus");

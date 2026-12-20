@@ -35,7 +35,9 @@ class ReplayTest(unittest.TestCase):
         for chapter, full in ((31, (25000, 19000)), (44, (24000, 16700))):
             inputs = dict(hero.defaults("Chapter Boss"), chapter_stage=str(chapter), level=200,
                           timeline_mode="Timeline", artifacts=[dict(key="flaming_lava", star=0)])
-            self.assertEqual(hero.model(inputs).content.timeline.shield_durations, full)
+            model = hero.model(inputs)
+            self.assertEqual(model.content.timeline.shield_durations, full)
+            self.assertEqual(model.result()["timeline"]["lava"]["shield_durations_ms"], list(full))
             with patch.dict("engine.common.shields.ESTIMATED_HP", {chapter: 1}):
                 durations = hero.model(inputs).content.timeline.shield_durations
                 self.assertTrue(all(0 < d < limit for d, limit in zip(durations, full)))

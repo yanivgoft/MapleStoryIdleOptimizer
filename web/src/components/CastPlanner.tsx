@@ -68,7 +68,9 @@ export function CastPlanner(props: Props) {
         {t.lava.shield_kind && <p>{t.lava.shield_kind === "removable"
           ? "Peach can remove this shield before the triggering hit."
           : "This shield activates Flaming Lava even though Peach cannot remove it."}{" "}
-          {t.lava.shield_ms ? `Assumed shield lifetime before any dispel · ${seconds(t.lava.shield_ms)} s.`
+          {t.lava.shield_durations_ms?.length
+            ? `Shield lifetimes before dispel · ${t.lava.shield_durations_ms.map(ms => seconds(ms) + " s").join(", ")}.`
+            : t.lava.shield_ms ? `Assumed shield lifetime before any dispel · ${seconds(t.lava.shield_ms)} s.`
             : "Shield bonus excluded: the boss shield lifetime is not known yet."}</p>}
       </details>}
       {t.peach && <details>
