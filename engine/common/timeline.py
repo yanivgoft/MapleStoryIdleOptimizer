@@ -116,7 +116,9 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             cost = row.get("cost", 0)
             amped = bool(amp and capacity and 100 * mp >= amp[0] * capacity)
             if amped and cost:
-                cost = int(cost * (1 + amp[1] / 100) + .5)
+                # GetReqMp 0xb471c70 calls StatUtil.MultStat (0xb6e7dfc).
+                # The tuple uses percent, the operation uses per thousand.
+                cost = cost * (1000 + round(amp[1] * 10)) // 1000
             if capacity and cost > mp:
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
@@ -207,14 +209,14 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
     ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
     drink as late as possible) - the fallback of callers that have no model to ask (the steady-state simulation, bare ``Timeline`` use).  ``only_floor`` = the lowest only (the
     MP sweet-spot search).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
+    base_costs = {a["id"]: a.get("cost", 0) for a in actions} if amp else {}
     def run(threshold):
         uses, balances = [], ([] if capacity else None)
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
                        recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile)
         fd = 1 + amp[2] / 100 if amp else 1.0
-        base = 1 + amp[1] / 100 if amp else 1.0
         # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
-        return sum((c.cost / base * fd) if c.amped else c.cost for c in casts), casts, uses, balances
+        return sum((base_costs[c.skill] * fd) if c.amped else c.cost for c in casts), casts, uses, balances
     if not capacity:
         _, casts, uses, balances = run(0)
         return casts, uses, balances, 0

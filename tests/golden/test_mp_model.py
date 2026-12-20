@@ -96,6 +96,14 @@ def test_element_amplification_needs_35_percent_mp_and_costs_more():
     action = dict(id=1, cost=100, duration=1000, events=[0], cd=0, attack=True, basic=False)
     casts = T.rotate([action], 5000, 0, capacity=1000, amp=(35, 10, 20.0))
     assert casts[0].amped and casts[0].cost == 110                 # at / above 35 % MP: 10 % dearer
+    for skill, base, expected in [(53030, 65, 71), (43030, 75, 82), (1, 109, 119), (1, 0, 0)]:
+        row = dict(action, id=skill, cost=base)
+        def run(balance):
+            return T.rotate([row], 1000, 0, capacity=150, initial=balance, amp=(35, 10, 20.0))
+        if expected:
+            assert not run(expected - 1)
+        assert run(expected or 100)[0].cost == expected
+    assert T.rotate([action], 1000, 0, capacity=1000, initial=350, amp=(35, 10))[0].amped
     low = T.rotate([action], 3000, 0, capacity=1000, initial=300, amp=(35, 10, 20.0))
     assert not low[0].amped and low[0].cost == 100                 # below 35 %: normal cost, no Final Damage
 
