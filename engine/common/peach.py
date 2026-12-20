@@ -60,7 +60,7 @@ def opportunities(timeline, split, end):
         keys = SOURCES.get(skill, "basic").split()
         for event in cast.events:
             for key in keys if skill in MULTI_ROW_SOURCES else keys[:1]:
-                at = landed_time(key, skill, event, split, end)
+                at = landed_time(key, skill, event, split, end, getattr(timeline, "motion", None))
                 if at is None:
                     continue
                 if skill in SYNC_QUEUE:

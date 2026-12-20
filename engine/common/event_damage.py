@@ -10,7 +10,8 @@ from .lava import Lava
 from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
-from .impact import landed_time, boss_followup, DELAY_MS
+from .impact import landed_time, boss_followup
+from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
 
@@ -76,6 +77,7 @@ def project(model, inputs):
     timers = pre.charm_val or pre.hex_v or pre.music_box
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
+    t.motion = estimate(model.content, t.actions, split, stuns, pack_stuns)
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
@@ -184,7 +186,7 @@ def project(model, inputs):
     if hasattr(model, "ignite_ticks_per_s") and model.unlocked("IGNITE"):
         walls, random_fire = ignite_clock(model, actions, events, ticks, split, end)
     if hasattr(model, "drain_rate"):
-        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end)]
+        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end, t.motion)]
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
         if model.unlocked("METEOR_PROC"):
             arrivals = {}
@@ -232,7 +234,7 @@ def project(model, inputs):
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
         elif key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, motion=t.motion, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples)
         else:
@@ -256,12 +258,12 @@ def project(model, inputs):
             elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
             for event in events[a["id"]] if periodic_count is None else ():
-                at = landed_time(key, a["id"], event, split, end)
+                at = landed_time(key, a["id"], event, split, end, t.motion)
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)
                 if at is not None and at < end:
                     samples.append((at, impact_weight(at)))
-                    if (key, a["id"]) in DELAY_MS or a["id"] in SYNC_QUEUE:
+                    if at != event:
                         delayed.append((key, event, at))
             # The ledger contains the aggregate for one cast, including channels.
             # Equal shares approximate the damage of individual animation events.

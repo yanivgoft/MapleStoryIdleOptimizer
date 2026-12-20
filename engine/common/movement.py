@@ -77,4 +77,4 @@ def estimate(content, actions, split, stuns, pack_stuns):
     boss = GAPS.get((ch, stage, 1))
     if normal is None and boss is None:
         return None
-    return Motion(reach, split, normal or 0, boss or 0)
+    return Motion(reach, split, normal or 0, boss if boss is not None else normal)

@@ -35,9 +35,24 @@ DELAY_MS[("BRAIN_SCRAMBLER", 124020)] = 500
 TARGET_BOUND = {34020, 124020, 143020, 44031, 54031, 114031, 124031}
 
 
-def landed_time(key, skill, event, split, end):
+# GetDamageR.DistanceDelayMs per metre. Night Walker 132010–134010
+# dispatch through stationary, zero-tick children 132011–134011.
+PER_METRE = {
+    13020: 80, 41010: 50, 44010: 100, 51010: 50, 61010: 50, 64020: 100,
+    71010: 100, 72020: 100, 74020: 60, 74021: 60, 81010: 100, 82010: 70,
+    82020: 100, 83010: 60, 84010: 50, 84020: 50, 84021: 50, 92010: 50,
+    93020: 130, 94020: 130, 121010: 80, 122020: 80, 122040: 80, 124040: 60,
+    132010: 50, 132020: 60, 133010: 45, 134010: 40, 142010: 80, 142020: 70,
+    143020: 70, 144020: 60, 151010: 70, 152010: 70, 153010: 70, 154010: 70,
+}
+
+
+def landed_time(key, skill, event, split, end, motion=None):
     at = impact_time(key, skill, event)
-    if at >= end or (skill in TARGET_BOUND and event < split <= at):
+    reserved = motion is not None and skill in PER_METRE and key != "SHADOW_SPARK_EXPLOSION"
+    if reserved:
+        at += int(motion.distance(event) * PER_METRE[skill] / 1000)
+    if at >= end or ((reserved or skill in TARGET_BOUND) and event < split <= at):
         return None
     return at
 

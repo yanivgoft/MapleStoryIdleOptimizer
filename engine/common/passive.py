@@ -25,16 +25,17 @@ def meteor(model, actions, events, split, base, end, weight, boss_samples=None, 
                         ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
-                        "METEOR_PROC", 54031, boss_samples=boss_samples, arrivals=arrivals)
+                        "METEOR_PROC", 54031, boss_samples=boss_samples, arrivals=arrivals,
+                        motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
                   for event in events[actions[key]["id"]]
-                  if (at := landed_time(key, actions[key]["id"], event, split, end)) is not None)
+                  if (at := landed_time(key, actions[key]["id"], event, split, end, motion)) is not None)
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
@@ -49,7 +50,7 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
                     for at, key in candidates if at < end and (branch == "boss" or not split or at < split))
         rolls = activations(attempts, cooldown)
         samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
-                   if (hit := landed_time(row, skill, at, split, end)) is not None]
+                   if (hit := landed_time(row, skill, at, split, end, motion)) is not None]
         if arrivals is not None:
             arrivals[branch] = samples
         counts[branch] = sum(p for _, p in samples)

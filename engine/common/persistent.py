@@ -92,7 +92,7 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
     return ticks
 
 
-def fire_hits(actions, events, ticks, split, end):
+def fire_hits(actions, events, ticks, split, end, motion=None):
     from .impact import landed_time
 
     fire = [(at, "IFRIT") for at in ticks.get("IFRIT", ())]
@@ -103,14 +103,15 @@ def fire_hits(actions, events, ticks, split, end):
         if skill not in D.FIRE_SOURCE_SKILLS:
             continue
         for event in events[skill]:
-            at = landed_time(key, skill, event, split, end)
+            at = landed_time(key, skill, event, split, end, motion)
             if at is not None:
                 fire.append((at, key))
     return sorted(fire)
 
 
 def ignite_clock(model, actions, events, ticks, split, end):
-    fire = fire_hits(actions, events, ticks, split, end)
+    timeline = getattr(getattr(model, "content", None), "timeline", None)
+    fire = fire_hits(actions, events, ticks, split, end, getattr(timeline, "motion", None))
     attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
                 for at, key in fire]
