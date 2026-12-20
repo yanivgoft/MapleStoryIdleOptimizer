@@ -72,6 +72,25 @@ class CompanionAudit(unittest.TestCase):
             self.assertEqual(row["impacts"][0], .2)
             self.assertAlmostEqual(cpm._uptime(row, 1, .5), .6)
 
+    def test_mage_amp_snapshot(self):
+        from engine.classes import bishop, fp_mage, ice_lightning_mage
+        from engine.common.timeline import snapshot_multiplier
+        for job in (bishop, fp_mage, ice_lightning_mage):
+            with self.subTest(job=job.__name__):
+                inputs = dict(job.defaults("World Boss"), companion_choice="Night Lord", companion_level=2,
+                              timeline_summon=10, timeline_hold=(), timeline_potion=80, total_mp=10000,
+                              _no_sweet_spot=True)
+                model = job.model(inputs)
+                timeline = model.comp_host["timeline"]
+                timeline.balances = [(0, 3499), (10001, 10000)]
+                def factor():
+                    return snapshot_multiplier(timeline, 10000, lambda *_: 1., 0., 0.)
+                low = factor()
+                timeline.balances = [(0, 3500), (10001, 0)]
+                self.assertAlmostEqual(factor() / low, 1 + model.element_amp_pct / 100)
+                timeline.capacity = 0
+                self.assertAlmostEqual(factor() / low, 1 + model.element_amp_pct / 100)
+
     def test_archer_events(self):
         bow = self.kit("Bow Master")
         self.assertEqual(len(bow["a1"]["impacts"]), 3)

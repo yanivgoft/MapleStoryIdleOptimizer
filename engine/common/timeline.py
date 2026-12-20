@@ -605,6 +605,12 @@ def snapshot_multiplier(timeline, at, original, charm, extra):
     """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
     active = {skill: value for _, skill, value in timeline.active(at)}
     divisor = 1
+    # Mage hit units already include Element Amplification. The inherited
+    # FinalDamage stat only includes it when the leader qualifies at summon.
+    if timeline.amp and timeline.capacity:
+        threshold, _, bonus = timeline.amp
+        if 100 * timeline.mp_at(at) < threshold * timeline.capacity:
+            divisor *= 1 + bonus / 100
     for row in timeline.actions:
         skill = row["id"]
         if skill in INFINITY:
