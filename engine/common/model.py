@@ -57,6 +57,18 @@ class ModelBase:
             if hold:
                 from .potion import choose_after_hold
                 inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
+        # Choose the summon on the unassisted clock, then replay it once.
+        # Pin the choice so the added casts cannot move their own cause.
+        from .timeline import timeline_on
+        if (inputs.get("companion_choice") == "Bishop" and comp_mod.normalise_companion("Bishop", inputs.get("companion_level"))[1] >= 3
+                and timeline_on(inputs.get("timeline_mode")) and not inputs.get("_support_probe")
+                and not factors.legacy_clamp_enabled()):
+            probe = type(self)(dict(inputs, _support_probe=True, _timeline_only=False,
+                                    _no_sweet_spot=True, timeline_hold=inputs.get("timeline_hold", ()),
+                                    timeline_potion=inputs.get("timeline_potion")))
+            if probe.content.timeline and probe.companion_result:
+                cr = probe.companion_result
+                inputs = dict(inputs, _bishop=(round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)))
         self._build(Inputs(inputs))
         if finale:
             self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")

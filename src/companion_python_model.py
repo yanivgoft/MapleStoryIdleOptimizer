@@ -643,7 +643,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         rp = ratios("p", branch)
         core_p = (((1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)) * rp["fdR"] * rp["crR"]
                   * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
-        as_ratio = _aps_after(h["aps"], rp["asd"]) / h["aps"]
+        timed_haste = choice == "Bishop" and getattr(h.get("timeline"), "bishop", None)
+        as_ratio = 1 if timed_haste else _aps_after(h["aps"], rp["asd"]) / h["aps"]
         pl = h["player_boss"] if branch == "b" else h["player_norm"]
         pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
         share = pb / pl if pl > 0 else 0.0

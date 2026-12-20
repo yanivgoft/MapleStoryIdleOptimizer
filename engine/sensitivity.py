@@ -777,12 +777,26 @@ def companion_table(base, level=None):
     pb, pn, w = m.pb_total, m.pn_total, base.w
     cur = m.companion_dps
     levels = _companion_levels(base, level)
+    # Compare each companion against the same player clock. Bishop's faster
+    # casts are player damage and must not leak into the other candidates.
+    neutral = m
+    if getattr(m.content.timeline, "bishop", None):
+        neutral = base.module.model(dict(base.inputs, companion_choice="None", companion_level=0,
+                                         _sens={"want_comp_host": True}))
+        host = neutral.comp_host
+        pb, pn = neutral.pb_total, neutral.pn_total
     rows = []
     for name in comp_mod.COMPANIONS_ORDER:
         lvl = levels[name]
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
-        ratio = (1 - w) * _ratio_div(pb + r["comp_boss_dps"], pb) + w * _ratio_div(pn + r["comp_norm_dps"], pn)
-        rows.append(dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(base.total - cur) * (ratio - 1), pct_gain=(ratio - 1) * 100 + 100,
+        candidate = neutral
+        if name == "Bishop" and lvl >= 3 and m.content.timeline:
+            candidate = m if m.companion_choice == name and m.companion_level == lvl else base.module.model(
+                dict(base.inputs, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
+            r = candidate.companion_result
+        ratio = ((1 - w) * _ratio_div(candidate.pb_total + r["comp_boss_dps"], pb)
+                 + w * _ratio_div(candidate.pn_total + r["comp_norm_dps"], pn))
+        rows.append(dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(neutral.player_dps if neutral is not m else base.total - cur) * (ratio - 1), pct_gain=(ratio - 1) * 100 + 100,
                          companion_dps=r["comp_blend_dps"], companion_boss_dps=r["comp_boss_dps"], companion_normal_dps=r["comp_norm_dps"]))
     order = sorted((i for i, r in enumerate(rows) if r["unlocked"]), key=lambda i: (-rows[i]["dps_gain"], i))
     for pos, i in enumerate(order, 1):

@@ -16,6 +16,13 @@ class BishopSupportTests(unittest.TestCase):
             self.assertEqual(basic.events, (basic.start + offset,))
             self.assertEqual(casts[0].release - casts[0].start, 600 if level == 2 else 500)
 
+    def test_player_clock(self):
+        from engine.common.timeline import rotate
+        kit = [dict(id=1, duration=1000, events=[500], cd=0)]
+        casts = rotate(kit, 6000, 0, bishop=(900, 2666))
+        self.assertEqual([c.start for c in casts[:5]], [0, 1000, 1833, 2666, 3666])
+        self.assertEqual(casts[1].events, (1417,))
+
     def test_burst_boundaries(self):
         from engine.common.world_boss import Golem
         from types import SimpleNamespace

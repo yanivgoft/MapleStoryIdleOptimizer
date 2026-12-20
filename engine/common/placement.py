@@ -256,7 +256,7 @@ class _Search:
         """The exact cast list under ``entries`` (cheap: nothing is scored)."""
         t = self.t
         actions = apply_order(t.actions, order_of(entries))
-        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, agile=t.agile, threshold=t.potion_arg)[0]
 
     def rotation(self, entries, casts=None):
         """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
@@ -554,7 +554,7 @@ def _neighbours(order):
 def _cast_signature(t, entries, order):
     """The cast sequence a priority order produces (cheap: no scoring): two orders with the same one give the same model, so only the first is evaluated."""
     actions = apply_order(t.actions, order)
-    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, agile=t.agile, threshold=t.potion_arg)[0]
     return tuple((c.skill, c.start) for c in casts)
 
 
@@ -753,7 +753,7 @@ def describe(model, entries):
     t = model.content.timeline
     info = model.event_info
     names = {s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}
-    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, agile=t.agile, threshold=t.potion_arg)[0]
+    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, agile=t.agile, threshold=t.potion_arg)[0]
     out = []
     for entry in entries:
         if not isinstance(entry, (tuple, list)) or len(entry) < 4:

@@ -63,7 +63,7 @@ def synced_impact(skill, at, speed, boundaries=()):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None):
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification);
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
@@ -78,6 +78,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
+    if bishop:
+        windows[806480] = (bishop[0] + 100, bishop[1], 20)
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
@@ -203,7 +205,7 @@ def potion_candidates(job):
     return tuple(range(potion_floor(job), 101, 10))
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None):
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None, bishop=None):
     """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
     steps.  ``threshold`` (MP %) given = exactly that first-use threshold (the engine's DPS-driven choice, ``engine/common/potion.py``, hands it down as the hidden input
     ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
@@ -213,7 +215,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
     def run(threshold):
         uses, balances = [], ([] if capacity else None)
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
-                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile)
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop)
         fd = 1 + amp[2] / 100 if amp else 1.0
         # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
         return sum((base_costs[c.skill] * fd) if c.amped else c.cost for c in casts), casts, uses, balances
@@ -315,7 +317,7 @@ class Timeline:
         out = {}
         for threshold in potion_candidates(self.job):
             casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
-                                                       self.amp, self.eater, self.holds, agile=self.agile, threshold=threshold)
+                                                       self.amp, self.eater, self.holds, bishop=self.bishop, agile=self.agile, threshold=threshold)
             flags, last = [], None
             for at, mp in balances or ():
                 state = tuple(100 * mp >= mark * self.capacity for mark in marks)
@@ -334,11 +336,11 @@ class Timeline:
         ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule: the pool is empty right as the potion is
         used); ``amp`` = the mages: the least MP that keeps every attack cast at / above Element Amplification's threshold (the pool goes down to exactly 35 % before the next
         potion); ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
-        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, agile=self.agile))
+        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, bishop=self.bishop, agile=self.agile))
         attack_ids = {a["id"] for a in self.actions if a["attack"]}
 
         def run(capacity):
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, agile=self.agile)
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, bishop=self.bishop, agile=self.agile)
             return casts, balances
 
         def mp_before(balances, time):
@@ -400,6 +402,9 @@ class Timeline:
         if not self.summon and "old_music_box" in slots:
             self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
                                 if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
+        self.bishop = inputs.get("_bishop")
+        if self.bishop:
+            self.summon = self.bishop[0] / 1000
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
         from ..artifacts import sv
@@ -410,7 +415,7 @@ class Timeline:
         self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
         self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
         self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
-            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile,
+            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, agile=self.agile,
             threshold=inputs.get("timeline_potion"))          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
@@ -443,6 +448,8 @@ class Timeline:
                 start = cast.events[0] + START_DELAY.get(cast.skill, 0)
                 self.effects.setdefault((stat, cast.skill), []).append((start, start + length, amount))
 
+        if self.bishop:
+            self.effects["AttackSpeed", 806480] = [(self.bishop[0] + 100, self.bishop[1], 20)]
         self.speed_changes = sorted({time for (stat, _), spans in self.effects.items()
                                      if stat == "AttackSpeed" for start, end, _ in spans for time in (start, end)})
         for (stat, skill), spans in self.effects.items():
