@@ -54,6 +54,15 @@ class CompanionAudit(unittest.TestCase):
         self.assertNotIn(23000, hits)
         self.assertAlmostEqual(dict(shadower_rolls([(8000, 8000, 8000, 0)], 6000, [8000, 12000]))[12000], .16)
 
+    def test_pirate_and_thief_clocks(self):
+        b = self.kit("Buccaneer")
+        self.assertEqual(b["octopunch_follow"]["lines"], 2)
+        self.assertAlmostEqual(b["octopunch_follow"]["impacts"][0] - b["a2_b"]["impacts"][0], .2)
+        c = self.kit("Corsair")
+        self.assertAlmostEqual(c["a3_dot"]["impacts"][0] - c["a3"]["impacts"][0], .7)
+        n = self.kit("Night Walker")
+        self.assertAlmostEqual(n["a1_2"]["impacts"][0] - n["a1_1"]["impacts"][0], .4)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

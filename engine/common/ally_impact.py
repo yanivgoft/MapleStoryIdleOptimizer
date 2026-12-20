@@ -4,7 +4,8 @@
 def scheduled(row, motion, summon):
     key = row["id"]
     pair = row["comp"], key
-    distance = {("Hero", "a2"): 80, ("IL Mage", "basic"): 100,
+    distance = {("Hero", "a2"): 80, ("Blaze Wizard", "basic"): 70,
+                ("Night Walker", "basic"): 40, ("Night Walker", "a1_1"): 60, ("IL Mage", "basic"): 100,
                 ("Bow Master", "a1"): 100, ("Bow Master", "a3"): 60,
                 ("Marksman", "a1"): 100, ("Marksman", "basic"): 50, ("Marksman", "a3"): 50,
                 ("Wind Archer", "vortex"): 70, ("Wind Archer", "song"): 60,
@@ -13,7 +14,11 @@ def scheduled(row, motion, summon):
     if distance and motion:
         return dict(row, impacts=[t + int(motion.distance(round((summon + t) * 1000)) * distance / 1000) / 1000
                                   for t in row["impacts"]])
-    fixed = {("Dark Knight", "a3"): .9, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5, ("Bow Master", "a2"): .5}.get(pair)
+    fixed = {("Dark Knight", "a3"): .9, ("Night Walker", "a1_2"): .4,
+             ("Buccaneer", "p5"): .9, ("Buccaneer", "p5_mark"): .9,
+             ("Corsair", "a2"): .5, ("Corsair", "a3"): 3.5, ("Corsair", "a3_dot"): 4.2, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5, ("Bow Master", "a2"): .5}.get(pair)
+    if pair == ("Night Walker", "a1_2"):
+        row = dict(row, atk=1)
     if fixed:
         return dict(row, impacts=[t + fixed for t in row["impacts"]])
     if row["comp"] == "Night Lord":

@@ -63,7 +63,7 @@ def synced_impact(skill, at, speed, boundaries=()):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None):
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification);
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
@@ -78,6 +78,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
+    if initial_speed:
+        windows["ally"] = initial_speed
     pulse = bishop[0] + 2000 if bishop else end + 1
     if bishop and pulse >= bishop[1]:
         pulse = end + 1
@@ -524,7 +526,10 @@ def ally_rotation(choice, level, speed, duration):
             # 806480 applies to self as well as friend after 100 ms, before
             # the first action. Same full-HP assumption as the stat ledger.
             speed = 100 * (actions_per_second(speed, 20) - 1)
-    casts = rotate(kit, duration, speed, start=300)
+    if choice == "Corsair":
+        speed = 100 * (actions_per_second(speed, 10) - 1)  # 812450 self
+    haste = (0, 15000, 15) if choice == "Buccaneer" else None  # 811400
+    casts = rotate(kit, duration, speed, start=300, initial_speed=haste)
     return tuple(replace(c, events=tuple(hit for at in c.events
                                          if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
                  if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
@@ -560,6 +565,9 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
+            if choice == "Buccaneer" and row["id"] == "a2_b":
+                result.append(dict(row, lines=3))
+                row = dict(row, id="octopunch_follow", lines=2, impacts=[t + .2 for t in offsets[slot]], atk=0)
             if choice == "FP Mage" and key == "a2":
                 # 805430 repeats operation 1 three times, with three lines each.
                 row = dict(row, impacts=[t + 1 for t in ticks[slot]], atk=1)
