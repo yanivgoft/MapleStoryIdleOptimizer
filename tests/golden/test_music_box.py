@@ -44,6 +44,17 @@ class MusicBoxTests(unittest.TestCase):
         c.content_type = "PvP"
         self.assertEqual(incoming_rate(c, None), 1)
 
+    def test_automatic_rate_stat_comparison(self):
+        from engine.classes import night_lord, shadower
+        from engine.sensitivity import _Base, stat_table
+        for job in (night_lord, shadower):
+            p = dict(job.defaults("Weapon Dungeon"), timeline_mode="Average", total_mp=0)
+            base = _Base(p, class_module=job)
+            row = next(r for r in stat_table(base)["rows"] if r["key"] == "incoming_hit_rate")
+            self.assertAlmostEqual(row["current"], 15 / 22)
+            self.assertAlmostEqual(row["new"], 1 + 15 / 22)
+            self.assertIsNone(p["incoming_hit_rate"])
+
     def test_estimated_and_explicit_contacts(self):
         for mode in ("Timeline", "Average"):
             inputs = dict(fp_mage.defaults("Weapon Dungeon"), timeline_mode=mode, level=200,

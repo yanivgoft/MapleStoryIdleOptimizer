@@ -236,6 +236,9 @@ class _Base:
         self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
+        if hasattr(m, "incoming_hit_rate") and self.inputs.get("incoming_hit_rate") is None:
+            # Compare +1 hit/s against the same boss cadence the baseline scored.
+            self.inputs["incoming_hit_rate"] = self.typed_inputs["incoming_hit_rate"] = m.incoming_hit_rate
         self.total = m.total_dps
         res = m.result()
         self.boss_only, self.normal_only = res["boss_dps"], res["normal_dps"]
