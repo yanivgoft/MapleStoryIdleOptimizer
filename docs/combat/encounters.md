@@ -4,18 +4,20 @@
 
 ## Chapter Breakthrough
 
-| Chapters | Boss arrival | Time remaining | Modeled end |
-| --- | ---: | ---: | ---: |
-| 1–2 | 20 s | 20 s | 40 s |
-| 3–38 | 19 s | 20 s | 39 s |
-| 39 onward | 19 s | 17.5 s | 36.5 s |
+Explicit KillBoss finales, including 31-15 and 44-20, use Chapter Boss rules from the start. The saved selection is preserved. The calculation returns a note when this happens. The point of separation is [ModelBase](../../engine/common/model.py), before rotation planning. Workbook compatibility mode preserves the old routing. KillAllEnemies finales still need a separate wave model.
 
-The first two chapters use a fallback because the tagged rush boss was missing. From chapter 3 the spawn is scheduled. Remaining walk time is an estimate. Do not use the total fight duration as the time available to damage the boss. Check chapters 2, 3, 38 and 39 after changing either phase.
+| Moving stages | Scheduled spawn | Estimated in reach | Scored boss time | End |
+| --- | ---: | ---: | ---: | ---: |
+| 1–2 fallback | Unknown | 20 s | 20 s | 40 s |
+| 3–38 | 19 s | 20 s | 19 s | 39 s |
+| 39 onward | 19 s | 20 s | 16.5 s | 36.5 s |
+
+The extra second is an estimate. The late endpoint is player-reported. Compare actual positions with [encounter replay](replay.md) before revising defaults.
 
 ## Diagnose a control effect
 
 - Check the target phase at impact. A normal enemy stun before arrival gives no evidence for boss stun uptime.
-- Breakthrough uses a player-reported 53% duration reduction. A 4.5 s stun becomes 2.115 s. This value is specific to this model and should not be generalized to all monsters.
+- Breakthrough uses 40 resistance from skill 26, giving 53% duration reduction at zero resistance ignore. A 4.5 s stun becomes 2.115 s. This value is specific to this model and should not be generalized to all monsters.
 - Chapter Boss, Weapon Dungeon, Enhancement Dungeon and World Boss suppress ordinary skill stuns. Trace content-driven knockdown separately through `ko_windows` and `down_multiplier`. A damage bonus during KO does not establish a skill-triggered stun.
 - Compare individual landing times with the union of active intervals. Four successful applications can overlap and give less than four full durations.
 
