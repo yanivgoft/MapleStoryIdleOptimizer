@@ -6,7 +6,7 @@ Everything here mirrors the workbook's Inputs-sheet computed rows (``monster_typ
 carry byte-identical copies).
 """
 
-from ..data.encounters import WALK_IN_S
+from ..data.encounters import KILL_BOSS_STAGE, WALK_IN_S
 
 CONTENT_TYPES = [
     "Chapter Boss", "Breakthrough", "PvP", "EXP Dungeon", "Equipment Dungeon",
@@ -124,13 +124,21 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
     }.get(content_type, 0)
 
 
+def scheduled_spawn(content_type, chapter=0):
+    """Spawn clock in seconds, before range and animation. Early rushes have no tagged spawn."""
+    if content_type == "Breakthrough":
+        return BREAKTHROUGH_SPAWN if chapter >= 3 else None
+    return 30 if content_type == "Hero Dungeon" else 0
+
+
 def boss_appear_time(content_type, chapter=0):
-    """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
+    """Estimated second at which the boss is in reach in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
     (spawn + walk-in = 20 s from chapter 3, the fallback's 20 s before); Hero Dungeon: 30 s.
     A function of the content and chapter, never inferred from the fight length."""
+    spawn = scheduled_spawn(content_type, chapter)
     if content_type == "Breakthrough":
-        return BREAKTHROUGH_SPAWN + walk_in_s() if chapter >= 3 else BREAKTHROUGH_FALLBACK[0]
-    return 30 if content_type == "Hero Dungeon" else 0
+        return spawn + walk_in_s() if spawn is not None else BREAKTHROUGH_FALLBACK[0]
+    return spawn
 
 
 # Rush boss skill 26 supplies 40 resistance. Table entries are reductions per thousand.
@@ -163,6 +171,15 @@ def parse_chapter_stage(raw):
         return v, v
     except ValueError:
         return 28.0, 9.0
+
+
+def trial_finale(inputs):
+    """Only explicit chapter-stage selections identify a final map."""
+    raw = inputs.get("chapter_stage")
+    if inputs.get("content_type") != "Breakthrough" or "-" not in str(raw):
+        return False
+    chapter, stage = parse_chapter_stage(raw)
+    return KILL_BOSS_STAGE.get(chapter) == stage
 
 
 def compute_breakthrough_normal_weight_pct(choice):

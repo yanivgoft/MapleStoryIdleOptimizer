@@ -40,6 +40,10 @@ class ModelBase:
     def __init__(self, inputs):
         # ``typed_includes_artifacts`` (engine default False = the workbooks' convention): the typed stats already contain the equipped artifacts' effects, so derive
         # the character without them first; the pipeline below then adds the effects back live (engine/typed_artifacts.py)
+        # Resolve before artifact stripping, potion selection and rotation planning.
+        finale = content_mod.trial_finale(inputs) and not factors.legacy_clamp_enabled()
+        if finale:
+            inputs = dict(inputs, content_type="Chapter Boss")
         self.typed_info = None
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
@@ -54,6 +58,8 @@ class ModelBase:
                 from .potion import choose_after_hold
                 inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
         self._build(Inputs(inputs))
+        if finale:
+            self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")
         if self.content.timeline:
             from .event_damage import project
             project(self, inputs)
