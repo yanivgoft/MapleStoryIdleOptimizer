@@ -96,7 +96,7 @@ MASTERY_VALUES = [
     ("Final Orbital Flame Boss Monster Damage (Lv124)", 10, D.FOF_BOSS_MASTERY[124]),
 ]
 FOF_CHAIN = {102: 10, 106: 11, 116: 12, 120: 13, 128: 14, 132: 15}
-UNLOCK_GRID_ACTIVES = {0, 30, 35, 50, 60, 63, 69, 100, 103, 110, 115}          # the icon grid (level-less icons = 0)
+UNLOCK_GRID_ACTIVES = {0, 15, 30, 35, 50, 60, 63, 69, 100, 103, 110, 115}          # HeroSkill 151020 supplies the level 15 gate
 UNLOCK_GRID_PASSIVES = {0, 33, 38, 40, 43, 45, 66, 72, 74, 75, 100, 105, 107, 117, 120, 125}
 
 

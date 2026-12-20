@@ -102,16 +102,14 @@ SKILL_NAMES = {
 DPS_ROW_ORDER = ["FINAL_ORBITAL_FLAME", "ORBITAL_EXPLOSION", "FLAME_VORTEX", "FLAME_TEMPEST", "CINDER_MAELSTROM", "BLAZING_EXTINCTION_FOX",
                  "BLAZING_EXTINCTION_LION", "TOWERING_INFERNO_FOX", "TOWERING_INFERNO_FOX_STRIKES", "TOWERING_INFERNO_LION"]
 
-# Unlock levels (FLAGGED: matched to the two Skill-window grids BY ICON ORDER, the user has not confirmed the mapping).  Active grid: three level-less icons, 30, 35, 50, 60, 60, 63, 69, 100,
-# 103, 110, 115 (14 icons for the 11 transcribed actives: Flame Tempest 60, Cinder Maelstrom 63 are the most plausible reading; the extra 60 / 69 / level-less icons are not DPS skills of this
-# model).  Passive grid: none, none, 33, 38, 40, 43, 45, 66, 72, 74, 75, 100, 105, 107, 117, 120, 125 (read in the order of the transcription).
+# Active gates from HeroSkill, creature 15. Fire Blink (152030) grants Flashfire via 152031.
 # The basic attack (Final Orbital Flame) is the 4th-job one: unlocked at 100 and ABSENT below it, like every class (no pre-100 / 3rd-job basic attack is modelled).
 UNLOCK_LEVEL = {
     "FINAL_ORBITAL_FLAME": 100,
     "ORBITAL_EXPLOSION": 45,
-    "FLAME_VORTEX": 30,
-    "FLAME_TEMPEST": 60,
-    "CINDER_MAELSTROM": 63,
+    "FLAME_VORTEX": 35,
+    "FLAME_TEMPEST": 63,
+    "CINDER_MAELSTROM": 69,
     "BLAZING_EXTINCTION_FOX": 103,
     "BLAZING_EXTINCTION_LION": 103,
     "TOWERING_INFERNO_FOX": 110,
@@ -119,9 +117,9 @@ UNLOCK_LEVEL = {
     "TOWERING_INFERNO_LION": 110,
     # buffs / passives with a live (timed / conditional / per-skill) effect
     "ELEMENTAL_HARMONY": 0,
-    "FLAME_ELEMENTAL": 0,
-    "FLASHFIRE": 35,
-    "FIRES_OF_CREATION": 50,
+    "FLAME_ELEMENTAL": 15,
+    "FLASHFIRE": 50,
+    "FIRES_OF_CREATION": 60,
     "BURNING_CONDUIT": 115,
     "GREATER_FLAME_ELEMENTAL": 40,
     "GRAND_FLAME_ELEMENTAL": 74,
@@ -238,7 +236,7 @@ ROW_NOTES = {
                          "boss / PvP), at most one explosion per 1 s (rate X/(1+X)); 2 hits on 5 targets; +50 % damage at 54 (multiplies); Call of Cygnus +70 % Final Damage (per-skill).",
     "FLAME_VORTEX": "Curve confirmed by the 2026-11-27 reading (base 2600 = 260 %, idx 12, step 2).  260 x2 on 7 targets, +70 % damage at 39, Call of Cygnus Final Damage 60 (per-skill multiplier 1 + pct/100, Dawn Warrior's convention).",
     "FLAME_TEMPEST": "Curve confirmed by the 2026-11-27 reading (base 3000 = 300 %, idx 12, step 3).  300 x2 on 8 targets, +80 % at 68, stun 1 s from 90 (player stun for Status Effect Damage), Call of Cygnus Final Damage 35.",
-    "CINDER_MAELSTROM": "Curve confirmed by the 2026-11-27 reading (base 2700 = 270 %, idx 12, step 3).  270 x3 on 6 targets, +50 % at 78, stun 1.5 s, Call of Cygnus Final Damage 30.  FLAGGED unlock 63 (icon order).  Weaken (Lv98): "
+    "CINDER_MAELSTROM": "Curve confirmed by the 2026-11-27 reading (base 2700 = 270 %, idx 12, step 3).  270 x3 on 6 targets, +50 % at 78, stun 1.5 s, Call of Cygnus Final Damage 30.  Unlock 69 (153030).  Weaken (Lv98): "
                         "+9 % damage taken for 14 s joins the monster-damage-taken term of BOTH branches (True Sight convention), uptime = 14 s x (1 + Buff Duration) / effective cooldown.",
     "BLAZING_EXTINCTION_FOX": "Curve confirmed by the 2026-11-27 reading (base 16000 = 1600 %, idx 12, step 4).  FLAGGED: the Flame Fox variant is the BOSS / PvP branch (the game summons the Fox against a boss, the Lion otherwise): 1600 per "
                               "strike on 3 targets every 0.7 s for 5 s (0.5 s from Lv126 = 'Fox -0.2 s'); +50 % at 108; the window is not extended by Buff Duration Increase.  Requires Fires of "
@@ -254,7 +252,7 @@ ROW_NOTES = {
 
 # ---- cross-cutting FLAGS (numbered in data/cygnus/blaze_wizard_known_gaps.md) ----
 FLAGS = {
-    "unlock_icons": "unlock levels matched to the icon grid by ORDER (Flame Tempest 60, Cinder Maelstrom 63, Towering Inferno 110 ...)",
+    "unlock_icons": "Check remaining passive icon mappings against HeroSkill.",
     "stat_screen": "always-on passives / stat masteries are NOT added (the Inputs come from the in-game stat screen); only their Sensitivity level deltas are modelled",
     "incarnate_branch": "Fox = boss / PvP branch, Lion = normal-monster branch (the game picks Fox vs a boss, Lion otherwise)",
     "timed_buffs_averaged": "Flame Elemental / Flashfire / Burning Conduit / Elemental Harmony are cast on cooldown from t = 0 and averaged by their uptime (no engine-timed buff)",
