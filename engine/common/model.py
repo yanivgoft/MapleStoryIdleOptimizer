@@ -112,6 +112,9 @@ class ModelBase:
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"),
                                                 resist_ignore=inp("resist_ignore"))
+        if self.content_type in content_mod.INPUT_APPLICABLE_CONTENT_TYPES["max_enemies_hit"]:
+            from .geometry import apply
+            apply(ct, self.DATA.__name__.split(".")[-1], level, inp)
         self.notes = ct.notes                       # appended to by the timeline projection; ``result()["notes"]`` when non-empty
         from .timeline import Timeline, timeline_on
         pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH

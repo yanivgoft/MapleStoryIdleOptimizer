@@ -241,7 +241,7 @@ class Content:
             self.fight_duration = 40  # frozen workbook
         if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
-        if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
+        if content_type == "EXP Dungeon" and not legacy_clamp_enabled() and str(extensions) in ("0", "1", "2", "3", "4", "5"):
             self.fight_duration = 22 + 4 * int(str(extensions))
         self.boss_appear = boss_appear_time(content_type, self.chapter)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)

@@ -128,6 +128,24 @@ class CombatAudit(unittest.TestCase):
             m = hero.model(dict(hero.defaults("EXP Dungeon"), exp_extensions=bonuses))
             self.assertEqual(m.fight_duration, duration)
 
+    def test_stage_geometry(self):
+        from engine.classes import hero, marksman
+        from engine.data.stage_geometry import RUSHES
+        self.assertEqual(len(RUSHES), 554)
+        for stage, end in (("3-2", 33.249), ("38-2", 38.599), ("39-2", 36.5)):
+            p = dict(hero.defaults("Breakthrough"), chapter_stage=stage)
+            short = hero.model(p)
+            long = marksman.model(dict(marksman.defaults("Breakthrough"), chapter_stage=stage))
+            self.assertEqual(short.fight_duration, end)
+            self.assertLess(long.content.boss_appear, short.content.boss_appear)
+            self.assertEqual(long.content.boss_appear, 19)
+        for mode in ("EXP Dungeon", "Equipment Dungeon", "Hero Dungeon", "Chapter Hunt"):
+            p = hero.defaults(mode)
+            self.assertTrue(1 <= hero.model(p).fight.max_enemies_hit < 999)
+            self.assertIsNone(p["max_enemies_hit"])
+            for cap in (3, 999):
+                self.assertEqual(hero.model(dict(p, max_enemies_hit=cap)).fight.max_enemies_hit, cap)
+
     def test_direct_hit_trace(self):
         from engine.hit_trace import trace
         def result(**kwargs):
