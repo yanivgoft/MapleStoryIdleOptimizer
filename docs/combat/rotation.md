@@ -17,11 +17,25 @@ Use identical skill order, speed windows and MP. Find the first differing cast, 
 
 The [basic attack resolver](../../engine/common/early.py) selects the latest unlocked basic from the player's cast list. The damage row keeps its key across job changes, so integrations should use the displayed name when describing the attack. Check levels 1, 30, 60, 99 and 100 when changing the resolver.
 
-| Job | Base coefficient | Hits | Normal target limit |
+| Job | Base coefficient | Hits | Base normal target limit |
 | --- | ---: | ---: | ---: |
-| First | 26% | 2 | 3, or 1 for the three Explorer mages |
-| Second | 40% | 3 | 5, or 1 for Night Lord |
+| First | 26% | 2 | 3 |
+| Second | 40% | 3 | 5 |
 | Third | 80% | 5 | 6 |
+
+### Mastery changes
+
+The 16 classes share the same basic mastery increments. The calculation assumes every eligible node has been purchased. Job changes replace the prior basic and its mastery bonuses.
+
+| Job | Damage increases by level | Boss damage | Additional targets | Extra damage line |
+| --- | --- | --- | --- | --- |
+| First | 12 +15%, 19 +20%, 26 +20% | None | 15 and 22 | None |
+| Second | 32 +15%, 42 +20%, 52 +20% | 47 +15% | 37 | 56 |
+| Third | 62 +10%, 66 +11%, 76 +12%, 80 +13%, 88 +14%, 92 +15% | 71 and 84 each +10% | None | 96 |
+
+Energy Bolt hits one primary target and up to two others before masteries. Night Lord's Shuriken Burst hits one primary and up to four others. These linked operations exclude the original target, so duplicated mastery operations affect each recipient once. The optimizer combines them under one target cap. Actual splash coverage depends on grouping.
+
+Run `python3 data/porting/check_early_masteries.py PATH_TO_DECODED_ROWS` to compare the level immediately before and after each of the 320 mastery nodes against its operation. The [progression checks](../../tests/golden/test_skill_progression.py) also test the resulting DPS for each type of mastery in every class.
 
 Apply growth factor 21 at the corresponding job's input level. Stage estimates can reduce the normal target limit. The model still assumes eligible masteries are learned. Unlocking a cast can lower DPS in a finite fight by displacing a stronger basic or pushing a later hit outside the fight. The [level sweep explanations](../../tests/golden/native_level_allowlist.json) record those cases.
 
