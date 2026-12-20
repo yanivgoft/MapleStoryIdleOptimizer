@@ -140,8 +140,30 @@ Regenerate with `.venv/bin/python data/porting/movement.py <recovery-root>`. The
 
 ## World Boss main companion comparison
 
-The player damage integral in world_boss.py uses the same per-hit results as Golem.score. Uniform damage rows contribute proportionally. The comparison uses this integral for the summon and the scheduled stat windows, including Heal and Holy Magic Shell. Buff values are still combined as averages within the window. The player rotation stays fixed across candidates. A manual summon takes precedence. Horn-dependent rotations keep the original summon in the equipped calculation.
+The player damage integral in world_boss.py uses the same per-hit results as Golem.score. Uniform damage rows contribute proportionally. The comparison uses this integral for the summon and the scheduled stat windows, including Heal and Holy Magic Shell. Each scheduled stat transition splits the player damage integral. Simultaneous effects are combined before multiplying by the damage inside that interval. Companion damage still uses averaged stat values. Player holds and the potion threshold are shared across candidates. Bishop gets a separate rotation replay. A manual summon takes precedence. Horn-dependent rotations keep the original summon in the equipped calculation.
 
 Bishop's Big Bang 806410 fires damage on 500[1]. The 100 ms tick selects operations 2, 5 and 6. Passive 806480 applies critical power and speed to friend and self after 100 ms. The schedule uses the full HP assumption of +20% speed from companion level 3. The inherited snapshot stays separate. Heal 806420 checks HP of at least 30%. Shell 806430 also cleanses one condition. MP Boost 806460 restores 3% on a two-second timer and checks for 50% MP before granting five seconds of 8% final damage to the friend.
 
-Open issues include the HP trajectory, using MP Boost in the player's resource clock, the assumed always-active final damage and its attribution to both actors, and player cast acceleration during the summon. The current approximation credits attack speed through basic attack share. Proc 806470 uses an average rate with a three-second internal cooldown. Its 150 ms per metre delay needs the companion's position. A ranking comparison should hold gear, stage, potion, summon timing and companion levels constant.
+### Bishop replay
+
+The first pass selects a summon with the ordinary player clock. A second pass pins that time and applies 806480 to casts starting from summon +100 ms until despawn. Speed uses the existing capped combination rule. It does not change cooldowns or rescale an animation already in progress. The player's MP, potion checks, skill funding, speed-synced queues and skill placement use the adjusted clock. The companion inherits the snapshot before its own haste starts. The ordinary basic-attack uplift approximation is disabled for Bishop during replay. Old Music Box can still test alternate summons.
+
+806460 targets a single friend. Its Final Damage operation targets the parent, with no separate self operation. The timeline therefore assigns this buff to the player only. Each two-second pulse before despawn restores 3% of maximum MP before the threshold check and before a tied potion check. Successful pulses refresh one five-second window. Unlimited MP qualifies on every pulse. The last window can finish after despawn. Exact same-frame ordering and post-despawn persistence need live verification.
+
+The ranking measures the extra player damage against a neutral rotation. The calculator's own companion DPS field excludes the casts and Final Damage now credited directly to the player. Compare total DPS with and without the companion to reproduce the ranking gain. The scored rotation displays the haste interval and successful MP checks.
+
+### Night Lord
+
+* Summon 809400 has separate coefficients of 800% and 2400% per line against normal targets and bosses respectively, four lines each. Previously the timeline inherited 300% and 900% from the workbook.
+* Quadruple Throw 809430 has one GetDamageR operation with four lines, then three visual effects. Model one OnAttack opportunity and 130 ms per metre. Purge Area 809440 creates its 20-second touch projectile after 1200 ms. Its child 809441 applies 20% Weakness against bosses. Continuous contact is assumed.
+* Sudden Raid 809420 applies a 15% boss Defence reduction for ten seconds. 809470 gains up to fifteen 1.5% Final Damage stacks. 809480 is a 35% boss-only OnAttack roll. The timeline counts direct attack operations, excluding repeat DoT, visual and passive chains. The number of rolls per multi-line operation remains an assumption.
+
+### Dawn Warrior
+
+* 816400 delays the player's ten-second Attack and Critical Power bonuses by 100 ms. 816420 uses 12,000 mm/s homing travel. World Boss passive 816460 rolls at basic activation and queues 816411 for 200 ms scaled by skill speed, followed by 80 ms per metre.
+* For World Boss, 816430 uses the estimated HP at every 300 ms tick. 816440 checks below 50% at the initial mark. Operation 4 requires the mark five seconds later and starts the ten-second Weakness window. Effects are clipped at the summon boundary. 816481's penetration increase remains an estimate based on the below-half share, without explicit ten-second refreshes.
+* Stage HP uses CreatureStat 1008 and MonsterTier 3000001–3000020. Estimate the crossing from the player hit curve plus the companion's pre-execute contribution spread across the summon. If the boss stays above half, no execute bonuses are earned. Other modes retain the prior HP assumptions. This is a DPS comparison over the selected encounter duration, not a kill-time solver.
+
+### Validation and remaining assumptions
+
+Run `tests/golden/test_bishop_support.py` with the project interpreter. It compares equipping each of the three companions with the ranking across all sixteen player classes under common World Boss settings. Keep gear, stage, levels, MP and holds fixed when comparing game captures. Individual companion coordinates are unavailable, so travel uses the modeled player gap. Full HP, target contact, the trigger source set, and continuous coverage of the summon are assumptions. Average mode retains workbook rules. Timed World Boss uses 806470's 20% rolls, three-second cooldown and 150 ms per metre travel.
