@@ -283,8 +283,14 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
         if W <= 0:
             res = (0.0, 0.0, 0.0, 0.0, 0.0)
         else:
-            res = _evaluate(h, scheduled(s), W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
-                            st_mult("b", s, W), st_mult("n", s, W))
+            args = (h, scheduled(s), W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
+                    st_mult("b", s, W), st_mult("n", s, W))
+            if choice == "Dawn Warrior" and h.get("half_hp"):
+                # Estimate the crossing without granting execute bonuses early.
+                first = _evaluate(*args, half=Tend)
+                res = _evaluate(*args, half=h["half_hp"](s, W, first[0] + first[2]))
+            else:
+                res = _evaluate(*args)
         dmg_b, dmg_n, upl_b, upl_n = res[:4]
         ext = ext_value(E) if (W > 0 or E > 0) else 0.0
         if tb0 > 0:
@@ -373,7 +379,7 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
                 dmg_b=dmg_b, dmg_n=dmg_n, upl_b=upl_b, upl_n=upl_n)
 
 
-def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice, stm_b=1.0, stm_n=1.0):
+def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice, stm_b=1.0, stm_n=1.0, half=None):
     stacks_hex = 3 if steady else min(3, int(s // 20))
     charm = 0.5 if steady else (1 if (s >= 10 and s % 10 < 5) else 0)
     Wn = max(0.0, min(s + W, tb0) - s) if (tb0 > 0 and W > 0) else 0.0
@@ -391,6 +397,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         return csn / cst if branch == "n" else 1 - csn / cst
 
     f50b = 0.5 if (steady) else max(0.0, min(1.0, (s + W - max(s, tb0 + (Teff - tb0) / 2)) / W))
+    if half is not None:
+        f50b = min(1., max(0., (s + W - half) / W))
+        # 816440 marks on the initial hit. Operation 4 requires that mark
+        # five seconds later and is itself the parent of the weakness.
+        rows = [dict(r, impacts=[t + 5 for t in r["impacts"] if s + t >= half], g_hp="-")
+                if r["id"] in ("a3_lo", "a3_taken") else r for r in rows]
     f50s = (1 - w) * f50b + w * 0.5
 
     def hp_f(r, branch_f):
@@ -518,6 +530,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 if h.get("timeline") and "impacts" in r:
                     times = (at + n * r["tick"] for at in r["impacts"] if at < W
                              for n in range(1, int(min(W - at, r["dur"]) / r["tick"] + 1e-9) + 1))
+                    if half is not None and branch == "b" and r["id"] in ("a2_hi", "a2_lo"):
+                        times = [t for t in times if (s + t >= half) == (r["id"] == "a2_lo")]
+                        hf = 1.
                     dot += hf * watch_count(times, branch) * r["lines"] * r["pct"] * tg(r)
                     continue
                 ticks = 0

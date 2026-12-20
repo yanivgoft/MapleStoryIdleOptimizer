@@ -16,4 +16,12 @@ def scheduled(row, motion, summon):
         if key in ("a3_n", "a3_b"):
             # 809440 creates the touch area after 1200 ms.
             return dict(row, impacts=[t + 1.2 for t in row["impacts"]])
+    if row["comp"] == "Dawn Warrior":
+        if key in ("sum_atk_p", "sum_cd_p"):
+            return dict(row, impacts=[.1])
+        if key in ("a1_1", "a1_2") and motion:
+            from .impact import cosmic_contact
+            start = round(1000 * summon)
+            return dict(row, impacts=[(cosmic_contact(motion, start + round(t * 1000)) - start) / 1000
+                                     for t in row["impacts"]])
     return row

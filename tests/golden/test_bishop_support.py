@@ -34,6 +34,20 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual(apply("a2")["atk"], 1)
         self.assertEqual(apply("a3_b")["impacts"], [2.2])
 
+    def test_dawn_warrior_hp(self):
+        from engine.common.world_boss import half_hp_clock
+        damage = lambda start, stop: (stop - start) * 10000
+        self.assertEqual(half_hp_clock(1, damage, 37000)(6, 30, 0), 10.001)
+        self.assertEqual(half_hp_clock(1, damage, 37000)(6, 30, 300000), 8.001)
+        self.assertEqual(half_hp_clock(20, damage, 75000)(33, 42, 300000), 75)
+        from engine.common.companion import run
+        d = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="Dawn Warrior",
+                 companion_level=10, timeline_hold=(), timeline_potion=None)
+        host = fp_mage.model(d).comp_host
+        def at(cross):
+            return run(dict(host, half_hp=lambda *_: cross), "Dawn Warrior", 10, 40, pin=(33, 0))["comp_boss_dps"]
+        self.assertGreater(at(33), at(75))
+
     def test_burst_boundaries(self):
         from engine.common.world_boss import Golem
         from types import SimpleNamespace

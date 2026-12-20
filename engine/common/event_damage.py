@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
-from .world_boss import Golem
+from .world_boss import Golem, half_hp_clock
 from .timed_artifacts import Candle, CriticalWindows, HornFlute, timer_factor
 from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
@@ -315,7 +315,8 @@ def project(model, inputs):
                                player_basic_boss=rows[basic][0], player_basic_norm=rows[basic][1],
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
         if golem:
-            model.comp_host["damage_window"] = golem.damage_window(model.pb_total)
+            damage = golem.damage_window(model.pb_total)
+            model.comp_host.update(damage_window=damage, half_hp=half_hp_clock(model.content.stage, damage, end))
     if model.comp_host and cr:
         # Only reselect on a single phase with no summon-dependent player
         # windows. The companion search itself respects manual summon pins.

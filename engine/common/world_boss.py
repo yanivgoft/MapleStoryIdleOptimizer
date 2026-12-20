@@ -198,3 +198,31 @@ class Golem:
             return timed * self.end / 1000 + uniform * (b - a) / 1000
 
         return damage
+
+
+# CreatureStat[1008].MaxHp (200000) times MonsterTier[3000000 + stage]
+# MaxHp ratio per thousand. Same provisional scaling as chapter shield pools.
+MAX_HP = (
+    200000, 866600, 7800000, 31200000, 118560000, 414960000, 1244880000,
+    3734640000, 11203920000, 33611760000, 168058800000, 840294000000,
+    4201470000000, 21007350000000, 105036750000000, 525183750000000,
+    2625918750000000, 13129593750000000, 65647968750000000, 328239843750000000,
+)
+
+
+def half_hp_clock(stage, damage, end):
+    """First ms below half. Spread estimated companion contribution over its summon."""
+    hp = MAX_HP[int(stage) - 1 if 1 <= stage <= len(MAX_HP) else -1]
+
+    def crossing(s, duration, extra):
+        lo, hi = 0, end
+        while lo < hi:
+            mid = (lo + hi) // 2
+            elapsed = mid / 1000
+            ally = extra * min(1., max(0., (elapsed - s) / duration))
+            if damage(0, elapsed) + ally > hp / 2:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo / 1000
+    return crossing
