@@ -61,7 +61,8 @@ BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-mod
 
 MUSIC_BUILDS = 72  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
-MAX_EVALUATIONS = 1 + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
+SUPPORT_BUILDS = 12
+MAX_EVALUATIONS = 2 + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -634,6 +635,44 @@ def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_
     return entries, base, best, tried, proven
 
 
+def support_plans(model, entries):
+    """Revisit attack holds after choosing a summon. Try a completed cast at
+    entry, then a cast just inside support. Keep every unrelated floor."""
+    t = model.content.timeline
+    at = round(model.companion_result["s"] * 1000)
+    casts = {}
+    for cast in t.casts:
+        if cast.start < at:
+            casts.setdefault(cast.skill, []).append(cast)
+    skills = sorted(movable(t.actions), key=lambda a: -a["cd"])
+    for action in skills:
+        for offset in (None, 100, 2000):
+            skill = action["id"]
+            before = casts.get(skill)
+            if not before:
+                continue
+            cast = before[-1]
+            floor = at + (offset if offset is not None else cast.start - cast.release)
+            if cast.start < floor < t.duration:
+                yield merge(entries, (skill, len(before) - 1, floor, "align with companion summon"))
+
+
+def support_pass(run, ref, entries, trace):
+    base = run(entries)
+    best, winner = objective(base, ref), entries
+    for i, candidate in enumerate(support_plans(base, entries)):
+        if i >= SUPPORT_BUILDS:
+            break
+        trial = run(candidate)
+        score = objective(trial, ref)
+        if trace is not None:
+            trace.append((("companion timing", candidate[-1][0]), 0., score / best - 1,
+                          trial.total_dps / base.total_dps - 1))
+        if score > best * (1 + MIN_GAIN):
+            best, winner = score, candidate
+    return winner
+
+
 def _choose(build, inputs, trace=None):
     memo = {}
 
@@ -687,6 +726,9 @@ def _choose(build, inputs, trace=None):
         entries = music_placement.summon(trial, ref, _prune(base, entries), base, trace)
     else:
         entries = _prune(base, entries)
+    if (inputs.get("content_type") == "World Boss" and base.companion_result
+            and base.companion_choice != "None" and base.companion_level >= 1):
+        entries = support_pass(run, ref, entries, trace)
     if inputs.get("content_type") in ORDER_CONTENTS:
         entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)

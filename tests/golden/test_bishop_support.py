@@ -9,6 +9,27 @@ from engine import sensitivity
 
 
 class BishopSupportTests(unittest.TestCase):
+    def test_support_search_preserves_manual_summon(self):
+        from engine.common import placement as p
+        inputs = dict(fp_mage.defaults("World Boss"), level=122, timeline_summon=40,
+                      companion_choice="Bishop", companion_level=2, total_mp=18000,
+                      timeline_potion=80, _no_sweet_spot=True)
+        builds = {}
+        def run(entries):
+            if entries not in builds:
+                builds[entries] = fp_mage.model(dict(inputs, timeline_hold=entries))
+            return builds[entries]
+        entries = ((52030, 0, 5000, "opening"),)
+        base = run(entries)
+        ref = p.branch_totals(base)
+        plans = list(p.support_plans(base, entries))
+        self.assertTrue(any(row[-1][0] == 54060 and 38000 < row[-1][2] < 40000
+                            and entries[0] in row for row in plans))
+        winner = p.support_pass(run, ref, entries, None)
+        self.assertGreaterEqual(p.objective(run(winner), ref), 1.)
+        self.assertLessEqual(len(builds), 1 + p.SUPPORT_BUILDS)
+        self.assertTrue(all(m.companion_result["s"] == 40 for m in builds.values()))
+
     def test_big_bang_and_speed(self):
         for level, offset in [(2, 500), (3, 417)]:
             casts = ally_rotation("Bishop", level, 0, 6000)
