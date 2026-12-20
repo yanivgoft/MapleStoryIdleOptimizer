@@ -648,8 +648,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
         share = pb / pl if pl > 0 else 0.0
         ratio_p = core_p * (share * rp["bdR"] * as_ratio + (1 - share) * rp["sdR"])
-        exposed = covered if weight_player else pl * W * tf
-        out[branch] = (dmg, exposed * (ratio_p - 1))
+        uplift = covered * (ratio_p - 1) if weight_player else pl * W * (ratio_p - 1) * tf
+        out[branch] = (dmg, uplift)
         weight_player = False
     return out["b"][0], out["n"][0], out["b"][1], out["n"][1], 0.0
 
