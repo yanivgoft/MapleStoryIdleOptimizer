@@ -59,6 +59,19 @@ class CompanionAudit(unittest.TestCase):
         self.assertGreater(uplift(10.1), 0.)
         self.assertEqual(self.kit("Corsair")["p1"]["friend_delay"], .1)
 
+    def test_projectile_overtaking(self):
+        from types import SimpleNamespace
+        from engine.common.ally_impact import scheduled
+        from engine.common.companion import cpm
+        motion = SimpleNamespace(distance=lambda at: 10000 if at == 6000 else 0)
+        for name, key in (("Night Lord", "a2"), ("Wind Archer", "song")):
+            row = scheduled(dict(comp=name, id=key, impacts=[0., .2], dur=1), motion, 6.)
+            # The second launch is the only hit before despawn. Consumers
+            # take the first N arrivals when computing phase and uptime.
+            self.assertEqual(cpm._casts(row, .5), 1)
+            self.assertEqual(row["impacts"][0], .2)
+            self.assertAlmostEqual(cpm._uptime(row, 1, .5), .6)
+
     def test_archer_events(self):
         bow = self.kit("Bow Master")
         self.assertEqual(len(bow["a1"]["impacts"]), 3)

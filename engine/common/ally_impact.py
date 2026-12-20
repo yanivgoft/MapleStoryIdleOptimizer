@@ -25,9 +25,14 @@ def scheduled(row, motion, summon):
                 ("Wind Archer", "vortex"): 70, ("Wind Archer", "song"): 60,
                 ("Wind Archer", "pinpoint"): 70, ("Wind Archer", "pinpoint_second"): 70,
                 ("Wind Archer", "pinpoint_debuff"): 70}.get(pair)
+    if pair == ("Night Lord", "a2"):
+        # 809430 has one damage operation and three trailing visuals.
+        row = dict(row, atk=1)
+        distance = 130
     if distance and motion:
-        return dict(row, impacts=[t + int(motion.distance(round((summon + t) * 1000)) * distance / 1000) / 1000
-                                  for t in row["impacts"]])
+        return dict(row, impacts=sorted(
+            t + int(motion.distance(round((summon + t) * 1000)) * distance / 1000) / 1000
+            for t in row["impacts"]))
     fixed = {("Dark Knight", "a3"): .9, ("Night Walker", "a1_2"): .4,
              ("Buccaneer", "p5"): .9, ("Buccaneer", "p5_mark"): .9,
              ("Corsair", "a2"): .5, ("Corsair", "a3"): 3.5, ("Corsair", "a3_dot"): 4.2, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5, ("Bow Master", "a2"): .5}.get(pair)
@@ -39,12 +44,6 @@ def scheduled(row, motion, summon):
         if key in ("special_b", "special_n"):
             # 809400. Four lines of 24000 or 8000 per thousand.
             return dict(row, pct=2400 if key == "special_b" else 800, impacts=[0.])
-        if key == "a2":
-            # 809430 has one damage operation and three trailing visuals.
-            times = row["impacts"]
-            if motion:
-                times = [t + int(motion.distance(round(1000 * (summon + t))) * .130) / 1000 for t in times]
-            return dict(row, impacts=times, atk=1)
         if key in ("a3_n", "a3_b"):
             # 809440 creates the touch area after 1200 ms.
             return dict(row, impacts=[t + 1.2 for t in row["impacts"]])
@@ -54,8 +53,8 @@ def scheduled(row, motion, summon):
         if key in ("a1_1", "a1_2") and motion:
             from .impact import cosmic_contact
             start = round(1000 * summon)
-            return dict(row, impacts=[(cosmic_contact(motion, start + round(t * 1000)) - start) / 1000
-                                     for t in row["impacts"]])
+            return dict(row, impacts=sorted((cosmic_contact(motion, start + round(t * 1000)) - start) / 1000
+                                     for t in row["impacts"]))
     return row
 
 
