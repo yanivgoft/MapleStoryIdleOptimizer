@@ -152,6 +152,28 @@ def create_app(settings=None):
             result = dict(result, input_notes=list(clean.notes))         # e.g. Defense Penetration above the 99.9 cap was clamped
         return JSONResponse(_json_safe(result))
 
+    @app.post("/api/classes/{class_id}/companion-replay")
+    def companion_replay(class_id: str, body: dict = Body(...)):
+        """One World Boss plan per request. Only the server creates hold entries."""
+        from engine.companion_replay import replay
+        from engine.common.timeline import timeline_on
+        entry = get_class(class_id)
+        inputs = dict(body)
+        levels = inputs.pop("companion_levels", None)
+        clean, errors = validation.validate_inputs(entry.schema, entry.defaults, inputs)
+        extra, more = validation.validate_sensitivity_extras(entry.schema, {"companion_levels": levels}, ())
+        if errors or more:
+            return JSONResponse(status_code=422, content={"detail": "Invalid inputs", "errors": errors + more})
+        owned = extra.get("companion_levels", {})
+        name = clean.get("companion_choice")
+        if (clean.get("content_type") != "World Boss" or not timeline_on(clean.get("timeline_mode"))
+                or not name or name == "None" or not owned.get(name)
+                or owned[name] != clean.get("companion_level")):
+            raise HTTPException(status_code=422, detail="Choose an owned companion and a World Boss timeline")
+        build = entry.module.model
+        source = build(dict(clean, _no_sweet_spot=True))
+        return JSONResponse(_json_safe(replay(build, clean, owned, source)))
+
     @app.get("/api/classes/{class_id}/sensitivity/meta")
     def class_sensitivity_meta(class_id: str):
         entry = get_class(class_id)

@@ -206,3 +206,23 @@ def test_compute_failure_is_500_without_trace(client, monkeypatch):
     monkeypatch.setattr(type(entry), "compute", lambda self, i: boom(i))
     r = client.post("/api/classes/fp_mage/compute", json={})
     assert r.status_code == 500 and "secret" not in r.text and "Traceback" not in r.text
+
+
+def test_companion_replay(client, monkeypatch):
+    from engine.common import placement
+    monkeypatch.setattr(placement, "choose_hold", lambda *_: ())
+    path = "/api/classes/fp_mage/companion-replay"
+    inputs = dict(content_type="World Boss", timeline_mode="Timeline",
+                  companion_choice="Bishop", companion_level=2,
+                  companion_levels={"Bishop": 2, "Hero": 1, "Dark Knight": 0})
+    for invalid in (dict(companion_level=3), dict(companion_levels={"unknown": 1}),
+                    dict(timeline_mode="Average"), dict(timeline_hold=[]), dict(content_type="Chapter Boss")):
+        assert client.post(path, json=dict(inputs, **invalid)).status_code == 422
+    response = client.post(path, json=inputs)
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    assert set(rows) == {"Bishop", "Hero"}
+    assert rows["Bishop"]["summon_time_s"] == rows["Hero"]["summon_time_s"]
+    assert rows["Bishop"]["total_dps"] != rows["Hero"]["total_dps"]
+    del inputs["companion_levels"]
+    assert rows["Bishop"]["total_dps"] == client.post("/api/classes/fp_mage/compute", json=inputs).json()["total_dps"]
