@@ -683,9 +683,7 @@ FLAGGED-ASSUMPTION convention permanently.
 *(Most of this class's original gaps were closed via real user-provided in-game data points —
 see "Gaps closed" below. What's left:)*
 
-**Divine Protection** is FLAGGED ASSUMPTION: only its level-1 value (25% Defense) is confirmed;
-no second data point exists yet to resolve its real growth curve (currently assumed factorIndex
-22, the standard buff/passive convention).
+**Divine Protection** confirmed by skill 63040 operation 1. Permanent Defense ratio, base 250 per thousand, graph 22. The preset already includes it.
 
 Two Big Bang/Bahamut precedent-reuses remain unaffected and still high-confidence: they reuse
 Ice-Lightning-Mage's own already-verified Chain Lightning/Elquines tuples directly, since their

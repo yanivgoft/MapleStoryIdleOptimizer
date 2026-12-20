@@ -95,8 +95,8 @@ HOLY_SYMBOL_MASTERY = {90: 25}                                         # Damage 
 HOLY_SYMBOL_DURATION = (14, (98, 14 * 1.5))
 HOLY_SYMBOL_COOLDOWN = 28
 
-# Divine Protection: +25 % Defense, PERMANENT since the 2026-11-26 patch (was a 15 s window every 20 s): part of the typed Defense %, only the skill-level delta is modelled
-DIVINE_PROTECTION = dict(base=250, fidx=22, job_step=3, cooldown=20, duration=15)
+# 63040 op 1 is permanent. Its Defense ratio is already in the preset.
+DIVINE_PROTECTION = PASSIVES["DIVINE_PROTECTION"]
 # Invincible: converts a level-scaling share of total Defense (10 x factor 22 / 1000 percent) into INT from level 35
 INVINCIBLE = dict(level=35, base=10, fidx=22)
 # Holy Fountain - Boss Monster Damage (Mastery Lv.68, 10% -> 20%): flat, duty-cycle averaged off Holy Fountain's own 30 s cooldown, 15 s linger

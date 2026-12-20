@@ -14,7 +14,7 @@ level of the chosen companion, 0 = not unlocked).  A missing / ``None`` value re
 
 Bishop specifics (all in the verify script):
 
-* INT-main / LUK-sub.  Defense is a stat: ``total_defense = Defense x (1 + (Defense % + Divine Protection's averaged bonus) / 100)``; Invincible (Lv35+)
+* INT-main / LUK-sub.  Defense is a stat: ``total_defense = Defense x (1 + (preset Defense %) / 100)``; Invincible (Lv35+)
   converts ``10 x factor22(level) / 1000`` percent of it into INT before the INT % multiplier (STAT_DAMAGE), and PvP assumes the opponent has the same
   total Defense (``monster_defense``).
 * Big Bang is the basic attack (5 hits, 6 from Lv136; target count ``6 + increase``).  Angel Ray (stuns 1 s from Lv103, on cooldown from the start) is
@@ -23,7 +23,7 @@ Bishop specifics (all in the verify script):
   Angel Ray cast, boss branch only.  Genesis (10 targets), Bahamut (30 s summon, 4 s ticks, 3 targets / 6 from Lv130).
 * Magic Guard / Heal / Bless / Holy Magic Shell are Attack% buffs (one additive bucket), Advanced Blessing / Infinity Final Damage buffs (own factors;
   Infinity = time-average of its ramp x64/45; in the timeline strip Advanced Blessing carries Infinity's steady-state average, the mean-field cross term).
-  All six are engine-timed.  Nimble Feet, Holy Fountain, Holy Symbol and Divine Protection stay duty-cycle averages.
+  All six are engine-timed.  Nimble Feet, Holy Fountain and Holy Symbol stay averaged. Divine Protection is permanent.
 * Triumph Feather: bespoke two-stage chance proc (per attack per enemy hit, 1 s ICD on stage 2), uniformly spread, with Maple Hero's share as an extra
   Final Damage factor.  Holy Symbol: Normal Monster Damage (averaged) + flat Damage Boost (Lv90).  Holy Fountain: Boss Monster Damage (averaged).
 * Damage% is ONE additive bucket (Damage input + Holy Symbol's Damage Boost); the companion host reads it as ``agg_damage_avg`` and ``taken_bucket``.
