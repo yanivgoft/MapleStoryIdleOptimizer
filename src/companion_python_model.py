@@ -704,7 +704,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         else:
             uplift = pl * W * (player_ratio() - 1) * tf
         out[branch] = (dmg, uplift)
-    return out["b"][0], out["n"][0], out["b"][1], out["n"][1], 0.0
+    dispel = h.get("shadower_gain", {}).get(s, 0.)
+    return out["b"][0], out["n"][0], out["b"][1] + dispel, out["n"][1], 0.0
 
 
 def _impact(r, j):

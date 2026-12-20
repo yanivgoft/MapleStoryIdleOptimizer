@@ -84,6 +84,7 @@ class Golem:
         self.extra_ratio = {}
         self.increment = defaultdict(float)
         self.landed = defaultdict(float)
+        self.before_golem = defaultdict(float)
 
     def factors(self, at, drain=False):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
@@ -160,6 +161,7 @@ class Golem:
                 self.increment[at] += base * regular * self.extra_ratio[key]
             # Retry for Defence Up on the first successful dispel.
             result += base * defense
+            self.before_golem[at] += base * self.end / 1000
             self.landed[at] += base * defense
         return result
 
@@ -183,6 +185,33 @@ class Golem:
                     regular_only=attack - self.totals["weakness"], remove_attack=attack,
                     remove_defense=player_dps, expected=attack + defense / 2,
                     hex_step=self.hex_step, defense_factor=self.factor)
+
+    def dispel_gain(self):
+        """Incremental player damage from removing one or both Golem buffs.
+        Integrate the random natural expiry over each partition of cast starts.
+        The base samples already include average Music Box and regular Peach.
+        """
+        times = sorted(self.before_golem)
+        sums, moments = [0.], [0.]
+        for t in times:
+            amount = self.before_golem[t]
+            sums.append(sums[-1] + amount)
+            moments.append(moments[-1] + t * amount)
+        buff = 1 + self.lava.buff if self.lava else 1.
+        single = .5 * (1 - self.factor) * buff
+        both = 1 - self.factor * buff
+
+        def gain(at, first, last, removed, entry):
+            # Peach already claimed Defence Up in this cycle. Overlapping
+            # Peach cycles are left to its dedicated correlated model.
+            a = bisect_left(times, at)
+            b = bisect_left(times, first + DURATION)
+            c = bisect_left(times, last + DURATION)
+            base = sums[b] - sums[a]
+            base += ((last + DURATION) * (sums[c] - sums[b]) -
+                     (moments[c] - moments[b])) / (last - first + 1)
+            return base * (both if entry else single if not removed else both - single)
+        return gain
 
     def damage_window(self, player_dps):
         """Player damage inside a half-open interval in seconds, including uniform rows."""
@@ -232,13 +261,13 @@ def half_hp_clock(stage, damage, end):
     return crossing
 
 
-def shadower_rolls(cases, summon, attacks):
+def shadower_rolls(cases, summon, attacks, on_remove=None):
     """Expected 810470 hits by attack time. Partition the golem start jitter
     at cast, expiration, Peach and summon boundaries, then track buffs left."""
     count = sum(hi - lo + 1 for lo, hi, _, _ in cases)
     results = defaultdict(float)
     for lo, hi, dispel, offset in cases:
-        for shift in range(0, max(attacks, default=0) + 1, COOLDOWN):
+        for shift in range(0, max([summon, *attacks]) + 1, COOLDOWN):
             edges = {lo, hi + 1}
             for at in (summon, *attacks):
                 for edge in (at - shift + 1, at - shift - DURATION + 1):
@@ -247,9 +276,15 @@ def shadower_rolls(cases, summon, attacks):
             edges = sorted(edges)
             for left, right in zip(edges, edges[1:]):
                 start = left + shift
+                mass0 = (right - left) / count
+                def removal(at, mass, removed, entry=False):
+                    if on_remove and offset != shift:
+                        on_remove(at, start, right - 1 + shift, removed, entry, mass)
+
                 if start <= summon < start + DURATION:
+                    removal(summon, mass0, 0, True)
                     continue  # 810400 removes two buffs on entry
-                states = {(2, 0): (right - left) / count}
+                states = {(2, 0): mass0}
                 for at in attacks:
                     if not start <= at < start + DURATION:
                         continue
@@ -259,6 +294,7 @@ def shadower_rolls(cases, summon, attacks):
                         if remaining <= spent or at < ready:
                             nxt[remaining, ready] += mass
                         else:
+                            removal(at, mass * .2, 2 - remaining)
                             results[at] += mass * .2
                             nxt[remaining - 1, at + 3000] += mass * .2
                             nxt[remaining, ready] += mass * .8

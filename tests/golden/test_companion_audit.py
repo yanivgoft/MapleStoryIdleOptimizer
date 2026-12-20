@@ -110,6 +110,24 @@ class CompanionAudit(unittest.TestCase):
         self.assertEqual(full["basic"]["impacts"][0], 3.6)
         self.assertEqual(self.kit("Shadower", 2.5)["a3_fin"]["impacts"], [])
 
+    def test_shadower_defense_and_expiry(self):
+        from engine.common.world_boss import Golem, shadower_rolls
+        from types import SimpleNamespace
+        obj = SimpleNamespace(before_golem={8999: 20., 9000: 100., 23000: 80., 23001: 1000.},
+                              factor=.8, lava=None)
+        def total(cases, at, attacks):
+            values = []
+            gain = Golem.dispel_gain(obj)
+            shadower_rolls(cases, at, attacks, lambda *a: values.append(a[-1] * gain(*a[:-1])))
+            return sum(values)
+        cases = [(8000, 8001, None, None)]
+        # The 23000 hit overlaps one of the two possible natural expiries.
+        self.assertAlmostEqual(total(cases, 9000, []), 140 * .2)
+        self.assertAlmostEqual(total(cases, 6000, [9000]), 140 * .2 * .5 * .2)
+        self.assertEqual(total([(8000, 8001, 8500, 0)], 9000, []), 0.)
+        obj.lava = SimpleNamespace(buff=.1)
+        self.assertAlmostEqual(total(cases, 9000, []), 140 * (1 - .8 * 1.1))
+
     def test_dispel_rolls(self):
         from engine.common.world_boss import shadower_rolls
         cases = [(8000, 8000, None, None)]
