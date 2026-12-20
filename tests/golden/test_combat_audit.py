@@ -124,7 +124,7 @@ class CombatAudit(unittest.TestCase):
         # Breakthrough: the boss spawns at 19 s and walks in for 1 s (engine/data/encounters.py), the fight length is the chapter's (no input any more)
         m = hero.model(dict(hero.defaults("Breakthrough"), chapter_stage="39-2", rush_walk=16.8))      # a stale rush_walk is ignored
         self.assertEqual((m.content.boss_appear, m.fight_duration), (20, 36.5))
-        for bonuses, duration in [("Estimated", 40), ("0", 22), ("1", 26), ("5", 42)]:
+        for bonuses, duration in [(None, 42), ("Estimated", 42), ("0", 22), ("1", 26), ("5", 42)]:
             m = hero.model(dict(hero.defaults("EXP Dungeon"), exp_extensions=bonuses))
             self.assertEqual(m.fight_duration, duration)
 

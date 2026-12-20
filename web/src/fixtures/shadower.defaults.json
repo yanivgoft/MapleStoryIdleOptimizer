@@ -150,7 +150,7 @@
   "world_boss_stage": null,
   "first_down": null,
   "resist_ignore": null,
-  "exp_extensions": "Estimated",
+  "exp_extensions": "5",
   "flat_attack": 10000,
   "attack_pct": 0,
   "defense": 0,

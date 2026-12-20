@@ -177,7 +177,7 @@
    "group": "Character",
    "type": "enum",
    "unit": "",
-   "default": "Estimated",
+   "default": "5",
    "per_content": true,
    "applicable": [
     "EXP Dungeon"
@@ -192,7 +192,7 @@
     "5"
    ],
    "computed": false,
-   "help": "Start at 22 s and add 4 s per time bonus. Estimated keeps the original 40 s average.",
+   "help": "Start at 22 s and add 4 s per time bonus. Assumes all five bonuses (42 s), including for older Estimated profiles.",
    "default_by_content": null,
    "min": null,
    "max": null
