@@ -61,6 +61,7 @@ export interface ArtifactsPart {
 }
 
 export interface CompanionRow {
+  summon_time_s?: number;
   name: string;
   level: number;
   unlocked: boolean;

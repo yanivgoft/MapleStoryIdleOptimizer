@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import "./sensitivity.css";
+import { api, MOCK } from "../api";
+import { planCompanions } from "../lib/companionPlans";
 import "./companions.css";
 import { useSensitivity, type SensStatus } from "../lib/useSensitivity";
 import type { SensPart, SensitivityResult } from "../lib/sensitivity";
@@ -114,6 +116,7 @@ export function CompanionsView({ schema, state, onState, result, status, support
                     <td className="rank">{v.gain ? v.gain.rank_position : "–"}</td>
                     <td>
                       <span className="label-main">{v.name}</span>
+                      {v.gain?.summon_time_s != null && <span className="sub"> · summon at {v.gain.summon_time_s.toFixed(1)} s</span>}
                       {v.chosen && <span className="chip ok">chosen</span>}
                       {v.best && <span className="chip warn">best for {state.contentType}</span>}
                     </td>
@@ -203,12 +206,50 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
   const reqInputs = useMemo(() => companionRequestInputs(schema, state, inputs), [schema, state, inputs]);
   const wanted = useMemo<SensPart[]>(() => ["companions"], []);
   const { result, status, stale, pending, retry } = useSensitivity({ classId, inputs: reqInputs, active: on, wanted });
-  return (
+  const key = JSON.stringify([classId, reqInputs, on]);
+  const abort = useRef<AbortController | null>(null);
+  const [search, setSearch] = useState<{key: string; label: string; running?: boolean; result?: SensitivityResult}>();
+  useEffect(() => {
+    setSearch(undefined);
+    return () => { abort.current?.abort(); abort.current = null; };
+  }, [key]);
+  const current = search?.key === key ? search : undefined;
+  function reset() {
+    abort.current?.abort();
+    abort.current = null;
+    setSearch(undefined);
+  }
+  async function optimize() {
+    if (!classId || !inputs || !result?.companions) return;
+    const controller = new AbortController();
+    abort.current = controller;
+    const {signal} = controller;
+    try {
+      const companions = await planCompanions(result.companions, result.normal_weight, (name, level) => {
+        signal.throwIfAborted();
+        setSearch({key, running: true, label: name === "None" ? "Calculating baseline…" : "Optimizing " + name + "…"});
+        return api.compute(classId, {...inputs, companion_choice: name, companion_level: level}, signal);
+      });
+      if (!signal.aborted) setSearch({key, label: "Individual rotations", result: {...result, companions}});
+    } catch {
+      if (!signal.aborted) setSearch({key, label: "Couldn’t finish the comparison. Quick rankings are shown."});
+    } finally {
+      if (abort.current === controller) abort.current = null;
+    }
+  }
+  return (<>
+    {on && !MOCK && result?.companions?.ranking.length && !stale && !pending && !status.loading ?
+      <section className="card">
+        <p>Compare each owned companion with its own skill and summon timing. This runs the calculator once per companion and once without one.</p>
+        <button type="button" onClick={current?.result || current?.running ? reset : optimize}>
+          {current?.result ? "Show quick rankings" : current?.running ? "Cancel comparison" : "Optimize each rotation"}
+        </button> <span role="status">{current?.label}</span>
+      </section> : null}
     <CompanionsView
       schema={schema}
       state={state}
       onState={onState}
-      result={result}
+      result={current?.result ?? result}
       status={status}
       supported={supported !== false}
       stale={stale}
@@ -217,5 +258,5 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
       onOpenCalculator={onOpenCalculator}
       onOpenHelp={onOpenHelp}
     />
-  );
+  </>);
 }
