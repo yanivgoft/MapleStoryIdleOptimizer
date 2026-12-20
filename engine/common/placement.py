@@ -672,13 +672,21 @@ def _choose(build, inputs, trace=None):
         from . import schedule
         state = schedule.improve(run, ref, state, trace)
     entries, base, best = state[:3]
-    if inputs.get("content_type") not in NO_WAITING and base.art_pre.music_box:
-        from .music_placement import improve
-        entries, base = improve(run, ref, state, trace)
-    entries = _prune(base, entries)
-    if base.art_pre.music_box and inputs.get("content_type") not in NO_WAITING:
-        from .music_placement import summon
-        entries = summon(run, ref, entries, base, trace)
+    box = base.art_pre.music_box
+    if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus:
+        from . import music_placement
+
+        def trial(candidate):
+            # The last pass visits each distinct rotation once. Keep the
+            # winning model without retaining every discarded combat trace.
+            if candidate in memo:
+                return memo[candidate]
+            return build(dict(inputs, timeline_hold=candidate, _probe=True))
+
+        entries, base = music_placement.improve(trial, ref, state, trace)
+        entries = music_placement.summon(trial, ref, _prune(base, entries), base, trace)
+    else:
+        entries = _prune(base, entries)
     if inputs.get("content_type") in ORDER_CONTENTS:
         entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)

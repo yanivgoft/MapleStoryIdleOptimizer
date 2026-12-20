@@ -64,12 +64,16 @@ def improve(run, ref, state, trace):
         return entries, base
     # A skill already held for a later KO must still get to try the opening.
     search = P.search_of(run(()), ref)
+    # Different release floors often land on exactly the same action tick.
     seen = set()
+    incumbent = tuple((c.skill, c.start) for c in base.content.timeline.casts)
 
     def evaluate(candidate, label):
         nonlocal entries, base, best
-        signature = tuple(e[:3] for e in candidate)
-        if signature in seen or len(seen) >= P.MUSIC_BUILDS:
+        if len(seen) >= P.MUSIC_BUILDS:
+            return
+        signature = tuple((c.skill, c.start) for c in search.casts_under(candidate))
+        if signature == incumbent or signature in seen:
             return
         seen.add(signature)
         model = run(candidate)
