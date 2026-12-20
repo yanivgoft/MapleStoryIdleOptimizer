@@ -63,6 +63,12 @@ class CompanionAudit(unittest.TestCase):
         n = self.kit("Night Walker")
         self.assertAlmostEqual(n["a1_2"]["impacts"][0] - n["a1_1"]["impacts"][0], .4)
 
+    def test_infinite_stage_does_not_cross_by_score(self):
+        from engine.common.world_boss import half_hp_clock
+        damage = lambda a, b: (b-a) * 1e18
+        self.assertEqual(half_hp_clock(20, damage, 75000)(6, 30, 1e18), 75)
+        self.assertLess(half_hp_clock(19, damage, 75000)(6, 30, 1e18), 1)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

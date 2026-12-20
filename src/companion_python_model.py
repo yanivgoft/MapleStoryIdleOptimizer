@@ -407,6 +407,13 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         # five seconds later and is itself the parent of the weakness.
         rows = [dict(r, impacts=[t + 5 for t in r["impacts"] if s + t >= half], g_hp="-")
                 if r["id"] in ("a3_lo", "a3_taken") else r for r in rows]
+        # 816481 is a ten-second, single-stack refresh on a qualifying
+        # attack. Keep its activation distinct from crossing the threshold.
+        triggers = sorted({t for r in rows if r["kind"] == "basic" or
+                           (r["kind"] == "hit" and r["id"] != "a3_lo")
+                           for t in r.get("impacts", ()) if half <= s + t and t < W})
+        rows = [dict(r, impacts=triggers, dur=10, g_hp="-") if r["id"] == "p4_lo" else r
+                for r in rows]
     f50s = (1 - w) * f50b + w * 0.5
 
     def hp_f(r, branch_f):

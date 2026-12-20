@@ -212,6 +212,10 @@ MAX_HP = (
 
 def half_hp_clock(stage, damage, end):
     """First ms below half. Spread estimated companion contribution over its summon."""
+    if stage == 20:
+        # Dungeon 3000-20 explicitly sets InfiniteBossHp. A damage meter
+        # crossing half a tier pool is not evidence of HpRatio < 500.
+        return lambda s, duration, extra: end / 1000
     hp = MAX_HP[int(stage) - 1 if 1 <= stage <= len(MAX_HP) else -1]
 
     def crossing(s, duration, extra):
