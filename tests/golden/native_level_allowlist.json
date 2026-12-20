@@ -7,20 +7,61 @@
         "content_type": "World Boss",
         "companion": false,
         "reason": "Shadow Spark's Lv49 stun makes it a player stun skill: the Status/KO timeline then casts it on cooldown from t = 0 (fixed schedule, project convention shared with Hero's Rush / Dawn's Sol Rush) instead of letting the optimiser place the casts inside the 24-34 s / 59-69 s KO windows (timing factor 1.8 -> 1.3 on the only damage row below level 100: 4 -> 5 casts, Spark 8.57e6 -> 7.74e6 of 9.48e6 -> 8.89e6 total).  Level 48 has the same skill with free placement."
+      }
+    ],
+    "wind_archer": [
+      {
+        "level": 63,
+        "content_type": "Breakthrough",
+        "companion": false,
+        "reason": "Pinpoint Pierce displaces Dance of Frozen Wind casts. The two arrows and Trifling Wind do not recover the lost multi-target basic damage."
+      },
+      {
+        "level": 63,
+        "content_type": "Chapter Hunt",
+        "companion": true,
+        "reason": "Pinpoint Pierce displaces Dance of Frozen Wind casts. The two arrows and Trifling Wind do not recover the lost multi-target basic damage."
       },
       {
         "level": 69,
         "content_type": "Breakthrough",
         "companion": false,
-        "reason": "Darkness Ascending adds a startup cast at level 69. With 1 s CDR, the third Shadow Spark and explosion move from 2.386 + 2 × 18 = 38.386 s to 3.181 + 2 × 18 = 39.181 s, beyond the 39 s Breakthrough cutoff."
+        "reason": "Emerald Flower takes a cast away from Dance of Frozen Wind. Its boss vulnerability cannot offset the loss against normal monsters."
       },
       {
-        "level": 63,
+        "level": 69,
+        "content_type": "Chapter Hunt",
+        "companion": true,
+        "reason": "Emerald Flower takes a cast away from Dance of Frozen Wind. Its boss vulnerability cannot offset the loss against normal monsters."
+      },
+      {
+        "level": 78,
         "content_type": "Breakthrough",
         "companion": false,
-        "reason": "Shadow Double unlocks at level 63 and its cast (133020, at 1.355 s and again at 30.8 s) pushes the third Shadow Spark cast from 36.892 s to 38.082 s: its explosion (about 1 s after the event at 38.582 s) then lands beyond the 39 s Breakthrough cutoff, the same cutoff effect as the level-69 entry.  First flagged on 2026-12-17 (the Breakthrough boss now arrives at 20 s: 19 s spawn + 1 s walk-in)."
+        "reason": "Emerald Flower reuse mastery reduces its cooldown by 30%, costing additional Dance of Frozen Wind attacks on packs."
+      },
+      {
+        "level": 78,
+        "content_type": "Chapter Hunt",
+        "companion": true,
+        "reason": "Emerald Flower reuse mastery reduces its cooldown by 30%, costing additional Dance of Frozen Wind attacks on packs."
       }
     ],
-    "wind_archer": []
+    "blaze_wizard": [
+      {
+        "level": 50,
+        "content_type": "Breakthrough",
+        "companion": false,
+        "reason": "Flashfire adds a startup cast (1.58 to 2.38 s). Flame Vortex loses 44M DPS at the 35.604 s cutoff, exceeding the Orbital Flame and Explosion gains."
+      }
+    ],
+    "dawn_warrior": [
+      {
+        "level": 45,
+        "content_type": "Breakthrough",
+        "companion": false,
+        "reason": "Equinox Cycle adds a startup cast (1.58 to 2.38 s). Celestial Vision loses 6.9M DPS at the 35.604 s cutoff, more than Cosmic Matter gains."
+      }
+    ]
   }
 }
