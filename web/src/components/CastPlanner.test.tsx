@@ -58,3 +58,17 @@ test("the PvP cast order is listed with the first cast times and no DPS figure",
   expect(html).toContain("Flame Haze · first cast at 2 s");
   expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);
 });
+
+test("boss schedule explains when to take a debuff and when to dodge", () => {
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={22}
+    timeline={{end_ms: 22000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+      stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      music_box: {duration_ms: 35000, uptime: 14900 / 22000, replay: false},
+      boss_contacts: [
+        {at_ms: 6900, skill: 9100110, damage: true, states: ["Stun"], action: "take", proc: true},
+        {at_ms: 15900, skill: 9100110, damage: true, states: ["Stun"], action: "avoid", proc: false},
+      ]}} />);
+  for (const text of ["Take hit", "Dodge", "Damage, Stun", "67.7%", "Buff duration 35 s", "Triggers"]) {
+    expect(html).toContain(text);
+  }
+});

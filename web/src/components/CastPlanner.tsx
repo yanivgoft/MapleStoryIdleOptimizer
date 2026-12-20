@@ -39,6 +39,22 @@ export function CastPlanner(props: Props) {
         <p>Companion hits use the active stack count. Untimed effects use the average.</p>
         <ul>{t.watch_stacks.map(([at, n]) => <li key={at}>{seconds(at)} s · {n} {n === 1 ? "stack" : "stacks"}</li>)}</ul>
       </details>}
+      {!!t.boss_contacts?.length && <details>
+        <summary>Boss attacks{t.music_box && <> · Old Music Box active {(t.music_box.uptime * 100).toFixed(1)}% of the fight</>}</summary>
+        <p>Times are estimates. Expected hits are treated as unavoidable. Movement and interruptions can change the schedule.</p>
+        {t.music_box && <p>Buff duration {seconds(t.music_box.duration_ms)} s · cooldown 20 s.
+          {t.music_box.replay ? " Using recorded applications." : " Take the marked hits to maximize buff uptime. Dodge other avoidable attacks."}</p>}
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Boss attack schedule">
+          <table><thead><tr><th>Time (s)</th><th>Skill ID</th><th>Effect on you</th><th>Plan</th><th>Music Box</th></tr></thead>
+            <tbody>{t.boss_contacts.map((c, i) => <tr key={i}>
+              <td>{seconds(c.at_ms)}</td><td>{c.skill}</td>
+              <td>{[...(c.damage ? ["Damage"] : []), ...c.states.map(s => s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2"))].join(", ")}</td>
+              <td>{{take: "Take hit", avoid: "Dodge", expected: "Expected"}[c.action]}</td>
+              <td>{c.proc ? "Triggers" : "—"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </details>}
       {t.lava && <details>
         <summary>Flaming Lava · boss conditions</summary>
         <p>Final Damage increases independently for a non-shield buff (+{t.lava.buff}%), a debuff (+{t.lava.debuff}%)

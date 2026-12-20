@@ -145,6 +145,9 @@ export interface ComputeResult {
     stun_events: [string, number, number, number][];
     /** the stun windows before the boss arrives (Breakthrough / Hero Dungeon normal-monster phase) or through a whole duel, same shape as ``stun_events`` */
     pack_stun_events?: [string, number, number, number][];
+    boss_contacts?: {at_ms: number; skill: number; damage: boolean; states: string[];
+      action: "expected" | "take" | "avoid"; proc: boolean}[];
+    music_box?: {duration_ms: number; uptime: number; replay: boolean};
     down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;
     snapshot_speed?: number; ally_impacts?: [number, number][]; player_events: [number, number, number[]][];
   };
