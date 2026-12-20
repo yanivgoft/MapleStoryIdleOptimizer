@@ -9,8 +9,8 @@ from ..data import artifacts as AD
 
 # Night Lord / Shadower: a counterattack skill reads it (inserted right after Max Enemies In Range, the workbook's row order)
 INCOMING_HIT_RATE = schema_mod.field(
-    "incoming_hit_rate", "Incoming Hit Rate", "Additional bonuses", "float", "hits/s", 1,
-    help="Hits per second you take (user-estimated); feeds Shadow Shifter's counterattack only.")
+    "incoming_hit_rate", "Incoming Hit Rate", "Additional bonuses", "float", "hits/s", None,
+    help="Leave blank for estimated boss attacks or 1 hit/s elsewhere. Enter a measured rate to override Shadow Shifter.")
 
 
 def artifact_schema():

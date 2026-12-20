@@ -89,3 +89,34 @@ def debuff_duration_factor(resist, ignore):
     """For duration-sensitive effects only. A shorter state still triggers OnState."""
     from ..data.encounters import DEBUFF_DURATION_REDUCTION
     return 1 - DEBUFF_DURATION_REDUCTION[min(100, max(0, int(resist - ignore)))] / 1000
+
+
+def estimated_contacts(content):
+    """Nominal grounded contact, before player avoidance or boss interruption."""
+    from ..data.boss_cadence import APPLICATIONS
+    end = round(content.fight_duration * 1000)
+    if content.content_type == "Weapon Dungeon":
+        ticks = weapon_contacts(5500, end)
+    elif content.content_type == "World Boss":
+        ticks = (at for at, _ in world_contacts(7450, end))
+    elif content.content_type == "Chapter Boss" and 1 <= content.chapter <= 50:
+        ticks = {at for first, period in APPLICATIONS.get(content.chapter, ())
+                 for at in range(first, end, period)}
+    else:
+        return None
+    return Applications(tuple((at, 1.) for at in sorted(ticks)))
+
+
+def incoming_rate(content, override):
+    """Shadow Shifter opportunities per second, one per damaging action."""
+    from ..data.boss_cadence import ATTACKS
+    from .factors import legacy_clamp_enabled
+    if override is not None:
+        return override
+    key = {"Weapon Dungeon": "Weapon", "Enhancement Dungeon": "Enhancement",
+           "Chapter Boss": f"Chapter {content.chapter}"}.get(content.content_type, content.content_type)
+    if legacy_clamp_enabled() or key not in ATTACKS:
+        return 1
+    rate = sum(at < content.fight_duration * 1000 for at in ATTACKS[key]) / content.fight_duration
+    content.notes.append(f"Shadow Shifter estimates {rate:.2f} incoming hits/s, counting one contact per damaging boss action.")
+    return rate

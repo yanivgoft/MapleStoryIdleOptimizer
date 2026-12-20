@@ -168,7 +168,8 @@ class _Model(model_mod.ModelBase):
         basic_attack_target_increase = inp("basic_attack_target_increase")
         buff_duration_increase_pct = inp("buff_duration_increase_pct") + sens.get("bdi_extra", 0.0)     # (+ Shamaness Marble what-if, Sensitivity only)
         summon_time_inc = inp("companion_summon_time_increase_pct")
-        incoming_hit_rate = inp("incoming_hit_rate")
+        from ..common.music_box import incoming_rate
+        incoming_hit_rate = incoming_rate(ct, inp.raw("incoming_hit_rate"))
         self.pvp_len = pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
         fight = self.fight = fight_mod.Fight(ct, pvp_len, inp("skill_cooldown_decrease"), buff_duration_increase_pct,
                                              inp("max_enemies_hit"))

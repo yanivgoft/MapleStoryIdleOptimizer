@@ -34,12 +34,23 @@ class MusicBoxTests(unittest.TestCase):
         self.assertEqual([t for t, _ in world_contacts(7000, 75000)],
                          [9000, 12000, 13200, 16500, 22000, 44000, 47000, 48200, 51500, 57000])
 
-    def test_scored_only_on_evidence(self):
+    def test_shadow_shifter_rate(self):
+        from types import SimpleNamespace
+        from engine.common.music_box import incoming_rate
+        c = SimpleNamespace(content_type="Weapon Dungeon", chapter=80, notes=[], fight_duration=22)
+        self.assertEqual(incoming_rate(c, None), 15 / 22)
+        self.assertEqual(incoming_rate(c, 0), 0)
+        self.assertEqual(incoming_rate(c, 1), 1)
+        c.content_type = "PvP"
+        self.assertEqual(incoming_rate(c, None), 1)
+
+    def test_estimated_and_explicit_contacts(self):
         for mode in ("Timeline", "Average"):
             inputs = dict(fp_mage.defaults("Weapon Dungeon"), timeline_mode=mode, level=200,
                           artifacts=[dict(key="old_music_box", star=0)])
             baseline = fp_mage.model(inputs)
-            self.assertEqual(baseline.art_pre.omb, 0)
+            self.assertAlmostEqual(baseline.art_pre.omb, 25 * 14900 / 22000)
+            self.assertEqual(fp_mage.model(dict(inputs, _music_box_trace=Applications(()))).art_pre.omb, 0)
             run = fp_mage.model(dict(inputs, _music_box_trace=Applications(((6000, 1),))))
             pre = run.art_pre
             self.assertAlmostEqual(pre.omb, 25 * 15800 / 22000)

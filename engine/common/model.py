@@ -69,6 +69,12 @@ class ModelBase:
         from ..artifacts import Pre
         from .music_box import Applications
         trace = self.raw_inputs.get("_music_box_trace")
+        from .factors import legacy_clamp_enabled
+        if trace is None and "old_music_box" in eq and not legacy_clamp_enabled():
+            from .music_box import estimated_contacts
+            trace = estimated_contacts(self.content)
+            if trace is not None:
+                self.notes.append("Old Music Box assumes uninterrupted boss casts and grounded contact at nominal debuff times.")
         pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
         if self.content.timeline:
             self.content.timeline.music_box = pre.music_box
