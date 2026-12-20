@@ -355,6 +355,13 @@ def project(model, inputs):
         info["expected_procs"] = procs
         info["proc_target"] = model.monster_type
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
+        if "music_box" in info:
+            from .timeline import MUSIC_SUMMON
+            at = round(cr["s"] * 1000)
+            selected = any(isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON
+                           and e[2] == at for e in inputs.get("timeline_hold") or ())
+            info["music_box"].update(summon_ms=at, summon_selected=selected,
+                                     snapshot_bonus=max(0, pre.music_box.mean + pre.music_box.delta(at)))
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
         ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
         if model.art_effects.watch_per_stack:

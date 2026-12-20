@@ -39,6 +39,11 @@ export function CastPlanner(props: Props) {
         <p>Companion hits use the active stack count. Untimed effects use the average.</p>
         <ul>{t.watch_stacks.map(([at, n]) => <li key={at}>{seconds(at)} s · {n} {n === 1 ? "stack" : "stacks"}</li>)}</ul>
       </details>}
+      {t.music_box?.summon_selected && t.music_box.summon_ms != null && <p>
+        <strong>Old Music Box · summon at {seconds(t.music_box.summon_ms)} s</strong>{" "}
+        The companion snapshots +{t.music_box.snapshot_bonus?.toFixed(1)}% expected Attack from Music Box.
+        This timing scored higher after accounting for the remaining fight time.
+      </p>}
       {!!t.boss_contacts?.length && <details>
         <summary>Boss attacks{t.music_box && <> · Old Music Box active {(t.music_box.uptime * 100).toFixed(1)}% of the fight</>}</summary>
         <p>Times are estimates. Expected hits are treated as unavoidable. Movement and interruptions can change the schedule.</p>

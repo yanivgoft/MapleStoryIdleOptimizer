@@ -768,6 +768,11 @@ def describe(model, entries):
         for lo, hi in info["down_windows"]:
             if 1000 * lo <= impact < 1000 * hi:
                 where.append("knockdown window")
+        box = model.art_pre.music_box
+        if box and box.bonus and "Old Music Box" not in (reason or ""):
+            bonus = box.mean + box.delta(impact)
+            if bonus > 1e-8:
+                where.append(f"Old Music Box also active at first event (+{bonus:.1f}% expected Attack)")
         why = ", ".join(dict.fromkeys(where + [reason if reason and reason != "higher-value window" else "worth more at that moment"]))
         if any(a["id"] == skill and (EFFECTS.get(skill, {}).keys() - {"Weakness"}) for a in t.actions):
             why = reason                                       # a buff: the reason names the window it covers (the impact of a buff cast is not scored)

@@ -173,6 +173,10 @@ class MusicBoxTests(unittest.TestCase):
         holds = chosen.raw_inputs["timeline_hold"]
         attacks = tuple(e for e in holds if e[0] != MUSIC_SUMMON)
         self.assertEqual(chosen.companion_result["s"], 11.1)
+        report = chosen.result()["timeline"]
+        self.assertTrue(report["music_box"]["summon_selected"])
+        self.assertEqual(report["music_box"]["snapshot_bonus"], 25)
+        self.assertTrue(any("Old Music Box" in r["note"] for r in report["placement"]))
         self.assertGreater(chosen.total_dps, hero.model(dict(d, timeline_hold=attacks)).total_dps)
         manual = hero.model(dict(d, timeline_summon=28))
         self.assertEqual(manual.companion_result["s"], 28)
