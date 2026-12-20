@@ -49,7 +49,20 @@ def run(host, choice, lvl, inc, pin=None):
         if host["content"] == "World Boss" and choice in EVENT_PROCS:
             host["world_procs"] = lambda s, d, rows, proc: world_procs(timeline, choice, lvl, s, d, rows, proc)
         from .timeline import schedule_rows
-        host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
+        def scheduled(rows, s, d):
+            result = schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
+            if choice == "Shadower" and lvl >= 2 and host.get("golem_cases"):
+                from .world_boss import shadower_rolls
+                origin = round(s * 1000)
+                attacks = sorted(origin + round(t * 1000) for r in result
+                                 if r["kind"] == "basic" or r["id"] in ("a2", "a3", "a3_fin")
+                                 for t in r.get("impacts", ()))
+                source = next(r for r in result if r["id"] == "special")
+                for at, probability in shadower_rolls(host["golem_cases"], origin, attacks):
+                    result.append(dict(source, id="810470", g_br="boss", pct=5000 * probability, lines=3,
+                                       impacts=[(at - origin) / 1000]))
+            return result
+        host["schedule_rows"] = scheduled
     elif host.get("maelstrom_events") and choice == MAELSTROM["companion"] and host["content"] == MAELSTROM["content"] and host["T"]:
         def schedule(rows, s, duration):
             offsets = host["maelstrom_events"](lvl, duration, s)

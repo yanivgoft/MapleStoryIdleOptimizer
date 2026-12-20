@@ -44,6 +44,16 @@ class CompanionAudit(unittest.TestCase):
         self.assertEqual(wind["pinpoint_second"]["impacts"], wind["pinpoint_debuff"]["impacts"])
         self.assertAlmostEqual(wind["pinpoint_second"]["impacts"][0] - wind["pinpoint"]["impacts"][0], .6)
 
+    def test_dispel_rolls(self):
+        from engine.common.world_boss import shadower_rolls
+        cases = [(8000, 8000, None, None)]
+        self.assertEqual(shadower_rolls(cases, 9000, [10000]), [])
+        hits = dict(shadower_rolls(cases, 6000, [8000, 9000, 12000, 23000]))
+        self.assertAlmostEqual(hits[9000], .16)
+        self.assertAlmostEqual(hits[12000], .2)
+        self.assertNotIn(23000, hits)
+        self.assertAlmostEqual(dict(shadower_rolls([(8000, 8000, 8000, 0)], 6000, [8000, 12000]))[12000], .16)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

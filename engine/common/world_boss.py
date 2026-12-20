@@ -226,3 +226,37 @@ def half_hp_clock(stage, damage, end):
                 lo = mid + 1
         return lo / 1000
     return crossing
+
+
+def shadower_rolls(cases, summon, attacks):
+    """Expected 810470 hits by attack time. Partition the golem start jitter
+    at cast, expiration, Peach and summon boundaries, then track buffs left."""
+    count = sum(hi - lo + 1 for lo, hi, _, _ in cases)
+    results = defaultdict(float)
+    for lo, hi, dispel, offset in cases:
+        for shift in range(0, max(attacks, default=0) + 1, COOLDOWN):
+            edges = {lo, hi + 1}
+            for at in (summon, *attacks):
+                for edge in (at - shift + 1, at - shift - DURATION + 1):
+                    if lo < edge <= hi:
+                        edges.add(edge)
+            edges = sorted(edges)
+            for left, right in zip(edges, edges[1:]):
+                start = left + shift
+                if start <= summon < start + DURATION:
+                    continue  # 810400 removes two buffs on entry
+                states = {(2, 0): (right - left) / count}
+                for at in attacks:
+                    if not start <= at < start + DURATION:
+                        continue
+                    nxt = defaultdict(float)
+                    for (remaining, ready), mass in states.items():
+                        spent = int(offset == shift and dispel is not None and dispel <= at)
+                        if remaining <= spent or at < ready:
+                            nxt[remaining, ready] += mass
+                        else:
+                            results[at] += mass * .2
+                            nxt[remaining - 1, at + 3000] += mass * .2
+                            nxt[remaining, ready] += mass * .8
+                    states = nxt
+    return sorted(results.items())

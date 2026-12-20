@@ -316,7 +316,7 @@ def project(model, inputs):
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
         if golem:
             damage = golem.damage_window(model.pb_total)
-            model.comp_host.update(damage_window=damage, half_hp=half_hp_clock(model.content.stage, damage, end))
+            model.comp_host.update(golem_cases=golem.cases, damage_window=damage, half_hp=half_hp_clock(model.content.stage, damage, end))
     if model.comp_host and cr:
         # Only reselect on a single phase with no summon-dependent player
         # windows. The companion search itself respects manual summon pins.
