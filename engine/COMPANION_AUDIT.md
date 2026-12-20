@@ -80,3 +80,22 @@ The optional comparison in Companions starts with a no-companion run. Each owned
 The companion-replay API receives a validated preset, source companion and owned levels. It derives holds internally and replays the same floors, summon and potion threshold for every owned target. A floor sets the earliest possible start. Actual cast times can differ because MP, haste, animation locks and cooldowns are recalculated. See Rotation details for the recipient's resulting casts. Equipping the companion in Calculator reruns the individual planner and does not import the alternate plan.
 
 For N owned companions the browser requests N plans sequentially and compares N squared modeled scores. A missing replay invalidates the comparison. Each candidate keeps its best result, preferring its own plan on exact ties. The highest score is the best tested option, with no global optimality guarantee. The time cost is highest for Fire/Poison and large rosters. Quick rankings and other content modes keep their existing workflow.
+
+## Player attack speed from companions
+
+The timed engine first chooses the summon from the unassisted player clock. It then pins that summon and rebuilds the player's actions, MP spending, potion checks and impact timing. The quick comparison removes the equipped companion's support before testing another candidate. The speed bonus is excluded from the old basic-attack estimate during a timed replay. Average mode keeps the prior approximation.
+
+| Companion | Skill | Effect on the player |
+|---|---|---|
+| Bow Master | 807400 | 20% starting 100 ms after summon for 20 s |
+| Shadower | 810460 | 15% starting 100 ms after summon |
+| Buccaneer | 811400 | 15% starting 100 ms after summon for 15 s |
+| Corsair | 812450 | 10% starting 100 ms after summon |
+| Night Walker | 813470 | From level 2, 5% per active skill for 2 s, up to five stacks |
+| Bishop | 806480 | From level 3, up to 20% starting 100 ms after summon, using the full HP assumption |
+
+The fixed Friend operations are distinct from the companion's own speed effects. Corsair and Buccaneer apply their self effects immediately. Dark Knight's 803450 targets only itself. All player windows are clipped to the summon and fight. The client records do not establish whether a timed effect can persist after the companion leaves. The leader's buff duration increase is not inherited by the companion.
+
+Night Walker's Skill row uses OnActiveSkill, a 2,000 ms state and a watched AttackSpeed value of 50 per thousand times the state count. State caps it at five with Override. UseSkillImmediately calls Begin at 0xb470ec4, checks the active reservation at 0xb470eec and dispatches at 0xb470f70. The three fields match OnActiveSkill at 0xb58dc34, 0xb58dc44 and 0xb58dc54. The model uses non-basic companion cast starts and refreshes the shared expiry. This assumes automated companion actions use the active slot reservation. Projectile impacts and repeated lines do not grant extra stacks. The override path at 0xb6ef770 reads the old stack count before clearing and clamping the new state.
+
+Run tests/golden/test_bishop_support.py for delay boundaries, manual summons, MP and level conditions, stack limits and comparison parity across player classes. Recheck the windows against the latest release when available.
