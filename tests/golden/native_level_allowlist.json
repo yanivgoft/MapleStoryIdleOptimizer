@@ -29,21 +29,9 @@
         "reason": "Emerald Flower takes a cast away from Dance of Frozen Wind. Its boss vulnerability cannot offset the loss against normal monsters."
       },
       {
-        "level": 69,
-        "content_type": "Chapter Hunt",
-        "companion": true,
-        "reason": "Emerald Flower takes a cast away from Dance of Frozen Wind. Its boss vulnerability cannot offset the loss against normal monsters."
-      },
-      {
         "level": 78,
         "content_type": "Breakthrough",
         "companion": false,
-        "reason": "Emerald Flower reuse mastery reduces its cooldown by 30%, costing additional Dance of Frozen Wind attacks on packs."
-      },
-      {
-        "level": 78,
-        "content_type": "Chapter Hunt",
-        "companion": true,
         "reason": "Emerald Flower reuse mastery reduces its cooldown by 30%, costing additional Dance of Frozen Wind attacks on packs."
       }
     ],
