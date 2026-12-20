@@ -4,11 +4,16 @@
 def scheduled(row, motion, summon):
     key = row["id"]
     pair = row["comp"], key
-    distance = {("Hero", "a2"): 80, ("IL Mage", "basic"): 100}.get(pair)
+    distance = {("Hero", "a2"): 80, ("IL Mage", "basic"): 100,
+                ("Bow Master", "a1"): 100, ("Bow Master", "a3"): 60,
+                ("Marksman", "a1"): 100, ("Marksman", "basic"): 50, ("Marksman", "a3"): 50,
+                ("Wind Archer", "vortex"): 70, ("Wind Archer", "song"): 60,
+                ("Wind Archer", "pinpoint"): 70, ("Wind Archer", "pinpoint_second"): 70,
+                ("Wind Archer", "pinpoint_debuff"): 70}.get(pair)
     if distance and motion:
         return dict(row, impacts=[t + int(motion.distance(round((summon + t) * 1000)) * distance / 1000) / 1000
                                   for t in row["impacts"]])
-    fixed = {("Dark Knight", "a3"): .9, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5}.get(pair)
+    fixed = {("Dark Knight", "a3"): .9, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5, ("Bow Master", "a2"): .5}.get(pair)
     if fixed:
         return dict(row, impacts=[t + fixed for t in row["impacts"]])
     if row["comp"] == "Night Lord":

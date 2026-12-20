@@ -424,7 +424,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         return _min(r["tgt"], cap)
 
     # action economy
-    ACT = sum(casts(r) for r in rows if r["action"] == 1 and ct_ok(r))
+    ACT = sum((sum(t < W for t in r["activation_times"]) if "activation_times" in r else casts(r))
+              for r in rows if r["action"] == 1 and ct_ok(r))
 
     # Engine World Boss samples include the actual burst, KO and defence
     # windows. Keep the workbook and the companion's own stats time-based.

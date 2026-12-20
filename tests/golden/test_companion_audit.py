@@ -34,6 +34,16 @@ class CompanionAudit(unittest.TestCase):
         self.assertGreater(self.kit("IL Mage")["a3_taken"]["impacts"][0], 0)
         self.assertTrue(self.kit("Dark Knight")["a3"]["impacts"])
 
+    def test_archer_events(self):
+        bow = self.kit("Bow Master")
+        self.assertEqual(len(bow["a1"]["impacts"]), 3)
+        self.assertEqual(len(bow["a3"]["impacts"]), 20)
+        self.assertEqual(len(self.kit("Marksman")["a1"]["impacts"]), 3)
+        wind = self.kit("Wind Archer")
+        self.assertEqual(len(wind["song"]["impacts"]), 13)
+        self.assertEqual(wind["pinpoint_second"]["impacts"], wind["pinpoint_debuff"]["impacts"])
+        self.assertAlmostEqual(wind["pinpoint_second"]["impacts"][0] - wind["pinpoint"]["impacts"][0], .6)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

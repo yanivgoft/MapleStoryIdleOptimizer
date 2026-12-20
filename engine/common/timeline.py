@@ -536,12 +536,18 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
     ticks = {i: [] for i in range(4)}
+    arrows = []
+    debuffs = []
     offsets = {i: [] for i in range(4)}
     for c in casts:
         if c.events:
             slot = c.skill % 100 // 10 - 1
             offsets[slot].append(c.events[0] / 1000)
             ticks[slot].extend(t / 1000 for t in c.events)
+            if c.skill in (807420, 808420):
+                # Dash at 100, stat at 300, damage at 600/700/800.
+                debuffs.extend(t / 1000 for t in c.events[1:2])
+                arrows.extend(t / 1000 for t in c.events[2:])
     result = []
     for row in rows:
         if choice == "Bishop" and getattr(timeline, "bishop", None) and row["id"] == "p2":
@@ -557,6 +563,17 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             if choice == "FP Mage" and key == "a2":
                 # 805430 repeats operation 1 three times, with three lines each.
                 row = dict(row, impacts=[t + 1 for t in ticks[slot]], atk=1)
+            if choice in ("Bow Master", "Marksman") and key == "a1":
+                row = (dict(row, impacts=arrows, lines=1, atk=1) if row["kind"] == "hit"
+                       else dict(row, impacts=debuffs))
+            if (choice, key) in (("Bow Master", "a3"), ("Wind Archer", "song")) and row["kind"] == "hit":
+                row = dict(row, impacts=ticks[slot], lines=1, atk=1, activation_times=offsets[slot])
+            if choice == "Wind Archer" and key == "pinpoint":
+                second = [t + .6 for t in offsets[slot]]
+                if row["kind"] == "hit":
+                    result.append(scheduled(dict(row, pct=1550, lines=1, atk=1), getattr(timeline, "motion", None), summon))
+                    row = dict(row, id="pinpoint_second", pct=3450, lines=1, atk=1, action=0)
+                row = dict(row, impacts=second)
         result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 
