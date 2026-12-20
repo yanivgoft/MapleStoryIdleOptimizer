@@ -74,9 +74,9 @@ test("times count down like the in-game timer, and the EXP Dungeon says it inclu
   expect(html).toContain("2.115 s after resistance");             // a LENGTH stays a length
   expect(html).toContain("29 s left (+500)");                     // the potion at 11 s
   expect(html).toContain("<td>36.5</td>");                        // Meteor activated 3.5 s after the start
-  expect(html).toContain("includes the 25 seconds gained from killing the monsters that give extra time");
+  expect(html).toContain("includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)");
   const other = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{content_type: "Chapter Boss"}} duration={40} timeline={timeline} />);
-  expect(other).not.toContain("25 seconds gained");
+  expect(other).not.toContain("seconds gained from killing");
 });
 
 test("auto or manual: held casts and a set order are manual, everything else the plan casts on time can stay on auto", () => {

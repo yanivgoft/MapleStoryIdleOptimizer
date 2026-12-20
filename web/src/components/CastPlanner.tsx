@@ -28,7 +28,7 @@ export function CastPlanner(props: Props) {
     {t && <details className="sec cast-plan">
       <summary>Scored rotation · counts down from {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
       <p>Times are the time left on the countdown, like the timer in the game (it starts at {seconds(t.end_ms)} s). Player times show activation and events. Companion times show the first event.
-        {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 25 seconds gained from killing the monsters that give extra time."}
+        {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."}
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
