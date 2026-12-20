@@ -91,7 +91,7 @@ def choose(events, end, duration):
         if last is not None and c.at < last + COOLDOWN:
             return best(i + 1, last)
         previous = last + QUEUE + duration if last is not None else 0
-        extra = min(end, c.at + QUEUE + duration) - max(previous, c.at + QUEUE)
+        extra = max(0, min(end, c.at + QUEUE + duration) - max(previous, c.at + QUEUE))
         score, triggers, take = best(i + 1, c.at)
         use = (score + extra, (c.at,) + triggers,
                (((c.at, c.skill),) if c.optional else ()) + take)

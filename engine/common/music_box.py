@@ -70,7 +70,7 @@ class MusicBox:
                 if p < 1:
                     after[prev if previous_end > at else None] += mass * (1 - p)
                 after[at] += mass * p
-                changes[max(at + QUEUE, previous_end)] += mass * p
+                changes[min(end, max(at + QUEUE, previous_end))] += mass * p
                 changes[min(end, at + QUEUE + self.duration)] -= mass * p
             states = after
         self.times = sorted(changes)

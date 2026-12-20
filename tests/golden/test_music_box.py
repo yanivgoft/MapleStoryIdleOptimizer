@@ -75,6 +75,24 @@ class MusicBoxTests(unittest.TestCase):
         self.assertEqual(choose(events, 70000, 45000).triggers, (0, 25000))
         self.assertEqual(choose(events, 20000, 45000).triggers, (0,))
 
+    def test_duration_never_reduces_coverage(self):
+        from engine.common.boss_schedule import PATTERNS, plan
+        from engine.common.content import compute_fight_duration
+        for key in PATTERNS:
+            if key.startswith("Chapter "):
+                end = 1000 * compute_fight_duration("Chapter Boss", int(key.split()[1]))
+            else:
+                end = {"World Boss": 75000, "Weapon": 22000, "Enhancement": 25000}[key]
+            previous = 0
+            for bdi in (0, 10, 20, 40, 60, 100, 200):
+                selected = plan(key, end, bdi)
+                box = MusicBox(Applications(tuple((t, 1) for t in selected.triggers)), end, 25, bdi)
+                self.assertGreaterEqual(box.mean + 1e-9, previous, (key, bdi))
+                self.assertLessEqual(box.mean, 25)
+                previous = box.mean
+        clipped = MusicBox(Applications(((25500, 1), (45500, 1), (68900, 1))), 70000, 25, 40)
+        self.assertAlmostEqual(clipped.mean / 25, 44300 / 70000)
+
     def test_variable_start_matches_individual_runs(self):
         for bdi in (0, 40, 70):
             for end in (37000, 75000):
