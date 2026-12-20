@@ -60,7 +60,8 @@ class ModelBase:
         # Choose the summon on the unassisted clock, then replay it once.
         # Pin the choice so the added casts cannot move their own cause.
         from .timeline import timeline_on
-        if (inputs.get("companion_choice") == "Bishop" and comp_mod.normalise_companion("Bishop", inputs.get("companion_level"))[1] >= 3
+        choice, level = comp_mod.normalise_companion(inputs.get("companion_choice"), inputs.get("companion_level"))
+        if (choice == "Bishop" and level >= 1
                 and timeline_on(inputs.get("timeline_mode")) and not inputs.get("_support_probe")
                 and not factors.legacy_clamp_enabled()):
             probe = type(self)(dict(inputs, _support_probe=True, _timeline_only=False,
@@ -68,7 +69,7 @@ class ModelBase:
                                     timeline_potion=inputs.get("timeline_potion")))
             if probe.content.timeline and probe.companion_result:
                 cr = probe.companion_result
-                inputs = dict(inputs, _bishop=(round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)))
+                inputs = dict(inputs, _bishop=(round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000), level))
         self._build(Inputs(inputs))
         if finale:
             self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")

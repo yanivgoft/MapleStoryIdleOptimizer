@@ -790,7 +790,7 @@ def companion_table(base, level=None):
         lvl = levels[name]
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
         candidate = neutral
-        if name == "Bishop" and lvl >= 3 and m.content.timeline:
+        if name == "Bishop" and lvl >= 1 and m.content.timeline:
             candidate = m if m.companion_choice == name and m.companion_level == lvl else base.module.model(
                 dict(base.inputs, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
             r = candidate.companion_result

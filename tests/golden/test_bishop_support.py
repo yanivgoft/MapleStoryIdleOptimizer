@@ -16,10 +16,18 @@ class BishopSupportTests(unittest.TestCase):
             self.assertEqual(basic.events, (basic.start + offset,))
             self.assertEqual(casts[0].release - casts[0].start, 600 if level == 2 else 500)
 
+    def test_mp_boost(self):
+        from engine.common.timeline import rotate
+        boosts, balances = [], []
+        rotate([], 9000, 0, capacity=1000, initial=440, bishop=(1000, 7000, 1),
+               boosts=boosts, balances=balances)
+        self.assertEqual(balances, [(0, 440), (3000, 470), (5000, 500)])
+        self.assertEqual(boosts, [5000])
+
     def test_player_clock(self):
         from engine.common.timeline import rotate
         kit = [dict(id=1, duration=1000, events=[500], cd=0)]
-        casts = rotate(kit, 6000, 0, bishop=(900, 2666))
+        casts = rotate(kit, 6000, 0, bishop=(900, 2666, 3))
         self.assertEqual([c.start for c in casts[:5]], [0, 1000, 1833, 2666, 3666])
         self.assertEqual(casts[1].events, (1417,))
 
