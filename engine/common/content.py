@@ -120,7 +120,7 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
         return sum(breakthrough_phases(chapter))
     return {
         "Chapter Hunt": 0, "Weapon Dungeon": 22,
-        "Enhancement Dungeon": 25, "Hero Dungeon": 50, "EXP Dungeon": 40,
+        "Enhancement Dungeon": 25, "Hero Dungeon": 50, "EXP Dungeon": 22 + 5 * 4,
     }.get(content_type, 0)
 
 
@@ -236,6 +236,9 @@ class Content:
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
         self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)
+        from .factors import legacy_clamp_enabled
+        if content_type == "EXP Dungeon" and legacy_clamp_enabled():
+            self.fight_duration = 40  # frozen workbook
         if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
         if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):

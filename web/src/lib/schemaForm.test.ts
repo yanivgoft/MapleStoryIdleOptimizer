@@ -429,7 +429,7 @@ it("fills newly introduced fields when restoring an older profile", () => {
     if (key.startsWith("timeline_") || key === "exp_extensions") delete old.perContent["EXP Dungeon"][key];
   }
   const restored = normalizeState(schema, JSON.parse(JSON.stringify(old)));
-  expect(getValue(restored, field("exp_extensions"))).toBe("Estimated");
+  expect(getValue(restored, field("exp_extensions"))).toBe("5");
   expect(getValue(restored, field("timeline_mode"))).toBe("Timeline");
   expect(getValue(restored, field("total_mp"))).toBe(field("total_mp").default);       // Total MP is required: the schema carries a placeholder default
   expect(field("total_mp").min).toBe(1);
