@@ -110,7 +110,7 @@ The equivalent by hand (stage the directory yourself, or build the image with Do
 
 ```bash
 gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region us-central1 --platform managed --allow-unauthenticated \
-  --max-instances 2 --min-instances 0 --concurrency 10 --cpu 1 --memory 1Gi --timeout 120 \
+  --max-instances 2 --min-instances 0 --concurrency 10 --cpu 1 --memory 512Mi --timeout 120 \
   --env-vars-file env.yaml     # env.yaml: MSI_CORS_ORIGINS: "https://me.github.io" / MSI_PROXY_HOPS: "1"
 # image route (needs Docker + `gcloud auth configure-docker us-central1-docker.pkg.dev`):
 #   docker build -f api/Dockerfile -t us-central1-docker.pkg.dev/PROJECT/msi/msi-api:1 .  &&  docker push ...  &&  gcloud run deploy msi-api --image ...
@@ -124,7 +124,7 @@ gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region 
 | `--min-instances` | 0 | scale to zero: nothing is billed while nobody uses it.  Anything above 0 is billed around the clock |
 | `--concurrency` | 10 (8-16 is fine) | requests handled in parallel per container.  The engine is CPU-bound on one vCPU, so a very high value only adds latency; the sensitivity endpoint also uses a small thread pool (`MSI_SENS_WORKERS`, default 2) |
 | `--cpu` | 1 | one worker process (`api/Dockerfile` runs a single uvicorn worker) cannot use more |
-| `--memory` | 1Gi | measured locally: the API process peaks around 60-65 MB RSS after importing the app and computing once for every class, and a sensitivity result is ~35 KB (cache: 128 entries by default).  512 MiB is far more than needed but is what I recall as the minimum Cloud Run accepts for a 1 vCPU instance (to be verified); do not raise it |
+| `--memory` | 512Mi | measured locally: the API process peaks around 60-65 MB RSS after importing the app and computing once for every class, and a sensitivity result is ~35 KB (cache: 128 entries by default).  512 MiB is far more than needed but is what I recall as the minimum Cloud Run accepts for a 1 vCPU instance (to be verified); do not raise it |
 | `--timeout` | 120 | seconds per request; the API itself answers 504 after `MSI_SENS_TIMEOUT_S` (60; cubes 90) for a stuck sensitivity call |
 | `--allow-unauthenticated` | | the browser calls the API directly.  An org policy ("domain restricted sharing") can block this on Workspace organisations; personal accounts are unaffected |
 | (billing model) | request-based (the default) | CPU is only billed while a request is being handled.  Do **not** pass `--no-cpu-throttling` / instance-based billing |
