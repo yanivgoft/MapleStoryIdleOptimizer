@@ -27,6 +27,10 @@ def scheduled(row, motion, summon):
     return row
 
 
+EVENT_PROCS = {"Bishop", "Night Lord", "Dawn Warrior", "Night Walker", "Wind Archer",
+               "Buccaneer", "Paladin", "Dark Knight", "Blaze Wizard"}
+
+
 def world_procs(timeline, choice, level, summon, duration, rows, proc):
     """Eligible World Boss attack events and expected arrivals for one passive."""
     from .passive import activations
@@ -43,14 +47,30 @@ def world_procs(timeline, choice, level, summon, duration, rows, proc):
         attempts = [c.start + queue for c in casts if c.basic]
         delay = 80
     else:
-        # 806470 and 809480 are OnAttack. One attempt per damage event.
-        attempts = sorted(ms(t * 1000) for row in rows
-                          if row["kind"] == "basic" or (row["kind"] == "hit" and row["atk"])
-                          for t in row.get("impacts", ()))
-        delay = 150 if choice == "Bishop" else 0
-    rolls = ((t, proc["chance"]) for t in attempts if t < end)
+        # OnAttack is once per operation. The damage gate excludes Dot.
+        attempts = []
+        for row in rows:
+            if row["kind"] == "basic":
+                pass
+            elif (proc.get("trig") == "basic" or row["kind"] != "hit"
+                  or not row["atk"] or row.get("g_br") == "nonboss"):
+                continue
+            attempts.extend(ms(t * 1000) for t in row.get("impacts", ()))
+        attempts.sort()
+        delay = {"Bishop": 150, "Wind Archer": 150}.get(choice, 0)
+    fixed = {("Dark Knight", "p4"): 600, ("Paladin", "p4"): 500,
+             ("Buccaneer", "p4"): 500}.get((choice, proc.get("id")), 0)
+    boost = next((r for r in rows if r.get("id") == proc.get("boost_src", "-")), None)
+
+    def chance(at):
+        if boost and any(t <= at / 1000 < t + boost["dur"] for t in boost["impacts"]):
+            return proc["boost_chance"]
+        return proc["chance"]
+
+    rolls = ((t, chance(t)) for t in attempts if t < end)
     for at, mass in activations(rolls, ms(proc["icd"] * 1000)):
         if motion and delay:
             at += int(motion.distance(origin + at) * delay / 1000)
+        at += fixed
         if at < end:
             yield at / 1000, mass
