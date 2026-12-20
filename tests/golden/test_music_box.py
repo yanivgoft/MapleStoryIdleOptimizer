@@ -10,6 +10,22 @@ from engine.classes import fp_mage
 
 
 class MusicBoxTests(unittest.TestCase):
+    def test_player_buff_duration_all_classes(self):
+        from importlib import import_module
+        from engine import CLASSES
+        trace = Applications(((0, 1), (19999, 1), (20000, 1)))
+        for job in CLASSES:
+            module = import_module("engine.classes." + job)
+            for mode in ("Average", "Timeline"):
+                p = dict(module.defaults("World Boss"), world_boss_stage=20, timeline_mode=mode,
+                         buff_duration_increase_pct=40, _music_box_trace=trace,
+                         artifacts=[dict(key="old_music_box", star=0)])
+                box = module.model(p).art_pre.music_box
+                self.assertEqual(box.duration, 35000, job)
+                self.assertAlmostEqual(box.mean, 25 * 55 / 75)
+                self.assertAlmostEqual(box.mean + box.delta(55199), 25)
+                self.assertAlmostEqual(box.mean + box.delta(55200), 0)
+
     def test_successful_applications(self):
         box = MusicBox(Applications(((9000, 1), (12000, 1), (44000, 1))), 75000, 25)
         self.assertAlmostEqual(box.mean, 25 * 50 / 75)

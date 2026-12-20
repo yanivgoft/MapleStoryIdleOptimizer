@@ -25,10 +25,11 @@ class MusicBox:
     Each successful branch adds only the part beyond its previous expiry.
     """
 
-    def __init__(self, trace, end, bonus):
+    def __init__(self, trace, end, bonus, bdi=0):
         if end <= 0:
             raise ValueError("Music Box requires a finite fight")
         self.bonus = bonus
+        self.duration = round(DURATION * (1 + bdi / 100))
         changes = defaultdict(float)
         states = {None: 1.0}
         for at, p in sorted(trace.events):
@@ -38,7 +39,7 @@ class MusicBox:
                 continue
             after = defaultdict(float)
             for prev, mass in states.items():
-                previous_end = 0 if prev is None else prev + QUEUE + DURATION
+                previous_end = 0 if prev is None else prev + QUEUE + self.duration
                 if prev is not None and at < prev + COOLDOWN:
                     after[prev] += mass
                     continue
@@ -46,7 +47,7 @@ class MusicBox:
                     after[prev if previous_end > at else None] += mass * (1 - p)
                 after[at] += mass * p
                 changes[max(at + QUEUE, previous_end)] += mass * p
-                changes[min(end, at + QUEUE + DURATION)] -= mass * p
+                changes[min(end, at + QUEUE + self.duration)] -= mass * p
             states = after
         self.times = sorted(changes)
         self.values = []

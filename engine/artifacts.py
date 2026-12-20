@@ -332,7 +332,7 @@ class Pre:
         self.music_box = None
         if trace is not None and on("old_music_box") and c.fight_duration > 0:
             from .common.music_box import MusicBox
-            self.music_box = MusicBox(trace, round(c.fight_duration * 1000), val("old_music_box", "old_music_box_attack_pct"))
+            self.music_box = MusicBox(trace, round(c.fight_duration * 1000), val("old_music_box", "old_music_box_attack_pct"), bdi=c.bdi)
             self.omb = self.music_box.mean
         self.secret_map_attack = val("secret_map", "secret_map_attack_pct") if on("secret_map") else 0
         self.reindeer_attack = val("reindeer_spear", "reindeer_spear_attack_pct") if on("reindeer_spear") else 0
