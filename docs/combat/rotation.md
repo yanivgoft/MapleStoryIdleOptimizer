@@ -12,3 +12,21 @@ The calculator uses [timeline.py](../../engine/common/timeline.py) for finite ro
 ## Compare browser and server
 
 Use identical skill order, speed windows and MP. Find the first differing cast, then compare its previous release, group readiness and balance. Test exactly enough MP and one MP short. Run the [MP model tests](../../tests/golden/test_mp_model.py) and the [API timeline cases](../../api/tests/test_timeline.py).
+
+## Before level 100
+
+The [basic attack resolver](../../engine/common/early.py) selects the latest unlocked basic from the player's cast list. The damage row keeps its key across job changes, so integrations should use the displayed name when describing the attack. Check levels 1, 30, 60, 99 and 100 when changing the resolver.
+
+| Job | Base coefficient | Hits | Normal target limit |
+| --- | ---: | ---: | ---: |
+| First | 26% | 2 | 3, or 1 for the three Explorer mages |
+| Second | 40% | 3 | 5, or 1 for Night Lord |
+| Third | 80% | 5 | 6 |
+
+Apply growth factor 21 at the corresponding job's input level. Stage estimates can reduce the normal target limit. The model still assumes eligible masteries are learned. Unlocking a cast can lower DPS in a finite fight by displacing a stronger basic or pushing a later hit outside the fight. The [level sweep explanations](../../tests/golden/native_level_allowlist.json) record those cases.
+
+## Skill-level comparisons with limited MP
+
+The [stat table](../../engine/sensitivity.py) evaluates increases of 5, 10 and 20 levels, divides each gain by its step and averages the three values. A higher cost can invalidate a potion or held cast choice. When a timed probe loses damage with the baseline plan, the optimizer also tries a fresh plan at the new level. It uses the higher of the two results, including a negative return if both lose damage.
+
+For regression checks use [the low MP cases](../../tests/golden/test_mp_low_and_levels.py). On 28-9 the nominal endpoint is 35.604 seconds. Compare the last funded hit before that cutoff with each plan before attributing the change to the damage coefficient.
