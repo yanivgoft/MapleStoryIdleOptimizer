@@ -90,7 +90,7 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
   `{class_id, baseline_total, rows: [engine.potentials.potential_table row for all 36 artifacts: key, label, rank, equipped, star, lines [{rarity, stat, active, gain}], total]}`.  The `total`s are exactly what
   `engine.sensitivity` takes as `inputs["artifact_potential_gain"]`.  **`include_potentials` on `/sensitivity` was deliberately NOT added** (a boolean flag would need the potentials state anyway); 2026-11-25 the ranking got the lines through an explicit optional extra instead: `POST .../sensitivity` takes `artifact_lines` (the same `{artifact id: {star?, lines: [{rarity, stat}]}}` shape as `potentials` above, errors reported as `artifact_lines.<id>...`).  The engine prices them at the character's own stat rates (one extra ~30 ms stats pass when only `artifacts` is asked) and adds them to that artifact's equip / removal row (`potential_gain` on the row); the key is part of the cache key, absent = byte-for-byte the old answer.  Reason: an EQUIPPED artifact's value is what removing it loses, and its lines are real stats of the preset (Arwen's Glass Shoes read 0% once its +40% summoning time was past the companion's last step, although it carried lines).
 * Protections: `/cubes` has its own per-IP limit (`MSI_RATE_LIMIT_CUBES_PER_MIN`, 20: a full UI Calculate is 5 requests; cache hits count), its own worker pool (`MSI_CUBES_WORKERS`, 2 evaluations at a time, the rest queue)
-  and `504 {"detail": "cube optimizer took longer than N s; try again"}` after `MSI_CUBES_TIMEOUT_S` (45; the worker thread finishes in the background, a timed-out chunk is not cached).  `equipment-compare` and
+  and `504 {"detail": "cube optimizer took longer than N s; try again"}` after `MSI_CUBES_TIMEOUT_S` (150; the worker thread finishes in the background, a timed-out chunk is not cached).  `equipment-compare` and
   `artifact-potentials` are cheap once the character's stat prices are cached (the live UI calls them while you type), so they share a looser per-IP limit (`MSI_RATE_LIMIT_COMPARE_PER_MIN`, 60); a cache miss runs one
   sensitivity `stats` pass in the sensitivity worker pool under `MSI_SENS_TIMEOUT_S` (504 `equipment compare took longer than ...`).  500 never leaks a trace; 429 carries `Retry-After`.
 
@@ -106,13 +106,13 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 | `MSI_RATE_LIMIT_SENS_PER_MIN` | 20 | per-IP limit of `POST .../sensitivity` (same window as above); 0 disables |
 | `MSI_SENS_CACHE_ENTRIES` | 128 | LRU size of the sensitivity result cache; 0 disables |
 | `MSI_SENS_CACHE_TTL_S` | 600 | lifetime of a cached sensitivity result |
-| `MSI_SENS_TIMEOUT_S` | 30 | request guard of `/sensitivity` (504 after this) |
+| `MSI_SENS_TIMEOUT_S` | 150 | request guard of `/sensitivity` (504 after this) |
 | `MSI_SENS_WORKERS` | 2 | sensitivity evaluations running at the same time |
 | `MSI_RATE_LIMIT_CUBES_PER_MIN` | 20 | per-IP limit of `POST .../cubes` (same window); 0 disables |
 | `MSI_RATE_LIMIT_COMPARE_PER_MIN` | 60 | per-IP limit of `POST .../equipment-compare` and `.../artifact-potentials`; 0 disables |
 | `MSI_CUBES_CACHE_ENTRIES` | 256 | LRU size of the per-row cube result cache (a full call = 32 rows); 0 disables it and the pricing caches |
 | `MSI_CUBES_CACHE_TTL_S` | 600 | lifetime of a cached cube row / character pricing |
-| `MSI_CUBES_TIMEOUT_S` | 45 | request guard of `/cubes` (504 after this) |
+| `MSI_CUBES_TIMEOUT_S` | 150 | request guard of `/cubes` (504 after this) |
 | `MSI_CUBES_WORKERS` | 2 | cube evaluations running at the same time |
 | `MSI_PROXY_HOPS` | 0 | trusted reverse proxies in front; >0 reads the client IP from `X-Forwarded-For` (verify the right count on Cloud Run before relying on it) |
 | `MSI_LOG_LEVEL` | INFO | one JSON line per request (`event`, `id`, `method`, `path`, `status`, `ms`, `ip`) on stdout |

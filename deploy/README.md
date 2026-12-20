@@ -110,7 +110,7 @@ The equivalent by hand (stage the directory yourself, or build the image with Do
 
 ```bash
 gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region us-central1 --platform managed --allow-unauthenticated \
-  --max-instances 2 --min-instances 0 --concurrency 10 --cpu 1 --memory 1Gi --timeout 120 \
+  --max-instances 2 --min-instances 0 --concurrency 10 --cpu 1 --memory 512Mi --timeout 300 \
   --env-vars-file env.yaml     # env.yaml: MSI_CORS_ORIGINS: "https://me.github.io" / MSI_PROXY_HOPS: "1"
 # image route (needs Docker + `gcloud auth configure-docker us-central1-docker.pkg.dev`):
 #   docker build -f api/Dockerfile -t us-central1-docker.pkg.dev/PROJECT/msi/msi-api:1 .  &&  docker push ...  &&  gcloud run deploy msi-api --image ...
@@ -124,8 +124,8 @@ gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region 
 | `--min-instances` | 0 | scale to zero: nothing is billed while nobody uses it.  Anything above 0 is billed around the clock |
 | `--concurrency` | 10 (8-16 is fine) | requests handled in parallel per container.  The engine is CPU-bound on one vCPU, so a very high value only adds latency; the sensitivity endpoint also uses a small thread pool (`MSI_SENS_WORKERS`, default 2) |
 | `--cpu` | 1 | one worker process (`api/Dockerfile` runs a single uvicorn worker) cannot use more |
-| `--memory` | 1Gi | measured locally: the API process peaks around 60-65 MB RSS after importing the app and computing once for every class, and a sensitivity result is ~35 KB (cache: 128 entries by default).  512 MiB is far more than needed but is what I recall as the minimum Cloud Run accepts for a 1 vCPU instance (to be verified); do not raise it |
-| `--timeout` | 120 | seconds per request; the API itself answers 504 after `MSI_SENS_TIMEOUT_S` (60; cubes 90) for a stuck sensitivity call |
+| `--memory` | 512Mi | measured locally: the API process peaks around 60-65 MB RSS after importing the app and computing once for every class, and a sensitivity result is ~35 KB (cache: 128 entries by default).  512 MiB is far more than needed but is what I recall as the minimum Cloud Run accepts for a 1 vCPU instance (to be verified); do not raise it |
+| `--timeout` | 300 | seconds per request; the API itself answers 504 after `MSI_SENS_TIMEOUT_S` (150; cubes 150) for a stuck sensitivity call |
 | `--allow-unauthenticated` | | the browser calls the API directly.  An org policy ("domain restricted sharing") can block this on Workspace organisations; personal accounts are unaffected |
 | (billing model) | request-based (the default) | CPU is only billed while a request is being handled.  Do **not** pass `--no-cpu-throttling` / instance-based billing |
 | `MSI_CORS_ORIGINS` | your front end's origin(s) | the browser refuses responses from an origin that is not listed; see section 8 |
@@ -243,7 +243,7 @@ It retries the first requests, so a cold start does not fail it.  Also usable lo
 - [ ] `--max-instances 2` (check: `gcloud run services describe msi-api --region us-central1 --format 'value(spec.template.metadata.annotations)'` shows `autoscaling.knative.dev/maxScale: '2'`).
 - [ ] `--min-instances 0`; request-based billing (no `--no-cpu-throttling`).
 - [ ] Rate limits on: `MSI_RATE_LIMIT_PER_MINUTE` (120) and the stricter sensitivity limit (`MSI_RATE_LIMIT_SENS_PER_MIN`, default 20, per IP) - and `MSI_PROXY_HOPS` verified (section 6), otherwise all users share one bucket.
-- [ ] Request body cap `MSI_MAX_BODY_BYTES` (64 KiB), sensitivity timeout `MSI_SENS_TIMEOUT_S` (60) and result cache are API defaults.
+- [ ] Request body cap `MSI_MAX_BODY_BYTES` (64 KiB), sensitivity timeout `MSI_SENS_TIMEOUT_S` (150) and result cache are API defaults.
 - [ ] **No persistent storage**: no database, bucket, volume, Redis or secret in this project (nothing to be billed for at rest).  Check Console -> Billing -> Reports grouped by SKU after a week.
 - [ ] Artifact Registry: each source deploy adds an image (~100-200 MB, estimate).  Keep few: add a cleanup policy
       (`gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy --location us-central1 --policy=policy.json`, keep-most-recent-N; see the Artifact Registry

@@ -417,7 +417,7 @@ def test_compare_endpoints_share_their_own_limit():
 
 def test_settings_defaults_and_env(monkeypatch):
     s = Settings()
-    assert (s.rate_limit_cubes_per_minute, s.cubes_timeout_s, s.cubes_workers, s.cubes_cache_ttl_s, s.rate_limit_compare_per_minute) == (20, 90, 2, 600, 60)      # (cubes timeout 90 s since the 2026-12-17 deploy defaults)
+    assert (s.rate_limit_cubes_per_minute, s.cubes_timeout_s, s.cubes_workers, s.cubes_cache_ttl_s, s.rate_limit_compare_per_minute) == (20, 150, 2, 600, 60)      # (cubes timeout 90 s since the 2026-12-17 deploy defaults)
     monkeypatch.setenv("MSI_RATE_LIMIT_CUBES_PER_MIN", "3")
     monkeypatch.setenv("MSI_RATE_LIMIT_COMPARE_PER_MIN", "9")
     monkeypatch.setenv("MSI_CUBES_TIMEOUT_S", "7")
