@@ -115,7 +115,9 @@ def incoming_rate(content, override):
         return override
     key = {"Weapon Dungeon": "Weapon", "Enhancement Dungeon": "Enhancement",
            "Chapter Boss": f"Chapter {content.chapter}"}.get(content.content_type, content.content_type)
-    if legacy_clamp_enabled() or key not in ATTACKS:
+    if legacy_clamp_enabled():
+        return 0  # frozen workbook treats a blank cell as zero
+    if key not in ATTACKS:
         return 1
     rate = sum(at < content.fight_duration * 1000 for at in ATTACKS[key]) / content.fight_duration
     content.notes.append(f"Shadow Shifter estimates {rate:.2f} incoming hits/s, counting one contact per damaging boss action.")
