@@ -75,6 +75,8 @@ class ModelBase:
         return pre
 
     def unlocked(self, key):
+        if key == self.DATA.DPS_ROW_ORDER[0] and getattr(self, "early_basic", None):
+            return True
         threshold = self.DATA.UNLOCK_LEVEL.get(key)
         return threshold is None or self.level >= threshold
 
@@ -125,7 +127,15 @@ class ModelBase:
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))
+        from .early import resolve
+        self.early_basic = resolve(self.DATA.__name__.split(".")[-1], level, self.sl)
         return ct
+
+    def basic_targets(self, default):
+        return self.early_basic.targets if self.early_basic else default
+
+    def basic_hits(self, default):
+        return self.early_basic.hits if self.early_basic else default
 
     # ---- the companion run ----
     def begin_companion(self, summon_time_inc):
@@ -239,7 +249,8 @@ class ModelBase:
             else:
                 dps = self.row_dps(key)
                 share = self.ledger.branch_share(key, dps)
-            rows.append(dict(key=key, name=D.SKILL_NAMES[key], dps=dps, share=(dps / total if total else 0.0),
+            name = self.early_basic.name if self.early_basic and key == D.DPS_ROW_ORDER[0] else D.SKILL_NAMES[key]
+            rows.append(dict(key=key, name=name, dps=dps, share=(dps / total if total else 0.0),
                              boss_dps=(share[0] if share else 0.0), normal_dps=(share[1] if share else 0.0),
                              unlocked=self.unlocked(key)))
         companion = None

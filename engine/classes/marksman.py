@@ -179,7 +179,7 @@ class _Model(model_mod.ModelBase):
         buff_avg = self.buff_avg
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.EPA_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.EPA_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack: Crossbow, Advanced Final Attack, Maple Hero): own coefficients only, folded into Empowered Piercing Arrow ----
         fa = D.FINAL_ATTACK_CROSSBOW
@@ -342,10 +342,10 @@ class _Model(model_mod.ModelBase):
 
         # ---- Empowered Piercing Arrow (basic attack) ----
         epa_pct = self.skill_coefficient_base * (1 + epa_damage_mastery / 100) + epa_final_attack_addition
-        epa_targets = 6 + basic_attack_target_increase
+        epa_targets = self.basic_targets(6) + basic_attack_target_increase
         epa_hit = self.hit_damage(epa_pct, True)
         hits0, hits_lvl, hits1 = D.EPA_HITS
-        EPA_HITS = hits1 if level >= hits_lvl else hits0
+        EPA_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved; excludes Bolt Surplus, handled below via its own dual-trigger rate) ----
         SKILLS = self.skills = {}

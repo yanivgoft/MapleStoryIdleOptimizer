@@ -37,6 +37,20 @@ class Progression(unittest.TestCase):
                     actions = timeline.player_actions("blaze_wizard", inputs)
                     self.assertEqual(any(a["id"] == skill for a in actions), n == level)
 
+    def test_early_basic_attacks(self):
+        from engine import CLASSES
+        from importlib import import_module
+        with factors.legacy_clamp(False):
+            for job in CLASSES:
+                module = import_module("engine.classes." + job)
+                for level, hits in [(1, 2), (29, 2), (30, 3), (59, 3), (60, 5), (99, 5)]:
+                    for mode in ("Average", "Timeline"):
+                        model = module.model(dict(module.defaults("Chapter Boss"), level=level, timeline_mode=mode))
+                        self.assertEqual(model.early_basic.hits, hits, (job, level))
+                        row = model.result()["skills"][0]
+                        self.assertGreater(row["dps"], 0, (job, level, mode))
+                        self.assertEqual(row["name"], model.early_basic.name)
+
     def test_divine_protection(self):
         from types import SimpleNamespace
         from engine.sens_specs.bishop import SPEC

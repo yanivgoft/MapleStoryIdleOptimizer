@@ -263,7 +263,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         # ---- curves of the scaled effects ----
-        self.skill_coefficient_base = self.curve_pct("QUINTUPLE_STAR")
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else self.curve_pct("QUINTUPLE_STAR")
 
         # ---- level-resolved cooldown rows (static part: cooldowns, targets, Call of Cygnus) ----
         SKILLS = self.skills = {}
@@ -392,9 +392,9 @@ class _Model(model_mod.ModelBase):
         qs_mastery = gated(D.QS_MASTERY)
         self.qs_mastery_boss = qs_mastery_boss = gated(D.QS_BOSS_MASTERY)
         qs_pct = self.skill_coefficient_base * (1 + qs_mastery / 100)
-        qs_targets = 6 + basic_attack_target_increase
+        qs_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.QS_HITS
-        qs_hits = h1 if level >= hl else h0
+        qs_hits = self.basic_hits(h1 if level >= hl else h0)
         qs_hit = self.hit_damage(qs_pct, True)
 
         # ---- per-row hit damage of the cooldown rows ----

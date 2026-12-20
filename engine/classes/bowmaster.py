@@ -166,7 +166,7 @@ class _Model(model_mod.ModelBase):
         buff_avg = self.buff_avg
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.ARROW_STREAM_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.ARROW_STREAM_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack: Bow's coefficient is its own damage row now; Advanced Final Attack, Enchanted Quiver, Maple Hero,
         #      Flash Mirage II): own coefficients only, they feed another row's extra Final Damage term ----
@@ -333,10 +333,10 @@ class _Model(model_mod.ModelBase):
         self.arrow_stream_mastery_damage = gated(D.ARROW_STREAM_MASTERY)
         self.arrow_stream_mastery_boss_damage = arrow_stream_mastery_boss_damage = gated(D.ARROW_STREAM_BOSS_MASTERY)
         arrow_stream_pct = self.skill_coefficient_base * (1 + self.arrow_stream_mastery_damage / 100)
-        arrow_stream_targets = 6 + basic_attack_target_increase
+        arrow_stream_targets = self.basic_targets(6) + basic_attack_target_increase
         arrow_stream_hit = self.hit_damage(arrow_stream_pct, True)
         hits0, hits_lvl, hits1 = D.ARROW_STREAM_HITS
-        ARROW_STREAM_HITS = hits1 if level >= hits_lvl else hits0
+        ARROW_STREAM_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved) ----
         SKILLS = self.skills = {}

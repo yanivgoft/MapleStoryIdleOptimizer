@@ -256,11 +256,11 @@ def check_mastery_values_and_unlocks():
         n += 1
         if D.UNLOCK_LEVEL[k] not in UNLOCK_GRID_PASSIVES:
             bad.append(f"{k}: unlock {D.UNLOCK_LEVEL[k]} is not a passive-grid level")
-    # the basic attack is absent below Lv100 (no 3rd-job basic attack is modelled)
+    # The third-job attack occupies the basic row before level 100.
     low = model(level=99)
     n += 1
-    if low.fs_dps != 0.0:
-        bad.append("Fairy Spiral must be absent below level 100")
+    if low.fs_dps <= 0.0:
+        bad.append("Third-job basic attack must contribute at 99")
     return n, bad
 
 

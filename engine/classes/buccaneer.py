@@ -179,15 +179,15 @@ class _Model(model_mod.ModelBase):
         duty_cycle_uptime = lambda cooldown, duration: fight.buff_uptime(cooldown, duration, True)  # noqa: E731
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = skill_coefficient_base = D.HOOK_BOMBER_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.HOOK_BOMBER_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Maple Hero (Serpent Assault / Corkscrew Blow) ----
         mh = D.MAPLE_HERO
         self.maple_hero_pct = coeff_pct(mh["base"], mh["fidx"], True, mh["step"]) if unlocked("MAPLE_HERO_HELPER") else 0.0
 
         hb_hits0, hb_hits_lvl, hb_hits1 = D.HOOK_BOMBER_HITS
-        hook_bomber_targets = 6 + basic_attack_target_increase
-        HOOK_BOMBER_HITS = hb_hits1 if level >= hb_hits_lvl else hb_hits0
+        hook_bomber_targets = self.basic_targets(6) + basic_attack_target_increase
+        HOOK_BOMBER_HITS = self.basic_hits(hb_hits1 if level >= hb_hits_lvl else hb_hits0)
         hook_bomber_mastery_damage = gated(D.HOOK_BOMBER_MASTERY)
         hook_bomber_mastery_boss_damage = gated(D.HOOK_BOMBER_BOSS_MASTERY)
         hook_bomber_pct = skill_coefficient_base * (1 + hook_bomber_mastery_damage / 100)

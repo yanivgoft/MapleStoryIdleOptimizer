@@ -207,12 +207,12 @@ class _Model(model_mod.ModelBase):
         self.artifact_monster_dmg_bonus = artifact_monster_dmg_hook
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.CRUEL_STAB_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CRUEL_STAB_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         cruel_stab_mastery = gated(D.CRUEL_STAB_MASTERY)
         cruel_stab_boss_mastery = gated(D.CRUEL_STAB_BOSS_MASTERY)
         hits0, hits_lvl, hits1 = D.CRUEL_STAB_HITS
-        cruel_stab_hits = hits1 if level >= hits_lvl else hits0
+        cruel_stab_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # buff table with the level-dependent Dark Sight duration resolved
         self.buffs = BUFFS = {k: dict(v, duration=_lv(v["duration"], level)) for k, v in D.BUFFS.items()}
@@ -286,7 +286,7 @@ class _Model(model_mod.ModelBase):
             s["mastery_normal"] = 0.0
             s["maple_ratio"] = D.MAPLE_HERO_SHADOWER_RATIOS.get(key, 0.0)
             SKILLS[key] = s
-        cruel_stab_targets = D.CRUEL_STAB_TARGET_BASE + basic_attack_target_increase
+        cruel_stab_targets = self.basic_targets(D.CRUEL_STAB_TARGET_BASE) + basic_attack_target_increase
 
         # ---- Status Effect Damage / KO timeline engine (src/status_timeline.py `solve`) ----
         choice, c_level = comp_mod.read_choice(inp)

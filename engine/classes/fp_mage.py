@@ -77,7 +77,7 @@ class _Model(model_mod.ModelBase):
         if self.monster_type == "pvp":
             return 1
         if key == "BASIC_ATTACK":
-            targets = 6 + self.basic_attack_target_increase + (1 if self.level >= 136 else 0)
+            targets = self.basic_targets(6) + self.basic_attack_target_increase + (1 if self.level >= 136 else 0)
         else:
             targets = self.normal_targets.get(key, 1)
         return self.fight.cap_targets(targets)
@@ -162,7 +162,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- Basic Attack coefficient (before Skill Mastery) ----
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.BASIC_ATTACK_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BASIC_ATTACK_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- level-gated skill constants ----
         gated = lambda pairs: factors.level_gated_sum(level, pairs)  # noqa: E731
@@ -179,7 +179,7 @@ class _Model(model_mod.ModelBase):
         mist_eruption_hits = 0.0 if self.monster_type == "pvp" else (1 - w) * 1 + w * mist_eruption_hits_normal
         flame_haze_dot_window = 10.0 if self.monster_type == "pvp" else (1 - w) * 20 + w * 10
 
-        skills = {"BASIC_ATTACK": dict(job_step=4, cooldown=None, hits=D.BASIC_ATTACK_HITS, base=None, fidx=None, scales=True,
+        skills = {"BASIC_ATTACK": dict(job_step=4, cooldown=None, hits=self.basic_hits(D.BASIC_ATTACK_HITS), base=None, fidx=None, scales=True,
                                        mastery=basic_attack_mastery, mastery_boss=basic_attack_boss_mastery, mastery_normal=0,
                                        costs_action=False)}
         for key in D.SKILL_ORDER:
@@ -402,7 +402,7 @@ class _Model(model_mod.ModelBase):
 
         basic_s = SKILLS["BASIC_ATTACK"]
         basic_hit = self.hit_damage(self.skill_coefficient_base, True, 1.0, basic_s)
-        self.basic_dps = 5 * basic_hit * self.basic_attacks_per_second * self.boss_normal_multiplier("BASIC_ATTACK", basic_s)
+        self.basic_dps = self.basic_hits(5) * basic_hit * self.basic_attacks_per_second * self.boss_normal_multiplier("BASIC_ATTACK", basic_s)
 
         # ---- damage rows ----
         skill_dps = {}

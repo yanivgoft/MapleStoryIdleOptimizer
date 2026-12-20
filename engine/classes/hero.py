@@ -151,7 +151,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.RAGING_BLOW_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.RAGING_BLOW_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack, Advanced Final Attack, Maple Hero): own coefficients only, no independent DPS ----
         fa, afa = D.FINAL_ATTACK, D.ADVANCED_FINAL_ATTACK
@@ -170,9 +170,9 @@ class _Model(model_mod.ModelBase):
         raging_blow_mastery_damage = gated(D.RAGING_BLOW_MASTERY)
         self.raging_blow_mastery_boss_damage = raging_blow_mastery_boss_damage = gated(D.RAGING_BLOW_BOSS_MASTERY)
         raging_blow_pct = self.skill_coefficient_base * (1 + raging_blow_mastery_damage / 100) + raging_blow_final_attack_addition
-        raging_blow_targets = 6 + basic_attack_target_increase
+        raging_blow_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.RAGING_BLOW_HITS
-        raging_blow_hits = hits1 if level >= hits_lvl else hits0
+        raging_blow_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Attack% bucket: Combo Attack (steady-state max stacks) + Spirit Blade (duty-cycle) ----
         self.combo_stacks = combo_stacks = 8 if level >= 118 else (7 if level >= 110 else 5)

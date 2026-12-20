@@ -203,11 +203,11 @@ class _Model(model_mod.ModelBase):
         sl = self.sl
 
         basic_lvl = sl.input_level(4)
-        self.skill_coefficient_base = D.SHOWDOWN_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.SHOWDOWN_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- level-resolved values of the rows ----
-        SHOWDOWN_TARGETS = 6 + basic_attack_target_increase
-        showdown_hits = _lv(level, D.SHOWDOWN_HITS)
+        SHOWDOWN_TARGETS = self.basic_targets(6) + basic_attack_target_increase
+        showdown_hits = self.basic_hits(_lv(level, D.SHOWDOWN_HITS))
         showdown_mastery = gated(D.SHOWDOWN_MASTERY)
         showdown_mastery_boss = gated(D.SHOWDOWN_MASTERY_BOSS)
         toxic_venom_mastery = gated(D.TOXIC_VENOM["mastery"])

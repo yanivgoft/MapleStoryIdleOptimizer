@@ -165,7 +165,7 @@ class _Model(model_mod.ModelBase):
 
         basic_lvl = self.sl.input_level(4)
         fof_curve = CV["FINAL_ORBITAL_FLAME"]
-        self.skill_coefficient_base = (fof_curve.base / 10) * self._factor(basic_lvl, fof_curve.fidx) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else (fof_curve.base / 10) * self._factor(basic_lvl, fof_curve.fidx) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets, ticks) ----
         SKILLS = self.skills = {}
@@ -323,10 +323,10 @@ class _Model(model_mod.ModelBase):
         fof_mastery = gated(D.FOF_MASTERY)
         self.fof_mastery_boss = fof_mastery_boss = gated(D.FOF_BOSS_MASTERY)
         fof_pct = self.skill_coefficient_base * (1 + fof_mastery / 100)
-        self.fof_targets_boss = D.FOF_BASE_TARGETS + basic_attack_target_increase
-        self.fof_targets_normal = D.FOF_BASE_TARGETS + basic_attack_target_increase + lion_basic_target
+        self.fof_targets_boss = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase
+        self.fof_targets_normal = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase + lion_basic_target
         h0, hl, h1 = D.FOF_HITS
-        fof_hits = h1 if level >= hl else h0
+        fof_hits = self.basic_hits(h1 if level >= hl else h0)
         fof_hit_b, fof_hit_n = self.hit_damage(fof_pct, True, 0.0, "boss"), self.hit_damage(fof_pct, True, 0.0, "normal")
 
         for key, s in SKILLS.items():

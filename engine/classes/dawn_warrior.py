@@ -193,7 +193,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.CV_BASE * self._factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CV_BASE * self._factor(basic_lvl, 21) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets, ticks, shares) ----
         SKILLS = self.skills = {}
@@ -337,9 +337,9 @@ class _Model(model_mod.ModelBase):
         cv_mastery = gated(D.CV_MASTERY)
         self.cv_mastery_boss = cv_mastery_boss = gated(D.CV_BOSS_MASTERY)
         cv_pct = self.skill_coefficient_base * (1 + cv_mastery / 100)
-        cv_targets = 6 + basic_attack_target_increase
+        cv_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.CV_HITS
-        cv_hits = h1 if level >= hl else h0
+        cv_hits = self.basic_hits(h1 if level >= hl else h0)
         cv_hit = self.hit_damage(cv_pct, True)
 
         # ---- Luna Divide: damage / targets / Master of the Sword's Final Damage multiplier ----

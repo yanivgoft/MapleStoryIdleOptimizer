@@ -316,7 +316,7 @@ class _Model(model_mod.ModelBase):
                 else:
                     assert p.hook == "max_damage_delta", p.hook
                     self.max_damage += d
-        self.skill_coefficient_base = D.BLAST_BASE * self.factor_eff(basic_lvl, 21, 4) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BLAST_BASE * self.factor_eff(basic_lvl, 21, 4) / 1000
         combat_orders_attack_avg = (D.COMBAT_ORDERS_ATTACK_PCT * self.co_u) if level >= co["attack_min_level"] else 0.0
 
         # ---- Helper rows (Final Attack, Maple Hero): own coefficients only, no independent DPS ----
@@ -335,9 +335,9 @@ class _Model(model_mod.ModelBase):
         blast_mastery_damage = gated(D.BLAST_MASTERY)
         self.blast_mastery_boss_damage = blast_mastery_boss_damage = gated(D.BLAST_BOSS_MASTERY)
         blast_pct = self.skill_coefficient_base * (1 + blast_mastery_damage / 100) + blast_final_attack_addition
-        blast_targets = 6 + basic_attack_target_increase
+        blast_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.BLAST_HITS
-        blast_hits = hits1 if level >= hits_lvl else hits0
+        blast_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved) ----
         SKILLS = self.skills = {}
@@ -383,7 +383,7 @@ class _Model(model_mod.ModelBase):
         vessel_of_light_pct = (coeff_pct(vol["base"], vol["fidx"], True, vol["step"]) + gated(vol["gated"])) if unlocked("VESSEL_OF_LIGHT") else 0.0
         # PROC RULE (2026-11-04): the 15% rolls once per basic ATTACK per ENEMY HIT -> 1-(1-c)^N activations per attack
         # (boss / PvP N=1; normal N = 6+Basic Attack Target Increase capped by Max Enemies Hit), blended by time per branch.
-        vol_n = min(6 + basic_attack_target_increase, max_enemies_hit)
+        vol_n = min(self.basic_targets(6) + basic_attack_target_increase, max_enemies_hit)
         vol_u_boss = min(1.0, vol["duration"] * vol["proc_chance"] * blast_per_second_avg)
         vol_u_normal = min(1.0, vol["duration"] * (1 - (1 - vol["proc_chance"]) ** vol_n) * blast_per_second_avg)
         self.vessel_of_light_uptime = vessel_of_light_uptime = (

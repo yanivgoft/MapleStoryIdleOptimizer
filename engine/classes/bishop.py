@@ -104,7 +104,7 @@ class _Model(model_mod.ModelBase):
         """Enemies one attack of this skill hits: 1 vs boss/PvP, the skill's own target count (capped by Max Enemies In Range) vs normal."""
         if self.monster_type == "pvp":
             return 1
-        targets = 6 + self.basic_attack_target_increase if key == "BIG_BANG" else self.normal_targets.get(key, 1)
+        targets = self.basic_targets(6) + self.basic_attack_target_increase if key == "BIG_BANG" else self.normal_targets.get(key, 1)
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):
@@ -190,12 +190,12 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.BIG_BANG_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BIG_BANG_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Big Bang (basic attack) and the level-resolved damage rows ----
         big_bang_mastery = gated(D.BIG_BANG_MASTERY)
         big_bang_boss_mastery = gated(D.BIG_BANG_BOSS_MASTERY)
-        big_bang_hits = self.big_bang_hits = self.tier(D.BIG_BANG_HITS)
+        big_bang_hits = self.big_bang_hits = self.basic_hits(self.tier(D.BIG_BANG_HITS))
         SKILLS = self.skills = {}
         self.normal_targets = {}
         for key, t in D.SKILL_TEMPLATES.items():
@@ -484,7 +484,7 @@ class _Model(model_mod.ModelBase):
                     # N x chance (the rule of the other no-limit procs, Toxic Venom / Bolt Surplus)
                     return n * chance if linear else dmg.q_roll(chance, n)
                 hit_rates = {k: tf_hit_rate(k) for k in ("ANGEL_RAY", "GENESIS")}
-                x = big_bang_per_second * q(6 + self.basic_attack_target_increase)
+                x = big_bang_per_second * q(self.basic_targets(6) + self.basic_attack_target_increase)
                 x += (cast_rate - sum(hit_rates.values())) * chance
                 x += sum(rt * q(self.normal_targets[k]) for k, rt in hit_rates.items())
                 return x

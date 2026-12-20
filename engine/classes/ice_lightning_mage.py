@@ -75,7 +75,7 @@ class _Model(model_mod.ModelBase):
         """Enemies one attack of this skill hits: 1 vs boss/PvP, the skill's own target count (capped by Max Enemies In Range) vs normal."""
         if self.monster_type == "pvp":
             return 1
-        targets = 6 + self.basic_attack_target_increase if key == "CHAIN_LIGHTNING" else self.normal_targets.get(key, 1)
+        targets = self.basic_targets(6) + self.basic_attack_target_increase if key == "CHAIN_LIGHTNING" else self.normal_targets.get(key, 1)
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):
@@ -165,12 +165,12 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.CHAIN_LIGHTNING_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CHAIN_LIGHTNING_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Chain Lightning (basic attack) and the level-resolved damage rows ----
         chain_lightning_mastery = gated(D.CHAIN_LIGHTNING_MASTERY)
         chain_lightning_boss_mastery = gated(D.CHAIN_LIGHTNING_BOSS_MASTERY)
-        chain_lightning_hits = self.tier(D.CHAIN_LIGHTNING_HITS)
+        chain_lightning_hits = self.basic_hits(self.tier(D.CHAIN_LIGHTNING_HITS))
         self.chain_lightning_hits = chain_lightning_hits
         SKILLS = self.skills = {
             "CHAIN_LIGHTNING": dict(job_step=4, cooldown=None, hits=chain_lightning_hits, base=None, fidx=None, scales=True,
@@ -415,7 +415,7 @@ class _Model(model_mod.ModelBase):
                 # q = 1-(1-c)^N (one proc per attack at most, shared ICD).  Steady-state rate X/(1+ICD*X), X = sum(attack rate x triggers per
                 # cast x q), per branch (boss/PvP N=1, normal N=min(attack's targets, max_enemies_hit)), time-weighted like every other row.
                 def roll(source, branch, chance=proc):
-                    targets = (6 + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
+                    targets = (self.basic_targets(6) + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
                                else D.NORMAL_MONSTER_TARGETS[source])
                     n = fight.cap_targets(targets) if branch == "normal" and monster_type != "pvp" else 1
                     return dmg.q_roll(chance, n)

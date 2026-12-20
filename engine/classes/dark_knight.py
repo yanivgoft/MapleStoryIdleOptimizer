@@ -197,7 +197,7 @@ class _Model(model_mod.ModelBase):
         self.monster_dmg_bonus = 0.0
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.DARK_IMPALE_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.DARK_IMPALE_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack, Advanced Final Attack, Maple Hero, Evil Eye Shock Enhancement): own coefficients only ----
         fa, afa, mh, ese = D.FINAL_ATTACK, D.ADVANCED_FINAL_ATTACK, D.MAPLE_HERO, D.EVIL_EYE_SHOCK_ENH
@@ -217,9 +217,9 @@ class _Model(model_mod.ModelBase):
         dark_impale_mastery_damage = gated(D.DARK_IMPALE_MASTERY)
         self.dark_impale_mastery_boss_damage = dark_impale_mastery_boss_damage = gated(D.DARK_IMPALE_BOSS_MASTERY)
         dark_impale_pct = self.skill_coefficient_base * (1 + dark_impale_mastery_damage / 100) + dark_impale_final_attack_addition
-        dark_impale_targets = 6 + basic_attack_target_increase
+        dark_impale_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.DARK_IMPALE_HITS
-        dark_impale_hits = hits1 if level >= hits_lvl else hits0
+        dark_impale_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Attack% buffs: Hex of the Evil Eye + Dark Resonance + Cross Over Chains + Hyper Body (live Attack% buffs, summed additively) ----
         eye_base, eye_lvl, eye_mult = D.EVIL_EYE_COOLDOWN

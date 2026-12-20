@@ -173,7 +173,7 @@ class _Model(model_mod.ModelBase):
 
         basic_lvl = self.sl.input_level(4)
         fs_curve = CV["FAIRY_SPIRAL"]
-        self.skill_coefficient_base = (fs_curve.base / 10) * self._factor(basic_lvl, fs_curve.fidx) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else (fs_curve.base / 10) * self._factor(basic_lvl, fs_curve.fidx) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets) ----
         SKILLS = self.skills = {}
@@ -312,9 +312,9 @@ class _Model(model_mod.ModelBase):
         fs_mastery = gated(D.FS_MASTERY)
         self.fs_mastery_boss = fs_mastery_boss = gated(D.FS_BOSS_MASTERY)
         fs_pct = self.skill_coefficient_base * (1 + fs_mastery / 100)
-        self.fs_targets = D.FS_BASE_TARGETS + basic_attack_target_increase
+        self.fs_targets = self.basic_targets(D.FS_BASE_TARGETS) + basic_attack_target_increase
         h0, hl, h1 = D.FS_HITS
-        fs_hits = h1 if level >= hl else h0
+        fs_hits = self.basic_hits(h1 if level >= hl else h0)
         fs_hit_b, fs_hit_n = self.hit_damage(fs_pct, True, 0.0, "boss"), self.hit_damage(fs_pct, True, 0.0, "normal")
 
         hits_of = {key: self.skill_hit(s) for key, s in SKILLS.items()}

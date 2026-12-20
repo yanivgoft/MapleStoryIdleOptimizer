@@ -175,7 +175,7 @@ class _Model(model_mod.ModelBase):
         self.crit_damage_bonus = 0.0
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.EASTON_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.EASTON_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Maple Hero + Ahoy Mateys helpers (own coefficients; they multiply the rows named in the ratio tables) ----
         mh, am = D.MAPLE_HERO, D.AHOY_MATEYS
@@ -221,9 +221,9 @@ class _Model(model_mod.ModelBase):
         self.stf_n = stf_n = stun_pin["stunfracN"]
 
         # ---- Basic attack (Eight-Legs Easton) ----
-        eight_legs_easton_targets = 6 + basic_attack_target_increase
+        eight_legs_easton_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.EASTON_HITS
-        EIGHT_LEGS_EASTON_HITS = hits1 if level >= hits_lvl else hits0
+        EIGHT_LEGS_EASTON_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
         eight_legs_easton_mastery_damage = gated(D.EASTON_MASTERY)
         self.easton_boss_mastery = eight_legs_easton_mastery_boss_damage = gated(D.EASTON_BOSS_MASTERY)
         eight_legs_easton_pct = self.skill_coefficient_base * (1 + eight_legs_easton_mastery_damage / 100)
