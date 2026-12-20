@@ -10,8 +10,8 @@ from engine.common.peach import Peach, encounter
 from engine.classes import fp_mage
 
 
-def lava(chapter, hits=None, shield=3000):
-    timeline = SimpleNamespace(shield_ms=shield, casts=[])
+def lava(chapter, hits=None, shield=3000, cycles=()):
+    timeline = SimpleNamespace(shield_ms=shield, casts=[], shield_durations=cycles)
     content = SimpleNamespace(content_type="Chapter Boss", chapter=chapter, timeline=timeline)
     model = SimpleNamespace(DATA=SimpleNamespace(__name__="test"), level=200, content=content, content_type=content.content_type,
                             art_effects=SimpleNamespace(rows={"flaming_lava": 8}, equipped={}))
@@ -37,6 +37,25 @@ class LavaTests(unittest.TestCase):
         self.assertAlmostEqual(removed.factor(51000, 12, True), 1.6)
         self.assertAlmostEqual(lava(44, [17000]).factor(29300, 12, True), 1.6)
         self.assertAlmostEqual(lava(44).factor(29300, 12, True), 1.6 * 1.04)
+
+    def test_damage_breaks_each_pool_separately(self):
+        from engine.common.shields import Pool, ShieldTrace
+        pool = Pool(100)
+        self.assertEqual(pool.absorb(60), (60, 0))
+        self.assertEqual(pool.absorb(70), (40, 30))
+        self.assertEqual(pool.absorb(1), (0, 1))
+        trace = ShieldTrace(31, 1000, ((25999, 500), (26000, 60), (26200, 70), (51999, 100)))
+        cycles = trace.durations(70000)
+        self.assertEqual(cycles, (201, 1000))
+        replay = lava(31, [26300, 51200], cycles=cycles)
+        self.assertEqual(replay.peach.trace["dispels"][0][0], 51200)
+        self.assertTrue(replay.shield_active(26200, None))
+        self.assertFalse(replay.shield_active(26201, None))
+        self.assertFalse(replay.shield_active(51201, 51200))
+        fixed = ShieldTrace(44, 1000, ((29300, 100), (29400, 150)))
+        replay = lava(44, cycles=fixed.durations(70000))
+        self.assertTrue(replay.shield_active(29400, 29301))
+        self.assertFalse(replay.shield_active(29401, None))
 
     def test_venom_is_not_refreshed_by_later_hits(self):
         from engine.classes import night_lord

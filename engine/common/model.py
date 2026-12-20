@@ -114,6 +114,10 @@ class ModelBase:
         if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= MAX_TIMED_FIGHT:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
+            from .shields import ShieldTrace
+            trace = inp.d.get("_shield_trace")
+            if isinstance(trace, ShieldTrace) and self.content_type == "Chapter Boss" and trace.chapter == ct.chapter:
+                ct.timeline.shield_durations = trace.durations(ct.timeline.duration)
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
         if inp.raw("_timeline_only"):             # the potion choice enumerates its candidates from the bare timeline (engine/common/potion.py)
             from .potion import TimelineOnly

@@ -30,6 +30,10 @@ def encounter(content):
     ident = table()["encounters"].get(mode, {}).get(key)
     profile = table()["profiles"].get(ident)
     shield = getattr(getattr(content, "timeline", None), "shield_ms", 0)
+    cycles = getattr(getattr(content, "timeline", None), "shield_durations", ()) if profile else ()
+    if profile and cycles:
+        return dict(profile, buffs=[dict(b, cycles=cycles) if b["state"] == "Shield" else b
+                                    for b in profile["buffs"]])
     if profile and shield and any(b["state"] == "Shield" for b in profile["buffs"]):
         return dict(profile, buffs=[dict(b, duration=shield) if b["state"] == "Shield" else b
                                     for b in profile["buffs"]])
@@ -83,7 +87,9 @@ def casts(buffs, split, end):
             if b["root"] == 9107330 and b["skill"] != 9107331 + n % 2:
                 continue
             start = offset + int((b["ticks"] or [0])[0])
-            yield start, start + b["duration"], b["state"]
+            cycles = b.get("cycles", ())
+            duration = cycles[n] if n < len(cycles) else b["duration"]
+            yield start, start + duration, b["state"]
 
 
 def skill_cases(buffs, hits, split, end):
