@@ -1,3 +1,4 @@
+import type { Replay } from "./lib/companionPlans";
 import type { ClassInfo, ClassSchema, ComputeResult, FieldError, Values } from "./types";
 import type { SensPart, SensitivityMeta, SensitivityResult } from "./lib/sensitivity";
 import type { CubeRow, CubesMeta, CubesResult, GearPayloadRow, RowRef } from "./lib/cubes";
@@ -173,6 +174,10 @@ export const api = {
   async defaults(id: string, contentType: string): Promise<Values> {
     if (MOCK) return (await fixture<Record<string, Values>>(`${id}.defaults`))[contentType];
     return request<Values>(`/api/classes/${encodeURIComponent(id)}/defaults?content_type=${encodeURIComponent(contentType)}`);
+  },
+  async companionReplay(id: string, inputs: Record<string, unknown>, signal: AbortSignal) {
+    return request<Record<string, Replay>>(`/api/classes/${encodeURIComponent(id)}/companion-replay`,
+      {method: "POST", body: JSON.stringify(inputs)}, signal);
   },
   async compute(id: string, inputs: Record<string, unknown>, signal?: AbortSignal): Promise<ComputeResult> {
     if (MOCK) {

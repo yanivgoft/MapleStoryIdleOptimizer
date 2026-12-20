@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import "./sensitivity.css";
 import { api, MOCK } from "../api";
-import { planCompanions } from "../lib/companionPlans";
+import { planCompanions, replayWorldBoss } from "../lib/companionPlans";
 import "./companions.css";
 import { useSensitivity, type SensStatus } from "../lib/useSensitivity";
 import type { SensPart, SensitivityResult } from "../lib/sensitivity";
@@ -117,6 +117,13 @@ export function CompanionsView({ schema, state, onState, result, status, support
                     <td>
                       <span className="label-main">{v.name}</span>
                       {v.gain?.summon_time_s != null && <span className="sub"> · summon at {v.gain.summon_time_s.toFixed(1)} s</span>}
+                      {v.gain?.replay && <details>
+                        <summary>Rotation details</summary>
+                        <p>Plan from {v.gain.replay.source}
+                          {v.gain.replay.potion != null && <> · MP potion at {v.gain.replay.potion}%</>}</p>
+                        <ol>{v.gain.replay.casts.map(([name, seconds], i) =>
+                          <li key={i}>{seconds.toFixed(2)} s · {name}</li>)}</ol>
+                      </details>}
                       {v.chosen && <span className="chip ok">chosen</span>}
                       {v.best && <span className="chip warn">best for {state.contentType}</span>}
                     </td>
@@ -162,7 +169,7 @@ export function CompanionsView({ schema, state, onState, result, status, support
             Damage multiplier by level: 60/64/68/72/75/78/81/84/87/90% (90% from Lv10 on), +25% Final Damage at Lv5, Lv8 and Lv10.
           </li>
           <li>
-            {state.contentType === "World Boss" && <>Support buffs are worth more when they overlap your burst. Rankings use the current player rotation and estimate damage inside each summon window. </>}
+            {state.contentType === "World Boss" && <>Support buffs are worth more when they overlap your burst. Quick rankings use the current rotation. Optimized rankings replay each plan with every owned companion, including its own MP recovery and speed effects. </>}
             &quot;DPS it adds&quot; compares the companion with having none, in the current content type. Status Effect Damage and Companion Summoning Time Increase % are stats, so they stay on the Calculator
             {onOpenCalculator && (
               <>
@@ -219,18 +226,27 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
     abort.current = null;
     setSearch(undefined);
   }
+  const world = state.contentType === "World Boss" && inputs?.timeline_mode !== "Average";
   async function optimize() {
     if (!classId || !inputs || !result?.companions) return;
     const controller = new AbortController();
     abort.current = controller;
     const {signal} = controller;
     try {
-      const companions = await planCompanions(result.companions, result.normal_weight, (name, level) => {
+      const compute = (name: string, level: number) => {
         signal.throwIfAborted();
         setSearch({key, running: true, label: name === "None" ? "Calculating baseline…" : "Optimizing " + name + "…"});
         return api.compute(classId, {...inputs, companion_choice: name, companion_level: level}, signal);
-      });
-      if (!signal.aborted) setSearch({key, label: "Individual rotations", result: {...result, companions}});
+      };
+      const companions = world
+        ? await replayWorldBoss(result.companions, (await compute("None", 0)).total_dps, (name, level, levels) => {
+          signal.throwIfAborted();
+          setSearch({key, running: true, label: "Testing " + name + "’s rotation with all owned companions…"});
+          return api.companionReplay(classId, {...inputs, companion_choice: name, companion_level: level,
+            companion_levels: levels}, signal);
+        })
+        : await planCompanions(result.companions, result.normal_weight, compute);
+      if (!signal.aborted) setSearch({key, label: world ? "Best tested rotations" : "Individual rotations", result: {...result, companions}});
     } catch {
       if (!signal.aborted) setSearch({key, label: "Couldn’t finish the comparison. Quick rankings are shown."});
     } finally {
@@ -240,7 +256,8 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
   return (<>
     {on && !MOCK && result?.companions?.ranking.length && !stale && !pending && !status.loading ?
       <section className="card">
-        <p>Compare each owned companion with its own skill and summon timing. This runs the calculator once per companion and once without one.</p>
+        <p>{world ? "Try every owned companion on each rotation and keep its best score. Expand the details to reproduce the timing. Equipping a companion alone won’t apply the plan."
+          : "Compare each owned companion with its own skill and summon timing. This runs the calculator once per companion and once without one."}</p>
         <button type="button" onClick={current?.result || current?.running ? reset : optimize}>
           {current?.result ? "Show quick rankings" : current?.running ? "Cancel comparison" : "Optimize each rotation"}
         </button> <span role="status">{current?.label}</span>

@@ -72,3 +72,11 @@ Bishop 806420 watches HP at 100 ms intervals and requires at least 30% for its A
 ### Reproducing a comparison
 
 Run tests/golden/test_companion_audit.py and tests/golden/test_bishop_support.py with the project interpreter. For manual validation record the preset, companion level, artifacts and stars, potion threshold, first skill times, summon time, KO banners and cumulative score every five seconds. Compare the same rotation first, then independently optimize every candidate. Test summon shifts of at least one video sampling interval. A ranking that flips inside the measurement uncertainty is a practical tie.
+
+## World Boss rotation comparison
+
+The optional comparison in Companions starts with a no-companion run. Each owned companion then supplies one independently optimized plan. The planner revisits attack timing around the selected summon after skill placement and the Music Box search. The additional pass tests up to twelve single changes, prioritizing longer cooldowns. It keeps a change only when the evaluated objective improves for that potion setting. Potion timing may be reconsidered afterward.
+
+The companion-replay API receives a validated preset, source companion and owned levels. It derives holds internally and replays the same floors, summon and potion threshold for every owned target. A floor sets the earliest possible start. Actual cast times can differ because MP, haste, animation locks and cooldowns are recalculated. See Rotation details for the recipient's resulting casts. Equipping the companion in Calculator reruns the individual planner and does not import the alternate plan.
+
+For N owned companions the browser requests N plans sequentially and compares N squared modeled scores. A missing replay invalidates the comparison. Each candidate keeps its best result, preferring its own plan on exact ties. The highest score is the best tested option, with no global optimality guarantee. The time cost is highest for Fire/Poison and large rosters. Quick rankings and other content modes keep their existing workflow.
