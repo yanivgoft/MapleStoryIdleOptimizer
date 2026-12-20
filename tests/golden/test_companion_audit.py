@@ -17,6 +17,23 @@ class CompanionAudit(unittest.TestCase):
         self.assertEqual(len(count("basic")), 2)
         self.assertEqual(len(count("any")), 3)
 
+    def kit(self, name, duration=12):
+        from engine.common.companion import ck
+        from engine.common.timeline import schedule_rows
+        from types import SimpleNamespace
+        rows = [r for r in ck.rows_with_keys() if r["comp"] == name and r["maxlvl"] > 10]
+        clock = SimpleNamespace(snapshot=lambda _: (0, 0, 1))
+        return {r["id"]: r for r in schedule_rows(clock, rows, name, 10, 6, duration, ck.cast_root)}
+
+    def test_warriors_and_mages(self):
+        from engine.common.timeline import ally_rotation
+        for name, skill, delay in [("Hero", 801440, 1000), ("Paladin", 802430, 700)]:
+            cast = next(c for c in ally_rotation(name, 10, 0, 12000) if c.skill == skill)
+            self.assertEqual(cast.events[0] - cast.start, delay)
+        self.assertEqual(len(self.kit("FP Mage")["a2"]["impacts"]), 3)
+        self.assertGreater(self.kit("IL Mage")["a3_taken"]["impacts"][0], 0)
+        self.assertTrue(self.kit("Dark Knight")["a3"]["impacts"])
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

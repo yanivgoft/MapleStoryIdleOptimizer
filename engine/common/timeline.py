@@ -514,6 +514,8 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
+    if choice == "Dark Knight":
+        speed = 100 * (actions_per_second(speed, 25) - 1)  # 803450, self
     if choice == "Bishop":
         # Big Bang 806410 selects operation 1 only at 500[1]. Earlier
         # ticks play effects. Preserve the raw animation table for inspection.
@@ -533,10 +535,13 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     from .ally_impact import scheduled
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
+    ticks = {i: [] for i in range(4)}
     offsets = {i: [] for i in range(4)}
     for c in casts:
         if c.events:
-            offsets[c.skill % 100 // 10 - 1].append(c.events[0] / 1000)
+            slot = c.skill % 100 // 10 - 1
+            offsets[slot].append(c.events[0] / 1000)
+            ticks[slot].extend(t / 1000 for t in c.events)
     result = []
     for row in rows:
         if choice == "Bishop" and getattr(timeline, "bishop", None) and row["id"] == "p2":
@@ -549,6 +554,9 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
+            if choice == "FP Mage" and key == "a2":
+                # 805430 repeats operation 1 three times, with three lines each.
+                row = dict(row, impacts=[t + 1 for t in ticks[slot]], atk=1)
         result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 
