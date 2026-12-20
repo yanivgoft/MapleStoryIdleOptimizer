@@ -23,6 +23,17 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual([c.start for c in casts[:5]], [0, 1000, 1833, 2666, 3666])
         self.assertEqual(casts[1].events, (1417,))
 
+    def test_night_lord_operations(self):
+        from engine.common.ally_impact import scheduled
+        from engine.common.movement import Motion
+        def apply(key):
+            return scheduled(dict(comp="Night Lord", id=key, impacts=[1.]), Motion(3000, 0, 0, 2000), 6)
+        self.assertEqual(apply("special_b")["pct"], 2400)
+        self.assertEqual(apply("special_n")["pct"], 800)
+        self.assertEqual(apply("a2")["impacts"], [1.26])
+        self.assertEqual(apply("a2")["atk"], 1)
+        self.assertEqual(apply("a3_b")["impacts"], [2.2])
+
     def test_burst_boundaries(self):
         from engine.common.world_boss import Golem
         from types import SimpleNamespace

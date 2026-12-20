@@ -511,6 +511,7 @@ def ally_rotation(choice, level, speed, duration):
 
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
+    from .ally_impact import scheduled
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
     offsets = {i: [] for i in range(4)}
@@ -525,7 +526,7 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
-        result.append(row)
+        result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 
 # (SOURCES: engine/data/timeline_rules.py)
