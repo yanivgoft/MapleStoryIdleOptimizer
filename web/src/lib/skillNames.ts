@@ -5,6 +5,7 @@ import companions from "./companionCasts.json";
 export interface Named {
   id: number;
   name: string;
+  basic?: boolean; // the filler attack
 }
 export const kits: Record<string, Named[]> = players;
 export const allies: Record<string, Named[]> = companions;
