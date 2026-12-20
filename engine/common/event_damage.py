@@ -314,9 +314,15 @@ def project(model, inputs):
         model.comp_host.update(player_boss=model.pb_total, player_norm=model.pn_total,
                                player_basic_boss=rows[basic][0], player_basic_norm=rows[basic][1],
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
+        if golem:
+            model.comp_host["damage_window"] = golem.damage_window(model.pb_total)
     if model.comp_host and cr:
+        # Only reselect on a single phase with no summon-dependent player
+        # windows. The companion search itself respects manual summon pins.
+        reselect = golem and not horn and not model.sens.get("comp_pin")
         model.companion_result = companion.run(model.comp_host, model.companion_choice, model.companion_level,
-                                               model.summon_time_inc, pin=(cr["s"], cr["E"]))
+                                               model.summon_time_inc, pin=None if reselect else (cr["s"], cr["E"]))
+        cr = model.companion_result
         model.companion_dps = model.companion_result["comp_blend_dps"]
     model.total_dps = model.player_dps + model.companion_dps
     info = dict(delayed_hits=delayed, potions=[(time, amount) for time, amount in t.potions if time < end],

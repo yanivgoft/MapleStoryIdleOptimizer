@@ -410,11 +410,22 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     # action economy
     ACT = sum(casts(r) for r in rows if r["action"] == 1 and ct_ok(r))
 
+    # Engine World Boss samples include the actual burst, KO and defence
+    # windows. Keep the workbook and the companion's own stats time-based.
+    window = h.get("damage_window")
+    covered = window(s, s + W) if window else None
+    weight_player = False
+
     # stat-like rows: average effective value per code and group
     def row_avg(r, ba=None, atkc=None):
         k = r["kind"]
         if k == "stat":
             N = casts(r)
+            if weight_player and covered and "impacts" in r:
+                times = r["impacts"][:N]
+                active = sum(window(s + a, s + min(a + r["dur"], b))
+                             for a, b in zip(times, times[1:] + [W]))
+                return r["val"] * active / covered
             up = _uptime(r, N, W)
             return r["val"] * up
         if k == "stack":
@@ -628,6 +639,7 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         dmg = h["unit"] * core * (BAS * rc["bdR"] + skratio * rc["sdR"] * (hit + dot + tf * (ech + stn + procs_d)))
         dmg *= (1 if pvp else 1 + pct / 100) * extra
         # player uplift
+        weight_player = branch == "b" and window is not None
         rp = ratios("p", branch)
         core_p = (((1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)) * rp["fdR"] * rp["crR"]
                   * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
@@ -636,7 +648,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
         share = pb / pl if pl > 0 else 0.0
         ratio_p = core_p * (share * rp["bdR"] * as_ratio + (1 - share) * rp["sdR"])
-        out[branch] = (dmg, pl * W * (ratio_p - 1) * tf)
+        exposed = covered if weight_player else pl * W * tf
+        out[branch] = (dmg, exposed * (ratio_p - 1))
+        weight_player = False
     return out["b"][0], out["n"][0], out["b"][1], out["n"][1], 0.0
 
 

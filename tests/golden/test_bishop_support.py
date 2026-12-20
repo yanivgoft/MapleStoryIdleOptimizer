@@ -16,6 +16,29 @@ class BishopSupportTests(unittest.TestCase):
             self.assertEqual(basic.events, (basic.start + offset,))
             self.assertEqual(casts[0].release - casts[0].start, 600 if level == 2 else 500)
 
+    def test_burst_boundaries(self):
+        from engine.common.world_boss import Golem
+        from types import SimpleNamespace
+        # 10 DPS uniform plus 90 DPS of impacts, over ten seconds.
+        clock = SimpleNamespace(end=10000, landed={1000: 30, 2000: 60})
+        damage = Golem.damage_window(clock, 100)
+        self.assertEqual(damage(1, 2), 310)
+        self.assertEqual(damage(2, 3), 610)
+        self.assertEqual(damage(0, 10), 1000)
+
+    def test_equipped_matches_comparison(self):
+        for summon in (0, 28):
+            inputs = dict(fp_mage.defaults("World Boss"), level=200, attack_speed=57.3,
+                          companion_summon_time_increase_pct=40, companion_choice="Bishop",
+                          companion_level=10, companion_levels={}, timeline_summon=summon,
+                          timeline_hold=(), timeline_potion=None)
+            base = sensitivity._Base(inputs, class_module=fp_mage, naive=False)
+            ranking = sensitivity.companion_table(base, 10)
+            bishop = next(r for r in ranking["rows"] if r["name"] == "Bishop")
+            self.assertAlmostEqual(bishop["companion_dps"] / base.model.companion_dps, 1)
+            if summon:
+                self.assertEqual(base.model.companion_result["s"], summon)
+
     def test_comparison_without_equipped_companion(self):
         inputs = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="None",
                       companion_level=0, timeline_hold=(), timeline_potion=None)

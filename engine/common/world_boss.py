@@ -83,6 +83,7 @@ class Golem:
         self.weights = {}
         self.extra_ratio = {}
         self.increment = defaultdict(float)
+        self.landed = defaultdict(float)
 
     def factors(self, at, drain=False):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
@@ -159,6 +160,7 @@ class Golem:
                 self.increment[at] += base * regular * self.extra_ratio[key]
             # Retry for Defence Up on the first successful dispel.
             result += base * defense
+            self.landed[at] += base * defense
         return result
 
     def report(self, player_dps):
@@ -181,3 +183,18 @@ class Golem:
                     regular_only=attack - self.totals["weakness"], remove_attack=attack,
                     remove_defense=player_dps, expected=attack + defense / 2,
                     hex_step=self.hex_step, defense_factor=self.factor)
+
+    def damage_window(self, player_dps):
+        """Player damage inside a half-open interval in seconds, including uniform rows."""
+        times = sorted(self.landed)
+        prefix = [0.]
+        for at in times:
+            prefix.append(prefix[-1] + self.landed[at])
+        uniform = max(0., player_dps - prefix[-1])
+
+        def damage(start, stop):
+            a, b = round(start * 1000), round(stop * 1000)
+            timed = prefix[bisect_left(times, b)] - prefix[bisect_left(times, a)]
+            return timed * self.end / 1000 + uniform * (b - a) / 1000
+
+        return damage
