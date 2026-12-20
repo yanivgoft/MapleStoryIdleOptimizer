@@ -26,7 +26,7 @@ class ShieldTrace:
     """Pre-dispel incoming final lines, including any applicable companion damage.
 
     Each pair is (time_ms, damage). The trace must match the exact build being
-    checked. The app never guesses maximum HP from provisional tier estimates.
+    checked. Measured traces override provisional estimates.
     """
     chapter: int
     maximum_hp: float
@@ -57,3 +57,36 @@ class ShieldTrace:
                     raise ValueError("Shield damage must be chronological")
             result.append(expiry - start)
         return tuple(result)
+
+
+# Provisional MaxHp * tier / 1000 from Research/boss-stats.csv.
+ESTIMATED_HP = {31: 2.70310068082824e16, 44: 2.38038515691324e21}
+
+
+def estimate(model, inputs):
+    """Estimate pre-dispel pools using a dry rotation with the same decisions."""
+    from .factors import legacy_clamp_enabled
+    ct = model.content
+    if (ct.content_type != "Chapter Boss" or ct.chapter not in SHIELDS or legacy_clamp_enabled()
+            or "timeline_shield" in inputs or hasattr(ct.timeline, "shield_durations")
+            or not {"flaming_lava", "peach_tree"}.intersection(model.art_effects.equipped)):
+        return
+    # Pin the already selected potion and hold plan. timeline_shield also stops recursion.
+    probe = type(model)(dict(inputs, timeline_shield=0, _probe=True, typed_includes_artifacts=False))
+    end = ct.timeline.duration
+    multiplier = 1 + model.art_effects.rows["flaming_lava"] * .075
+    remainder = probe.total_dps
+    lines = []
+    for _, samples, (boss, _) in probe.probe["rows"].values():
+        mass = sum(w for _, w in samples)
+        if mass > 0 and boss > 0:
+            remainder -= boss
+            scale = boss * end / 1000 * multiplier / mass
+            lines.extend((at, w * scale) for at, w in samples if w > 0)
+    # Spread untimed passives and companion damage in 100 ms intervals.
+    if remainder > 0:
+        lines.extend((at, remainder * multiplier / 10) for at in range(99, end, 100))
+    trace = ShieldTrace(ct.chapter, ESTIMATED_HP[ct.chapter], tuple(sorted(lines)))
+    ct.timeline.shield_durations = trace.durations(end)
+    times = ", ".join(f"{ms / 1000:g}s" for ms in ct.timeline.shield_durations)
+    ct.notes.append(f"Estimated shield lifetimes before dispel ({times}) use provisional boss HP and simulated damage.")

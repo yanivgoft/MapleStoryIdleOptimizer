@@ -62,6 +62,8 @@ class ModelBase:
             self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")
         if self.content.timeline:
             from .event_damage import project
+            from .shields import estimate
+            estimate(self, inputs)
             project(self, inputs)
 
     # ------------------------------------------------------------------------------------------------------------------

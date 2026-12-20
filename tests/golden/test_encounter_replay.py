@@ -26,7 +26,19 @@ class ReplayTest(unittest.TestCase):
                                                    timeline_mode="Timeline", artifacts=[dict(key="flaming_lava", star=0)]))
             report = replay(dict(case, shield=dict(maximum_hp=1000, lines=[[26000, 60], [26200, 70], [51999, 100]])))
             self.assertEqual(report["natural_shield_durations_ms"], (201, 1000))
-            self.assertGreater(report["difference"], 0)
+            # A tiny measured pool breaks sooner than the estimated chapter pool.
+            self.assertLess(report["difference"], 0)
+
+    def test_estimated_shields(self):
+        from engine.classes import hero
+        from unittest.mock import patch
+        for chapter, full in ((31, (25000, 19000)), (44, (24000, 16700))):
+            inputs = dict(hero.defaults("Chapter Boss"), chapter_stage=str(chapter), level=200,
+                          timeline_mode="Timeline", artifacts=[dict(key="flaming_lava", star=0)])
+            self.assertEqual(hero.model(inputs).content.timeline.shield_durations, full)
+            with patch.dict("engine.common.shields.ESTIMATED_HP", {chapter: 1}):
+                durations = hero.model(inputs).content.timeline.shield_durations
+                self.assertTrue(all(0 < d < limit for d, limit in zip(durations, full)))
 
 
 if __name__ == "__main__":
