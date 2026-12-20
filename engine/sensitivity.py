@@ -422,6 +422,14 @@ def _level_average(base, key, cur, new, spec, probes=None):
         sens = _stat_sens(base, key, cur, probe)
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
+        # Higher MP costs can invalidate the baseline potion and hold plan.
+        # On a loss, compare with an independently scheduled rotation at the
+        # same skill level. Keep real losses when both plans lose damage.
+        if r < 1 and base.model.content.timeline:
+            raw = {k: v for k, v in base.typed_inputs.items() if k not in ("timeline_hold", "timeline_potion")}
+            raw[key] = _num(raw.get(key)) + amount * (new - cur)
+            fresh = _Base(raw, naive=base.naive, class_module=base.module)
+            r = max(r, base.weighted_ratio(fresh.boss_only, fresh.normal_only))
         per_level.append((r - 1) / amount)
     mean = 1 + sum(per_level) / len(per_level)
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
