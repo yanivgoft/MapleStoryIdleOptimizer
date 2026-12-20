@@ -16,6 +16,14 @@ class EncounterClocks(unittest.TestCase):
                 self.assertEqual(content.boss_appear_time("Breakthrough", ch), 20)
                 self.assertEqual(content.compute_fight_duration("Breakthrough", ch), end)
 
+    def test_single_boss_clear(self):
+        with factors.legacy_clamp(False):
+            for ch in (3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19):
+                p = dict(fp_mage.defaults("Breakthrough"), chapter_stage=f"{ch}-10", timeline_mode="Average")
+                m = fp_mage.model(p)
+                self.assertEqual((m.normal_weight, m.content.boss_appear), (0, 0))
+                self.assertEqual(m.fight_duration, {3: 40, 4: 55}.get(ch, 70))
+
     def test_final_stage(self):
         with factors.legacy_clamp(False):
             for stage in ("31-15", "44-20"):
@@ -27,7 +35,7 @@ class EncounterClocks(unittest.TestCase):
                     self.assertEqual(inputs["content_type"], "Breakthrough")
                     self.assertEqual(model.result()["total_dps"],
                                      fp_mage.compute(dict(inputs, content_type="Chapter Boss"))["total_dps"])
-            for stage in ("31-14", "44-19", "3-10", "31", "bad"):
+            for stage in ("31-14", "44-19", "3-9", "31", "bad"):
                 self.assertFalse(content.trial_finale(dict(content_type="Breakthrough", chapter_stage=stage)))
 
 

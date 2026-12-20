@@ -6,7 +6,7 @@ Everything here mirrors the workbook's Inputs-sheet computed rows (``monster_typ
 carry byte-identical copies).
 """
 
-from ..data.encounters import DEBUFF_DURATION_REDUCTION, KILL_BOSS_STAGE, WALK_IN_S
+from ..data.encounters import DEBUFF_DURATION_REDUCTION, KILL_BOSS_STAGE, SINGLE_BOSS_CLEAR, WALK_IN_S
 
 CONTENT_TYPES = [
     "Chapter Boss", "Breakthrough", "PvP", "EXP Dungeon", "Equipment Dungeon",
@@ -177,7 +177,7 @@ def trial_finale(inputs):
     if inputs.get("content_type") != "Breakthrough" or "-" not in str(raw):
         return False
     chapter, stage = parse_chapter_stage(raw)
-    return KILL_BOSS_STAGE.get(chapter) == stage
+    return KILL_BOSS_STAGE.get(chapter) == stage or SINGLE_BOSS_CLEAR.get(chapter) == stage
 
 
 def compute_breakthrough_normal_weight_pct(choice):

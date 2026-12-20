@@ -6,8 +6,11 @@ and every boss-only effect start at the end of the walk-in; it is NOT a user inp
 """
 WALK_IN_S = 1
 
-# Trial final_index for the 35 KillBoss maps only. KillAllEnemies has its own
-# spawn pattern and must not silently acquire boss-only scoring.
+# Balance/trials.csv and trial-spawns.csv: these KillAllEnemies maps each
+# spawn one tagged boss at zero, matching Research/boss-stats.csv by ID.
+SINGLE_BOSS_CLEAR = {ch: 10 for ch in (3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19)}
+
+# Trial final_index for the 35 KillBoss maps.
 KILL_BOSS_STAGE = {1: 4, 2: 8, 8: 10, 14: 10,
                    **{ch: 10 for ch in range(20, 29)},
                    **{ch: 15 for ch in range(29, 39)},
