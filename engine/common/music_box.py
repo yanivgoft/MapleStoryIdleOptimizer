@@ -32,6 +32,7 @@ class MusicBox:
         self.bonus = bonus
         self.duration = round(DURATION * (1 + bdi / 100))
         self.spread = trace.spread
+        self.starts = []
         if self.spread:
             # Scheduled triggers have already passed the cooldown test. Merge
             # refreshes before averaging so their common offset is preserved.
@@ -44,6 +45,7 @@ class MusicBox:
                 if self.windows and self.windows[-1][1] >= start:
                     start = self.windows.pop()[0]
                 self.windows.append((start, stop))
+            self.starts = [a for a, _ in self.windows]
             n = 2 * self.spread + 1
 
             def area(t):
@@ -77,6 +79,8 @@ class MusicBox:
         self.values = []
         total = live = 0.0
         for t in self.times:
+            if changes[t] > 0 and t < end:
+                self.starts.append(t)
             live += changes[t]
             self.values.append(bonus * live if t < end else 0.0)
             total += (end - t) * changes[t]

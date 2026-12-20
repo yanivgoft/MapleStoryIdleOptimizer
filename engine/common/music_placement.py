@@ -1,0 +1,55 @@
+"""Explicit Old Music Box placement pass, after the ordinary rotation search."""
+from . import placement as P
+
+
+def targets(box, end):
+    """First possible, central and fully active times of each rising window."""
+    for start in box.starts:
+        for at in sorted({start - box.spread, start, start + box.spread}):
+            if 0 < at < end:
+                yield at
+
+
+def attack_plans(search, entries, at, reason):
+    for action in P.movable(search.t.actions):
+        skill = action["id"]
+        casts = search.casts_of.get(skill, ())
+        if skill not in search.owned:
+            continue
+        # Move the last cast whose first hit precedes the target. Do not
+        # remove a different cast's floor, or change the skill order.
+        for j in reversed(range(len(casts))):
+            floor = at - search.lead(skill, j, casts[j])
+            if floor <= casts[j].start:
+                continue
+            yield P.merge(entries, (skill, j, floor, reason))
+            break
+
+
+def improve(run, ref, state, trace):
+    entries, base, best = state[:3]
+    box = base.art_pre.music_box
+    if not box or not box.starts or not box.bonus:
+        return entries, base
+    # A skill already held for a later KO must still get to try the opening.
+    search = P.search_of(run(()), ref)
+    seen = set()
+
+    def evaluate(candidate, label):
+        nonlocal entries, base, best
+        signature = tuple(e[:3] for e in candidate)
+        if signature in seen or len(seen) >= P.MUSIC_BUILDS:
+            return
+        seen.add(signature)
+        model = run(candidate)
+        score = P.objective(model, ref)
+        if trace is not None:
+            trace.append(((label,), 0., score / best - 1, model.total_dps / base.total_dps - 1))
+        if score > best * (1 + P.MIN_GAIN):
+            entries, base, best = candidate, model, score
+
+    for at in targets(box, search.end):
+        label = f"Old Music Box at {at / 1000:g} s"
+        for candidate in attack_plans(search, state[0], at, label):
+            evaluate(candidate, label)
+    return entries, base

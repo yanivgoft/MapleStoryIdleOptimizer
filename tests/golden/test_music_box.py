@@ -117,6 +117,20 @@ class MusicBoxTests(unittest.TestCase):
         expected = sum(w * f for w, f in weights) / sum(w for w, f in weights)
         self.assertAlmostEqual(g.factors(at)[0], expected)
 
+    def test_explicit_impact_targets(self):
+        from engine.common.music_placement import targets, attack_plans
+        from engine.common import placement as P
+        for mode, expected in (("World Boss", [8200, 9650, 11100, 43200, 44650, 46100]),
+                               ("Weapon Dungeon", [5600, 7100, 8600])):
+            m = fp_mage.model(dict(fp_mage.defaults(mode), level=200, timeline_hold=(), _probe=True,
+                                   artifacts=[dict(key="old_music_box", star=0)]))
+            search = P.search_of(m, P.branch_totals(m))
+            self.assertEqual(list(targets(m.art_pre.music_box, search.end)), expected)
+            for at in expected[:3]:
+                rows = [p[-1] for p in attack_plans(search, (), at, "test")]
+                meteor = next(row for row in rows if row[0] == 54030)
+                self.assertEqual(meteor[2] + search.lead(54030, 0, search.casts_of[54030][0]), at)
+
     def test_world_chain(self):
         from engine.common.boss_schedule import plan
         p = plan("World Boss", 75000, 0)
