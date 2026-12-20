@@ -6,7 +6,7 @@ Everything here mirrors the workbook's Inputs-sheet computed rows (``monster_typ
 carry byte-identical copies).
 """
 
-from ..data.encounters import KILL_BOSS_STAGE, WALK_IN_S
+from ..data.encounters import DEBUFF_DURATION_REDUCTION, KILL_BOSS_STAGE, WALK_IN_S
 
 CONTENT_TYPES = [
     "Chapter Boss", "Breakthrough", "PvP", "EXP Dungeon", "Equipment Dungeon",
@@ -142,9 +142,7 @@ def boss_appear_time(content_type, chapter=0):
 
 
 # Rush boss skill 26 supplies 40 resistance. Table entries are reductions per thousand.
-RUSH_REDUCTION = (0, 100, 115, 130, 144, 158, 172, 186, 199, 212, 225, 237, 249, 261, 273, 285, 296,
-                  307, 318, 329, 340, 351, 362, 373, 384, 395, 405, 415, 425, 435, 445, 454, 463, 472,
-                  481, 490, 498, 506, 514, 522, 530)
+RUSH_REDUCTION = DEBUFF_DURATION_REDUCTION[:41]
 
 
 def boss_stun_factor(content_type, ignore=0):

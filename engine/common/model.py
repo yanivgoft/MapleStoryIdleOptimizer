@@ -65,6 +65,15 @@ class ModelBase:
             project(self, inputs)
 
     # ------------------------------------------------------------------------------------------------------------------
+    def artifact_pre(self, eq, ctx):
+        from ..artifacts import Pre
+        from .music_box import Applications
+        trace = self.raw_inputs.get("_music_box_trace")
+        pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
+        if self.content.timeline:
+            self.content.timeline.music_box = pre.music_box
+        return pre
+
     def unlocked(self, key):
         threshold = self.DATA.UNLOCK_LEVEL.get(key)
         return threshold is None or self.level >= threshold

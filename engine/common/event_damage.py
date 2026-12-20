@@ -73,7 +73,7 @@ def project(model, inputs):
     pre = model.art_pre
     timed_crit = t.icy or {"rainbow_snail_shell", "ring_of_cycles"}.intersection(model.art_effects.equipped)
     critical = CriticalWindows(model, inputs, end) if timed_crit else None
-    timers = pre.charm_val or pre.hex_v
+    timers = pre.charm_val or pre.hex_v or pre.music_box
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     peach = equipped_peach(model, split, end)

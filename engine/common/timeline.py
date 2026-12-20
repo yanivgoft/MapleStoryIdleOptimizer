@@ -541,6 +541,8 @@ def snapshot_multiplier(timeline, at, original, charm, extra):
             extra -= timeline.full_values[skill]
         if "FinalDamage" in effects and skill not in NO_FD_SNAPSHOT:
             divisor *= 1 + effects["FinalDamage"][0] / 100
+    if getattr(timeline, "music_box", None):
+        extra += timeline.music_box.delta(at)
     return original(charm, extra) / divisor
 
 
