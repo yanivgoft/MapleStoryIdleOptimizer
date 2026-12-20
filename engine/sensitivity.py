@@ -356,7 +356,11 @@ def _stat_sens(base, key, cur, new):
         for p in spec.passive_levels:
             if p.unlock is not None and level < p.unlock:
                 continue
-            new_v, old_v = sl_new.coeff_pct(p.base, p.fidx, True, p.step), sl_old.coeff_pct(p.base, p.fidx, True, p.step)
+            if p.integer_operation and not factors.legacy_clamp_enabled():
+                new_v = factors.operation_value(p.base, sl_new.input_level(p.step), p.fidx) / 10
+                old_v = factors.operation_value(p.base, sl_old.input_level(p.step), p.fidx) / 10
+            else:
+                new_v, old_v = sl_new.coeff_pct(p.base, p.fidx, True, p.step), sl_old.coeff_pct(p.base, p.fidx, True, p.step)
             delta = new_v - old_v
             if delta:
                 if p.hook == "final_damage_delta":

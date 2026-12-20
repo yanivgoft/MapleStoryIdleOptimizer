@@ -38,6 +38,15 @@ class Progression(unittest.TestCase):
                     self.assertEqual(any(a["id"] == skill for a in actions), n == level)
 
     def test_divine_protection(self):
+        from types import SimpleNamespace
+        from engine.sens_specs.bishop import SPEC
+        from engine.sensitivity import _stat_sens
+        with factors.legacy_clamp(False):
+            # Third-job 120→121: both produce 340 raw. 121→122 adds one.
+            for bonus, expected in [(0, 0), (1, .1)]:
+                base = SimpleNamespace(inputs=dict(level=200, skill_lvl_3rd=bonus), spec=SPEC, eq={}, stars={})
+                changes = _stat_sens(base, "skill_lvl_3rd", bonus, bonus + 1)
+                self.assertAlmostEqual(changes.get("defense_pct_delta", 0), expected)
         row = bishop.PASSIVES["DIVINE_PROTECTION"]
         for level, expected in [(1, 250), (2, 251), (100, 325), (300, 475)]:
             self.assertEqual(factors.operation_value(row["base"], level, row["fidx"]), expected)

@@ -55,6 +55,7 @@ class PassiveLevel:
     fidx: int
     step: int
     unlock: Optional[int] = None
+    integer_operation: bool = False  # truncate each recovered stat before taking its delta
 
 
 @dataclass(frozen=True)
