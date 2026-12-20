@@ -11,7 +11,7 @@ FIXED_HASTE = {
 
 
 def changes_rotation(name, level):
-    return level >= 1 and (name == "Bishop" or name in FIXED_HASTE)
+    return level >= 1 and (name == "Bishop" or name in FIXED_HASTE or (name == "Night Walker" and level >= 2))
 
 
 def haste(name, start, stop):
@@ -19,3 +19,25 @@ def haste(name, start, stop):
     begin = start + 100
     end = min(stop, begin + duration) if duration else stop
     return skill, ((begin, end, bonus),) if begin < end else ()
+
+def night_walker_haste(casts, start, stop):
+    """813470 grants 5% per active cast, capped at five stacks.
+    Override refreshes the shared two-second state. Multiple lines and
+    delayed projectile operations are not new casts.
+    """
+    spans = []
+    expiry = stacks = 0
+    for cast in casts:
+        at = start + cast.start
+        if at >= stop:
+            break
+        if cast.basic:
+            continue
+        if at < expiry:
+            spans[-1] = (spans[-1][0], at, stacks * 5)
+        else:
+            stacks = 0
+        stacks = min(5, stacks + 1)
+        expiry = min(stop, at + 2000)
+        spans.append((at, expiry, stacks * 5))
+    return 813470, tuple(spans)

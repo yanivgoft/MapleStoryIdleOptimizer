@@ -49,6 +49,21 @@ class BishopSupportTests(unittest.TestCase):
                 self.assertFalse(any(k == skill for _, k, _ in t.active(end)))
                 self.assertGreater(len(t.casts), len(plain.content.timeline.casts))
 
+    def test_night_walker_haste(self):
+        from engine.common.support import changes_rotation, night_walker_haste
+        from types import SimpleNamespace
+        self.assertFalse(changes_rotation("Night Walker", 1))
+        self.assertTrue(changes_rotation("Night Walker", 2))
+        casts = [SimpleNamespace(start=t, basic=t == 900)
+                 for t in (300, 900, 1200, 1500, 1800, 2100, 2400, 4400)]
+        skill, windows = night_walker_haste(casts, 6000, 11000)
+        self.assertEqual(skill, 813470)
+        self.assertEqual(windows[:2], ((6300, 7200, 5), (7200, 7500, 10)))
+        self.assertEqual(windows[-2:], ((8400, 10400, 25), (10400, 11000, 5)))
+        actual = ally_rotation("Night Walker", 4, 50, 30000)
+        self.assertEqual(len(night_walker_haste(actual, 6000, 36000)[1]),
+                         sum(not c.basic for c in actual))
+
     def test_big_bang_and_speed(self):
         for level, offset in [(2, 500), (3, 417)]:
             casts = ally_rotation("Bishop", level, 0, 6000)
@@ -144,7 +159,7 @@ class BishopSupportTests(unittest.TestCase):
             rows = sensitivity.companion_table(bishop, 10)["rows"]
             for row, other in zip(rows, sensitivity.companion_table(neutral, 10)["rows"]):
                 self.assertAlmostEqual(row["pct_gain"], other["pct_gain"], msg=(job, row["name"]))
-                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior", "Bow Master", "Shadower", "Buccaneer", "Corsair"):
+                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior", "Bow Master", "Shadower", "Buccaneer", "Corsair", "Night Walker"):
                     equipped = bishop if row["name"] == "Bishop" else build(row["name"])
                     self.assertAlmostEqual(row["pct_gain"], 100 * equipped.total / neutral.total, msg=job)
 

@@ -73,6 +73,12 @@ class ModelBase:
                 start, stop = round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)
                 if choice == "Bishop":
                     inputs = dict(inputs, _bishop=(start, stop, level))
+                elif choice == "Night Walker":
+                    from .support import night_walker_haste
+                    from .timeline import ally_rotation
+                    speed = probe.content.timeline.snapshot(start)[0]
+                    casts = ally_rotation(choice, level, round(speed, 6), stop - start)
+                    inputs = dict(inputs, _support_start=start, _support_haste=night_walker_haste(casts, start, stop))
                 else:
                     inputs = dict(inputs, _support_start=start, _support_haste=haste(choice, start, stop))
         self._build(Inputs(inputs))
