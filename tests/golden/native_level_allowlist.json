@@ -47,20 +47,19 @@
         "reason": "Emerald Flower reuse mastery reduces its cooldown by 30%, costing additional Dance of Frozen Wind attacks on packs."
       }
     ],
-    "blaze_wizard": [
-      {
-        "level": 50,
-        "content_type": "Breakthrough",
-        "companion": false,
-        "reason": "Flashfire adds a startup cast (1.58 to 2.38 s). Flame Vortex loses 44M DPS at the 35.604 s cutoff, exceeding the Orbital Flame and Explosion gains."
-      }
-    ],
+    "blaze_wizard": [],
     "dawn_warrior": [
       {
         "level": 45,
         "content_type": "Breakthrough",
         "companion": false,
-        "reason": "Equinox Cycle adds a startup cast (1.58 to 2.38 s). Celestial Vision loses 6.9M DPS at the 35.604 s cutoff, more than Cosmic Matter gains."
+        "reason": "Equinox Cycle adds a startup cast (1.58 to 2.38 s). Celestial Vision loses 10.555M DPS at the 35.604 s cutoff, more than Cosmic Matter gains."
+      },
+      {
+        "level": 45,
+        "content_type": "World Boss",
+        "companion": false,
+        "reason": "Equinox Cycle adds a startup cast. The 0.274M loss in Celestial Vision slightly exceeds the 0.262M gain from Cosmic Matter."
       }
     ]
   }

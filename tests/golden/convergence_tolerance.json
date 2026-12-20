@@ -2424,8 +2424,8 @@
     "content": "World Boss",
     "level": 72,
     "ratios": {
-     "ELEMENTAL_DRAIN": 0.9245,
-     "CREEPING_TOXIN": 0.9034
+     "ELEMENTAL_DRAIN": 0.9116,
+     "CREEPING_TOXIN": 0.9045
     }
    },
    {
