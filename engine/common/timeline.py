@@ -516,6 +516,10 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
+    if choice == "Shadower":
+        # 810440 chains into 810441 or 810442. Both have the same 700 ms
+        # animation and 400 ms hit. Only 810442 can stun.
+        kit = [dict(a, duration=1400, events=[400, 1100]) if a["id"] == 810440 else a for a in kit]
     if choice == "Dark Knight":
         speed = 100 * (actions_per_second(speed, 25) - 1)  # 803450, self
     if choice == "Bishop":
@@ -530,6 +534,10 @@ def ally_rotation(choice, level, speed, duration):
         speed = 100 * (actions_per_second(speed, 10) - 1)  # 812450 self
     haste = (0, 15000, 15) if choice == "Buccaneer" else None  # 811400
     casts = rotate(kit, duration, speed, start=300, initial_speed=haste)
+    if choice == "Shadower":
+        # 810410 GetDamageR.DelayMs starts after the speed-scaled tick.
+        return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
+                     if c.skill == 810410 else c for c in casts)
     return tuple(replace(c, events=tuple(hit for at in c.events
                                          if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
                  if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
@@ -541,6 +549,7 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
     ticks = {i: [] for i in range(4)}
+    finishers = []
     arrows = []
     debuffs = []
     offsets = {i: [] for i in range(4)}
@@ -549,6 +558,8 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = c.skill % 100 // 10 - 1
             offsets[slot].append(c.events[0] / 1000)
             ticks[slot].extend(t / 1000 for t in c.events)
+            if c.skill == 810440:
+                finishers.extend(t / 1000 for t in c.events[1:])
             if c.skill in (807420, 808420):
                 # Dash at 100, stat at 300, damage at 600/700/800.
                 debuffs.extend(t / 1000 for t in c.events[1:2])
@@ -565,6 +576,11 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
+            if choice == "Shadower" and key == "a3":
+                if row["id"] == "a3_fin":
+                    row = dict(row, impacts=finishers, stun=1, stun_p=.3)
+                else:
+                    row = dict(row, stun=0)
             if choice == "Buccaneer" and row["id"] == "a2_b":
                 result.append(dict(row, lines=3))
                 row = dict(row, id="octopunch_follow", lines=2, impacts=[t + .2 for t in offsets[slot]], atk=0)

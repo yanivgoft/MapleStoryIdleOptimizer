@@ -101,6 +101,15 @@ class CompanionAudit(unittest.TestCase):
         self.assertEqual(wind["pinpoint_second"]["impacts"], wind["pinpoint_debuff"]["impacts"])
         self.assertAlmostEqual(wind["pinpoint_second"]["impacts"][0] - wind["pinpoint"]["impacts"][0], .6)
 
+    def test_shadower_finisher(self):
+        full = self.kit("Shadower")
+        self.assertEqual(full["a3"]["impacts"][0], 1.9)
+        self.assertEqual(full["a3"]["stun"], 0)
+        self.assertEqual(full["a3_fin"]["impacts"][0], 2.6)
+        self.assertEqual(full["a3_fin"]["stun_p"], .3)
+        self.assertEqual(full["basic"]["impacts"][0], 3.6)
+        self.assertEqual(self.kit("Shadower", 2.5)["a3_fin"]["impacts"], [])
+
     def test_dispel_rolls(self):
         from engine.common.world_boss import shadower_rolls
         cases = [(8000, 8000, None, None)]
