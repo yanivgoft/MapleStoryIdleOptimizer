@@ -1,9 +1,23 @@
 """Companion operation clocks relative to summon, in seconds."""
 
 
+# Friend operations have DelayMs=100. Self operations on the same skill
+# may start immediately, so this offset belongs only to the player ledger.
+FRIEND_DELAY = {
+    "IL Mage": {"p3"}, "FP Mage": {"p1"}, "Bishop": {"p1", "p4_cd", "p4_as"},
+    "Bow Master": {"p1"}, "Marksman": {"p1"}, "Night Lord": {"p2"},
+    "Shadower": {"p1", "p2"}, "Corsair": {"p1", "p4"},
+    "Wind Archer": {"whispers", "windwalk_cb"},
+    "Blaze Wizard": {"p1_p", "p3_n", "p3_b", "p4_bt"},
+    "Dawn Warrior": {"p2", "p3"},
+}
+
+
 def scheduled(row, motion, summon):
     key = row["id"]
     pair = row["comp"], key
+    if key in FRIEND_DELAY.get(row["comp"], ()):
+        row = dict(row, friend_delay=.1)
     distance = {("Hero", "a2"): 80, ("Blaze Wizard", "basic"): 70,
                 ("Night Walker", "basic"): 40, ("Night Walker", "a1_1"): 60, ("IL Mage", "basic"): 100,
                 ("Bow Master", "a1"): 100, ("Bow Master", "a3"): 60,

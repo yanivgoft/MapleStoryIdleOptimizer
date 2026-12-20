@@ -46,6 +46,19 @@ class CompanionAudit(unittest.TestCase):
         self.assertGreater(self.kit("IL Mage")["a3_taken"]["impacts"][0], 0)
         self.assertTrue(self.kit("Dark Knight")["a3"]["impacts"])
 
+    def test_bishop_friend_delay(self):
+        from engine.classes import fp_mage
+        from engine.common.companion import run
+        inputs = dict(fp_mage.defaults("World Boss"), companion_choice="Bishop", companion_level=2,
+                      timeline_summon=10, timeline_hold=(), timeline_potion=None, _no_sweet_spot=True)
+        host = fp_mage.model(inputs).comp_host
+        def uplift(at):
+            h = dict(host, damage_window=lambda a, b: 1e15 if a <= at < b else 0.)
+            return run(h, "Bishop", 2, 0, pin=(10, 0))["upl_b"]
+        self.assertEqual(uplift(10.099), 0.)
+        self.assertGreater(uplift(10.1), 0.)
+        self.assertEqual(self.kit("Corsair")["p1"]["friend_delay"], .1)
+
     def test_archer_events(self):
         bow = self.kit("Bow Master")
         self.assertEqual(len(bow["a1"]["impacts"]), 3)

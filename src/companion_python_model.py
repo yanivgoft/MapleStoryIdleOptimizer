@@ -445,7 +445,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 continue
             intervals = []
             for j in range(casts(r)):
-                start = _impact(r, j)
+                start = _impact(r, j) + r.get("friend_delay", 0.)
+                if start >= W:
+                    continue
                 stop = min(W, start + r["dur"])
                 intervals.append((start, stop))
                 boundaries.update((start, stop))
