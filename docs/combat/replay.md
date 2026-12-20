@@ -4,6 +4,8 @@ Run `.venv/bin/python -m engine.encounter_replay < recording.json` from the repo
 
 ## Old Music Box
 
+Without a replay, Weapon uses first contact at 6.9 s and World Boss uses a 7.45 s first cast. Mapped Chapter Boss stages use the midpoint of initial cooldown ranges, queue offsets and leaf ticks from the candidate index. Simultaneous contacts count once. A chapter with no eligible candidates scores zero. These estimates assume grounded contact and uninterrupted casts. A linked skill can add delays that the nominal schedule misses.
+
 ```json
 {
   "job": "fp_mage",
@@ -36,7 +38,7 @@ For Weapon stage 1–160, 9100110 requires a grounded target inside its rectangl
 
 Use maximum boss HP and chronological pairs of battle milliseconds and final incoming damage before absorption. Include all eligible sources. Supply a complete trace for the same build, without early dispels. A missing line can extend the lifetime. The [pool](../../engine/common/shields.py) subtracts the smaller of damage and remaining shield. The second line above absorbs 40 and spills 30 into health. The breaking millisecond is included, so the two observed natural durations are 201 and 1,000 ms. The current planner cannot distinguish multiple lines in the same millisecond. Recasts assume replacement. The trace is fixed during optimization, so repeat with a new trace for a different build. Reported DPS remains gross damage, not a prediction of the game's score for absorbed hits.
 
-Chapter 31 has a 10% dispellable pool at 26 s then every 25 s. Chapter 44 has a 25% undispellable pool at 29.3 s then every 24 s. Peach and Flaming Lava consume the same natural durations. A successful Peach dispel shortens the removable pool only. Maximum HP estimates from the recovered tier table are provisional. Without a validated recording the web app leaves the shield bonus unscored and still allows Peach on eligible states.
+Chapter 31 has a 10% dispellable pool at 26 s then every 25 s. Chapter 44 has a 25% undispellable pool at 29.3 s then every 24 s. Peach and Flaming Lava consume the same natural durations. A successful Peach dispel shortens the removable pool only. Maximum HP estimates from the recovered tier table are provisional. For timed builds with Peach or Flaming Lava, the calculator estimates depletion using a dry rotation with the same potion and hold choices. Timestamped rows distribute their damage across weighted impacts. Remaining damage is spread over 100 ms intervals. Flaming Lava accelerates depletion. Provisional HP is approximately 2.7031 × 10¹⁶ for chapter 31 and 2.3804 × 10²¹ for chapter 44. A supplied replay takes precedence. The estimate can be inaccurate near a burst or dispel boundary.
 
 ## Reach and validation
 

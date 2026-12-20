@@ -167,7 +167,7 @@ def validate_inputs(schema, defaults_for, body):
         if key == "timeline_mode" and raw in ("Buffs first", "Table order"):
             raw = "Timeline"                       # the pre-2026-12-16 names of the one timed mode (saved profiles / old clients)
         if key == "max_enemies_hit" and (raw is None or raw == 0):
-            # blank / 0 = "not entered" = uncapped (the engine itself, like the workbook, reads 0 as "0 enemies are hit": 0 DPS in normal-only
+            # blank / 0 selects automatic target estimation (the engine itself, like the workbook, reads 0 as "0 enemies are hit": 0 DPS in normal-only
             # content, a division by zero in Ice/Lightning Mage and Bishop)
             raw = defaults.get(key)
         if raw is None and field["type"] in ("int", "float") and _range(field)[0] > 0:

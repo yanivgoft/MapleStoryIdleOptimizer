@@ -82,6 +82,8 @@ for the chapter-based types, or just a plain number like `80` for the five Dunge
 own stage number, unrelated to Chapter). For Chapter Boss you can type just the chapter number
 alone (e.g. `28`) since it has no sub-stage.
 
+The table below describes workbook timings. The [web calculator](docs/combat/encounters.md) estimates rush timing by stage and defaults to all five EXP bonuses for 42 seconds.
+
 | Content Type | Chapter-Stage format | Monster Defense | Duration |
 |---|---|---|---|
 | Chapter Boss | `28` (chapter only) | `3200 + 50 × (Chapter − 28)` | 70s |
