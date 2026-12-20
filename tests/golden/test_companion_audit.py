@@ -7,6 +7,18 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_attack_is_read_on_each_dot_tick(self):
+        from engine.classes import fp_mage
+        inputs = dict(fp_mage.defaults("World Boss"), timeline_hold=(), timeline_potion=None, _probe=True)
+        probe = fp_mage.model(inputs).probe
+        key = "FLAME_HAZE_DOT"
+        (first, x), (second, y) = probe["rows"][key][1][:2]
+        weight = probe["weight"]
+        self.assertAlmostEqual(weight(first, key), x)
+        probe["effects"][("Attack", -1)] = [(first, first + 1, 100)]
+        self.assertGreater(weight(first, key), x)
+        self.assertAlmostEqual(weight(second, key), y)
+
     def test_operation_rolls(self):
         from engine.common.ally_impact import world_procs
         rows = [dict(kind="basic", impacts=[0., 1.]), dict(kind="dot", impacts=[.2]),
