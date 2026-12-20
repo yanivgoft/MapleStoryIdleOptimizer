@@ -75,6 +75,30 @@ class MusicBoxTests(unittest.TestCase):
         self.assertEqual(choose(events, 70000, 45000).triggers, (0, 25000))
         self.assertEqual(choose(events, 20000, 45000).triggers, (0,))
 
+    def test_variable_start_matches_individual_runs(self):
+        for bdi in (0, 40, 70):
+            for end in (37000, 75000):
+                events = tuple((at, 1) for at in (9450, 44450) if at < end)
+                box = MusicBox(Applications(events, 1450), end, 25, bdi)
+                runs = [MusicBox(Applications(tuple((at + j, 1) for at, _ in events)), end, 25, bdi)
+                        for j in range(-1450, 1451)]
+                self.assertAlmostEqual(box.mean, sum(r.mean for r in runs) / len(runs))
+                for at in (8200, 9450, 11100, 34000, 36999, 44500, 74999):
+                    if at < end:
+                        self.assertAlmostEqual(box.delta(at), sum(r.delta(at) for r in runs) / len(runs))
+
+    def test_world_defense_and_box_share_the_same_start(self):
+        from engine.common.world_boss import Golem
+        m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Timeline",
+                               artifacts=[dict(key="old_music_box", star=0)]))
+        g = Golem(m, None, 75000)
+        at = 9400
+        attack = 100 + m.art_pre.a0 - g.box.mean + sum(v for k, _, v in g.timing.active(at) if k == "Attack")
+        weights = [(attack + (25 if start + 200 <= at else 0), g.factor if start <= at else 1)
+                   for start in range(8000, 10901)]
+        expected = sum(w * f for w, f in weights) / sum(w for w, f in weights)
+        self.assertAlmostEqual(g.factors(at)[0], expected)
+
     def test_world_chain(self):
         from engine.common.boss_schedule import plan
         p = plan("World Boss", 75000, 0)

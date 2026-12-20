@@ -75,6 +75,8 @@ class Golem:
             dispels = sorted(probabilities.items())          # authoritative on World Boss (``Peach.adopt_schedule``)
             peach.adopt_schedule(dispels, sum(p * min(WEAKNESS, end - t) for t, p in dispels), defense_saved_ms=remaining / self.count)
         pre = model.art_effects.pre
+        self.box = pre.music_box if getattr(pre, "music_box", None) and pre.music_box.spread else None
+        self.pre = pre
         self.hex_step = pre.hex_v
         self.timing = model.content.timeline
         self.totals = defaultdict(float)
@@ -87,7 +89,28 @@ class Golem:
         key = (at, drain)
         if key in self.weights:
             return self.weights[key]
-        active = sum(live_count(at, 8000, 10900, off) for off in range(0, self.end, COOLDOWN))
+        # timer_factor already priced the average Attack% at this instant.
+        # Reweight each Peach case by its conditional Attack% to account for
+        # the same cast starting both Defence Up and the Music Box trigger.
+        if self.box:
+            other_attack = sum(v for k, _, v in self.timing.active(at) if k == "Attack")
+            charm = self.pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
+            base_attack = 100 + self.pre.a0 + other_attack + charm - self.box.mean
+            average = base_attack + self.box.mean + self.box.delta(at)
+
+        def mass(lo, hi):
+            if hi < lo:
+                return 0
+            n = hi - lo + 1
+            if not self.box:
+                return n
+            live = self.box.live_shifts(at, lo - 9450, hi - 9450)
+            return (n * base_attack + live * self.box.bonus) / average
+
+        def active_mass(lo, hi, offset):
+            return mass(max(lo, at - offset - DURATION + 1), min(hi, at - offset))
+
+        active = sum(active_mass(8000, 10900, off) for off in range(0, self.end, COOLDOWN))
         # Both states share a cast. One remains after either dispel.
         buff = 1 + self.lava.buff if self.lava else 1.
         regular = 1 + (self.factor * buff - 1) * active / self.count
@@ -108,12 +131,12 @@ class Golem:
             for lo, hi, hit, offset in self.cases:
                 if hit is None or at < hit:
                     continue
-                still_up = live_count(at, lo, hi, offset)
+                still_up = active_mass(lo, hi, offset)
                 restored = (1 - self.factor) * buff * still_up / self.count
                 defense += restored
                 if at < hit + WEAKNESS:
                     # The Weakness window can extend beyond natural buff expiry.
-                    live_weight = (hi - lo + 1 + (buff - 1) * still_up) / self.count
+                    live_weight = (mass(lo, hi) + (buff - 1) * still_up) / self.count
                     attack += extra * (live_weight - restored)
                     defense += extra * live_weight
         self.weights[key] = (regular, attack, defense, (attack + defense) / 2)

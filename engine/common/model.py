@@ -79,7 +79,8 @@ class ModelBase:
             self.boss_plan = plan(encounter(self.content), round(ctx.fight_duration * 1000),
                                   ctx.bdi if auto_box else None)
             if auto_box and self.boss_plan is not None:
-                trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers))
+                spread = {"World Boss": 1450, "Weapon Dungeon": 1500}.get(self.content_type, 0)
+                trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers), spread)
                 self.notes.append("Old Music Box uses estimated debuff contacts. Avoidable hits are taken only to extend buff uptime.")
         pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
         if self.content.timeline:
