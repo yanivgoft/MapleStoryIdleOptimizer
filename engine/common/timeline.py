@@ -488,6 +488,14 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
+    if choice == "Bishop":
+        # Big Bang 806410 selects operation 1 only at 500[1]. Earlier
+        # ticks play effects. Preserve the raw animation table for inspection.
+        kit = [dict(a, events=[500]) if a["id"] == 806410 else a for a in kit]
+        if level >= 3:
+            # 806480 applies to self as well as friend after 100 ms, before
+            # the first action. Same full-HP assumption as the stat ledger.
+            speed = 100 * (actions_per_second(speed, 20) - 1)
     casts = rotate(kit, duration, speed, start=300)
     return tuple(replace(c, events=tuple(hit for at in c.events
                                          if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))

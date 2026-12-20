@@ -308,12 +308,13 @@ def project(model, inputs):
     model.pb_total = sum(b for b, _ in rows.values())
     model.pn_total = sum(n for _, n in rows.values())
     model.player_dps = model.monster_blend(model.pb_total, model.pn_total)
-    if model.comp_host and cr:
+    if model.comp_host:
         # The timed rows already include extension hits. Award extra time only to
         # expected-value rows and retain the summon selected for this rotation.
         model.comp_host.update(player_boss=model.pb_total, player_norm=model.pn_total,
                                player_basic_boss=rows[basic][0], player_basic_norm=rows[basic][1],
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
+    if model.comp_host and cr:
         model.companion_result = companion.run(model.comp_host, model.companion_choice, model.companion_level,
                                                model.summon_time_inc, pin=(cr["s"], cr["E"]))
         model.companion_dps = model.companion_result["comp_blend_dps"]
