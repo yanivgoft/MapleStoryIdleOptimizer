@@ -168,8 +168,6 @@ class _Model(model_mod.ModelBase):
         basic_attack_target_increase = inp("basic_attack_target_increase")
         buff_duration_increase_pct = inp("buff_duration_increase_pct") + sens.get("bdi_extra", 0.0)     # (+ Shamaness Marble what-if, Sensitivity only)
         summon_time_inc = inp("companion_summon_time_increase_pct")
-        from ..common.music_box import incoming_rate
-        self.incoming_hit_rate = incoming_hit_rate = incoming_rate(ct, inp.raw("incoming_hit_rate"))
         self.pvp_len = pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
         fight = self.fight = fight_mod.Fight(ct, pvp_len, inp("skill_cooldown_decrease"), buff_duration_increase_pct,
                                              inp("max_enemies_hit"))
@@ -181,6 +179,8 @@ class _Model(model_mod.ModelBase):
                                           crit_rate=crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
         pre = self.art_pre = self.artifact_pre(eq, actx)
+        from ..common.music_box import incoming_rate
+        self.incoming_hit_rate = incoming_hit_rate = incoming_rate(ct, inp.raw("incoming_hit_rate"), self.boss_plan)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)

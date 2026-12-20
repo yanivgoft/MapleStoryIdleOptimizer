@@ -320,6 +320,12 @@ def project(model, inputs):
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, pack_stun_events=[list(e) for e in pack_stuns], end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if model.boss_plan and not model.sens and not inputs.get("_probe"):
+        info["boss_contacts"] = model.boss_plan.report()
+        if pre.music_box:
+            info["music_box"] = dict(duration_ms=pre.music_box.duration,
+                                     uptime=pre.music_box.mean / pre.music_box.bonus if pre.music_box.bonus else 0,
+                                     replay=bool(inputs.get("_music_box_trace")))
     if not model.sens and not inputs.get("_probe") and not inputs.get("_no_sweet_spot"):       # (not inside a Sensitivity block: the search simulates the rotation ~100 times; not in the placement / potion searches either)
         info["mp_sweet_spot"] = t.sweet_spots()
     held = [e for e in (inputs.get("timeline_hold") or ()) if isinstance(e, (tuple, list)) and len(e) >= 4]

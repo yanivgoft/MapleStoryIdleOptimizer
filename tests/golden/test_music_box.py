@@ -48,13 +48,46 @@ class MusicBoxTests(unittest.TestCase):
     def test_contacts_are_not_guaranteed(self):
         self.assertEqual(list(weapon_contacts(4600, 22000)), [6000, 15000])
         self.assertEqual([t for t, _ in world_contacts(7000, 75000)],
-                         [9000, 12000, 13200, 16500, 22000, 44000, 47000, 48200, 51500, 57000])
+                         [9000, 12000, 13200, 18500, 22000, 44000, 47000, 48200, 53500, 57000])
+
+    def test_dodge_and_deliberate_contact(self):
+        from engine.common.boss_schedule import plan
+        from engine.classes import night_lord
+        for mode in ("Average", "Timeline"):
+            p = dict(night_lord.defaults("Weapon Dungeon"), timeline_mode=mode, level=200)
+            off = night_lord.model(p)
+            on = night_lord.model(dict(p, artifacts=[dict(key="old_music_box", star=0)]))
+            self.assertEqual(off.incoming_hit_rate, 13 / 22)
+            self.assertEqual(on.incoming_hit_rate, 14 / 22)
+            self.assertEqual(on.boss_plan.triggers, (6900,))
+            self.assertEqual([c["action"] for c in on.boss_plan.report() if c["states"]], ["take", "avoid"])
+        for ch in (31, 44):
+            self.assertFalse(any("Shield" in state for c in plan(f"Chapter {ch}", 70000, 0).contacts
+                                 for state in c.states))
+        self.assertEqual(plan("Enhancement", 25000, 0).triggers, ())
+
+    def test_skip_early_contact_and_preserve_mandatory_refresh(self):
+        from engine.common.boss_schedule import Contact, choose
+        # A refresh at 20 s wastes overlap and leaves a gap before 49 s.
+        events = tuple(Contact(at, 1, at != 0, True, ("Stun",))
+                       for at in (0, 20000, 25000, 49000))
+        self.assertEqual(choose(events, 70000, 25000).triggers, (0, 25000, 49000))
+        self.assertEqual(choose(events, 70000, 45000).triggers, (0, 25000))
+        self.assertEqual(choose(events, 20000, 45000).triggers, (0,))
+
+    def test_world_chain(self):
+        from engine.common.boss_schedule import plan
+        p = plan("World Boss", 75000, 0)
+        self.assertEqual(p.triggers, (9450, 44450))
+        self.assertEqual([c.at for c in p.contacts if c.skill == 9100821], [18950, 53950])
+        self.assertFalse(any(23750 <= c.at < 33750 or 58750 <= c.at < 68750 for c in p.contacts))
+        self.assertFalse(any(c.skill == 9100840 and c.damage for c in p.contacts))
 
     def test_shadow_shifter_rate(self):
         from types import SimpleNamespace
         from engine.common.music_box import incoming_rate
         c = SimpleNamespace(content_type="Weapon Dungeon", chapter=80, notes=[], fight_duration=22)
-        self.assertEqual(incoming_rate(c, None), 15 / 22)
+        self.assertEqual(incoming_rate(c, None), 13 / 22)
         self.assertEqual(incoming_rate(c, 0), 0)
         self.assertEqual(incoming_rate(c, 1), 1)
         c.content_type = "PvP"
@@ -67,8 +100,8 @@ class MusicBoxTests(unittest.TestCase):
             p = dict(job.defaults("Weapon Dungeon"), timeline_mode="Average", total_mp=0)
             base = _Base(p, class_module=job)
             row = next(r for r in stat_table(base)["rows"] if r["key"] == "incoming_hit_rate")
-            self.assertAlmostEqual(row["current"], 15 / 22)
-            self.assertAlmostEqual(row["new"], 1 + 15 / 22)
+            self.assertAlmostEqual(row["current"], 13 / 22)
+            self.assertAlmostEqual(row["new"], 1 + 13 / 22)
             self.assertIsNone(p["incoming_hit_rate"])
 
     def test_estimated_and_explicit_contacts(self):

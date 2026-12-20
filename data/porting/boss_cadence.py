@@ -1,72 +1,96 @@
-"""Run from repo root with the recovered outputs directory as argument."""
-import ast
+"""Compile boss action patterns from the recovered outputs and sibling work/rows."""
 import csv
+import json
 import sys
 from collections import defaultdict
 from pathlib import Path
 from pprint import pformat
 
-
-def midpoint(low, high):
-    return (int(low or 0) + int(high or low or 0)) // 2
+root = Path(sys.argv[1]).resolve()
 
 
-def rows(file):
-    with open(file, newline="") as stream:
-        yield from csv.DictReader(stream)
+def table(name, key):
+    return {r[key]: r for r in json.loads((root.parent / "work/rows" / name).read_text())}
 
 
-states = defaultdict(set)
-for r in rows("data/boss-candidates.csv"):
-    if r["mode"] != "Chapter":
-        continue
-    start = midpoint(r["root_min_ms"], r["root_max_ms"])
-    queue = sum(ast.literal_eval(r["queue_ms"] or "[]"))
-    for tick in ast.literal_eval(r["leaf_ticks_ms"] or "[0]"):
-        offset = int(str(tick).split("[")[0])
-        states[int(r["chapter"])].add((start + queue + offset, int(r["root_cd_ms"])))
+skills = table("Skill", "SkillIndex")
+projectiles = table("SkillProjectile", "ProjectileIndex")
+states = table("State", "StateName")
+eligible = defaultdict(set)
+with open("data/boss-candidates.csv") as stream:
+    for r in csv.DictReader(stream):
+        if states[r["state"]].get("Debuff"):
+            eligible[int(r["path"].split(">")[-1])].add(int(r["op"]))
 
-bosses = defaultdict(list)
-for r in rows(Path(sys.argv[1]) / "Research/bosses.csv"):
-    if r["encounter"].startswith("Chapter ") or r["encounter"] in ("World Boss", "Enhancement"):
-        bosses[r["encounter"]].append(r)
+roots = defaultdict(dict)
+with (root / "Research/bosses.csv").open() as stream:
+    for r in csv.DictReader(stream):
+        name = r["encounter"]
+        if (name.startswith("Chapter ") or name in ("World Boss", "Enhancement")) and r["role"] in ("active", "base"):
+            roots[name][int(r["skill"])] = r["role"] == "base"
+roots["Weapon"] = {9100100: True, 9100110: False}
 
 
-def attacks(skills):
-    # Count one exposure per damaging root including its children. Overlapping
-    # animation locks push other actions back. Base attacks fill idle gaps.
-    damage = {r["skill"] for r in skills if "GetDamageR" in r["effects"]}
-    while True:
-        parents = {r["parent"] for r in skills if r["parent"] and r["skill"] in damage}
-        if parents <= damage:
-            break
-        damage.update(parents)
-    actions = []
-    for r in skills:
-        if r["role"] not in ("active", "base") or not r["cooldown_ms"]:
+def ticks(skill, number):
+    for tick in skill.get("TickTimeMs") or ["0"]:
+        time, _, group = str(tick).partition("[")
+        if not group or str(number) in group.rstrip("]").split(":"):
+            yield int(time)
+
+
+def pattern(index, events, start=0, avoid=False, path=()):
+    if index in path:
+        return 0
+    skill = skills[index]
+    ops = skill.get("Operations", [])
+    duration = int(skill.get("DurationTimeMs") or 0)
+    for number, op in enumerate(ops):
+        if not op:
             continue
-        cd = int(r["cooldown_ms"])
-        ready = midpoint(r["min_initial_ms"], r["max_initial_ms"])
-        actions.append([ready, r["role"] == "base", cd, int(r["duration_ms"] or 0),
-                        int((r["first_tick_ms"] or "0").split("[")[0]), r["skill"] in damage])
-    clock = 0
-    times = []
-    while actions and clock < 75000:
-        clock = max(clock, min(a[0] for a in actions))
-        action = min((a for a in actions if a[0] <= clock), key=lambda a: (a[1], a[0]))
-        _, _, cd, duration, tick, damaging = action
-        if damaging:
-            times.append(clock + tick)
-        action[0] = clock + cd
-        clock += max(duration, 1)
-    return tuple(sorted(times))
+        parent = ops[op["ParentOperationNo"]] if op.get("ParentOperationNo") else op
+        shape = parent if parent else op
+        # A warning, local area, directed projectile or ground condition is a
+        # movement opportunity. Map-wide fields and direct hits stay mandatory.
+        radius = int(shape.get("RadiusMm") or 0)
+        optional = avoid or (radius < 15000 and bool(
+            radius or shape.get("RectAreaMm") or "ShowWarning" in shape.get("Flag", "")
+            or "CreatureIsGround" in str(shape)))
+        kind = op["Type"]
+        values = op.get("Values", [])
+        for tick in ticks(skill, op.get("ParentOperationNo") or number):
+            at = start + tick + int((op.get("QueueDelayMs") or shape.get("QueueDelayMs") or [0])[0])
+            if kind == "GetDamageR" or number in eligible[index]:
+                state = (op.get("State") or kind) if number in eligible[index] else ""
+                events.add((at, index, optional, kind == "GetDamageR", state))
+            elif kind in ("UseSkill", "UseSkillToTargetInArea"):
+                pattern(int(values[0]), events, at, optional, path + (index,))
+            elif kind == "CreateProjectile":
+                projectile = projectiles[int(values[0])]
+                first = int((projectile.get("TickTimeMs") or [0])[0])
+                for child in projectile.get("SkillIndex", []):
+                    pattern(child, events, at + first, True, path + (index,))
+    if skill.get("NextSkillIndex") and skill["NextSkillIndex"] not in group:
+        duration += pattern(skill["NextSkillIndex"], events, start + duration, False, path + (index,))
+    return duration
 
 
-result = {k: attacks(v) for k, v in bosses.items()}
-# Weapon 9100100 every 1500 ms outside two 2000 ms stun casts.
-result["Weapon"] = tuple(sorted([6900, 15900] + [t for t in range(0, 22000, 1500)
-                          if not (5500 <= t < 7500 or 14500 <= t < 16500)]))
+patterns = {}
+for name, group in roots.items():
+    actions = []
+    for index, base in group.items():
+        skill = skills[index]
+        cd = int(skill.get("CoolTimeMs") or 0)
+        if not cd:
+            continue
+        low = int(skill.get("InitialMinCoolTimeMs") or 0)
+        high = int(skill.get("InitialMaxCoolTimeMs") or low)
+        events = set()
+        duration = pattern(index, events)
+        actions.append((index, base, (low + high) // 2, cd, duration, tuple(sorted(events))))
+    patterns[name] = actions
+
 with open("engine/data/boss_cadence.py", "w") as out:
-    print('"""Generated by data/porting/boss_cadence.py. Estimated contact times in ms."""', file=out)
-    print("APPLICATIONS =", pformat({k: sorted(v) for k, v in states.items()}, width=115), file=out)
-    print("ATTACKS =", pformat(result, width=115, compact=True), file=out)
+    print('"""Generated by data/porting/boss_cadence.py. Times in milliseconds.\n'
+          'Action: skill, base, first, cooldown, lock, events.\n'
+          'Event: offset, skill, avoidable, damaging, debuff.\n"""', file=out)
+    print("PATTERNS =", pformat(patterns, width=122, compact=True), file=out)

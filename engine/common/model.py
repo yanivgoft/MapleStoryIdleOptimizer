@@ -72,11 +72,15 @@ class ModelBase:
         from .music_box import Applications
         trace = self.raw_inputs.get("_music_box_trace")
         from .factors import legacy_clamp_enabled
-        if trace is None and "old_music_box" in eq and not legacy_clamp_enabled():
-            from .music_box import estimated_contacts
-            trace = estimated_contacts(self.content)
-            if trace is not None:
-                self.notes.append("Old Music Box assumes uninterrupted boss casts and grounded contact at nominal debuff times.")
+        self.boss_plan = None
+        if not legacy_clamp_enabled():
+            from .boss_schedule import encounter, plan
+            auto_box = "old_music_box" in eq and not isinstance(trace, Applications)
+            self.boss_plan = plan(encounter(self.content), round(ctx.fight_duration * 1000),
+                                  ctx.bdi if auto_box else None)
+            if auto_box and self.boss_plan is not None:
+                trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers))
+                self.notes.append("Old Music Box uses estimated debuff contacts. Avoidable hits are taken only to extend buff uptime.")
         pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
         if self.content.timeline:
             self.content.timeline.music_box = pre.music_box

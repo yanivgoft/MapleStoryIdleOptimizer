@@ -75,7 +75,7 @@ def world_contacts(first_ms, end):
     from .world_boss import COOLDOWN as PERIOD
     for start in range(first_ms, end, PERIOD):
         for offset, state in ((2000, 'AttackDown'), (5000, 'Weakness'), (6200, 'Weakness'),
-                              (9500, 'Stun area starts'), (15000, 'Stun')):
+                              (11500, 'Stun area contact'), (15000, 'Stun')):
             if start + offset < end:
                 yield start + offset, state
 
@@ -92,34 +92,18 @@ def debuff_duration_factor(resist, ignore):
     return 1 - DEBUFF_DURATION_REDUCTION[min(100, max(0, int(resist - ignore)))] / 1000
 
 
-def estimated_contacts(content):
-    """Nominal grounded contact, before player avoidance or boss interruption."""
-    from ..data.boss_cadence import APPLICATIONS
-    end = round(content.fight_duration * 1000)
-    if content.content_type == "Weapon Dungeon":
-        ticks = weapon_contacts(5500, end)
-    elif content.content_type == "World Boss":
-        ticks = (at for at, _ in world_contacts(7450, end))
-    elif content.content_type == "Chapter Boss" and 1 <= content.chapter <= 50:
-        ticks = {at for first, period in APPLICATIONS.get(content.chapter, ())
-                 for at in range(first, end, period)}
-    else:
-        return None
-    return Applications(tuple((at, 1.) for at in sorted(ticks)))
-
-
-def incoming_rate(content, override):
-    """Shadow Shifter opportunities per second, one per damaging action."""
-    from ..data.boss_cadence import ATTACKS
+def incoming_rate(content, override, schedule=None):
+    """Shadow Shifter uses landed damage contacts from the same avoidance plan."""
+    from .boss_schedule import encounter, plan
     from .factors import legacy_clamp_enabled
     if override is not None:
         return override
-    key = {"Weapon Dungeon": "Weapon", "Enhancement Dungeon": "Enhancement",
-           "Chapter Boss": f"Chapter {content.chapter}"}.get(content.content_type, content.content_type)
     if legacy_clamp_enabled():
-        return 0  # frozen workbook treats a blank cell as zero
-    if key not in ATTACKS:
+        return 0
+    if schedule is None:
+        schedule = plan(encounter(content), round(content.fight_duration * 1000))
+    if schedule is None:
         return 1
-    rate = sum(at < content.fight_duration * 1000 for at in ATTACKS[key]) / content.fight_duration
-    content.notes.append(f"Shadow Shifter estimates {rate:.2f} incoming hits/s, counting one contact per damaging boss action.")
+    rate = schedule.hits() / content.fight_duration
+    content.notes.append(f"Shadow Shifter estimates {rate:.2f} damaging contacts/s after avoidance.")
     return rate
