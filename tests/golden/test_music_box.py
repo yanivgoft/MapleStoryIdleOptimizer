@@ -149,6 +149,20 @@ class MusicBoxTests(unittest.TestCase):
                 self.assertTrue(all(c.start >= at for c in moved if c.skill in {e[0] for e in holds}), job)
                 self.assertTrue(any(c.basic and c.start < at for c in moved), job)
 
+    def test_snapshot_search_and_manual_pin(self):
+        from engine.classes import hero
+        from engine.common.timeline import MUSIC_SUMMON
+        d = dict(hero.defaults("World Boss"), level=200, companion_choice="Blaze Wizard", companion_level=4,
+                 artifacts=[dict(key="old_music_box", star=0)], timeline_potion=None)
+        chosen = hero.model(d)
+        holds = chosen.raw_inputs["timeline_hold"]
+        attacks = tuple(e for e in holds if e[0] != MUSIC_SUMMON)
+        self.assertEqual(chosen.companion_result["s"], 11.1)
+        self.assertGreater(chosen.total_dps, hero.model(dict(d, timeline_hold=attacks)).total_dps)
+        manual = hero.model(dict(d, timeline_summon=28))
+        self.assertEqual(manual.companion_result["s"], 28)
+        self.assertFalse(any(e[0] == MUSIC_SUMMON for e in manual.raw_inputs["timeline_hold"]))
+
     def test_world_chain(self):
         from engine.common.boss_schedule import plan
         p = plan("World Boss", 75000, 0)

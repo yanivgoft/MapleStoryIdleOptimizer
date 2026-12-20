@@ -77,3 +77,26 @@ def improve(run, ref, state, trace):
             if group != state[0]:
                 evaluate(group, label)
     return entries, base
+
+
+def summon(run, ref, entries, base, trace):
+    """Compare full builds so snapshot gains pay for lost time and effects."""
+    from .companion import EARLIEST_SUMMON
+    from .timeline import MUSIC_SUMMON
+    t = base.content.timeline
+    if t.summon or not base.companion_result or base.companion_choice == "None" or base.companion_level < 1:
+        return entries
+    box = base.art_pre.music_box
+    best, winner = P.objective(base, ref), entries
+    current = round(base.companion_result["s"] * 1000)
+    earliest = round(EARLIEST_SUMMON * 1000)
+    feasible = {max(earliest, at) for at in targets(box, t.duration)}
+    for at in sorted(feasible - {current})[:P.MUSIC_SUMMON_BUILDS]:
+        candidate = entries + ((MUSIC_SUMMON, 0, at),)
+        m = run(candidate)
+        score = P.objective(m, ref)
+        if trace is not None:
+            trace.append((("Old Music Box summon", at), 0., score / best - 1, m.total_dps / base.total_dps - 1))
+        if score > best * (1 + P.MIN_GAIN):
+            best, winner = score, candidate
+    return winner

@@ -59,8 +59,9 @@ BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start i
 STUN_KEEP = 2            # stun-alignment candidates (by the boss stun time they win) offered to the full-model evaluation per pass, ahead of the estimate's ranking
 BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
 
-MUSIC_BUILDS = 40  # additional evaluations only with a reachable Old Music Box proc
-MAX_EVALUATIONS = 1 + MUSIC_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
+MUSIC_BUILDS = 56  # additional evaluations only with a reachable Old Music Box proc
+MUSIC_SUMMON_BUILDS = 8
+MAX_EVALUATIONS = 1 + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -675,6 +676,9 @@ def _choose(build, inputs, trace=None):
         from .music_placement import improve
         entries, base = improve(run, ref, state, trace)
     entries = _prune(base, entries)
+    if base.art_pre.music_box and inputs.get("content_type") not in NO_WAITING:
+        from .music_placement import summon
+        entries = summon(run, ref, entries, base, trace)
     if inputs.get("content_type") in ORDER_CONTENTS:
         entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)

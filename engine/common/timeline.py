@@ -259,6 +259,7 @@ def player_actions(job, inputs):
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
+MUSIC_SUMMON = "music_summon"  # internal hold entry (tag, 0, battle milliseconds)
 ORDER = "order"          # a ``timeline_hold`` entry ``("order", (skill ids...))``: the priority order of the non-buff attack skills (engine/common/placement.py, PvP)
 
 
@@ -396,6 +397,9 @@ class Timeline:
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
         from ..artifacts import resolve_slots
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
+        if not self.summon and "old_music_box" in slots:
+            self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
+                                if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
         from ..artifacts import sv
