@@ -44,3 +44,25 @@ Apply growth factor 21 at the corresponding job's input level. Stage estimates c
 The [stat table](../../engine/sensitivity.py) evaluates increases of 5, 10 and 20 levels, divides each gain by its step and averages the three values. A higher cost can invalidate a potion or held cast choice. When a timed probe loses damage with the baseline plan, the optimizer also tries a fresh plan at the new level. It uses the higher of the two results, including a negative return if both lose damage.
 
 For regression checks use [the low MP cases](../../tests/golden/test_mp_low_and_levels.py). On 28-9 the nominal endpoint is 35.604 seconds. Compare the last funded hit before that cutoff with each plan before attributing the change to the damage coefficient.
+
+## When to wait for Old Music Box
+
+Open **Calculator → Scored rotation**. A hold labeled “Old Music Box at 9.65 s” targets a buff timing. The skill may start earlier so that its first hit lands near that time. A note saying the box was also active at the first event indicates overlap with a hold selected for another reason. A separate summon recommendation shows the expected Attack bonus captured at summon.
+
+The [Music Box search](../../engine/common/music_placement.py) runs after the regular planner for a timed fight with a reachable proc. It keeps the existing plan as its starting score.
+
+| Encounter | First buff times tested | Reason |
+| --- | --- | --- |
+| World Boss | 8.2, 9.65, 11.1 s | First Attack Down plus the 200 ms queue |
+| Weapon Dungeon | 5.6, 7.1, 8.6 s | First grounded stun plus the queue |
+| Chapter Boss or matching finale | Scheduled accepted debuff plus 200 ms | Current estimates use a single nominal schedule for each chapter |
+
+The three timings describe the earliest, midpoint and latest possible starts. Scores average the possible starts, so an attack aimed at the first moment is unlikely to receive the bonus. A refresh that maintains uninterrupted coverage creates no new opening. Explicit application replays use their own rising buff times.
+
+1. Compare opening bursts and individual attack holds. Ordinary basics fill idle time. The engine accounts for cooldowns, animation locks, MP, later impacts and the fight cutoff.
+2. Check later activations and overlaps with Hexagon Necklace stacks, knockdowns and Peach’s extra Weakness. Recompute the rotation because moving an attack can change when Peach dispels. For nearby Peach outcomes, the likeliest timing in each five-second cluster supplies a candidate. The score retains the distribution.
+3. With the best attack schedule, compare companion summons at activation and overlapping effect times. Keep the six-second minimum and honor explicit summon pins. A stronger snapshot can still lose if waiting costs too much companion damage.
+
+The search is bounded to 72 additional attack rotations and 12 summon choices. It evaluates attacks and then summons sequentially, so it can miss combinations that require changing both at once. It assumes the current boss contact plan, including deliberate hits. Manual play, missed contacts and different MP budgets can change the best timing.
+
+Run `.venv/bin/python tests/golden/test_music_box.py` for focused checks and `.venv/bin/python tests/golden/check_music_box_plans.py` for comparisons against the ordinary planner with the same artifacts equipped.
