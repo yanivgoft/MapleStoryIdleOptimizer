@@ -141,3 +141,14 @@ The fixed Friend operations are distinct from the companion's own speed effects.
 Night Walker's Skill row uses OnActiveSkill, a 2,000 ms state and a watched AttackSpeed value of 50 per thousand times the state count. State caps it at five with Override. UseSkillImmediately calls Begin at 0xb470ec4, checks the active reservation at 0xb470eec and dispatches at 0xb470f70. The three fields match OnActiveSkill at 0xb58dc34, 0xb58dc44 and 0xb58dc54. The model uses non-basic companion cast starts and refreshes the shared expiry. This assumes automated companion actions use the active slot reservation. Projectile impacts and repeated lines do not grant extra stacks. The override path at 0xb6ef770 reads the old stack count before clearing and clamping the new state.
 
 Run tests/golden/test_bishop_support.py for delay boundaries, manual summons, MP and level conditions, stack limits and comparison parity across player classes. Recheck the windows against the latest release when available.
+
+## Android 1.20.0 follow-up
+
+The second BlueStacks instance contains com.nexon.ma version code 10003393. The prior 1.19.1 reference is 10003387. Addresses below refer only to the 1.20.0 ARM64 client.
+
+- SupporterManager.SetSupporterCreatureStatContainer at 0xc039ca4 still has the same 413 instruction mnemonics in order as the earlier method. Operands and call targets require separate checks.
+- The manager reads the leader at 0xc039dfc. At 0xc039ef4–0xc039f30 the per-thousand product is followed by integer scaling when the leader level falls below the configured threshold. The threshold is loaded from data. This check alone does not confirm the value 100 or the current level curve.
+- The filter at 0xc03b480 reads byte 0x1c, matching StatTypeData.get_IsSupporterStat at 0xc40f298. The manager calls the transfer routine at 0xc03a0dc. That routine reads the leader controller at 0xb960a8c, reads the stat at 0xb960b14, supplies a default of 1000 at 0xb960b3c, then multiplies, divides and writes at 0xb960b78–0xb960b84. Its body changed from 184 to 294 instructions. These checks cover the transfer arithmetic, not every branch.
+- ModAttrDamagePipelineStatBase and ModDamagePipelineStatBase still get a creature stat controller and call AddDamagePipelineStatModifier at 0xb6cb81c and 0xb6cc7b4. Keep personal pipeline effects separate from ordinary linked stats.
+
+The current evidence supports retaining the snapshot model. The exact eligible stat list, per-skill values, Bishop conditions and any later stat refreshes remain unverified for this release. Earlier table IDs and values in this document remain 1.19.1 evidence unless explicitly rechecked.
