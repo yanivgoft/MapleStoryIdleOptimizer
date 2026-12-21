@@ -331,31 +331,31 @@
    "job": "bowmaster",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9693,
+   "ratio": 0.9184,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 8.2%; the rows that moved most (share of the Average Total DPS): ARROW_STREAM -6.9%, ARROW_PLATTER -2.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2625,
+   "ratio": 1.0674,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 26.2%; the rows that moved most (share of the Average Total DPS): HURRICANE +13.4%, PHOENIX +9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 6.7%; the rows that moved most (share of the Average Total DPS): HURRICANE +13.4%, ARROW_STREAM -7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.8015,
+   "ratio": 0.799,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 19.8%; the rows that moved most (share of the Average Total DPS): HURRICANE -14.5%, ARROW_PLATTER -5.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 20.1%; the rows that moved most (share of the Average Total DPS): HURRICANE -14.5%, ARROW_PLATTER -3.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.99,
+   "ratio": 0.9701,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -363,33 +363,33 @@
    "job": "bowmaster",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.9584,
+   "ratio": 0.8964,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 10.4%; the rows that moved most (share of the Average Total DPS): ARROW_STREAM -9.7%, FLASH_MIRAGE -1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9152,
+   "ratio": 0.7776,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 8.5%; the rows that moved most (share of the Average Total DPS): ARROW_STREAM -6.7%, PHOENIX -1.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 22.2%; the rows that moved most (share of the Average Total DPS): HURRICANE -16.0%, ARROW_STREAM -5.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.914,
+   "ratio": 0.9132,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 8.6%; the rows that moved most (share of the Average Total DPS): HURRICANE -3.6%, PHOENIX -1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 8.7%; the rows that moved most (share of the Average Total DPS): HURRICANE -3.6%, ARROW_PLATTER -3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9918,
+   "ratio": 0.8737,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 12.6%; the rows that moved most (share of the Average Total DPS): ARROW_STREAM -10.1%, ARROW_PLATTER -2.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bishop",
@@ -971,7 +971,7 @@
    "job": "wind_archer",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0028,
+   "ratio": 1.0085,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -979,31 +979,31 @@
    "job": "wind_archer",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2967,
+   "ratio": 1.3255,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 29.7%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +26.8%, SONG_OF_HEAVEN +10.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 32.5%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +26.8%, SONG_OF_HEAVEN +10.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "wind_archer",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1389,
+   "ratio": 1.1421,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.9%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +17.3%, FAIRY_SPIRAL -3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 14.2%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +17.3%, FAIRY_SPIRAL -3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "wind_archer",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1581,
+   "ratio": 1.1615,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.8%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +18.8%, FAIRY_SPIRAL -3.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 16.1%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +18.8%, FAIRY_SPIRAL -3.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "wind_archer",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.024,
+   "ratio": 1.0322,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -1011,23 +1011,23 @@
    "job": "wind_archer",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9283,
+   "ratio": 0.9239,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 7.2%; the rows that moved most (share of the Average Total DPS): SONG_OF_HEAVEN -8.7%, FAIRY_SPIRAL -6.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 7.6%; the rows that moved most (share of the Average Total DPS): SONG_OF_HEAVEN -8.7%, FAIRY_SPIRAL -6.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "wind_archer",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0796,
+   "ratio": 1.0769,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.0%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +16.2%, FAIRY_SPIRAL -8.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 7.7%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +16.2%, FAIRY_SPIRAL -8.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "wind_archer",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9599,
+   "ratio": 0.9641,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   }
