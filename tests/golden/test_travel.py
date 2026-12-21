@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_marks_are_consumed_once_and_do_not_transfer(self):
+        from engine.common.venom import marked_contacts
+        attacks = [(1900, 3), (2000, 1), (2100, 1), (2200, 3), (4200, 4)]
+        self.assertEqual(list(marked_contacts(attacks, 2000, 3, 0)), [(2000, 1), (2200, 2), (4200, 3)])
+        self.assertEqual(list(marked_contacts(attacks, 2000, 1, 2050)), [(4200, 1)])
+
     def test_venom_per_target_expiry_and_toxic_gate(self):
         from engine.common.venom import target_hits
         result = target_hits([(0, 1), (500, 2), (10000, 1)], 1., 10000, 11000, .2)

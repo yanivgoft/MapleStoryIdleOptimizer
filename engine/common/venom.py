@@ -25,6 +25,22 @@ def target_hits(attacks, chance, lifetime, end, toxic):
     return {"VENOM": sorted(poison.items()), "TOXIC_VENOM": sorted(extra.items())}
 
 
+def marked_contacts(attacks, period, cap, split):
+    """92040 marks on a battle timer. 92041 consumes once per struck target."""
+    prior = marked = 0
+    for at, count in attacks:
+        cycle = at // period
+        if not cycle or cycle * period < split:
+            continue
+        if cycle != prior:
+            marked = 0
+            prior = cycle
+        reached = min(count, cap)
+        if reached > marked:
+            yield at, reached - marked
+            marked = reached
+
+
 def venom_hits(model, t, ticks, split, end):
     rules = model.DATA.VENOM
     chance = next(p for level, p in rules["chance"] if model.level >= level)
@@ -42,5 +58,14 @@ def venom_hits(model, t, ticks, split, end):
     boss = [(at, 1) for at, _ in attacks if at >= split]
     pack = [(at, model.fight.cap_targets(n)) for at, n in attacks if not split or at < split]
     toxic = model.DATA.TOXIC_VENOM["chance"]
-    return (target_hits(boss, chance, rules["lifetime_ms"], end, toxic),
-            target_hits(pack, chance, rules["lifetime_ms"], split or end, toxic))
+    results = []
+    for contacts, cap, start, stop in ((boss, 1, split, end), (pack, model.fight.max_enemies_hit, 0, split or end)):
+        hits = (target_hits(contacts, chance, rules["lifetime_ms"], stop, toxic)
+                if hasattr(model, "venom_rate") else {})
+        if hasattr(model, "assassin_rate"):
+            skill = model.skills["MARK_OF_ASSASSIN"]
+            width = min(cap, skill["targets"])
+            marks = marked_contacts(contacts, round(skill["cooldown"] * 1000), width, start)
+            hits["MARK_OF_ASSASSIN"] = [(at, n / width) for at, n in marks] if width else []
+        results.append(hits)
+    return results

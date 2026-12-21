@@ -474,6 +474,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "MARK_OF_ASSASSIN":
+                self.assassin_rate = rate
             if key == "VENOM":
                 self.venom_rate = rate
                 self.venom_basic_targets = SHOWDOWN_TARGETS

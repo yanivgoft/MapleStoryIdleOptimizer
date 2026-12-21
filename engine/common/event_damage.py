@@ -206,7 +206,7 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
-    if getattr(model, "venom_rate", 0):
+    if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
         from .venom import venom_hits
         venom_boss, venom_normal = venom_hits(model, t, ticks, split, end)
     if getattr(model, "bow_rates", None):
@@ -242,9 +242,13 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
-        elif key in ("VENOM", "TOXIC_VENOM") and getattr(model, "venom_rate", 0) and model.unlocked(key):
-            rate = (model.venom_rate if key == "VENOM" else
-                    model.DATA.TOXIC_VENOM["chance"] * model.total_hit_rate)
+        elif key in ("VENOM", "TOXIC_VENOM", "MARK_OF_ASSASSIN") and model.unlocked(key):
+            if key == "MARK_OF_ASSASSIN":
+                rate = model.assassin_rate
+            elif key == "VENOM":
+                rate = model.venom_rate
+            else:
+                rate = model.DATA.TOXIC_VENOM["chance"] * model.total_hit_rate
             samples.extend((at, p * impact_weight(at)) for at, p in venom_boss[key])
             procs[key] = dict(boss=sum(p for _, p in venom_boss[key]), normal=sum(p for _, p in venom_normal[key]))
             boss = sum(w for _, w in samples) * 1000 / (rate * max(1, base - split)) if rate else 0.
