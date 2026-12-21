@@ -165,7 +165,7 @@ ROW_NOTES = {
     "LUNA_DIVIDE": "Equinox Cycle grants one Luna Divide (2 hits) per basic attack from level 45. Counted as a Basic Attack damage line ([Basic Attack Effect]); max targets 5 +2 (Lv49) +2 (Equinox Mastery) +1 (Master of the Sword); "
                    "Equinox Mastery sets its damage to 70 (idx 21), +40 % (Lv94); Master of the Sword's Final Damage is a 1 + pct/100 multiplier on THIS row only (user-confirmed target; "
                    "exact form assumed, x1.8 from Lv118 = 'boost by 80 %' read as +80 % of the boost).  Equinox Cycle's Attack and +16 Basic Attack Damage count at "
-                   "full strength here (the row only exists while the Cycle is up); the +8 Final Damage is time-averaged like for every row.",
+                   "full strength here (the row only exists while the Cycle is up); the Cycle Final Damage bonus also applies at full strength.",
     "COSMIC_MATTER": "Two hits on 1 target, then the explosion row (3 hits, 6 targets); shared cooldown 14 s.  Call of Cygnus Final Damage is a per-skill multiplier 1 + pct/100 "
                      "(Maple Hero convention) - assumed multiplicative with the Final Damage bucket.",
     "COSMIC_MATTER_BLAST": "See Cosmic Matter (same cast).",
@@ -178,9 +178,8 @@ ROW_NOTES = {
     "COSMIC_SHOWER": "280 per tick, 0.3 s (0.2 s from Lv104), 15 s, 1 random target.  FLAGGED: same-target decay -20 % per strike (floor x0.2).  Boss / PvP: always the same target, "
                      "ticks multiplied 1, 0.8, 0.6, 0.4, then 0.2 (window average used for every cast).  Normal monsters: the next target repeats with probability 1/Max Enemies In Range "
                      "(blank = uncapped = no decay); the tick count is NOT multiplied by a target count (1 target per tick).  The window is not extended by Buff Duration Increase.",
-    "EQUINOX_SLASH": "FLAGGED: castable only inside Equinox Cycle; casts per Cycle = floor(window / own cooldown) + 1 (first cast at the window start), capped by 1/cooldown when the windows "
-                     "overlap; cooldown 11 s, -30 % at Lv126 (base before Skill Cooldown Decrease); +3 targets at Lv126; spread uniformly in the Status/KO timeline.  Cycle Attack at "
-                     "full strength.",
+    "EQUINOX_SLASH": "Timeline requires an active Equinox Cycle at cast start. Average estimates casts from Cycle windows. "
+                     "Level 126 reduces the base cooldown from 11 to 7.7 seconds and adds three targets.",
     "IMPALING_RAYS": "1600 x3 on 14 targets, stun 1.5 s.  Damage +100 % at Lv113.",
     "IMPALING_RAYS_PIERCE": "FLAGGED: the delayed 1300 x3 hit 5 s later exists only on stun-immune enemies = the boss branch (and PvP); normal monsters get no such hit.  Casts whose pierce "
                             "would land after the fight ends do not count.  The same Lv113 +100 % mastery assumed to apply to it.",

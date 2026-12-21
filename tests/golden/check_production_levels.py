@@ -32,7 +32,7 @@ EXPECTED = {
     ("fp_mage", "World Boss", 100): (-1.712, "Basic 54010 replaces 53010 at the same 72 casts."),
     ("bishop", "Chapter Boss", 35): (-2.734, "Four casts of 62020 displace three basic attacks."),
     ("bishop", "World Boss", 35): (-3.020, "Five casts of 62020 displace three basic attacks."),
-    ("dawn_warrior", "World Boss", 92): (-3.666, "Cosmic Matter gains two casts and displaces a basic."),
+    ("dawn_warrior", "World Boss", 92): (-3.366, "Cosmic Matter gains two casts and displaces a basic."),
 }
 
 

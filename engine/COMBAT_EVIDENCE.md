@@ -262,9 +262,7 @@ Rerun tests/run_all.py --build on the final branch before publishing.
 Remaining averaged World Boss rows at level 200 include Hero combo-gated
 14020, Dark Knight Beholder and revenge, Shadower Meso and Blood Money,
 Buccaneer Assault Mode and serpent chains, Night Walker marks and double,
-Blaze Wizard lion/fox variants and Dawn Warrior Luna Divide and Slash.
-Start with 162020 and 162021. Verify the 300 and 200 ms speed-synced
-queues, respectively, and 162022/3/4 distance delays of 120/100/80 ms/m.
+Blaze Wizard lion/fox variants and Dawn Warrior Sol Rush variants.
 114080 is tied to Octopunch activation and 114090 requires Assault Mode.
 Keep unknown player HP separate from the infinite boss score meter.
 
@@ -272,7 +270,7 @@ Keep unknown player HP separate from the infinite boss score meter.
 
 The extracted operations for 162020[1] put the start of Equinox Cycle
 300 speed-scaled ms after its 400 ms animation event. Its base duration
-is 15 seconds. Mastery 160105 adds 30% at level 54. The diagnostic applies
+is 15 seconds. Mastery 160105 adds 30% at level 54. The timeline applies
 the regular buff duration increase after that mastery.
 
 162021 checks for a basic attack and SM_SolunaTime on activation.
@@ -282,16 +280,16 @@ The latter two replace prior operations with passives 163070 and 164050.
 The projection assumes activation at cast start and target selection at
 child release. A projectile already in flight cannot transfer to the boss.
 
-On World Boss defaults in Timeline mode, the projection gave 45, 49 and
-48 arrivals at levels 45, 72 and 99 while the scored row remained zero.
-At 100, 110 and 200 it gave 48, 49 and 44 arrivals. These are simulated
-counts. Verify how the parent grants the passive before moving the
-level-100 damage gate. The diagnostic in common/equinox.py does not
-change scores. When integrating, replace the averaged row once and keep
-the existing full Cycle damage multipliers from being counted twice.
+The HeroSkill export lists 162021 in ExtraSkillIndex for 162020 at level 45.
+Celestial Vision 162010, 163010 and 164010 all carry ReplaceBaseAttack.
+The Timeline scores arrivals from funded basic casts. The damage ledger
+already includes both lines and the full Cycle multipliers. Average mode
+still uses estimated uptime.
 
-164030 requires SM_SolunaTime on the caster. It unlocks at 103, costs
-120 base MP and has a 200 ms damage event in a 600 ms animation.
-The current player action filter excludes optional casts, so Slash is
-still averaged. A scored replacement must charge an action and MP inside
-Cycle, account for cooldown mastery at 126 and preserve manual holds.
+164030 requires SM_SolunaTime on the caster. At level 103 it joins the
+scheduler with 120 base MP, a 200 ms damage event and a 600 ms animation.
+Each cast must start during Cycle and respect its hold, MP and cooldown.
+The cooldown falls from 11 to 7.7 seconds at 126 before gear reductions.
+The state check applies at cast start. A hit can land after Cycle expires.
+Remaining approximations include the exact timing of passive activation,
+the range of moving targets and the split between the two Sol Rush variants.
