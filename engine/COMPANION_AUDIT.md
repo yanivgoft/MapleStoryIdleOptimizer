@@ -185,3 +185,23 @@ The eligible set from the matching StatType payload is listed below. Eligibility
 - CoolTimeSpeed, CriticalResist, HitChance, AvoidChance, MinDamageRatio, MaxDamageRatio, FinalDamage, DebuffResist, DebuffResistIgnore, SupporterDamage
 
 This resolves the flag and graph-value uncertainties above. The level threshold, graph assignment and individual skills remain separate questions.
+
+### Bishop boundary checks and fixed-plan replay
+
+The previous skill records remain the working model for these tests. The 1.20.0 skill and state assets differ, so passing a regression test does not confirm the latest coefficients.
+
+- 806420 grants 15% Attack at or above 30% HP for up to 10 seconds. The HP condition is assumed satisfied. 806430 supplies the other Attack window. 806450 supplies 24 percentage points of MaxDamageRatio.
+- 806460 restores 3% MP every two seconds during the summon. At 1,000 capacity a pulse beginning at 469 misses the threshold and one beginning at 470 qualifies. A pulse exactly at despawn is excluded. Qualifying pulses refresh a single 8% Final Damage effect for five seconds. Its modeled duration can extend beyond despawn.
+- 806470 has a modeled 20% roll with a three-second cooldown. 806480 starts 100 ms after summon from companion level 3. At full HP the model uses 20% haste and 40 percentage points of critical damage. An actual HP history would be needed to evaluate lower tiers.
+
+A fixed World Boss replay used the previous level 122 Fire/Poison approximation, 18,602 MP, 57.7% attack speed, zero-star Old Music Box and Hexagon Necklace, the Wind Archer plan, summon at 40 seconds and potion threshold 70%. All scores cover 75 seconds. This isolates changes under a shared plan and does not rank a newly optimized roster.
+
+| Bishop level | Total AB | Personal companion AB |
+|---|---:|---:|
+| None | 3.815265 | 0 |
+| 1 | 4.599997 | 0.127218 |
+| 2 | 4.653460 | 0.180681 |
+| 3 | 5.011396 | 0.220109 |
+| 4 | 5.021481 | 0.263936 |
+
+At level 2, 14 of 16 MP pulses qualified. The first qualifying pulse was at 44 seconds. Total improvement was 0.838195 AB, of which 0.657514 AB came from the player's net gain. Do not assign the entire level 3 increase to haste since crit, companion damage and MP timing also change.

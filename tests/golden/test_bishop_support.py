@@ -79,6 +79,29 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual(balances, [(0, 440), (3000, 470), (5000, 500)])
         self.assertEqual(boosts, [5000])
 
+    def test_bishop_mp_threshold_and_end_boundary(self):
+        from engine.common.timeline import rotate
+        for initial, expected in ((469, []), (470, [3000])):
+            boosts = []
+            rotate([], 8000, 0, capacity=1000, initial=initial, bishop=(1000, 5000, 2), boosts=boosts)
+            self.assertEqual(boosts, expected)
+
+    def test_bishop_refresh_and_level_gate(self):
+        for level in (2, 3):
+            m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, companion_choice="Bishop",
+                                   companion_level=level, timeline_summon=10, timeline_hold=(), timeline_potion=None,
+                                   total_mp=0, _no_sweet_spot=True))
+            clock = m.content.timeline
+            def values(at, skill):
+                return [v for _, key, v in clock.active(at) if key == skill]
+            self.assertEqual(values(10099, 806480), [])
+            self.assertEqual(values(10100, 806480), [20] if level == 3 else [])
+            self.assertEqual(values(clock.bishop[1], 806480), [])
+            self.assertEqual(values(11999, 806460), [])
+            self.assertEqual(values(12000, 806460), [8])
+            self.assertEqual(values(14000, 806460), [8])
+            self.assertEqual(values(clock.boosts[-1] + 5000, 806460), [])
+
     def test_angel_cooldown_and_travel(self):
         from types import SimpleNamespace
         from engine.common.ally_impact import world_procs
