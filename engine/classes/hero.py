@@ -439,6 +439,9 @@ class _Model(model_mod.ModelBase):
             enrage(comp_host, fight.eff_duration(efd["duration"]),
                    fight.buff_uptime(efd["cooldown"], efd["duration"], False),
                    enrage_fd_pct, enrage_critdmg_pct)
+            if level >= D.LIVE_DEFPEN[0]:
+                from ..common.linked_passives import advanced_combo
+                advanced_combo(comp_host, def_pen, fight.eff_duration(10), combo_stacks)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

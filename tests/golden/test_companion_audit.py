@@ -336,6 +336,15 @@ class CompanionAudit(unittest.TestCase):
         self.assertAlmostEqual(ratio(500, "b", 50, 20), defense_reduction(8000, 73) / base)
         self.assertAlmostEqual(ratio(1500, "n", 0, 0), defense_reduction(10000, 20) / base)
 
+    def test_combo_cap_refresh_and_expiry(self):
+        from engine.common.linked_passives import combo_distribution
+        def dist(t):
+            return combo_distribution([0, 5000, 8000], t, 10000, 2, .5)
+        self.assertEqual(dist(0), [.5, .5, 0])
+        self.assertEqual(dist(8000), [.125, .375, .5])
+        self.assertEqual(dist(10000), [.25, .25, .5])
+        self.assertEqual(dist(18000), [1., 0., 0.])
+
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)
         for level, ratio in enumerate(graph, 1):

@@ -134,3 +134,39 @@ def elemental_penetration(host, skill, base, full, boss=0.):
             remaining *= 1 - boss / 100
         return [(100 - remaining, 1.)]
     penetration(host, values)
+
+
+def combo_distribution(times, at, duration, cap, chance):
+    """Probability by stack count, with a shared expiry refreshed on success."""
+    states = {(0, 0): 1.}
+    for t in times:
+        if t > at:
+            break
+        next_states = {}
+        for (expiry, count), mass in states.items():
+            expired = expiry <= t
+            miss = (0, 0) if expired else (expiry, count)
+            hit = (t + duration, 1 if expired else min(cap, count + 1))
+            next_states[miss] = next_states.get(miss, 0.) + mass * (1 - chance)
+            next_states[hit] = next_states.get(hit, 0.) + mass * chance
+        states = next_states
+    weights = [0.] * (cap + 1)
+    for (expiry, count), mass in states.items():
+        weights[count if expiry > at else 0] += mass
+    return weights
+
+
+def advanced_combo(host, base, duration, cap):
+    from functools import lru_cache
+    t = clock(host)
+    if not t:
+        return
+    times = attacks(t)
+
+    @lru_cache(maxsize=32)
+    def outcomes(at):
+        # 12030 rolls 400 per thousand. 13050 adds 100 before mastery 10275.
+        weights = combo_distribution(times, at, round(duration * 1000), cap, .5)
+        return [(100 - (100 - base) * (1 - count / 100), mass)
+                for count, mass in enumerate(weights) if mass]
+    penetration(host, lambda at, branch: outcomes(at))
