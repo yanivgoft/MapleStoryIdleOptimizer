@@ -528,6 +528,11 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=self.crit_damage + self.crit_damage_bonus, def_pen=self.def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else ((1 - normal_weight) * boss_pct + normal_weight * norm_pct), pst=pst)
+            from ..common.linked_passives import elemental_penetration
+            if crossbones_full:
+                # 114040 applies both stats with the same level graph and window.
+                comp_mod.linked_buff(comp_host, 114040, fight.eff_duration(cb["duration"]), 1., final=crossbones_full)
+                elemental_penetration(comp_host, 114040, self.def_pen, coeff_pct(50, cb["fidx"], True, cb["step"]))
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

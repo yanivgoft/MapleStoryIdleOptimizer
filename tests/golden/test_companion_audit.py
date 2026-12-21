@@ -323,6 +323,19 @@ class CompanionAudit(unittest.TestCase):
                 self.assertTrue(buffs[104042].active(first))
                 self.assertFalse(buffs[104042].active(first + 20000))
 
+    def test_linked_pierce_replaces_average_once(self):
+        from engine.common.companion import LinkedBuff
+        from engine.common.linked_passives import elemental_penetration
+        from engine.common.damage import defense_reduction
+        h = dict(timeline=True, defense=10000, def_pen=30,
+                 linked_buffs={1: LinkedBuff((500,), 1000, 0., 0., 0., 0., 0.)})
+        elemental_penetration(h, 1, 20, 25, 10)
+        ratio = h["linked_defense"]
+        base = defense_reduction(10000, 30)
+        self.assertAlmostEqual(ratio(500, "n", 0, 0), defense_reduction(10000, 40) / base)
+        self.assertAlmostEqual(ratio(500, "b", 50, 20), defense_reduction(8000, 73) / base)
+        self.assertAlmostEqual(ratio(1500, "n", 0, 0), defense_reduction(10000, 20) / base)
+
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)
         for level, ratio in enumerate(graph, 1):

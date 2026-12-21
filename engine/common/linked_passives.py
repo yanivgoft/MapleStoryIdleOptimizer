@@ -105,3 +105,32 @@ def smokescreen(host, duration, final, power, uptime):
     if power:
         starts = host["linked_buffs"][104040].starts
         host["linked_buffs"][104042] = LinkedBuff(starts, 20000, uptime, 0., 0., 0., 0., crit_damage=power)
+
+
+def penetration(host, values):
+    """Replace the defense multiplier already baked into the leader unit."""
+    from .damage import defense_reduction
+    from .companion import defense_ratio
+    if not clock(host):
+        return
+    defense = host["defense"]
+    baseline = defense_reduction(defense, host["def_pen"])
+
+    def ratio(at, branch, extra, debuff):
+        return sum(weight * defense_reduction(defense, pen)
+                   * defense_ratio(defense, pen, extra, debuff) / baseline
+                   for pen, weight in values(at, branch))
+    host["linked_defense"] = ratio
+
+
+def elemental_penetration(host, skill, base, full, boss=0.):
+    buff = host.get("linked_buffs", {}).get(skill)
+    if not buff or not (full or boss):
+        return
+
+    def values(at, branch):
+        remaining = (100 - base) * (1 - full / 100 if buff.active(at) else 1)
+        if branch == "b":
+            remaining *= 1 - boss / 100
+        return [(100 - remaining, 1.)]
+    penetration(host, values)

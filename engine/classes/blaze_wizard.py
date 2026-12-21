@@ -443,6 +443,8 @@ class _Model(model_mod.ModelBase):
             comp_mod.linked_buff(comp_host, 151020, eff_duration(fe_dur), fe_up,
                                  basic=self.gfe_basic_full, skill_damage=self.gfe_skill_full,
                                  attack=fe_full, final=self.ffe_fd_full, crit_damage=self.ffe_crit_damage_full)
+            from ..common.linked_passives import elemental_penetration
+            elemental_penetration(comp_host, 151020, def_pen_typed, self.ffe_def_pen_full, self.fox_def_pen)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps
