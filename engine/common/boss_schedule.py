@@ -25,8 +25,11 @@ class Plan:
     def landed(self, c):
         return not c.optional or (c.at, c.skill) in self.take
 
+    def damage_times(self):
+        return sorted(at for at, _ in {(c.at, c.skill) for c in self.contacts if c.damage and self.landed(c)})
+
     def hits(self):
-        return len({(c.at, c.skill) for c in self.contacts if c.damage and self.landed(c)})
+        return len(self.damage_times())
 
     def report(self):
         return [dict(at_ms=c.at, skill=c.skill, damage=c.damage, states=c.states,

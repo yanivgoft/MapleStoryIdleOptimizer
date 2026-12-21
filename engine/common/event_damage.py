@@ -239,6 +239,17 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif (key == "SHADOW_SHIFTER" and model.boss_plan and model.unlocked(key)
+              and inputs.get("incoming_hit_rate") is None and not split):
+            from .passive import activations
+            chance = model.DATA.SHADOW_SHIFTER["chance"]
+            contacts = model.boss_plan.damage_times()
+            rolls = list(activations(((at, chance) for at in contacts if at < end), 12000))
+            samples.extend((at, p * impact_weight(at)) for at, p in rolls)
+            procs[key] = dict(boss=sum(p for _, p in rolls), normal=0.)
+            expected = len(contacts) * chance
+            boss = sum(w for _, w in samples) / expected if expected else 0.
+            normal = 0.
         elif key in getattr(model, "bow_rates", {}):
             boss_rate, normal_rate = model.bow_rates[key]
             samples.extend(sorted((at, p * impact_weight(at)) for at, p in bow[key, False]))

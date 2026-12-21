@@ -9,6 +9,19 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_shifter_requires_incoming_contacts_and_cooldown(self):
+        from engine.classes import night_lord, shadower
+        from engine.common.factors import legacy_clamp
+        with legacy_clamp(False):
+            for job in (night_lord, shadower):
+                d = dict(job.defaults("Weapon Dungeon"), level=150, timeline_hold=())
+                m = job.model(d)
+                count = m.event_info["expected_procs"]["SHADOW_SHIFTER"]["boss"]
+                self.assertGreater(count, 0)
+                self.assertLess(count, m.boss_plan.hits() * .2)
+                manual = job.model(dict(d, incoming_hit_rate=1))
+                self.assertIn("SHADOW_SHIFTER", manual.event_info["expected_rows"])
+
     def test_song_arrows_follow_funded_channel_ticks(self):
         from engine.classes import wind_archer
         from engine.common.impact import landed_time
