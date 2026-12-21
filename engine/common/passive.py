@@ -189,3 +189,17 @@ def judgments(t, end):
         if fire + 200 < end and not fire < getattr(t.motion, "split", 0) <= fire + 200:
             hits.append(fire + 200)
     return starts, hits
+
+
+def rage_hits(clock, level, split, end):
+    """One two-line Rage hit per funded activation, independent of boss follow-up lines."""
+    from ..data import buccaneer as data
+    hits = []
+    for cast in clock.casts:
+        if cast.skill != data.RAGE_TRIGGER:
+            continue
+        release = cast.start + data.RAGE_QUEUE_MS
+        hit = release + data.RAGE_RESERVE_MS
+        if hit < end and not release < split <= hit:
+            hits.append(hit)
+    return (), tuple(hits)

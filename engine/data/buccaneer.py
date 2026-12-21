@@ -140,3 +140,8 @@ for _gid, _cast, _ents in STATUS_GROUPS:
 # rows whose hits/s come from the engine's effective cast count (last DoT window truncated by the fight end)
 STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] in ("dot", "end")]
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
+
+# 114080[1] runs once on Octopunch activation. Neither delay scales with speed.
+RAGE_TRIGGER = 114020
+RAGE_QUEUE_MS = 400
+RAGE_RESERVE_MS = 500

@@ -13,6 +13,23 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_rage_uses_activation_once_and_drops_reserved_hits_on_phase_change(self):
+        from engine.common.passive import rage_hits
+        from engine.classes import buccaneer
+        clock = SimpleNamespace(casts=[SimpleNamespace(skill=114020, start=0),
+                                       SimpleNamespace(skill=114030, start=200)])
+        self.assertEqual(rage_hits(clock, 117, 400, 901)[1], (900,))
+        self.assertFalse(rage_hits(clock, 117, 500, 1000)[1])
+        self.assertFalse(rage_hits(clock, 117, 0, 900)[1])
+        for level, mp in ((116, 0), (117, 0), (200, 1), (200, 0)):
+            m = buccaneer.model(dict(buccaneer.defaults("World Boss"), level=level, attack_speed=90,
+                                     timeline_hold=(), timeline_potion=None, total_mp=mp, mp_regen=0))
+            t = m.content.timeline
+            hits = [c.start + 900 for c in t.casts if c.skill == 114020 and c.start + 900 < t.duration]
+            samples = m.impact_samples.get("SEA_SERPENTS_RAGE", ([],))[0]
+            self.assertEqual([at for at, _ in samples], hits if level >= 117 else [])
+            self.assertEqual(bool(samples), level >= 117 and not mp)
+
     def test_rush_locks_variant_before_the_hit(self):
         from engine.common.timeline import player_actions, rotate, timed_stuns
         from engine.classes import dawn_warrior

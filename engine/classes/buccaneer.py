@@ -473,6 +473,9 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "SEA_SERPENTS_RAGE" and self.content.timeline:
+                from ..common.passive import rage_hits
+                self.timed_attack_rows = {key: (rate / s["hits"], rage_hits)}
             skill_dps[key] = self.blend_branches(key, proc_prob * rate * hd, s["targets"], s.get("mastery_boss", 0), s.get("mastery_normal", 0))
 
         # ---- Nautilus Strike - Final Attack: any attack, 30% chance per attack per enemy hit, 1s ICD => X/(1+ICD*X),
