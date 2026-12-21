@@ -267,65 +267,65 @@
    "job": "paladin",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0434,
+   "ratio": 1.0621,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 6.2%; the rows that moved most (share of the Average Total DPS): BLAST +8.6%, RUSH -1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1542,
+   "ratio": 1.1835,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.4%; the rows that moved most (share of the Average Total DPS): BLAST +14.5%, RUSH +1.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 18.3%; the rows that moved most (share of the Average Total DPS): BLAST +15.8%, DIVINE_JUDGMENT +1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0263,
+   "ratio": 1.0659,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 6.6%; the rows that moved most (share of the Average Total DPS): BLAST +11.4%, HEAVENS_HAMMER -7.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0599,
+   "ratio": 1.0912,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 6.0%; the rows that moved most (share of the Average Total DPS): BLAST +2.8%, CLOSE_COMBAT +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 9.1%; the rows that moved most (share of the Average Total DPS): BLAST +4.2%, CLOSE_COMBAT +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.0428,
+   "ratio": 1.0575,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 5.8%; the rows that moved most (share of the Average Total DPS): BLAST +8.3%, DIVINE_MARK_MAIN -3.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.8513,
+   "ratio": 0.8531,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 14.9%; the rows that moved most (share of the Average Total DPS): MAGIC_CRASH -8.2%, HEAVENS_HAMMER -3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 14.7%; the rows that moved most (share of the Average Total DPS): MAGIC_CRASH -8.2%, HEAVENS_HAMMER -3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0806,
+   "ratio": 1.0794,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.1%; the rows that moved most (share of the Average Total DPS): BLAST +7.3%, HEAVENS_HAMMER -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 7.9%; the rows that moved most (share of the Average Total DPS): BLAST +7.8%, HEAVENS_HAMMER -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.864,
+   "ratio": 0.8415,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 13.6%; the rows that moved most (share of the Average Total DPS): BLAST -3.0%, DIVINE_MARK_MAIN -2.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 15.8%; the rows that moved most (share of the Average Total DPS): BLAST -3.9%, DIVINE_MARK_MAIN -2.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bowmaster",
@@ -723,15 +723,15 @@
    "job": "night_lord",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1549,
+   "ratio": 1.1182,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.5%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +15.0%, DARK_FLARE +6.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 11.8%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +15.0%, DARK_FLARE +6.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.9988,
+   "ratio": 0.9546,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -739,7 +739,7 @@
    "job": "night_lord",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9994,
+   "ratio": 0.9547,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -755,25 +755,25 @@
    "job": "night_lord",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.8696,
+   "ratio": 0.8675,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 13.0%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.1%, SHOWDOWN -3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 13.2%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.1%, SHOWDOWN -3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0925,
+   "ratio": 1.0506,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.2%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.6%, TOXIC_VENOM -5.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 5.1%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.6%, TOXIC_VENOM -5.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.8555,
+   "ratio": 0.8432,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 14.5%; the rows that moved most (share of the Average Total DPS): QUAD_STAR -4.4%, TOXIC_VENOM -4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed BELOW Average by 15.7%; the rows that moved most (share of the Average Total DPS): QUAD_STAR -4.4%, TOXIC_VENOM -4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
