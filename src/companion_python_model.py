@@ -441,7 +441,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     window = h.get("damage_window")
     spans = {}
     boundaries = {0., W}
-    if window:
+    remaining = W if steady else max(W, Teff - s)
+    if window or (remaining > W and any(r.get("timed_friend") for r in rows)):
         for r in rows:
             if r["kind"] != "stat" or r["who"] == "c" or not ct_ok(r):
                 continue
@@ -450,7 +451,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 start = _impact(r, j) + r.get("friend_delay", 0.)
                 if start >= W:
                     continue
-                stop = min(W, start + r["dur"])
+                # A cast must land before departure. Only the recipient
+                # window can run past W, never the companion rotation.
+                stop = min(remaining if r.get("timed_friend") else W, start + r["dur"])
                 intervals.append((start, stop))
                 boundaries.update((start, stop))
             spans[r["id"]] = intervals
@@ -459,6 +462,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     # stat-like rows: average effective value per code and group
     def row_avg(r, ba=None, atkc=None):
         k = r["kind"]
+        if moment is not None and moment >= W and not r.get("timed_friend"):
+            return 0.
         if k == "stat":
             N = casts(r)
             if moment is not None and r["id"] in spans:
@@ -733,6 +738,17 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             moment = None
         else:
             uplift = pl * W * (player_ratio() - 1) * tf
+            # Outside the World Boss hit ledger, keep the existing
+            # phase-average estimate and add only post-departure seconds.
+            edges = sorted(t for t in boundaries if t >= W)
+            for moment, stop in zip(edges, edges[1:]):
+                length = stop - moment
+                if tb0 > 0:
+                    normal = max(0., min(stop, tb0 - s) - moment)
+                    length = normal if branch == "n" else length - normal
+                if length:
+                    uplift += pl * length * (player_ratio() - 1)
+            moment = None
         out[branch] = (dmg, uplift)
     dispel = h.get("shadower_gain", {}).get(s, 0.)
     return out["b"][0], out["n"][0], out["b"][1] + dispel, out["n"][1], 0.0

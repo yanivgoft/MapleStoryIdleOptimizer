@@ -13,9 +13,21 @@ FRIEND_DELAY = {
 }
 
 
+# Active Friend skills with a timed stat or watched parent. OnStart
+# passives are removed by OperationController.ClearAllAppliedOperation.
+TIMED_FRIEND = {
+    ("Bishop", "a1"): 806420, ("Bishop", "a2"): 806430,
+    ("IL Mage", "a1"): 804420, ("Paladin", "a3"): 802440,
+    ("Night Walker", "a2"): 813430, ("Night Walker", "a3"): 813440,
+    ("Buccaneer", "a1_p"): 811420,
+}
+
+
 def scheduled(row, motion, summon):
     key = row["id"]
     pair = row["comp"], key
+    if pair in TIMED_FRIEND:
+        row = dict(row, timed_friend=TIMED_FRIEND[pair])
     if key in FRIEND_DELAY.get(row["comp"], ()):
         row = dict(row, friend_delay=.1)
     distance = {("Hero", "a2"): 80, ("Blaze Wizard", "basic"): 70,

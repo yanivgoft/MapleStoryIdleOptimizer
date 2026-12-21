@@ -71,6 +71,31 @@ class BishopSupportTests(unittest.TestCase):
             self.assertEqual(basic.events, (basic.start + offset,))
             self.assertEqual(casts[0].release - casts[0].start, 600 if level == 2 else 500)
 
+    def test_departure_expires_on_start_but_keeps_cast_buffs(self):
+        from engine.common.companion import run
+        for summon in (6, 43):
+            m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, attack_speed=57.7,
+                                   companion_choice="Bishop", companion_level=2, timeline_summon=summon,
+                                   companion_summon_time_increase_pct=12, timeline_hold=(), timeline_potion=80,
+                                   total_mp=18602, _no_sweet_spot=True))
+            h = m.comp_host
+            stop = summon + 33.6
+            def hit(at):
+                def window(a, b):
+                    self.assertLessEqual(b, 75.000001)
+                    return float(a <= at < b)
+                return run(dict(h, damage_window=window), "Bishop", 2, 12, pin=(summon, 0))
+            before, after = hit(stop - .01), hit(stop + .01)
+            self.assertEqual(before["own_boss_dps"], after["own_boss_dps"])
+            if summon == 6:
+                # The last two active casts overlap at departure. Max damage
+                # is OnStart, so only 15 + 20 Attack points remain.
+                self.assertAlmostEqual(after["upl_b"], 35 / (100 + h["attack_bucket_avg"]))
+                self.assertGreater(before["upl_b"], after["upl_b"])
+                self.assertEqual(hit(stop + 11)["upl_b"], 0)
+            else:
+                self.assertEqual(after["upl_b"], 0)
+
     def test_mp_boost(self):
         from engine.common.timeline import rotate
         boosts, balances = [], []
