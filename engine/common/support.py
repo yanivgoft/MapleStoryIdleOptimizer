@@ -1,17 +1,43 @@
 """Timed companion effects on the leader. Times are battle milliseconds."""
 
-# Skill, attack speed %, duration (None follows despawn). Only the Friend
-# operation has DelayMs=100. The ally's own speed is handled by ally_rotation.
-FIXED_HASTE = {
-    "Bow Master": (807400, 20, 20000),
-    "Shadower": (810460, 15, None),
-    "Buccaneer": (811400, 15, 15000),
-    "Corsair": (812450, 10, None),
-}
+from threading import local
+
+from ..data.companion_rules import FIXED_HASTE, HEALER, STACKING_HASTE, STACK_SKILL, changes_rotation
+from .memokey import inputs_json
+
+_local = local()
 
 
-def changes_rotation(name, level):
-    return level >= 1 and (name == "Bishop" or name in FIXED_HASTE or (name == "Night Walker" and level >= 2))
+def support_plan(build, inputs, choice, level):
+    """Cache only immutable results on this worker. Never retain models or skip diagnostic writes."""
+    from .timeline import ally_rotation
+    data = dict(inputs, _support_probe=True, _timeline_only=False, _no_sweet_spot=True,
+                timeline_hold=inputs.get("timeline_hold", ()), timeline_potion=inputs.get("timeline_potion"))
+    trace = any(k.endswith("_trace") for k in data)
+    cache = vars(_local).setdefault("plans", {})
+    key = (build, inputs_json(data)) if not trace else None
+    if key in cache:
+        return dict(cache[key])
+    probe = build(data)
+    cr = probe.companion_result if probe.content.timeline else None
+    if not cr:
+        return {}
+    start, stop = round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)
+    if choice == HEALER:
+        plan = dict(_bishop=(start, stop, level))
+    else:
+        if choice == STACKING_HASTE:
+            speed = probe.content.timeline.snapshot(start)[0]
+            casts = ally_rotation(choice, level, round(speed, 6), stop - start)
+            buff = night_walker_haste(casts, start, stop)
+        else:
+            buff = haste(choice, start, stop)
+        plan = dict(_support_start=start, _support_haste=buff)
+    if not trace:
+        if len(cache) >= 96:
+            cache.pop(next(iter(cache)))
+        cache[key] = tuple(plan.items())
+    return plan
 
 
 def haste(name, start, stop):
@@ -42,4 +68,4 @@ def night_walker_haste(casts, start, stop):
         # prevents new triggers but does not clear an existing timer.
         expiry = at + 2000
         spans.append((at, expiry, stacks * 5))
-    return 813470, tuple(spans)
+    return STACK_SKILL, tuple(spans)

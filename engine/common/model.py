@@ -62,26 +62,11 @@ class ModelBase:
         # Pin the choice so the added casts cannot move their own cause.
         from .timeline import timeline_on
         choice, level = comp_mod.normalise_companion(inputs.get("companion_choice"), inputs.get("companion_level"))
-        from .support import changes_rotation, haste
+        from .support import changes_rotation, support_plan
         if (changes_rotation(choice, level)
                 and timeline_on(inputs.get("timeline_mode")) and not inputs.get("_support_probe")
                 and not factors.legacy_clamp_enabled()):
-            probe = type(self)(dict(inputs, _support_probe=True, _timeline_only=False,
-                                    _no_sweet_spot=True, timeline_hold=inputs.get("timeline_hold", ()),
-                                    timeline_potion=inputs.get("timeline_potion")))
-            if probe.content.timeline and probe.companion_result:
-                cr = probe.companion_result
-                start, stop = round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)
-                if choice == "Bishop":
-                    inputs = dict(inputs, _bishop=(start, stop, level))
-                elif choice == "Night Walker":
-                    from .support import night_walker_haste
-                    from .timeline import ally_rotation
-                    speed = probe.content.timeline.snapshot(start)[0]
-                    casts = ally_rotation(choice, level, round(speed, 6), stop - start)
-                    inputs = dict(inputs, _support_start=start, _support_haste=night_walker_haste(casts, start, stop))
-                else:
-                    inputs = dict(inputs, _support_start=start, _support_haste=haste(choice, start, stop))
+            inputs = dict(inputs, **support_plan(type(self), inputs, choice, level))
         # hidden ``artifact_effect_scale`` ({artifact id: multiplier}, engine/rng_variance.py): the chance artifacts' effect in a run with better / worse luck (absent = the model's mean)
         with art_mod.effect_scales(inputs.get("artifact_effect_scale")):
             self._build(Inputs(inputs))
