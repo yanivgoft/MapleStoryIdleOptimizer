@@ -152,3 +152,13 @@ The second BlueStacks instance contains com.nexon.ma version code 10003393. The 
 - ModAttrDamagePipelineStatBase and ModDamagePipelineStatBase still get a creature stat controller and call AddDamagePipelineStatModifier at 0xb6cb81c and 0xb6cc7b4. Keep personal pipeline effects separate from ordinary linked stats.
 
 The current evidence supports retaining the snapshot model. The exact eligible stat list, per-skill values, Bishop conditions and any later stat refreshes remain unverified for this release. Earlier table IDs and values in this document remain 1.19.1 evidence unless explicitly rechecked.
+
+### Infinite boss health lines in 1.20.0
+
+BossHpBarContent.TryInitInfiniteBossHpLine reads a cached double at 0xc8a7448 and passes 500 at 0xc8a745c. InfiniteBossHpLineCalculator.Init at 0xc8b2a30 multiplies expectedDamage by that integer. A positive result initializes both line capacity and remaining health, with zero completed lines. Expected damage here is a client input. Do not substitute measured DPS or the optimizer's total score.
+
+ApplyDamage at 0xc8b2a60 subtracts positive damage. When a line empties, it counts the completed line plus any whole lines in the overflow and carries the remainder into the next line. An exact boundary gives a fresh full line. For example, with expected damage 200, each line holds 100,000. Applying 225,000 from full completes two lines and leaves 75% of the third. UpdateInfiniteBossHpLineGauge forwards the result to the display at 0xc8a7520.
+
+The combat getter at 0xb944ae0 follows a separate path. Its implementation reads stat 5 at 0xb944b94 and current HP at 0xb944bbc, matching get_Hp at 0xb944ac8. It scales, divides, caps and converts to an integer at 0xb944ce8–0xb944d10. There is no line index or remaining line percentage in that calculation.
+
+Keep the World Boss stage 20 half-HP rule unchanged. A visible line crossing 50% does not establish a combat HP threshold crossing for conditional companion damage. Stage 20's infinite flag comes from the earlier dungeon data. Recheck that flag separately if updated data becomes available.
