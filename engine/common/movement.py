@@ -33,6 +33,19 @@ class Motion:
     stops: tuple = ()
     pack_stops: tuple = ()
 
+    def wave_distance(self, wave, at):
+        if wave is None:
+            return self.reach
+        spawn, initial, speed = wave
+        elapsed = at - spawn
+        for a, b, probability in self.pack_stops:
+            elapsed -= max(0, min(at, b) - max(a, spawn)) * probability
+        return min(self.reach, abs(initial - speed * elapsed / 1000))
+
+    def selected_wave(self, at):
+        return min((w for w in self.waves if w[0] <= at),
+                   key=lambda w: self.wave_distance(w, at), default=None)
+
     def distance(self, at):
         if at >= self.split:
             elapsed = max(0, at - 19000)
@@ -40,14 +53,7 @@ class Motion:
                 elapsed -= max(0, min(at, b) - a) * probability
             gap = abs(self.boss - self.speed * elapsed / 1000)
         elif self.waves:
-            gap = self.reach
-            for spawn, initial, speed in self.waves:
-                if spawn > at:
-                    break
-                elapsed = at - spawn
-                for a, b, probability in self.pack_stops:
-                    elapsed -= max(0, min(at, b) - max(a, spawn)) * probability
-                gap = min(gap, abs(initial - speed * elapsed / 1000))
+            return self.wave_distance(self.selected_wave(at), at)
         else:
             gap = self.normal
         # Assume auto movement keeps the selected target within basic range.

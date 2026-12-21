@@ -80,11 +80,25 @@ def haze_contact(motion, event, end):
 
 def cosmic_contact(motion, event):
     """First millisecond a 12 mm/ms homing projectile can reach its target."""
-    lo, hi = 0, 3000
+    # 162030 follows SkillTarget. A later spawn cannot steal a live target.
+    # Search each continuous segment separately because the boss gap can jump.
+    split = getattr(motion, "split", 0)
+    lo, hi = event, event + 375  # 4500 mm range cap
+    distance = motion.distance
+    if event < split:
+        if getattr(motion, "waves", ()):
+            wave = motion.selected_wave(event)
+            distance = lambda at: motion.wave_distance(wave, at)
+        if split <= hi:
+            if 12 * (split - 1 - event) >= min(4500, distance(split - 1)):
+                hi = split - 1
+            else:
+                # RetargetOnDead, retaining travel along the same axis.
+                lo, distance = split, motion.distance
     while lo < hi:
         mid = (lo + hi) // 2
-        if 12 * mid >= min(4500, motion.distance(event + mid)):
+        if 12 * (mid - event) >= min(4500, distance(mid)):
             hi = mid
         else:
             lo = mid + 1
-    return event + lo
+    return lo

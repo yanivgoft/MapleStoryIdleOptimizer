@@ -9,6 +9,14 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_homing_selection_and_retarget(self):
+        from engine.common.movement import Motion
+        from engine.common.impact import cosmic_contact
+        waves = ((0, 3000, 1000), (50, 100, 0))
+        self.assertEqual(cosmic_contact(Motion(4500, 500, 0, 4500, waves=waves), 0), 231)
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 600, 4500), 0), 50)
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 1200, 3600), 0), 300)
+
     def test_pinpoint_reserves_at_release(self):
         from engine.common.ally_impact import scheduled
         from engine.common.movement import Motion
