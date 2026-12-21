@@ -172,7 +172,11 @@ class MusicBoxTests(unittest.TestCase):
         chosen = hero.model(d)
         holds = chosen.raw_inputs["timeline_hold"]
         attacks = tuple(e for e in holds if e[0] != MUSIC_SUMMON)
-        self.assertEqual(chosen.companion_result["s"], 11.1)
+        # At 11.1 the box is full but Enrage has expired. The next
+        # 14051 timer overlaps the box and beats the old placement.
+        self.assertEqual(chosen.companion_result["s"], 12.3)
+        previous = hero.model(dict(d, timeline_hold=attacks, timeline_summon=11.1))
+        self.assertGreater(chosen.total_dps, previous.total_dps)
         report = chosen.result()["timeline"]
         self.assertTrue(report["music_box"]["summon_selected"])
         self.assertEqual(report["music_box"]["snapshot_bonus"], 25)

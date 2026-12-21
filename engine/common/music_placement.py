@@ -137,6 +137,11 @@ def summon(run, ref, entries, base, trace):
     current = round(base.companion_result["s"] * 1000)
     earliest = round(EARLIEST_SUMMON * 1000)
     moments = [*targets(box, t.duration), *overlaps(base)]
+    # A leader buff can come online after the Music Box rise. Try its
+    # actual start while the box is live, within the same build budget.
+    buffs = (getattr(base, "comp_host", None) or {}).get("linked_buffs", {})
+    moments.extend(sorted({at for buff in buffs.values() for at in buff.starts
+                           if earliest <= at < t.duration and box.mean + box.delta(at) > 1e-9}))
     feasible = dict.fromkeys(max(earliest, at) for at in moments)
     feasible.pop(current, None)
     for at in list(feasible)[:P.MUSIC_SUMMON_BUILDS]:
