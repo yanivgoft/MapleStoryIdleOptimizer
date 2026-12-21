@@ -233,6 +233,16 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key == "TRIFLING_WIND" and getattr(model, "trifling_rate", 0):
+            from .passive import trifling_hits
+            cooldown = round(model.DATA.TRIFLING_WIND["icd"] * 1000)
+            hits = [(at, impact_weight(at)) for at in trifling_hits(t, split, end, cooldown)]
+            samples.extend((at, w) for at, w in hits if at >= split)
+            normals = [w for at, w in hits if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            # The ledger already includes arrow count and the repeat-hit ladder.
+            boss = sum(w for _, w in samples) * 1000 / (model.trifling_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
             boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, motion=t.motion, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):

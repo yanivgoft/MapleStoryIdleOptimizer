@@ -9,6 +9,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_trifling_self_queue_then_target_reservation(self):
+        from engine.common.movement import Motion
+        from engine.common.passive import trifling_hits
+        t = SimpleNamespace(motion=Motion(4000, 2600, 1000, 2000),
+                            casts=[SimpleNamespace(start=s, basic=s == 4000)
+                                   for s in (0, 1999, 2000, 4000, 4100)])
+        self.assertEqual(list(trifling_hits(t, 2600, 5000, 2000)), [650, 4900])
+        t.motion = Motion(4000, 2500, 1000, 2000)
+        self.assertEqual(list(trifling_hits(t, 2500, 4900, 2000)), [650, 2800])
+
     def test_homing_selection_and_retarget(self):
         from engine.common.movement import Motion
         from engine.common.impact import cosmic_contact

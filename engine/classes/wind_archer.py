@@ -375,6 +375,7 @@ class _Model(model_mod.ModelBase):
         n_tw = tw["arrows"] + gated(dict(tw["arrows_bonus"]))
         self.tw_arrows_per_cast = n_tw
         act_rate = cast_rate / (1 + tw["icd"] * cast_rate)          # skill activations per second, at most one per 2 s (cooldown of the passive)
+        self.trifling_rate = act_rate if tw_on else 0.
         tw_dps = (self.blend_row("TRIFLING_WIND", act_rate * n_tw * arrow_b * ladder_mean(n_tw), act_rate * n_tw * arrow_n, 0, 1)
                   if (tw_on and cast_rate > 0) else 0.0)
         self.tw_dps = tw_dps

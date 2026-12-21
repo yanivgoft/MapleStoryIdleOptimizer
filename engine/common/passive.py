@@ -68,3 +68,18 @@ def targeted_passive(row, skill, targets, cap, chance, icd, boss_rate, normal_ra
         return q_roll(chance, min(targets[source], cap) if branch == "normal" else 1)
     return dict(row=row, skill=skill, cooldown=round(1000 * icd),
                 sources=targets, probability=roll, octopunch_boss=octopunch_boss, rates=dict(boss=boss_rate, normal=normal_rate))
+
+
+def trifling_hits(t, split, end, cooldown):
+    """142050 queues a self cast. Its child selects the target at release."""
+    ready = 0
+    for cast in t.casts:
+        if cast.basic or cast.start < ready:
+            continue
+        ready = cast.start + cooldown
+        release = cast.start + 500
+        if release >= end:
+            break
+        at = landed_time("TRIFLING_WIND", 142051, release, split, end, t.motion)
+        if at is not None:
+            yield at
