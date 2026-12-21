@@ -235,6 +235,10 @@ class MusicBoxTests(unittest.TestCase):
         c.content_type = "PvP"
         self.assertEqual(incoming_rate(c, None), 1)
 
+    def test_music_search_keeps_ordinary_plan_as_floor(self):
+        from check_music_box_plans import compare
+        self.assertGreaterEqual(compare("hero", "World Boss", 20, []), -1e-8)
+
     def test_automatic_rate_stat_comparison(self):
         from engine.classes import night_lord, shadower
         from engine.sensitivity import _Base, stat_table

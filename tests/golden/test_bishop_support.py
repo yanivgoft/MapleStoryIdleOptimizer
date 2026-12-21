@@ -199,6 +199,27 @@ class BishopSupportTests(unittest.TestCase):
         self.assertAlmostEqual(points(2, 3), 600 / 200 + 10 / 125)
         self.assertAlmostEqual(points(0, 10), 6.8)
 
+    def test_duration_rows_search_again_and_keep_manual_summon(self):
+        for manual in (0, 12):
+            data = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="Corsair", world_boss_stage=20,
+                        companion_level=10, timeline_summon=manual, timeline_hold=(), timeline_potion=None)
+            base = sensitivity._Base(data, class_module=fp_mage)
+            _, row, _ = sensitivity.summon_time_rows(base)
+            before, after = row(0), row(40)
+            if manual:
+                self.assertEqual(after["summon_time_s"], manual)
+            else:
+                self.assertNotEqual(before["summon_time_s"], after["summon_time_s"])
+            self.assertGreater(after["window_s"], before["window_s"])
+
+    def test_replay_retains_only_non_cast_tags_before_new_floors(self):
+        from engine.common.placement import seed_from
+        tags = (("music_avoid", 0, 9000), ("music_summon", 0, 12000), ("order", (54040,)))
+        data = dict(fp_mage.defaults("World Boss"), level=200, timeline_hold=tags, timeline_potion=None)
+        base = sensitivity._Base(data, class_module=fp_mage)
+        for entries in (seed_from(base.model), sensitivity._replay_hold(base)):
+            self.assertEqual(entries[:3], tags)
+
     def test_equipped_matches_comparison(self):
         for summon in (0, 28):
             inputs = dict(fp_mage.defaults("World Boss"), level=200, attack_speed=57.3,
