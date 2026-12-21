@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import "./sensitivity.css";
-import { api, MOCK } from "../api";
+import { api, ApiError, MOCK } from "../api";
 import { planCompanions, replayWorldBoss } from "../lib/companionPlans";
 import "./companions.css";
 import { useSensitivity, type SensStatus } from "../lib/useSensitivity";
@@ -215,8 +215,11 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
   const { result, status, stale, pending, retry } = useSensitivity({ classId, inputs: reqInputs, active: on, wanted });
   const key = JSON.stringify([classId, reqInputs, on]);
   const abort = useRef<AbortController | null>(null);
+  type Runs = Awaited<ReturnType<typeof api.companionReplay>>;
+  const completed = useRef(new Map<string, Runs>());
   const [search, setSearch] = useState<{key: string; label: string; running?: boolean; result?: SensitivityResult}>();
   useEffect(() => {
+    completed.current.clear();
     setSearch(undefined);
     return () => { abort.current?.abort(); abort.current = null; };
   }, [key]);
@@ -234,21 +237,32 @@ export function CompanionsPanel({ classId, schema, state, onState, inputs, activ
     const {signal} = controller;
     try {
       const compute = (name: string, level: number) => {
-        signal.throwIfAborted();
+        if (signal.aborted) throw new Error("Cancelled");
         setSearch({key, running: true, label: name === "None" ? "Calculating baseline…" : "Optimizing " + name + "…"});
         return api.compute(classId, {...inputs, companion_choice: name, companion_level: level}, signal);
       };
       const companions = world
-        ? await replayWorldBoss(result.companions, (await compute("None", 0)).total_dps, (name, level, levels) => {
-          signal.throwIfAborted();
+        ? await replayWorldBoss(result.companions, (await compute("None", 0)).total_dps, async (name, level, levels) => {
+          if (signal.aborted) throw new Error("Cancelled");
           setSearch({key, running: true, label: "Testing " + name + "’s rotation with all owned companions…"});
-          return api.companionReplay(classId, {...inputs, companion_choice: name, companion_level: level,
+          const id = JSON.stringify([name, level, levels]);
+          const cached = completed.current.get(id);
+          if (cached) return cached;
+          const runs = await api.companionReplay(classId, {...inputs, companion_choice: name, companion_level: level,
             companion_levels: levels}, signal);
+          if (!signal.aborted && Object.keys(levels).every(n => Number.isFinite(runs[n]?.total_dps))) {
+            completed.current.set(id, runs);
+          }
+          return runs;
         })
         : await planCompanions(result.companions, result.normal_weight, compute);
       if (!signal.aborted) setSearch({key, label: world ? "Best tested rotations" : "Individual rotations", result: {...result, companions}});
-    } catch {
-      if (!signal.aborted) setSearch({key, label: "Couldn’t finish the comparison. Quick rankings are shown."});
+    } catch (error) {
+      const message = error instanceof ApiError && error.status === 429
+        ? "Request limit reached. Try again in a minute." : "Couldn’t finish the comparison. Quick rankings are shown.";
+      const count = completed.current.size;
+      if (!signal.aborted) setSearch({key, label: message + (world && count
+        ? " Optimize again to resume with " + count + " completed rotations." : "")});
     } finally {
       if (abort.current === controller) abort.current = null;
     }

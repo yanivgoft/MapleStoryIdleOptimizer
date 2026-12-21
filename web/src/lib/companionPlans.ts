@@ -53,7 +53,8 @@ export async function replayWorldBoss(
       if (!run || !Number.isFinite(run.total_dps)) throw new Error("Incomplete World Boss replay");
       const prior = best.get(row.name);
       if (!prior || run.total_dps > prior.run.total_dps ||
-          (run.total_dps === prior.run.total_dps && donor.name === row.name)) {
+          (run.total_dps === prior.run.total_dps && (donor.name === row.name ||
+            (prior.source !== row.name && donor.name < prior.source)))) {
         best.set(row.name, {source: donor.name, run});
       }
     }
