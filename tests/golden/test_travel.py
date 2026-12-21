@@ -9,6 +9,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_song_arrows_follow_funded_channel_ticks(self):
+        from engine.classes import wind_archer
+        from engine.common.impact import landed_time
+        m = wind_archer.model(dict(wind_archer.defaults("World Boss"), level=150, timeline_hold=()))
+        t = m.content.timeline
+        count = sum(landed_time("SONG_SPIRIT_ARROWS", 142052, at, 0, t.duration, t.motion) is not None
+                    for c in t.casts if c.skill == 144020 for at in c.events)
+        self.assertGreater(count, 0)
+        self.assertEqual(m.event_info["expected_procs"]["SONG_SPIRIT_ARROWS"]["boss"], count)
+
     def test_quiver_resamples_speed(self):
         from engine.common.archer import quiver
         t = SimpleNamespace(snapshot=lambda at: (150 if at >= 1000 else 0,), motion=None)

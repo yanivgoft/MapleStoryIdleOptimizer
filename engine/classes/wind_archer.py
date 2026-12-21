@@ -386,6 +386,7 @@ class _Model(model_mod.ModelBase):
         song_rate = cast_rate_of("SONG_OF_HEAVEN") if song_on else 0.0
         song_arrow_dps = (self.blend_row("SONG_SPIRIT_ARROWS", song_rate * n_song * arrow_b * ladder_mean(n_song), song_rate * n_song * arrow_n, 0, 1) if song_on else 0.0)
         self.song_arrow_dps = song_arrow_dps
+        self.song_volley_rate = song_rate * sp["volleys"]
 
         # ---- Storm Bringer: a skill activation starts a 15 s storm (50 %, 25 s cooldown); during it attacks roll for the giant arrow ----
         sb = D.STORM_BRINGER_RULES

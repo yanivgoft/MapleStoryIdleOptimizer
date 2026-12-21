@@ -259,6 +259,15 @@ def project(model, inputs):
         elif key == "STORM_BRINGER" and getattr(model, "sb_up", 0):
             from .passive import storm_bringer
             boss, normal, procs[key] = storm_bringer(model, t, split, base, end, impact_weight, samples)
+        elif key == "SONG_SPIRIT_ARROWS" and getattr(model, "song_volley_rate", 0):
+            # 144020 op 2 launches 142052 directly on every funded channel tick.
+            hits = [(at, impact_weight(at)) for release in events[144020]
+                    if (at := landed_time(key, 142052, release, split, end, t.motion)) is not None]
+            samples.extend((at, w) for at, w in hits if at >= split)
+            normals = [w for at, w in hits if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            boss = sum(w for _, w in samples) * 1000 / (model.song_volley_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (model.song_volley_rate * max(1, split or base))
         elif key == "TRIFLING_WIND" and getattr(model, "trifling_rate", 0):
             from .passive import trifling_hits
             cooldown = round(model.DATA.TRIFLING_WIND["icd"] * 1000)
