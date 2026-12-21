@@ -438,6 +438,8 @@ pairs).  The engine has no `sensitivity` support for Shadower yet (`engine/sensi
 from engine import sensitivity
 out = sensitivity.run(fp_mage, inputs)                                    # everything, JSON-serialisable (~0.5 s in World Boss with a companion)
 out = sensitivity.run(fp_mage, inputs, which=["stats", "artifacts"])      # parts: stats | artifacts | companions | summon_time | cdr
+for part, kind, payload in sensitivity.run_iter(fp_mage, inputs, ["stats"]):   # the same tables as a STREAM of events (2026-12-21): plan, base, row x n, part, done
+    ...                                                                        # `run` = `assemble(run_iter(..., cheap_first=False))`; the rows are independent, so any order gives the same bits
 sensitivity.STAT_SWEEP / STAT_LIST / ARTIFACT_TOGGLES                      # metadata for a UI: key, label, type (flat/pct/mult/dr150/dr100/level), step text,
                                                                            # the stat's semantic note; the toggle list comes from the engine's artifact table
 ```

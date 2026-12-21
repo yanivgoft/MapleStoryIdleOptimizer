@@ -6,6 +6,9 @@ the Summary 'Marginal DPS & Stat Value' block provide, in plain Python and with 
     out = sensitivity.run(fp_mage, inputs)                               # everything
     out = sensitivity.run(fp_mage, inputs, which=["stats", "cdr"])       # a selection
 
+``run_iter(class_module, inputs, which)`` yields the same tables as a stream of events ``(part, kind, payload)`` (``plan`` / ``base`` / ``row`` / ``part`` / ``done``, cheap rows first; the web's
+progress bar and the API's ``?stream=1`` read it); ``run`` is that stream in table order (``assemble``), so both give bit-identical tables (KNOWN_GAPS "Streamed stat values").
+
 ``which`` (default all): ``"stats"`` (the continuous stats of the class's sweep, one +1 step each), ``"artifacts"`` (the 36 equip-toggle rows + ranking),
 ``"companions"`` (Companion Comparison table), ``"summon_time"`` (Summoning-Time potential-lines table), ``"cdr"`` (CDR milestone sweep).
 The result is JSON-serialisable.  ``STAT_SWEEP`` / ``STAT_LIST`` / ``ARTIFACT_TOGGLES`` expose the (FP-Mage) sweep metadata for a UI; ``meta(class_module)`` /
@@ -50,6 +53,7 @@ CLAUDE.md item 15 (in blended content the equipped row inverts the per-branch re
 """
 import copy
 import math
+import time
 
 from .classes import fp_mage as _fp
 from .common import companion as comp_mod
@@ -458,36 +462,48 @@ def _replanned_average(base, key, cur_typed, step, probes):
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
-def stat_table(base):
-    rows = []
+def stat_entries(spec, has_mp):
+    """The ``(key, label, kind)`` of the stat table in table order: the class's sweep, then the engine-only MP rows when a Total MP is entered."""
+    return tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ())
+
+
+def stat_row(base, key, label, kind):
+    """One row of the stat table (the +1 step of ``key``, or the averaged probes of the rows that need them).  Independent of every other row."""
     spec = base.spec
     has_mp = _num(base.inputs.get("total_mp")) > 0
-    for key, label, kind in tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ()):
-        cur = _num(base.inputs.get(key))
-        extra = _num(getattr(base.model, dict(spec.mult_extra)[key])) if (kind == "mult" and key in dict(spec.mult_extra)) else 0.0
-        new = _new_value(kind, cur, extra)
-        if key in ("mp_flat", "mp_pct_equips"):
-            rows.append(_mp_row(base, key, label, kind, cur))
-            continue
+    cur = _num(base.inputs.get(key))
+    extra = _num(getattr(base.model, dict(spec.mult_extra)[key])) if (kind == "mult" and key in dict(spec.mult_extra)) else 0.0
+    new = _new_value(kind, cur, extra)
+    if key in ("mp_flat", "mp_pct_equips"):
+        return _mp_row(base, key, label, kind, cur)
+    if has_mp and key in LEVEL_KEYS:
+        ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)           # (the single +1 step is not needed: the probes replace it)
+    elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
+        ratio, gain, pct, total, boss, normal = _replanned_average(base, key, _num(base.typed_inputs.get(key)), new - cur, ATTACK_SPEED_PROBES)
+    else:
         sens = _stat_sens(base, key, cur, new)
         total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
-        if has_mp and key in LEVEL_KEYS:
-            ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)
-        elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
-            ratio, gain, pct, total, boss, normal = _replanned_average(base, key, _num(base.typed_inputs.get(key)), new - cur, ATTACK_SPEED_PROBES)
-        d = pct - 100
-        # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
-        typed_cur = _num(base.typed_inputs.get(key))
-        typed_new = new if typed_cur == cur else _new_value(kind, typed_cur, extra)
-        rows.append(dict(key=key, label=label, type=kind, current=typed_cur + extra, new=typed_new + extra, baseline_total=base.total, new_total=total, dps_gain=gain,
-                         pct_gain=pct, dps_per_1=gain, units_per_1pct=(1 / d if d != 0 else None), new_boss_total=boss, new_normal_total=normal,
-                         boss_ratio=_ratio_div(boss, base.boss_only), normal_ratio=_ratio_div(normal, base.normal_only),
-                         semantics=spec.semantics.get(key),
-                         # the workbook's block reuses the main sheet's Status/KO strip unless the stat moves timing (so e.g. a buff's level bonus does not
-                         # change the strip's buff values in KO / stun contents) and pins the main sheet's summon-time choice unless it searches again
-                         strip_reused=False, summon_time_pinned=False))
+    d = pct - 100
+    # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
+    typed_cur = _num(base.typed_inputs.get(key))
+    typed_new = new if typed_cur == cur else _new_value(kind, typed_cur, extra)
+    return dict(key=key, label=label, type=kind, current=typed_cur + extra, new=typed_new + extra, baseline_total=base.total, new_total=total, dps_gain=gain,
+                pct_gain=pct, dps_per_1=gain, units_per_1pct=(1 / d if d != 0 else None), new_boss_total=boss, new_normal_total=normal,
+                boss_ratio=_ratio_div(boss, base.boss_only), normal_ratio=_ratio_div(normal, base.normal_only),
+                semantics=spec.semantics.get(key),
+                # the workbook's block reuses the main sheet's Status/KO strip unless the stat moves timing (so e.g. a buff's level bonus does not
+                # change the strip's buff values in KO / stun contents) and pins the main sheet's summon-time choice unless it searches again
+                strip_reused=False, summon_time_pinned=False)
+
+
+def stats_part(base, rows):
     return dict(baseline_total=base.total, baseline_boss_total=base.boss_only, baseline_normal_total=base.normal_only, normal_weight=base.w, rows=rows)
+
+
+def stat_table(base):
+    has_mp = _num(base.inputs.get("total_mp")) > 0
+    return stats_part(base, [stat_row(base, key, label, kind) for key, label, kind in stat_entries(base.spec, has_mp)])
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -761,17 +777,22 @@ def _spread_fields(base, art, equipped, star, steps, pot, block):
     return out
 
 
-def artifact_table(base):
-    potential = base.inputs.get("artifact_potential_gain") or {}
-    steps = getattr(base, "line_steps", None) or {}
-    rows = [artifact_row(base, art, potential.get(art, 0.0), steps.get(art)) for art in AD.ARTIFACT_LABELS]
-    # ranking: unlocked artifacts only, best % gain first, ties by table position (the sheet's SUMPRODUCT + COUNTIFS rank)
+def artifact_rank(rows):
+    """Rank the rows in place (``rank_position``) and return the ranking: unlocked artifacts only, best % gain first, ties by table position (the sheet's SUMPRODUCT + COUNTIFS rank)."""
     order = sorted((i for i, r in enumerate(rows) if r["unlocked"]), key=lambda i: (-rows[i]["pct_gain"], i))
     for pos, i in enumerate(order, 1):
         rows[i]["rank_position"] = pos
     for r in rows:
         r.setdefault("rank_position", None)
-    return dict(baseline_total=base.total, rows=rows, ranking=[rows[i]["key"] for i in order])
+    return [rows[i]["key"] for i in order]
+
+
+def artifact_table(base):
+    potential = base.inputs.get("artifact_potential_gain") or {}
+    steps = getattr(base, "line_steps", None) or {}
+    rows = [artifact_row(base, art, potential.get(art, 0.0), steps.get(art)) for art in AD.ARTIFACT_LABELS]
+    ranking = artifact_rank(rows)
+    return dict(baseline_total=base.total, rows=rows, ranking=ranking)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -790,31 +811,41 @@ def _companion_levels(base, level=None):
     return out
 
 
-def companion_table(base, level=None):
+def companion_rows(base, level=None):
+    """``(names, row of one name, finish(rows) -> part)`` of the Companion Comparison table: a row is independent of the others, ``finish`` ranks them."""
     m = base.model
     host = m.comp_host
     pb, pn, w = m.pb_total, m.pn_total, base.w
     cur = m.companion_dps
     levels = _companion_levels(base, level)
-    rows = []
-    for name in comp_mod.COMPANIONS_ORDER:
+
+    def one(name):
         lvl = levels[name]
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
         ratio = (1 - w) * _ratio_div(pb + r["comp_boss_dps"], pb) + w * _ratio_div(pn + r["comp_norm_dps"], pn)
-        rows.append(dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(base.total - cur) * (ratio - 1), pct_gain=(ratio - 1) * 100 + 100,
-                         companion_dps=r["comp_blend_dps"], companion_boss_dps=r["comp_boss_dps"], companion_normal_dps=r["comp_norm_dps"]))
-    order = sorted((i for i, r in enumerate(rows) if r["unlocked"]), key=lambda i: (-rows[i]["dps_gain"], i))
-    for pos, i in enumerate(order, 1):
-        rows[i]["rank_position"] = pos
-    for r in rows:
-        r.setdefault("rank_position", None)
-    return dict(baseline_total=base.total, chosen=m.companion_choice, chosen_level=m.companion_level, current_companion_dps=cur,
-                rows=rows, ranking=[rows[i]["name"] for i in order])
+        return dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(base.total - cur) * (ratio - 1), pct_gain=(ratio - 1) * 100 + 100,
+                    companion_dps=r["comp_blend_dps"], companion_boss_dps=r["comp_boss_dps"], companion_normal_dps=r["comp_norm_dps"])
+
+    def finish(rows):
+        order = sorted((i for i, r in enumerate(rows) if r["unlocked"]), key=lambda i: (-rows[i]["dps_gain"], i))
+        for pos, i in enumerate(order, 1):
+            rows[i]["rank_position"] = pos
+        for r in rows:
+            r.setdefault("rank_position", None)
+        return dict(baseline_total=base.total, chosen=m.companion_choice, chosen_level=m.companion_level, current_companion_dps=cur,
+                    rows=rows, ranking=[rows[i]["name"] for i in order])
+    return list(comp_mod.COMPANIONS_ORDER), one, finish
 
 
-def summon_time_table(base):
-    """Value of every Summoning-Time total the boots potential lines can add up to (rows of the Sensitivity 'Companion Summoning Time Increase %' table).
-    b0 = the Inputs value WITHOUT the boots lines listed on PotentialCubes (``inputs['companion_potential_lines_pct']``, default 0) + Arwen's Glass Shoes."""
+def companion_table(base, level=None):
+    names, one, finish = companion_rows(base, level)
+    return finish([one(name) for name in names])
+
+
+def summon_time_rows(base):
+    """``(totals, row of one total, finish(rows) -> part)`` of the Summoning-Time potential table (rows of the Sensitivity 'Companion Summoning Time Increase %' table).
+    b0 = the Inputs value WITHOUT the boots lines listed on PotentialCubes (``inputs['companion_potential_lines_pct']``, default 0) + Arwen's Glass Shoes.  A row reads the
+    total-0 row's numbers too (computed on first use, once)."""
     m = base.model
     host = m.comp_host
     own_lines = _num(base.inputs.get("companion_potential_lines_pct"))
@@ -824,21 +855,26 @@ def summon_time_table(base):
     teff = m.pvp_len if m.monster_type == "pvp" else m.fight_duration
     tb0 = m.content.boss_appear
     tbp = max(0.000001, (teff - tb0) if tb0 > 0 else 1)
-    results = {x: comp_mod.run(host, choice, lvl, b0 + x) for x in COMPANION_POT_TOTALS}
-    # the WHOLE model at every total (2026-12-17): the companion-only columns above hold the player's DPS fixed, so a stun that raises the PLAYER's boss damage (Blaze Wizard's
-    # 2nd Maelstrom) is invisible in ``weighted_dps_change``; ``exact_weighted_dps_change`` is the real gain (Arwen's Glass Shoes is added by the model itself)
     typed_wo_lines = max(0, _num(base.inputs.get("companion_summon_time_increase_pct")) - own_lines)
-    exact = {x: base.block({"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True) for x in COMPANION_POT_TOTALS}
+    results, exact = {}, {}
+
+    def at(x):
+        if x not in results:
+            results[x] = comp_mod.run(host, choice, lvl, b0 + x)
+            # the WHOLE model at every total (2026-12-17): the companion-only columns hold the player's DPS fixed, so a stun that raises the PLAYER's boss damage (Blaze Wizard's
+            # 2nd Maelstrom) is invisible in ``weighted_dps_change``; ``exact_weighted_dps_change`` is the real gain (Arwen's Glass Shoes is added by the model itself)
+            exact[x] = base.block({"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True)
+        return results[x], exact[x]
 
     def dm(r):
         return pb * tbp + r["dmg_b"] + r["upl_b"] + r["ext"]
 
     def tm(r):
         return tbp + r["E"]
-    r0 = results[0]
-    rows = []
-    for x in COMPANION_POT_TOTALS:
-        r = results[x]
+
+    def one(x):
+        r0, e0 = at(0)
+        r, e = at(x)
         row = dict(total_pct=x, summon_time_increase_pct=b0 + x, companion_dps=r["comp_blend_dps"], best_candidate=r["best"], summon_time_s=r["s"], window_s=r["W"])
         if tb0 > 0:
             row["avg_boss_dps_change"] = (((dm(r) / tm(r)) / (dm(r0) / tm(r0)) - 1) if dm(r0) != 0 and tm(r0) != 0 else 0.0)
@@ -849,25 +885,47 @@ def summon_time_table(base):
         row["normal_dps_change"] = ((pn + r["comp_norm_dps"]) / (pn + r0["comp_norm_dps"]) - 1) if (pn + r0["comp_norm_dps"]) != 0 else 0.0
         row["weighted_dps_change"] = ((1 - w) * _ratio_div(pb + r["comp_boss_dps"], pb + r0["comp_boss_dps"])
                                       + w * _ratio_div(pn + r["comp_norm_dps"], pn + r0["comp_norm_dps"]) - 1)
-        e0, e = exact[0], exact[x]
         row["exact_weighted_dps_change"] = (1 - w) * _ratio_div(e[1], e0[1]) + w * _ratio_div(e[2], e0[2]) - 1
-        rows.append(row)
-    return dict(b0=b0, companion=choice, companion_level=lvl, boss_phase_content=tb0 > 0, rows=rows)
+        return row
+
+    def finish(rows):
+        return dict(b0=b0, companion=choice, companion_level=lvl, boss_phase_content=tb0 > 0, rows=rows)
+    return list(COMPANION_POT_TOTALS), one, finish
+
+
+def summon_time_table(base):
+    totals, one, finish = summon_time_rows(base)
+    return finish([one(x) for x in totals])
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # CDR milestones
 # ----------------------------------------------------------------------------------------------------------------------------------------------
+def cdr_rows(base):
+    """``(values, row of one value, finish(rows) -> part)`` of the CDR milestone sweep.  ``step_gain`` is the gain over the PREVIOUS milestone, so the rows are asked in order
+    (the previous total is computed first when it is not known yet)."""
+    totals = {}
+
+    def total_at(i):
+        if i not in totals:
+            totals[i] = base.block({"skill_cooldown_decrease": CDR_SWEEP_VALUES[i]}, {}, rebuild=True, full_search=True, local=True)[0]       # (a milestone table: the potion is searched around the baseline's choice)
+        return totals[i]
+
+    def one(cdr):
+        i = CDR_SWEEP_VALUES.index(cdr)
+        total = total_at(i)
+        return dict(cdr=cdr, total_dps=total, step_gain=(total - total_at(i - 1)) if i > 0 else 0.0,
+                    pct_gain=(0 if base.total == 0 else (total - base.total) / base.total * 100))
+
+    def finish(rows):
+        return dict(baseline_total=base.total, current_cdr=_num(base.inputs.get("skill_cooldown_decrease")), rows=rows,
+                    note="step function in fixed-duration content (exact cast counts); fixed-duration content only")
+    return list(CDR_SWEEP_VALUES), one, finish
+
+
 def cdr_table(base):
-    rows = []
-    prev = None
-    for cdr in CDR_SWEEP_VALUES:
-        total, _b, _n = base.block({"skill_cooldown_decrease": cdr}, {}, rebuild=True, full_search=True, local=True)       # (a milestone table: the potion is searched around the baseline's choice)
-        rows.append(dict(cdr=cdr, total_dps=total, step_gain=(total - prev) if prev is not None else 0.0,
-                         pct_gain=(0 if base.total == 0 else (total - base.total) / base.total * 100)))
-        prev = total
-    return dict(baseline_total=base.total, current_cdr=_num(base.inputs.get("skill_cooldown_decrease")), rows=rows,
-                note="step function in fixed-duration content (exact cast counts); fixed-duration content only")
+    values, one, finish = cdr_rows(base)
+    return finish([one(v) for v in values])
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -876,36 +934,182 @@ def cdr_table(base):
 PARTS = ("stats", "artifacts", "companions", "summon_time", "cdr")
 
 
-def run(class_module, inputs, which=None, naive=False, companion_level=None):
-    """Sensitivity tables of ``inputs`` (the ``<class>.compute`` input dict; extra optional keys: ``artifact_stars`` {id: star}, ``artifact_potential_gain``
-    {id: DPS}, ``artifact_lines`` {id: {star?, lines}} (the potential lines entered on the Artifacts tab: priced here and added to that artifact's equip / removal row, see
-    ``lines_potential_gains``), ``companion_levels`` {name: level}, ``companion_potential_lines_pct``).  ``which``: iterable of PARTS (default all).  JSON-serialisable.
-    NotImplementedError for a class without a spec (``engine/sens_specs``)."""
-    _spec_of(class_module)
+def _which(which):
+    """The requested parts in canonical order (``None`` = all); ValueError for an unknown one."""
     which = list(PARTS) if which is None else ([which] if isinstance(which, str) else list(which))
     for p in which:
         if p not in PARTS:
             raise ValueError(f"unknown part {p!r} (choose from {PARTS})")
+    return [p for p in PARTS if p in which]
+
+
+# Work estimate of one row, in units of ~0.05 s of the dev laptop (a plain +1 step block): used only to ORDER the stream (cheap rows first) and to scale a progress bar.
+# Calibrated on the owner profile (FP Mage Chapter Boss / Breakthrough, KNOWN_GAPS "Streamed stat values (2026-12-21)"); an estimate, never an input of any number.
+COST_PLAIN = 1.0              # a stat's +1 step, a closed-form companion row costs less (COST_COMPANION)
+COST_RECHOOSE = 12.0          # Total MP / Skill Cooldown Decrease: the block chooses its MP-potion moment again
+COST_BUFF_DURATION = 6.0      # (re-chooses too, but most contents keep the baseline's candidate rotations)
+COST_LEVEL_MP = 20.0          # skill level rows with a Total MP: three probes, each re-choosing the potion
+COST_MP_FLAT = 30.0           # Max MP (flat): four probes (their memoised choices make Max MP % cheaper)
+COST_MP_PCT = 3.0
+COST_ATTACK_SPEED = 250.0     # Attack Speed in a timed fight: two probes x two full model builds (own placement search + the replayed schedule), 9 - 16 s on the owner profile
+COST_ARTIFACT = 1.0           # an equip toggle
+COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the block chooses the potion again
+COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)
+COST_COMPANION = 0.2          # closed-form companion run
+COST_SUMMON = 1.0             # one exact block (full summon-time search)
+COST_CDR = 6.0                # one block with the local potion search
+
+
+def _stat_cost(key, has_mp):
+    if key == "mp_flat":
+        return COST_MP_FLAT
+    if key == "mp_pct_equips":
+        return COST_MP_PCT
+    if has_mp and key in LEVEL_KEYS:
+        return COST_LEVEL_MP
+    if key == "attack_speed":
+        return COST_ATTACK_SPEED
+    if key == "buff_duration_increase_pct":
+        return COST_BUFF_DURATION
+    if key in RECHOOSE_KEYS:
+        return COST_RECHOOSE
+    return COST_PLAIN
+
+
+def _artifact_cost(art):
+    return COST_ARTIFACT_ROTATION if art in ROTATION_ARTIFACTS else COST_ARTIFACT_SPREAD if rng_variance.has_spread(art) else COST_ARTIFACT
+
+
+def _plan(spec, inputs, which):
+    """The stream's plan, from the inputs alone (nothing is built yet): per part the ``{key, label, cost}`` of every row in table order."""
+    has_mp = _num(inputs.get("total_mp")) > 0
+    items = {}
+    for part in which:
+        if part == "stats":
+            items[part] = [dict(key=k, label=lab, cost=_stat_cost(k, has_mp)) for k, lab, _kind in stat_entries(spec, has_mp)]
+        elif part == "artifacts":
+            items[part] = [dict(key=k, label=lab, cost=_artifact_cost(k)) for k, lab in AD.ARTIFACT_LABELS.items()]
+        elif part == "companions":
+            items[part] = [dict(key=n, label=n, cost=COST_COMPANION) for n in comp_mod.COMPANIONS_ORDER]
+        elif part == "summon_time":
+            items[part] = [dict(key=x, label=f"+{x}%", cost=COST_SUMMON) for x in COMPANION_POT_TOTALS]
+        else:
+            items[part] = [dict(key=v, label=f"{v:g}%", cost=COST_CDR) for v in CDR_SWEEP_VALUES]
+    return items
+
+
+def plan(class_module, inputs, which=None):
+    """The ``plan`` event of ``run_iter`` (``{parts, items, total, cost}``), from the inputs alone: nothing is built.  NotImplementedError / ValueError like ``run``."""
+    spec = _spec_of(class_module)
+    which = _which(which)
+    items = _plan(spec, inputs, which)
+    return dict(parts=list(which), items=items, total=sum(len(v) for v in items.values()), cost=sum(i["cost"] for v in items.values() for i in v))
+
+
+def replay_events(class_module, inputs, which, result):
+    """The events of a FINISHED run (``run`` / ``assemble``'s result for the same ``inputs`` / ``which``) as a short stream: ``plan``, ``base``, one ``part`` per part, ``done`` (no ``row``
+    events: a client that renders rows as they arrive has the whole part at once).  What the API answers a streaming request with when the result is cached."""
+    first = plan(class_module, inputs, which)
+    total, cost = first["total"], first["cost"]
+    counters = dict(done=total, total=total, cost_done=cost, cost_total=cost, t=0.0)
+    yield (None, "plan", first)
+    yield (None, "base", dict({k: v for k, v in result.items() if k not in PARTS}, t=0.0))
+    for part in first["parts"]:
+        if part in result:
+            yield (part, "part", dict(data=result[part], **counters))
+    yield (None, "done", counters)
+
+
+def run_iter(class_module, inputs, which=None, naive=False, companion_level=None, cheap_first=True):
+    """The tables of ``run`` as a stream of events ``(part, kind, payload)`` (``part`` is ``None`` for the whole-run events); every payload is JSON-able:
+
+    * ``(None, "plan", {parts, items: {part: [{key, label, cost}]}, total, cost})`` first, from the inputs alone: the parts, every row of every part in TABLE order and the number of rows
+      (``total``) / their estimated work (``cost``, relative units, only for a progress bar);
+    * ``(None, "base", header)`` once the baseline model is built (the potion / placement choice happens once per stream): ``header`` = the top-level fields of ``run``'s result;
+    * ``(part, "row", {index, key, row, done, total, cost_done, cost_total, t})`` per finished row: ``row`` is the row as the final table has it (``index`` = its table position; the ranking
+      fields ``rank_position`` of the artifact / companion rows are ``None`` until the part is complete), ``t`` = seconds since the start of the run;
+    * ``(part, "part", {data, done, total, cost_done, cost_total, t})`` when a part is complete: ``data`` = the part exactly as ``run`` returns it;
+    * ``(None, "done", {done, total, cost_done, cost_total, t})`` last.
+
+    ``cheap_first`` (default) runs the rows in order of their estimated cost (plain stat steps, companions, artifacts first; Attack Speed / Skill Level / Max MP probes last): the rows
+    are independent, so the tables are bit-identical to ``cheap_first=False`` (table order, what ``run`` uses).  An exception ends the iterator (what has been yielded stays valid).
+    ``close()`` / dropping the generator stops it after the row in progress.  NotImplementedError for a class without a spec, ValueError for an unknown part, both before the first event."""
+    spec = _spec_of(class_module)
+    first = plan(class_module, inputs, which)
+    which, items, total, cost_total = first["parts"], first["items"], first["total"], first["cost"]
+    t0 = time.perf_counter()
+
+    def clock():
+        return round(time.perf_counter() - t0, 3)
+    yield (None, "plan", first)
     base = _Base(inputs, naive=naive, class_module=class_module)
-    out = dict(class_id=class_module.CLASS_ID, content_type=base.model.content_type, baseline_total=base.total, baseline_boss_total=base.boss_only,
-               baseline_normal_total=base.normal_only, normal_weight=base.w, semantics="naive" if naive else "workbook")
+    header = dict(class_id=class_module.CLASS_ID, content_type=base.model.content_type, baseline_total=base.total, baseline_boss_total=base.boss_only,
+                  baseline_normal_total=base.normal_only, normal_weight=base.w, semantics="naive" if naive else "workbook")
     if base.typed_info is not None and base.typed_info["notes"]:
-        out["typed_notes"] = list(base.typed_info["notes"])        # e.g. typed_below_artifact:<id>: the typed value is smaller than that equipped artifact's effect
-    if "stats" in which:
-        out["stats"] = stat_table(base)
-    if "artifacts" in which:
-        lines = base.inputs.get("artifact_lines")
-        if lines:
-            # the potential lines are applied to the equip block's stats (exact), not priced by a rate x points estimate
-            base.line_steps = {art: st for art, entry in lines.items() if art in AD.ARTIFACT_LABELS and isinstance(entry, dict) for st in [line_steps(base, art, _line_entry(entry))] if st}
-        out["artifacts"] = artifact_table(base)
-    if "companions" in which:
-        out["companions"] = companion_table(base, companion_level)
-    if "summon_time" in which:
-        out["summon_time"] = summon_time_table(base)
-    if "cdr" in which:
-        out["cdr"] = cdr_table(base)
+        header["typed_notes"] = list(base.typed_info["notes"])        # e.g. typed_below_artifact:<id>: the typed value is smaller than that equipped artifact's effect
+    yield (None, "base", dict(header, t=clock()))
+    # per part: (row functions in table order, finish(rows) -> the part)
+    work = {}
+    has_mp = _num(base.inputs.get("total_mp")) > 0
+    for part in which:
+        if part == "stats":
+            work[part] = ([(lambda k=k, lab=lab, kind=kind: stat_row(base, k, lab, kind)) for k, lab, kind in stat_entries(spec, has_mp)], lambda rows: stats_part(base, rows))
+        elif part == "artifacts":
+            lines = base.inputs.get("artifact_lines")
+            if lines:
+                # the potential lines are applied to the equip block's stats (exact), not priced by a rate x points estimate
+                base.line_steps = {art: st for art, entry in lines.items() if art in AD.ARTIFACT_LABELS and isinstance(entry, dict) for st in [line_steps(base, art, _line_entry(entry))] if st}
+            potential = base.inputs.get("artifact_potential_gain") or {}
+            steps = getattr(base, "line_steps", None) or {}
+
+            def finish_artifacts(rows):
+                return dict(baseline_total=base.total, rows=rows, ranking=artifact_rank(rows))
+            work[part] = ([(lambda art=art: artifact_row(base, art, potential.get(art, 0.0), steps.get(art))) for art in AD.ARTIFACT_LABELS], finish_artifacts)
+        else:
+            keys, one, finish = {"companions": lambda: companion_rows(base, companion_level), "summon_time": lambda: summon_time_rows(base), "cdr": lambda: cdr_rows(base)}[part]()
+            work[part] = ([(lambda one=one, key=key: one(key)) for key in keys], finish)
+    queue = [(part, i) for part in which for i in range(len(items[part]))]
+    if cheap_first:
+        queue.sort(key=lambda pi: (items[pi[0]][pi[1]]["cost"], PARTS.index(pi[0]), pi[1]))      # (stable: equal costs keep table order, which the ordered rows - CDR steps - rely on)
+    rows = {part: [None] * len(items[part]) for part in which}
+    left = {part: len(items[part]) for part in which}
+    done, cost_done = 0, 0.0
+    for part, i in queue:
+        row = work[part][0][i]()
+        rows[part][i] = row
+        done += 1
+        cost_done += items[part][i]["cost"]
+        shown = dict(row, rank_position=None) if part in ("artifacts", "companions") else dict(row)
+        yield (part, "row", dict(index=i, key=items[part][i]["key"], row=shown, done=done, total=total, cost_done=cost_done, cost_total=cost_total, t=clock()))
+        left[part] -= 1
+        if left[part] == 0:
+            yield (part, "part", dict(data=work[part][1](rows[part]), done=done, total=total, cost_done=cost_done, cost_total=cost_total, t=clock()))
+    yield (None, "done", dict(done=done, total=total, cost_done=cost_done, cost_total=cost_total, t=clock()))
+
+
+def assemble(events):
+    """The result of ``run`` from the events of ``run_iter`` (or the ``base`` / ``part`` events of a stream, however they were ordered): the header, then the parts in table order."""
+    header, parts = None, {}
+    for part, kind, payload in events:
+        if kind == "base":
+            header = {k: v for k, v in payload.items() if k != "t"}
+        elif kind == "part":
+            parts[part] = payload["data"]
+    if header is None:
+        raise ValueError("no base event")
+    out = dict(header)
+    for p in PARTS:
+        if p in parts:
+            out[p] = parts[p]
     return out
+
+
+def run(class_module, inputs, which=None, naive=False, companion_level=None):
+    """Sensitivity tables of ``inputs`` (the ``<class>.compute`` input dict; extra optional keys: ``artifact_stars`` {id: star}, ``artifact_potential_gain``
+    {id: DPS}, ``artifact_lines`` {id: {star?, lines}} (the potential lines entered on the Artifacts tab: priced here and added to that artifact's equip / removal row, see
+    ``lines_potential_gains``), ``companion_levels`` {name: level}, ``companion_potential_lines_pct``).  ``which``: iterable of PARTS (default all).  JSON-serialisable.
+    NotImplementedError for a class without a spec (``engine/sens_specs``).  The same tables, bit for bit, as the stream of ``run_iter`` (this runs it in table order)."""
+    return assemble(run_iter(class_module, inputs, which, naive=naive, companion_level=companion_level, cheap_first=False))
 
 
 def semantic_differences(class_module, inputs):
