@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_covering_fire_excludes_dash(self):
+        from engine.common.timeline import player_actions
+        for job, skill in (("marksman", 82020), ("bowmaster", 72020)):
+            row = next(a for a in player_actions(job, dict(level=150)) if a["id"] == skill)
+            self.assertEqual(row["events"], [600, 700, 800])
+
     def test_bolt_surplus_cooldown_and_queue(self):
         from engine.common.passive import final_attack, targeted_passive
         spec = targeted_passive("BOLT_SURPLUS", 84050, {"SNIPE": 1}, 1, .15, .1, 1, 1)
