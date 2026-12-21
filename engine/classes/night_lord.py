@@ -474,6 +474,9 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "VENOM":
+                self.venom_rate = rate
+                self.venom_basic_targets = SHOWDOWN_TARGETS
             if key in ("DARK_FLARE", "SUDDEN_RAID_DOT"):
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
             pb_, pn_ = self.branch_pair(key, rate, rate, hd, s["mastery_boss"], s["mastery_normal"], s["targets"])

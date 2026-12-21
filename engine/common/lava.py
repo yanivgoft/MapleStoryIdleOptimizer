@@ -41,7 +41,7 @@ def state_factor(rolls, at, hit, targets, buff):
 
 
 class Lava:
-    def __init__(self, model, peach, split, end, poison, reset, stuns, events):
+    def __init__(self, model, peach, split, end, poison, reset, stuns, events, flare=()):
         self.peach = peach
         self.reset = reset
         self.poison = poison
@@ -70,7 +70,8 @@ class Lava:
             chance = next(c for level, c in venom["chance"] if model.level >= level)
             # Venom cannot refresh until the previous state expires.
             self.venom_ms = venom["lifetime_ms"]
-            self.venom = list(activations(((at, chance) for at in self.hits), self.venom_ms))
+            contacts = sorted([*self.hits, *(at for at in flare if split <= at < end)])
+            self.venom = list(activations(((at, chance) for at in contacts), self.venom_ms))
         self.shield_ms = model.content.timeline.shield_ms
         self.shield_durations = getattr(model.content.timeline, "shield_durations", ())
         profile = encounter(model.content)

@@ -198,7 +198,7 @@ def project(model, inputs):
         poison = Poison(model, events, ticks, split, end, fire, random_fire)
     lava = None
     if model.art_effects.rows["flaming_lava"] and encounter(model.content):
-        lava = Lava(model, peach, split, end, poison, reset, stuns, events)
+        lava = Lava(model, peach, split, end, poison, reset, stuns, events, ticks.get("DARK_FLARE", ()))
         if golem:
             golem.lava = lava
     rates = model.derived_extra()["basic_attacks_per_second"]
@@ -206,6 +206,9 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    if getattr(model, "venom_rate", 0):
+        from .venom import venom_hits
+        venom_boss, venom_normal = venom_hits(model, t, ticks, split, end)
     if getattr(model, "bow_rates", None):
         from .archer import bow_hits
         bow = bow_hits(model, t, ticks, split, end)
@@ -239,6 +242,14 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key in ("VENOM", "TOXIC_VENOM") and getattr(model, "venom_rate", 0) and model.unlocked(key):
+            rate = (model.venom_rate if key == "VENOM" else
+                    model.DATA.TOXIC_VENOM["chance"] * model.total_hit_rate)
+            samples.extend((at, p * impact_weight(at)) for at, p in venom_boss[key])
+            procs[key] = dict(boss=sum(p for _, p in venom_boss[key]), normal=sum(p for _, p in venom_normal[key]))
+            boss = sum(w for _, w in samples) * 1000 / (rate * max(1, base - split)) if rate else 0.
+            normal = (sum(p * impact_weight(at) for at, p in venom_normal[key]) * 1000 /
+                      (rate * (split or base))) if rate else 0.
         elif (key == "SHADOW_SHIFTER" and model.boss_plan and model.unlocked(key)
               and inputs.get("incoming_hit_rate") is None and not split):
             from .passive import activations

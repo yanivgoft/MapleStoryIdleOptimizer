@@ -9,6 +9,13 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_venom_per_target_expiry_and_toxic_gate(self):
+        from engine.common.venom import target_hits
+        result = target_hits([(0, 1), (500, 2), (10000, 1)], 1., 10000, 11000, .2)
+        self.assertEqual(result["TOXIC_VENOM"], [(0, 0), (500, .2), (10000, 0)])
+        self.assertEqual(sum(p for _, p in result["VENOM"]), 20)
+        self.assertEqual(result["VENOM"][0], (1000, 1.))
+
     def test_thief_summon_and_dot_start_after_interval(self):
         from engine.classes import night_lord, shadower
         for job, flare, raid in ((night_lord, 93040, 94030), (shadower, 103040, 104030)):
