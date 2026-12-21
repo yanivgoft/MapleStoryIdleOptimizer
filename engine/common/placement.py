@@ -60,7 +60,7 @@ BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start i
 STUN_KEEP = 2            # stun-alignment candidates (by the boss stun time they win) offered to the full-model evaluation per pass, ahead of the estimate's ranking
 BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
 
-MUSIC_BUILDS = 72  # additional evaluations only with a reachable Old Music Box proc
+MUSIC_BUILDS = 24  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
 SUPPORT_BUILDS = 12
 MUSIC_CONTACT_BUILDS = 4

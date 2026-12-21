@@ -68,6 +68,25 @@ def improve(run, ref, state, trace):
     seen = set()
     incumbent = tuple((c.skill, c.start) for c in base.content.timeline.casts)
 
+    pending = {}
+
+    def propose(candidate, label):
+        starts = {}
+        for c in search.casts_under(candidate):
+            starts.setdefault(c.skill, []).append(c.start)
+        signature = tuple((skill, tuple(times)) for skill, times in starts.items())
+        if signature not in pending:
+            # Missing attacks lose all their hits, including the final cast.
+            estimate = search.gain({k: starts.get(k, []) for k in search.casts_of})
+            pending[signature] = estimate, candidate, label
+
+    def flush(limit):
+        for _, plan, reason in sorted(pending.values(), key=lambda row: -row[0]):
+            if len(seen) >= limit:
+                break
+            evaluate(plan, reason)
+        pending.clear()
+
     def evaluate(candidate, label):
         nonlocal entries, base, best
         if len(seen) >= P.MUSIC_BUILDS:
@@ -91,17 +110,20 @@ def improve(run, ref, state, trace):
         label = f"opening burst for Old Music Box at {at / 1000:g} s"
         opening = burst(search, at, label)
         if len(opening) > 1:
-            evaluate(opening, label)
+            propose(opening, label)
     for at in times:
-        label = f"Old Music Box at {at / 1000:g} s" + (f" with {windows[at]}" if windows[at] else "")
+        label = f"Old Music Box at {at / 1000:g} s" + (f" with {windows[at]}" if windows.get(at) else "")
         for candidate in attack_plans(search, state[0], at, label):
-            evaluate(candidate, label)
+            propose(candidate, label)
         if at > box.starts[0] + box.spread:
             group = state[0]
             for candidate in attack_plans(search, (), at, "coordinated burst for " + label):
                 group = P.merge(group, candidate[-1])
             if group != state[0]:
-                evaluate(group, label)
+                propose(group, label)
+    # Reserve a quarter for overlaps, filling spare slots from the first pass.
+    first = pending.copy()
+    flush(P.MUSIC_BUILDS * 3 // 4)
     # Compare combined windows against the best schedule found so far.
     # Rebuild each candidate: delaying a hit can also change Peach itself.
     combined = P.search_of(base, ref)
@@ -121,7 +143,10 @@ def improve(run, ref, state, trace):
     for i in range(max((len(plans) for _, plans in groups), default=0)):
         for label, plans in groups:
             if i < len(plans):
-                evaluate(plans[i], label)
+                propose(plans[i], label)
+    flush(P.MUSIC_BUILDS)
+    pending.update(first)
+    flush(P.MUSIC_BUILDS)
     return entries, base
 
 
