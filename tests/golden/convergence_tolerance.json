@@ -203,65 +203,65 @@
    "job": "blaze_wizard",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.1152,
+   "ratio": 1.1259,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.5%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +11.4%, FLAME_VORTEX +0.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 12.6%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +11.4%, ORBITAL_EXPLOSION +1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1264,
+   "ratio": 1.1428,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.6%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.5%, FLAME_VORTEX +0.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 14.3%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.5%, ORBITAL_EXPLOSION +1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1199,
+   "ratio": 1.138,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.0%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.1%, FLAME_VORTEX -0.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 13.8%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +14.7%, ORBITAL_EXPLOSION +1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1216,
+   "ratio": 1.1384,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.2%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.3%, FLAME_VORTEX -0.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 13.8%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +14.8%, ORBITAL_EXPLOSION +1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1257,
+   "ratio": 1.1332,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.6%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.7%, FLAME_VORTEX -0.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 13.3%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.7%, ORBITAL_EXPLOSION +0.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0919,
+   "ratio": 1.0972,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.2%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +10.7%, FLAME_VORTEX -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 9.7%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +10.7%, FLAME_VORTEX -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.099,
+   "ratio": 1.104,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.9%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +12.4%, FLAME_VORTEX -3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 10.4%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +8.5%, ORBITAL_EXPLOSION +0.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "blaze_wizard",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.09,
+   "ratio": 1.1008,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.0%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +8.4%, CINDER_MAELSTROM +0.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 10.1%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +8.4%, ORBITAL_EXPLOSION +1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "paladin",
@@ -387,7 +387,7 @@
    "job": "bowmaster",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9822,
+   "ratio": 0.9918,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -395,7 +395,7 @@
    "job": "bishop",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9942,
+   "ratio": 0.9501,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -403,15 +403,15 @@
    "job": "bishop",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2423,
+   "ratio": 1.1364,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 24.2%; the rows that moved most (share of the Average Total DPS): BAHAMUT +17.0%, BIG_BANG +6.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 13.6%; the rows that moved most (share of the Average Total DPS): BIG_BANG +10.6%, TRIUMPH_FEATHER +5.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "bishop",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0261,
+   "ratio": 0.9758,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -419,7 +419,7 @@
    "job": "bishop",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0228,
+   "ratio": 0.9733,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -427,33 +427,33 @@
    "job": "bishop",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1109,
+   "ratio": 1.0086,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.1%; the rows that moved most (share of the Average Total DPS): BIG_BANG +6.2%, BAHAMUT +5.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "within 5 %: the two models agree"
   },
   {
    "job": "bishop",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.2901,
+   "ratio": 1.0355,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 29.0%; the rows that moved most (share of the Average Total DPS): BAHAMUT +27.9%, ANGEL_RAY +4.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "within 5 %: the two models agree"
   },
   {
    "job": "bishop",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.1084,
+   "ratio": 0.9907,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.8%; the rows that moved most (share of the Average Total DPS): BAHAMUT +10.8%, ANGEL_RAY -0.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "within 5 %: the two models agree"
   },
   {
    "job": "bishop",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9662,
+   "ratio": 0.8599,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 14.0%; the rows that moved most (share of the Average Total DPS): BIG_BANG -7.9%, BAHAMUT -4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "dark_knight",
@@ -523,7 +523,7 @@
    "job": "marksman",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9667,
+   "ratio": 0.9629,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -531,31 +531,31 @@
    "job": "marksman",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2603,
+   "ratio": 1.2499,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 26.0%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +15.8%, FROSTPREY +9.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 25.0%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +15.8%, FROSTPREY +9.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "marksman",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.9784,
+   "ratio": 0.8829,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 11.7%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -9.6%, EMPOWERED_PIERCING_ARROW -1.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "marksman",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9773,
+   "ratio": 0.8833,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 11.7%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -9.4%, EMPOWERED_PIERCING_ARROW -1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "marksman",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.9668,
+   "ratio": 0.963,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -563,15 +563,15 @@
    "job": "marksman",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0964,
+   "ratio": 1.0894,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.6%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +13.3%, FROSTPREY +6.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 8.9%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +13.3%, FROSTPREY +6.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "marksman",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.9799,
+   "ratio": 0.9815,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -579,7 +579,7 @@
    "job": "marksman",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9609,
+   "ratio": 0.9599,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
