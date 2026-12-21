@@ -484,6 +484,9 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=self.crit_damage + self.crit_damage_bonus + self.art_crit_damage, def_pen=self.def_pen_total,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct + normal_weight * norm_pct, pst=pst)
+            from ..common.linked_passives import lord_of_darkness
+            lord_of_darkness(comp_host, lod, fight.eff_duration(lod["duration"]),
+                             lord_critrate_pct, lord_critdmg_pct, lord_critrate_avg, lord_critdmg_avg)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

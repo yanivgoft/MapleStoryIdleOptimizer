@@ -286,6 +286,16 @@ class CompanionAudit(unittest.TestCase):
                 self.assertEqual([b.active(t) for t in (299, 300, 7299, 7300, 12299, 12300)],
                                  [False, True, True, False, False, True])
 
+    def test_lord_of_darkness_refresh(self):
+        from engine.common.linked_passives import proc_window
+        p = proc_window([0, 1000, 3000, 4000], .3, 3000, 8000)
+        self.assertAlmostEqual(p(0), .3)
+        self.assertAlmostEqual(p(1000), .51)
+        self.assertAlmostEqual(p(4000), 1 - .7 ** 4)
+        self.assertAlmostEqual(p(8000), 1 - .7 ** 4 - .3 * .7 ** 2)
+        self.assertAlmostEqual(p(9000), p(8000) - .7 * .3 * .7)
+        self.assertAlmostEqual(p(12000), 0)
+
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)
         for level, ratio in enumerate(graph, 1):

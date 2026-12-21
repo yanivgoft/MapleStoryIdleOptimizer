@@ -648,8 +648,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             cdd += power_delta
         if "crit_probability" in h:
             prob = h["crit_probability"]
-            crR = ((1 + prob(h["cr_total"] + crr) * (h["cd_total"] + cdd) / 100)
-                   / (1 + prob(h["cr_total"]) * h["cd_total"] / 100))
+            cr, cd = h["cr_total"], h["cd_total"]
+            if grp == "c" and "linked_critical" in h:
+                critical = h["linked_critical"](round(s * 1000), prob, cr + crr, cd + cdd)
+            else:
+                critical = prob(cr + crr) * (cd + cdd)
+            crR = (1 + critical / 100) / (1 + prob(cr) * cd / 100)
         else:
             crR = ((1 + min(1.0, (h["cr_total"] + crr) / 100) * (h["cd_total"] + cdd) / 100)
                    / (1 + min(1.0, h["cr_total"] / 100) * h["cd_total"] / 100))

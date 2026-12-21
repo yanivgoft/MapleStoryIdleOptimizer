@@ -30,3 +30,43 @@ def enrage(host, duration, uptime, final, power):
         host.setdefault("linked_buffs", {})[14050] = LinkedBuff(
             tuple(range(300, t.duration, 12000)), round(duration * 1000), uptime,
             0., 0., 0., final, crit_damage=power)
+
+
+def attacks(t):
+    """One opportunity per direct attack event, excluding skill lines and DoT ticks."""
+    from ..data.timeline_rules import SOURCES
+    from .impact import landed_time
+    motion = getattr(t, "motion", None)
+    attack_ids = {row["id"] for row in t.actions if row["attack"]}
+    return sorted(at for c in t.casts if c.skill in attack_ids
+                  for event in c.events
+                  if (at := landed_time(SOURCES.get(c.skill, "BASIC").split()[0], c.skill,
+                                        event, getattr(motion, "split", 0), t.duration, motion)) is not None)
+
+
+def proc_window(times, chance, cooldown, duration):
+    from bisect import bisect_right
+    from .passive import activations
+    masses = [p for _, p in activations(((t, chance) for t in times), cooldown)]
+    # Partition by the last successful trigger. After its cooldown every
+    # later eligible roll must fail, or it would be the last one instead.
+    eligible = [bisect_right(times, t + cooldown - 1) for t in times]
+
+    def probability(at):
+        end = bisect_right(times, at)
+        return min(1., sum(masses[i] * (1 - chance) ** max(0, end - eligible[i])
+                           for i in range(bisect_right(times, at - duration), end)))
+    return probability
+
+
+def lord_of_darkness(host, spec, duration, rate, power, avg_rate, avg_power):
+    t = clock(host)
+    if t and (rate or power):
+        active = proc_window(attacks(t), spec["proc_chance"] / 100, round(spec["cooldown"] * 1000),
+                             round(duration * 1000))
+        def critical(at, prob, cr, cd):
+            p = active(at)
+            cr -= avg_rate
+            cd -= avg_power
+            return (1 - p) * prob(cr) * cd + p * prob(cr + rate) * (cd + power)
+        host["linked_critical"] = critical
