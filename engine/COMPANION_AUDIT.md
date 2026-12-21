@@ -20,7 +20,49 @@ The audited ARM64 build gets the leader at 0xbbc2154. The filter at 0xbbc2374 us
 | Other eligible stats | SupporterDamage, HitChance, DebuffHitChance, DebuffResistIgnore and CoolTimeSpeed | No independent universal multiplier inferred. Unmodeled external modifiers and hit/miss behavior remain open. |
 | Exclusions | Weakness, BuffDurationRatio, CoolTimeReduceRatio, CoolTimeReduce, all job and all-skill levels, BaseAttackMaxHitCount and SupporterDurationRatio lack IsSupporterStat | Weakness is target-side. Summon duration changes the owner's summon timer. Player skill levels and cooldown reduction do not automatically transfer. |
 
-All 16 classes start from a class-specific 100% basic hit with neutral mastery arguments. The audit confirms the transfer list and branch arithmetic. It cannot prove each class-specific composite multiplier belongs in that hit unit. The workbook compatibility path retains the original fixed level factors.
+All 16 leader classes use a 100% basic hit as the starting unit. Player mastery arguments are neutralized where applicable. Workbook compatibility keeps the original fixed level factors and legacy mage and buff arithmetic.
+
+### Which leader effects can transfer?
+
+The 1.19.1 ARM64 client registers damage pipeline modifiers on the affected creature's stat controller. See ModAttrDamagePipelineStatBase.OnBegin at 0xb34ad1c, the registration call at 0xb34ae00 and ModDamagePipelineStatBase.OnBegin at 0xb34bd94. Damage processing reads the firing creature's stat controller at 0xb5ccac4. GiveDamagePower2 and GiveDamagePower3 have no transferable StatType entries. This explains why Fire/Poison 53050 and 54090 and Ice/Lightning 43050 and 44090, which target Myself, should stay on player hits. Fire/Poison 53060 affects the enemy, so Weakness still applies. Element Amplification remains subject to the leader's MP at summon.
+
+The table indexes ordinary FinalDamage operations in the decoded job skill rows and contrasts them with ModSkillStat operations scoped to specific skills. Check the target, unlock, condition and active state before applying any ordinary row. The list identifies candidates for investigation. It does not assert every listed row is a permanent leader bonus or that every row is implemented.
+
+| Leader | ModStat or ModStatR FinalDamage | Skill-specific FinalDamage |
+|---|---|---|
+| Hero | 13051, 14050, 14051, 14070 | 14080, 14100 |
+| Paladin | 23080, 23081, 24050, 24060, 24090 | 24100 |
+| Dark Knight | 34053, 34070 | 33050, 34080, 34100 |
+| Ice/Lightning | 43080, 44050, 44080 | 44100 |
+| Fire/Poison | 53080, 54050, 54080 | 54100 |
+| Bishop | 63080, 64040, 64050, 64080, 64090 | 64100 |
+| Bow Master | 73050, 73060, 74090 | 74040, 74050, 74080, 74100 |
+| Marksman | 83060, 83070, 84090 | 84080, 84100 |
+| Night Lord | 93080, 94040, 94060, 94071 | 94050, 94100 |
+| Shadower | 103070, 104040, 104060, 104071 | 104100 |
+| Buccaneer | 113030, 113032, 113080, 114040, 114050, 114060 | 114070, 114100 |
+| Corsair | 123080, 124060, 124090 | 124080, 124100 |
+| Night Walker | 134030, 134090 | 134050, 134060, 134100 |
+| Wind Archer | 143050, 144082, 144090 | 144050, 144100 |
+| Blaze Wizard | 153043, 153080, 154031, 154040, 154050, 154063 | 154100 |
+| Dawn Warrior | 163080, 164051, 164061, 164080 | 164050, 164100 |
+
+Night Lord and Shadower divide out Shadow Partner. Bishop uses the Big Bang branch to exclude Triumph Feather's skill bonus. Wind Archer and Blaze Wizard select a separate companion penetration branch. Archer combo uptime, temporary critical stats, other conditional passives and the latest release still need independent validation.
+
+### Summon-time corrections
+
+For timed fights, use the first cast event through the leader's effective duration, excluding the end instant. Masteries and leader buff duration extend the source window. A recast refreshes eligibility. The companion keeps the sampled value after the leader buff ends.
+
+| Leader and cast | Values sampled |
+|---|---|
+| Night Walker 133020 | Shadow Double basic damage after mastery |
+| Dawn Warrior 161020 | Soul Elemental Attack and Soul Blessing III Final Damage |
+| Dawn Warrior 162020 | Equinox Attack, basic damage through 163072 and Final Damage through 164051 |
+| Blaze Wizard 151020 | Flame Elemental Attack, basic and skill damage through 153071 and Final Damage through 154031 |
+
+The Attack snapshot starts at full strength, so remove inactive bonuses. For Final Damage multiply the averaged unit by (100 + live bonus) / (100 + average bonus) per source. For basic and skill damage add the live minus average difference to the appropriate numerator. Keep the denominator and player contribution unchanged. Fights without a timeline keep the prior estimates.
+
+Run `python tests/golden/test_companion_audit.py` from the repository root. The roster check fixes the host and casts, then varies only the level input to graph 12 for every leader and companion pair. A level 2 companion should deal half as much personal damage at leader level 50 as at 100. This isolates the transfer arithmetic from changes in actual player stats and skill unlocks.
 
 ## Version and timing coverage
 
