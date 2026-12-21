@@ -715,23 +715,23 @@
    "job": "night_lord",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0128,
+   "ratio": 0.9467,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 5.3%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.3%, SHOWDOWN +3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.11,
+   "ratio": 1.1549,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.0%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +15.0%, QUAD_STAR -2.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 15.5%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +15.0%, DARK_FLARE +6.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0349,
+   "ratio": 0.9988,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -739,7 +739,7 @@
    "job": "night_lord",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0277,
+   "ratio": 0.9994,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -747,7 +747,7 @@
    "job": "night_lord",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.0026,
+   "ratio": 0.9668,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -755,89 +755,89 @@
    "job": "night_lord",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9937,
+   "ratio": 0.8696,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 13.0%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.1%, SHOWDOWN -3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.1113,
+   "ratio": 1.0925,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.1%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.6%, GUST_CHARM +2.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 9.2%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.6%, TOXIC_VENOM -5.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_lord",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9541,
+   "ratio": 0.8555,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed BELOW Average by 14.5%; the rows that moved most (share of the Average Total DPS): QUAD_STAR -4.4%, TOXIC_VENOM -4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0891,
+   "ratio": 1.0586,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +10.4%, ASSASSINATE -1.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 5.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +10.4%, ASSASSINATE -1.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1278,
+   "ratio": 1.1785,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.8%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +12.9%, ASSASSINATE -1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 17.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +12.9%, DARK_FLARE +4.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0687,
+   "ratio": 1.0714,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 6.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +9.0%, SUDDEN_RAID_BURST -2.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 7.1%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +9.8%, SUDDEN_RAID_BURST -2.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1031,
+   "ratio": 1.1,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.3%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +9.6%, DARK_FLARE +0.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +9.6%, TOXIC_VENOM -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1299,
+   "ratio": 1.1003,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.0%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +11.7%, DARK_FLARE +0.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +11.7%, SHADOW_SHIFTER -1.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0923,
+   "ratio": 1.0,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.2%; the rows that moved most (share of the Average Total DPS): DARK_FLARE +6.2%, CRUEL_STAB +3.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "within 5 %: the two models agree"
   },
   {
    "job": "shadower",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.1087,
+   "ratio": 1.1099,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +10.0%, SUDDEN_RAID_BURST +0.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "timed ABOVE Average by 11.0%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +10.0%, TOXIC_VENOM -2.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "shadower",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0789,
+   "ratio": 1.0219,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +5.2%, DARK_FLARE +4.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
+   "reason": "within 5 %: the two models agree"
   },
   {
    "job": "dawn_warrior",
