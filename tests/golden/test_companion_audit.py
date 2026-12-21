@@ -265,8 +265,10 @@ class CompanionAudit(unittest.TestCase):
                 self.assertEqual(b.starts[0], first + delay)
                 self.assertGreater(b.crit_rate + b.crit_damage, 0)
                 baseline = {**buffs, skill: replace(b, crit_rate=0., crit_damage=0.)}
-                for at in (8, (b.starts[0] + b.duration) / 1000):
-                    delta = int(at == 8) - b.uptime
+                # Mastered Hurricane can push Sharp Eyes past the 8 s summon.
+                # Check the original summon, a guaranteed active point and expiry.
+                for at in (8, max(8, b.starts[0] / 1000), (b.starts[0] + b.duration) / 1000):
+                    delta = int(b.starts[0] <= round(at * 1000) < b.starts[0] + b.duration) - b.uptime
                     def own(rows):
                         return run(dict(h, linked_buffs=rows, sharp_power=lambda _: 0., concentration=lambda _: 0.), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
                     other = sum(x.crit_damage * (x.active(round(at * 1000)) - x.uptime)
