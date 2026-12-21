@@ -208,6 +208,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- level-resolved values of the rows ----
         SHOWDOWN_TARGETS = self.basic_targets(6) + basic_attack_target_increase
+        self.venom_basic_targets = SHOWDOWN_TARGETS  # Mark unlocks before Venom.
         showdown_hits = self.basic_hits(_lv(level, D.SHOWDOWN_HITS))
         showdown_mastery = self.early_basic.damage if self.early_basic else gated(D.SHOWDOWN_MASTERY)
         showdown_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.SHOWDOWN_MASTERY_BOSS)
@@ -478,7 +479,6 @@ class _Model(model_mod.ModelBase):
                 self.assassin_rate = rate
             if key == "VENOM":
                 self.venom_rate = rate
-                self.venom_basic_targets = SHOWDOWN_TARGETS
             if key in ("DARK_FLARE", "SUDDEN_RAID_DOT"):
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
             pb_, pn_ = self.branch_pair(key, rate, rate, hd, s["mastery_boss"], s["mastery_normal"], s["targets"])

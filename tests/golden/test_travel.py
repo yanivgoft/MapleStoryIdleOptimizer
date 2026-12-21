@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_assassin_mark_before_venom(self):
+        from engine.classes import night_lord
+        m = night_lord.model(dict(night_lord.defaults("World Boss"), level=45, timeline_hold=()))
+        self.assertGreater(m.event_info["expected_procs"]["MARK_OF_ASSASSIN"]["boss"], 0)
+        self.assertNotIn("VENOM", m.event_info["expected_procs"])
+
     def test_judgment_counts_only_basic_starts(self):
         from engine.common.passive import judgments
         t = SimpleNamespace(casts=[SimpleNamespace(start=1000 * i, basic=i > 0) for i in range(21)],
