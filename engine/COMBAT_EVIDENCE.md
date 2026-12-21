@@ -235,3 +235,35 @@ funded direct attacks, including both Pinpoint operations. Secondary passive
 chains, independent rolls per normal target and the exact activation frame
 remain uncertain. Separate storm windows assume the inner cooldown resets
 on regrant. The Average model retains the steady-state rate.
+
+## Passive timing checkpoint (a81b753)
+
+* Bishop 63050 grants 63051 after 400 ms. Mastery 60155 adds 100/1000 to
+  63051 at level 78. 60195 enables the separate 63052 volley at level 94.
+  The 1 s TriumphFeather_Check is per target and caster. 60215 upgrades both
+  line counts. Stable target slots approximate packs. See common/feather.py.
+* 64010 only damages on tick 500[1]. 64031 queues 1000 ms with speed sync.
+  Bahamut 64060 fires every 4 s and 64061 reserves 1500 ms. See test_travel.py.
+* 70285 replaces 74020 with 74021 at level 134. Covering Fire 100[2] is a
+  dash. Arrow Platter uses player distance as a turret position estimate.
+  72030 permits the explicit 70275 Dot chain. See common/archer.py.
+* TriggerSkill reads TriggerTimeMs[2] at 0xb58cd90 and checks the result at
+  0xb58cdc0. 152080 starts immediately with 200 + 1000 ms grant delay.
+  84050 has a 100 ms cooldown and 100 ms queue. 144020 launches 142052.
+* Shadow Bat uses first contact for aggregate bounces. Venom assumes a
+  preexisting state for Toxic Venom. 94070 and 104070 use 12 s cooldowns
+  when an incoming schedule exists. 92041 consumes a timed mark per target.
+  24070 counts basic activations. Attack speed scaling of its projectile is
+  estimated. Bishop HP replay instructions are in docs/combat/replay.md.
+
+### Resume here
+
+Rerun tests/run_all.py --build on the final branch before publishing.
+Remaining averaged World Boss rows at level 200 include Hero combo-gated
+14020, Dark Knight Beholder and revenge, Shadower Meso and Blood Money,
+Buccaneer Assault Mode and serpent chains, Night Walker marks and double,
+Blaze Wizard lion/fox variants and Dawn Warrior Luna Divide and Slash.
+Start with 162020 and 162021. Verify the 300 and 200 ms speed-synced
+queues, respectively, and 162022/3/4 distance delays of 120/100/80 ms/m.
+114080 is tied to Octopunch activation and 114090 requires Assault Mode.
+Keep unknown player HP separate from the infinite boss score meter.
