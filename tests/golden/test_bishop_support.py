@@ -223,9 +223,17 @@ class BishopSupportTests(unittest.TestCase):
             rows = sensitivity.companion_table(bishop, 10)["rows"]
             for row, other in zip(rows, sensitivity.companion_table(neutral, 10)["rows"]):
                 self.assertAlmostEqual(row["pct_gain"], other["pct_gain"], msg=(job, row["name"]))
-                if row["name"] in ("Bishop", "Night Lord", "Dawn Warrior", "Bow Master", "Shadower", "Buccaneer", "Corsair", "Night Walker"):
-                    equipped = bishop if row["name"] == "Bishop" else build(row["name"])
-                    self.assertAlmostEqual(row["pct_gain"], 100 * equipped.total / neutral.total, msg=job)
+                equipped = bishop if row["name"] == "Bishop" else build(row["name"])
+                key = (job, row["name"])
+                self.assertAlmostEqual(row["pct_gain"], 100 * equipped.total / neutral.total, msg=key)
+                # Own damage, support in the companion ledger, and changes
+                # already credited to player casts must each appear once.
+                cr = equipped.model.companion_result
+                direct = cr["own_boss_dps"]
+                support = cr["upl_b"] / equipped.model.fight_duration
+                player_delta = equipped.model.player_dps - neutral.model.player_dps
+                self.assertAlmostEqual(row["dps_gain"] / neutral.total,
+                                       (direct + support + player_delta) / neutral.total, msg=key)
 
     def test_comparison_without_equipped_companion(self):
         inputs = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="None",
