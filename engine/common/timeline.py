@@ -576,6 +576,9 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             # 806460 targets one friend. Its parent operation supplies the
             # target for the FD buff. No second self operation as in 806480.
             continue
+        if choice == "Paladin" and row["id"] == "p3":
+            # 802470 watches the five-second shield. Assume it is not broken early.
+            row = dict(row, dur=5, impacts=[t / 1000 for t in range(10000, ms(duration * 1000), 10000)])
         key = root(row)
         slot = ALLY_SLOT_OF.get(key)
         if key[:2] in ("a1", "a2", "a3"):

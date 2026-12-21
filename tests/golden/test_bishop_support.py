@@ -59,10 +59,22 @@ class BishopSupportTests(unittest.TestCase):
         skill, windows = night_walker_haste(casts, 6000, 11000)
         self.assertEqual(skill, 813470)
         self.assertEqual(windows[:2], ((6300, 7200, 5), (7200, 7500, 10)))
-        self.assertEqual(windows[-2:], ((8400, 10400, 25), (10400, 11000, 5)))
+        self.assertEqual(windows[-2:], ((8400, 10400, 25), (10400, 12400, 5)))
         actual = ally_rotation("Night Walker", 4, 50, 30000)
         self.assertEqual(len(night_walker_haste(actual, 6000, 36000)[1]),
                          sum(not c.basic for c in actual))
+
+    def test_paladin_shield_clock(self):
+        from engine.common.companion import ck
+        from engine.common.timeline import schedule_rows
+        from types import SimpleNamespace
+        t = SimpleNamespace(snapshot=lambda at: (0, 0, 1))
+        rows = [r for r in ck.rows_with_keys() if r["comp"] == "Paladin" and r["id"] == "p3"]
+        for length, expected in ((30, [10, 20]), (31, [10, 20, 30])):
+            shield, = schedule_rows(t, rows, "Paladin", 2, 6, length, ck.cast_root)
+            self.assertEqual(shield["impacts"], expected)
+            self.assertEqual(shield["dur"], 5)
+            self.assertEqual(shield["timed_friend"], 802470)
 
     def test_big_bang_and_speed(self):
         for level, offset in [(2, 500), (3, 417)]:

@@ -19,7 +19,7 @@ TIMED_FRIEND = {
     ("Bishop", "a1"): 806420, ("Bishop", "a2"): 806430,
     ("IL Mage", "a1"): 804420, ("Paladin", "a3"): 802440,
     ("Night Walker", "a2"): 813430, ("Night Walker", "a3"): 813440,
-    ("Buccaneer", "a1_p"): 811420,
+    ("Buccaneer", "a1_p"): 811420, ("Paladin", "p3"): 802470,
 }
 
 

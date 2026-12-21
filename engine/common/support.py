@@ -38,6 +38,8 @@ def night_walker_haste(casts, start, stop):
         else:
             stacks = 0
         stacks = min(5, stacks + 1)
-        expiry = min(stop, at + 2000)
+        # OnActiveSkill 813470 refreshes the recipient state. Departure
+        # prevents new triggers but does not clear an existing timer.
+        expiry = at + 2000
         spans.append((at, expiry, stacks * 5))
     return 813470, tuple(spans)
