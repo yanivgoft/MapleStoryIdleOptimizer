@@ -144,12 +144,29 @@ def summon(run, ref, entries, base, trace):
                            if earliest <= at < t.duration and box.mean + box.delta(at) > 1e-9}))
     feasible = dict.fromkeys(max(earliest, at) for at in moments)
     feasible.pop(current, None)
-    for at in list(feasible)[:P.MUSIC_SUMMON_BUILDS]:
+    best_at = current
+
+    def candidates():
+        times = list(feasible)
+        # Reserve two probes for the winning window after testing the rises
+        # and major overlaps. Fall back to later starts if probes are invalid.
+        limit = max(0, P.MUSIC_SUMMON_BUILDS - 2)
+        yield from times[:limit]
+        center = best_at
+        for offset in (1000, 2000):
+            at = center + offset
+            if (earliest <= at < t.duration and at != current and at not in feasible
+                    and box.mean + box.delta(at) > 1e-9):
+                yield at
+        yield from times[limit:]
+
+    from itertools import islice
+    for at in islice(candidates(), P.MUSIC_SUMMON_BUILDS):
         candidate = entries + ((MUSIC_SUMMON, 0, at),)
         m = run(candidate)
         score = P.objective(m, ref)
         if trace is not None:
             trace.append((("Old Music Box summon", at), 0., score / best - 1, m.total_dps / base.total_dps - 1))
         if score > best * (1 + P.MIN_GAIN):
-            best, winner = score, candidate
+            best, winner, best_at = score, candidate, at
     return winner
