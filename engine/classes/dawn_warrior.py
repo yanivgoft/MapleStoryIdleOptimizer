@@ -459,6 +459,7 @@ class _Model(model_mod.ModelBase):
             self.timed_attack_rows = {"LUNA_DIVIDE": (cv_per_second * ec_up, project)}
         self.luna_targets = luna_targets
 
+        self.conditional_cast_counts = {}
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -468,10 +469,16 @@ class _Model(model_mod.ModelBase):
             eff_cd = eff_cooldown(s["cooldown"], s["costs_action"])
             icd, window = s.get("icd"), s.get("window")
             T = fight_duration
-            if key == "EQUINOX_SLASH":
+            if self.content.timeline and key in D.RUSH_ROWS:
+                # Use one ledger unit per actual cast. The event pass handles
+                # truncation, target phases and buffs at impact.
+                count = sum(c.variant == key for c in self.content.timeline.casts)
+                self.conditional_cast_counts[key] = count
+                rate = s["hits"] * count / T
+            elif key == "EQUINOX_SLASH":
                 rate = s["hits"] * (slash_casts / T if fixed_duration_active else slash_casts)
                 if self.content.timeline:
-                    self.conditional_cast_counts = {key: rate * T / s["hits"]}
+                    self.conditional_cast_counts[key] = rate * T / s["hits"]
             elif status_on and key in ENGINE_N:
                 per_cast = s["hits"] * (fight_mod.ticks(fight.capped_window(window), icd) if icd else 1)
                 rate = per_cast * (E_FS[key] if key in D.STATUS_FS_KEYS else ENGINE_N[key]) / T * s["share"]

@@ -95,6 +95,7 @@ def project(model, inputs):
         baseline.append(("Weakness", reset.amount))
     norm = modifier(baseline)
     events = defaultdict(list)
+    variants = defaultdict(list)
     counts = defaultdict(int)
     costs = 0
     for c in t.casts:
@@ -106,6 +107,8 @@ def project(model, inputs):
             if at >= end:
                 break
             events[c.skill].append(at)
+            if c.variant:
+                variants[c.variant].append(at)
 
     # Element Amplification: its Final Damage (counted in the averaged model) only applies while the MP at that moment is at / above its threshold
     amp_rule = t.amp if t.capacity else None
@@ -351,7 +354,8 @@ def project(model, inputs):
                 samples.extend((at, p * impact_weight(at)) for at, p in poison.toxin.items())
             elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
-            for event in events[a["id"]] if periodic_count is None else ():
+            releases = variants[key] if "variants" in a else events[a["id"]]
+            for event in releases if periodic_count is None else ():
                 at = landed_time(key, a["id"], event, split, end, t.motion)
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)

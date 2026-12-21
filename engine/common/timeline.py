@@ -36,7 +36,8 @@ class Cast:
     events: tuple
     cost: int
     basic: bool
-    amped: bool = False          # cast while Element Amplification was active (MP at / above its threshold): the cost already includes its increase
+    amped: bool = False          # cost already includes Element Amplification
+    variant: str | None = None   # selected damage row for a state-dependent replacement
 
 
 def hp_steps(trace, start, stop, interval):
@@ -186,7 +187,12 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             scale = 1 + speed_at(now, windows.values(), time) / 100
             release = time + max(1, int(row["duration"] / scale + .5))
             events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
-            casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped))
+            variant = None
+            if "variants" in row:
+                state, alternatives = row["variants"]
+                begin, expiry = states.get(state, (0, 0))
+                variant = alternatives[int(begin <= time < expiry)]
+            casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped, variant))
             ready[group] = time + row["cd"]
             made[group] = made.get(group, 0) + 1
             if events and "grants_state" in row:
@@ -317,6 +323,8 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] in player.STATE_VARIANTS:
+            row = dict(row, variants=player.STATE_VARIANTS[row["id"]])
         if row["id"] in player.REQUIRES_STATE:
             row = dict(row, requires_state=player.REQUIRES_STATE[row["id"]])
         if row["id"] in player.GRANTS_STATE:

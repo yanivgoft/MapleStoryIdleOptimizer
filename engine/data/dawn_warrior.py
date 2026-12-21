@@ -192,3 +192,8 @@ CYCLE_CAST = 162020
 CYCLE_QUEUE_MS = 300
 LUNA_QUEUE_MS = 200
 LUNA_TRAVEL = ((45, 162022, 120), (72, 162023, 100), (110, 162024, 80))
+
+# ChangeSkill 162020[2] follows the parent state. Both variants use
+# cooldown group 163030 and identical MP, activation and lock times.
+RUSH_CAST = 163030
+RUSH_ROWS = ("SOL_RUSH", "SOL_RUSH_ENHANCED")

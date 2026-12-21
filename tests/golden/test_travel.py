@@ -13,6 +13,30 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_rush_replacement_is_one_cast_and_one_damage_row(self):
+        from engine.classes import dawn_warrior
+        from engine.common.equinox import project
+        for level, cooldown in ((63, 26000), (89, 26000), (90, 18200), (200, 18200)):
+            for bonus in (0, 100):
+                m = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=level,
+                                            buff_duration_increase_pct=bonus, timeline_hold=(),
+                                            timeline_potion=None, total_mp=1000000))
+                t = m.content.timeline
+                windows, _ = project(t, level, 0, t.duration)
+                casts = [c for c in t.casts if c.skill in (163030, 163031)]
+                self.assertTrue(casts)
+                self.assertEqual([a["cd"] for a in t.actions if a["id"] in (163030, 163031)], [cooldown])
+                expected = {key: [] for key in dawn_warrior.D.RUSH_ROWS}
+                for c in casts:
+                    enhanced = any(a <= c.start < b for a, b in windows)
+                    key = dawn_warrior.D.RUSH_ROWS[enhanced]
+                    self.assertEqual(c.variant, key)
+                    expected[key].extend(c.events)
+                for key, hits in expected.items():
+                    samples = m.impact_samples.get(key, ([],))[0]
+                    self.assertEqual([at for at, _ in samples], hits)
+                    self.assertEqual(m.event_rows[key][0] > 0, bool(hits))
+
     def test_slash_requires_cycle_and_spends_a_cast(self):
         from engine.classes import dawn_warrior
         from engine.common.equinox import project
