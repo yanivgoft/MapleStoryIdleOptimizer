@@ -173,3 +173,54 @@ Run `tests/golden/test_bishop_support.py` with the project interpreter. It compa
 GetDotR.OnTick (0xb349444) passes Dot (0x400) to GetDamageR.ProcessDamage at 0xb349468. ProcessDamage retrieves FiredCreature at 0xb349298 and passes it to 0xb5cc8ec at 0xb349364. That routine reads its StatController at 0xb5ccac4 and queries Attack (7) at 0xb5ccd1c. This supports evaluating Attack at tick time. For a summoned creature that controller can itself hold inherited snapshot stats. This path does not establish whether every other modifier, child effect or coefficient is live.
 
 The Flame Haze regression in test_companion_audit.py isolates an Attack window on one tick. Recheck these addresses against later clients before attributing changes to a patch.
+
+## Section 3 timing audit
+
+### Target selection and movement
+
+* Companion distance reservations sample at release. Skill 814430 operations
+  1 and 2 both specify 70 ms/m. Only operation 2 queues another 600 ms.
+  Weakness has ParentOperationNo 2. Keep the original action even if the
+  reserved hit expires. The phase boundary stands in for target loss
+  (FireOperationToTarget at 0xb463518 and 0xb464e2c). Individual normal
+  monster deaths are unknown.
+* Projectile 162030 follows SkillTarget at 12000 mm/s with RetargetOnDead.
+  UpdatePositionAndUseSkill checks death at 0xba9f49c and calls the closest
+  target routine at 0xba9f4d0 and 0xba9f520. HasReachedBounceTarget measures
+  magnitude without Z at 0xbaa14a4. The optimizer follows the selected wave
+  until the phase change, then assumes the new target is on the same axis.
+  The range cap, wave selection, continuous motion between stops and exact
+  retarget instant are estimates. No new kill rate or pack size is assumed.
+
+### Trigger clocks
+
+* 12030 and 33070 use OnAttack. Linked Combo and Lord of Darkness use
+  landed direct events, including the speed-adjusted 14030 queue. Rebuild
+  opportunities after attaching movement. Extra multi-target rolls and
+  passive chains remain unverified.
+* 142050 uses OnActiveSkill, ratio 1000 and 2000 ms cooldown. Its self
+  queue releases 142051 after 500 ms. 143040 substitutes 142052. Both use
+  150 ms/m. Count volleys in expected_procs. Existing arrow count, double
+  damage and repeated-hit estimates stay in the class ledger. Cast start
+  approximates the activation frame and one gap represents the volley.
+  Song arrows and Storm Bringer remain separate from these procs.
+
+### Boss schedule and Old Music Box
+
+* Regenerate engine/data/boss_cadence.py with data/porting/boss_cadence.py
+  and the recovered outputs directory. Of 235 traversed skills, 11 had
+  fixed DelayMs. Include both the queue and reservation. For 9106820 the
+  300 ms reservation moves damage and attached Stun to 1600, 2300 and
+  3300 ms relative to cast start. Projectile patterns retain first-tick
+  contact estimates. Initial cooldown midpoint, dodging and positioning
+  still need gameplay observations.
+* Voluntary contacts optimize active time. The summon search evaluates
+  full builds and reserves two of twelve candidates for +1 and +2 seconds
+  from the current winner if the box is active. This can displace late
+  candidates. It respects manual pins and does not guarantee a global
+  optimum. On the level 200 Hero / level 4 Blaze Wizard World Boss fixture
+  with a zero-star box, 14.3 s beat 12.3 s by about 0.11% with the same
+  attack holds. This is a simulation result for that fixture only.
+
+Regression coverage lives in test_travel.py, test_companion_audit.py and
+test_music_box.py under tests/golden.
