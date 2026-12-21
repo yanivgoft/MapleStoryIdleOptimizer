@@ -30,12 +30,13 @@ def meteor(model, actions, events, split, base, end, weight, boss_samples=None, 
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
                   for event in events[actions[key]["id"]]
-                  if (at := landed_time(key, actions[key]["id"], event, split, end, motion)) is not None)
+                  if (at := landed_time(key, actions[key]["id"], event, split, end, motion)) is not None
+                  and (eligible is None or eligible(at)))
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
@@ -130,3 +131,8 @@ def storm_bringer(model, t, split, base, end, weight, samples):
         expected = model.sb_rate[branch] * duration / 1000
         scales.append(sum(w for _, w in weighted) / expected if expected else 0.)
     return (*scales, counts)
+
+
+def orbital_window(at, duration):
+    """152080 fires immediately, then every 30 s. Grant after queue + reserve."""
+    return at >= 1200 and (at - 1200) % 30000 < duration

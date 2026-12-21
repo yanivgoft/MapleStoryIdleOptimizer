@@ -395,6 +395,14 @@ class _Model(model_mod.ModelBase):
         self.oe_attempts = {"boss": fof_per_second * dmg.q_roll(chance, 1), "normal": fof_per_second * dmg.q_roll(chance, n_basic_normal)}
         self.oe_rate = {br: oe_up * x / (1 + oe["icd"] * x) for br, x in self.oe_attempts.items()}      # explosions per second averaged over the fight
         oe_on = unlocked("ORBITAL_EXPLOSION") and fof_on
+        if oe_on:
+            from ..common.passive import targeted_passive, orbital_window
+            duration = round(fight.eff_duration(oe["window"]) * 1000)
+            spec = targeted_passive("ORBITAL_EXPLOSION", 152081,
+                                    {"FINAL_ORBITAL_FLAME": self.fof_targets_normal},
+                                    fight.max_enemies_hit, chance, oe["icd"],
+                                    self.oe_rate["boss"], self.oe_rate["normal"])
+            self.timed_passives = {"ORBITAL_EXPLOSION": dict(spec, eligible=lambda at: orbital_window(at, duration))}
         oe_dps = (self.blend_row("ORBITAL_EXPLOSION", oe["hits"] * self.oe_rate["boss"] * oe_hit_b, oe["hits"] * self.oe_rate["normal"] * oe_hit_n, 0, oe["targets"])
                   if oe_on else 0.0)
         self.oe_dps = oe_dps

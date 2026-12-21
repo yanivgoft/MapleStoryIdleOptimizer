@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_orbital_timer_uses_contact_and_duration(self):
+        from engine.common.passive import orbital_window
+        self.assertEqual([orbital_window(t, 15000) for t in (1199, 1200, 16199, 16200, 31199, 31200)],
+                         [False, True, True, False, False, True])
+        self.assertTrue(orbital_window(18000, 21000))
+
     def test_covering_fire_excludes_dash(self):
         from engine.common.timeline import player_actions
         for job, skill in (("marksman", 82020), ("bowmaster", 72020)):
