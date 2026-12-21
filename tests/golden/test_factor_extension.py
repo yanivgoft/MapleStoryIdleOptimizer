@@ -33,7 +33,7 @@ def growing(idx):
 def inputs(module, content, levels):
     d = SN.make_inputs(module, content, "late", content == "Chapter Hunt")
     # Isolate curve behavior from the live encounter defaults.
-    d.update(max_enemies_hit=999, incoming_hit_rate=1)
+    d.update(max_enemies_hit=999, incoming_hit_rate=1, companion_choice="None", companion_level=0)
     d.update({k: v for k, v in levels.items() if k in d or k == "level"})
     return d
 
