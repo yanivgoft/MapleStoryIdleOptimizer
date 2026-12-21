@@ -313,8 +313,8 @@ class _Model(model_mod.ModelBase):
             factor = content_mod.boss_stun_factor(content_type, ct.resist_ignore) if content_type == "Breakthrough" else 1.
             spans = serpent_windows(ct.timeline, level, split, ct.timeline.duration, round(duration * 1000), factor)
             # Preserve the existing branch bucket for untimed rows and the companion.
-            uptime = sum(max(0, min(b, end) - a) for a, b in spans) / end
-            self.monster_dmg_bonus = ssr_weaken_pct * uptime
+            mark_uptime = sum(max(0, min(b, end) - a) for a, b in spans) / end
+            self.monster_dmg_bonus = ssr_weaken_pct * mark_uptime
             self.timed_taken = (spans, ssr_weaken_pct, self.monster_dmg_bonus)
         ssr_monster_dmg_bonus = self.monster_dmg_bonus      # (+ Peach Tree / Silver Pendant once the artifact effects are known, below)
 
