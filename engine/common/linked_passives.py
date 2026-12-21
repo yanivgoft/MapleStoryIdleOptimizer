@@ -93,3 +93,15 @@ def concentration(host, spec, per_stack, average):
         stacks = counts[i] if i >= 0 and at - starts[i] < duration else 0
         return stacks * per_stack - average
     host["concentration"] = delta
+
+
+def smokescreen(host, duration, final, power, uptime):
+    """The self buff and the child projectile have distinct lifetimes."""
+    from .companion import LinkedBuff, linked_buff
+    if not clock(host) or not final:
+        return
+    # avgbuff_snap already includes full Smokescreen FD.
+    linked_buff(host, 104040, duration, 1., final=final, delay_ms=1600)
+    if power:
+        starts = host["linked_buffs"][104040].starts
+        host["linked_buffs"][104042] = LinkedBuff(starts, 20000, uptime, 0., 0., 0., 0., crit_damage=power)

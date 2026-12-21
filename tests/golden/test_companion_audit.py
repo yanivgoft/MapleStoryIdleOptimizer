@@ -261,8 +261,10 @@ class CompanionAudit(unittest.TestCase):
                     delta = int(at == 8) - b.uptime
                     def own(rows):
                         return run(dict(h, linked_buffs=rows, sharp_power=lambda _: 0., concentration=lambda _: 0.), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
+                    other = sum(x.crit_damage * (x.active(round(at * 1000)) - x.uptime)
+                                for k, x in buffs.items() if k != skill)
                     def expected(d):
-                        return 1 + crit_probability(h["cr_total"] + d * b.crit_rate) * (h["cd_total"] + d * b.crit_damage) / 100
+                        return 1 + crit_probability(h["cr_total"] + d * b.crit_rate) * (h["cd_total"] + other + d * b.crit_damage) / 100
                     self.assertAlmostEqual(own(buffs) / own(baseline), expected(delta) / expected(0))
 
     def test_sharp_eyes_pre_flat_power(self):
@@ -304,6 +306,22 @@ class CompanionAudit(unittest.TestCase):
         concentration(h, dict(stacks=10, duration=6), 3, 12)
         self.assertEqual([h["concentration"](t) for t in (0, 100, 200, 1200, 7199, 7200)],
                          [-9, -9, -6, 18, 18, -12])
+
+    def test_smokescreen_field_and_self_expire_separately(self):
+        from engine.classes import shadower
+        for level in (112, 113):
+            m = shadower.model(dict(shadower.defaults("World Boss"), level=level, companion_choice="Bishop",
+                                   companion_level=2, timeline_summon=8, timeline_hold=(), timeline_potion=None,
+                                   buff_duration_increase_pct=50, _no_sweet_spot=True))
+            buffs = m.comp_host["linked_buffs"]
+            first = next(c.events[0] for c in m.content.timeline.casts if c.skill == 104040) + 1600
+            self.assertFalse(buffs[104040].active(first - 1))
+            self.assertTrue(buffs[104040].active(first + 20000))
+            self.assertEqual(104042 in buffs, level == 113)
+            if level == 113:
+                self.assertEqual(buffs[104042].crit_damage, 40)
+                self.assertTrue(buffs[104042].active(first))
+                self.assertFalse(buffs[104042].active(first + 20000))
 
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)

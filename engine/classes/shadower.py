@@ -528,6 +528,9 @@ class _Model(model_mod.ModelBase):
             comp_mod.linked_buff(comp_host, 101030, eff_duration(dark_sight_duration),
                                  buff_uptime(25, dark_sight_duration, casts=ENGINE_N.get("DARK_SIGHT_CRIT")),
                                  crit_rate=dsc_pct if unlocked("DARK_SIGHT_CRIT") else 0., delay_ms=100)
+            from ..common.linked_passives import smokescreen
+            smokescreen(comp_host, eff_duration(20), ss_pct, sm_crit if level >= sm_lvl else 0.,
+                        buff_uptime(45, 20, casts=ENGINE_N.get("SMOKESCREEN")))
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps
