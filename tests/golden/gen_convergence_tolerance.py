@@ -23,6 +23,28 @@ TOTAL_REASON = {
 KEY_TEXT = {"COMPANION": "the companion's damage"}
 
 
+# Mechanics to check when a ratio moves. The measured row contributions
+# below distinguish these timing effects from changes to the averaged model.
+TIMING_NOTES = {
+    "fp_mage": "Poison stacks and Elemental Decrease build from timed attacks.",
+    "hero": "Puncture uptime follows cast placement relative to burst windows.",
+    "ice_lightning_mage": "Cast startup and queued hits can cross the encounter boundary.",
+    "blaze_wizard": "Orbital Explosion rolls after Fire Energy becomes active.",
+    "paladin": "The projectile passive counts actual basic activations.",
+    "bowmaster": "Mastered Hurricane and Covering Fire use their damaging ticks.",
+    "bishop": "Big Bang has one damaging tick and Feather arrivals use per-target cooldowns.",
+    "dark_knight": "Whole casts and buff startup affect the time left for basic attacks.",
+    "marksman": "Bolt Surplus arrows share a cooldown and arrive after a queue.",
+    "buccaneer": "Whole casts change the number of attacks covered by timed buffs.",
+    "corsair": "Timed casts and delayed hits can miss the end of the fight.",
+    "night_lord": "Mark consumption and Venom depend on eligible attacks per target.",
+    "shadower": "Venom depends on eligible hits and Shadow Shifter follows incoming attacks.",
+    "dawn_warrior": "Projectile contact depends on target movement.",
+    "night_walker": "Shadow Bat bounces use first contact for their timing.",
+    "wind_archer": "Trifling Wind and Storm Bringer follow actual arrow releases.",
+}
+
+
 def total_entry(args):
     job, content = args
     ratio, moved = C.total_ratio(job, content)
@@ -32,7 +54,7 @@ def total_entry(args):
         what = ", ".join(f"{KEY_TEXT.get(k, k)} {v:+.1%}" for k, v in moved)
         reason = (f"{'timed ABOVE' if ratio > 1 else 'timed BELOW'} Average by {abs(ratio - 1):.1%}; the rows that moved most (share of the Average Total DPS): {what}. "
                   "Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further")
-    return dict(job=job, content=content, level=C.LEVEL, ratio=round(ratio, 4), tol=TOL, reason=reason)
+    return dict(job=job, content=content, level=C.LEVEL, ratio=round(ratio, 4), tol=TOL, reason=reason + " " + TIMING_NOTES[job])
 
 
 def proc_entry(args):
