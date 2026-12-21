@@ -10,6 +10,13 @@ from engine.classes import fp_mage
 
 
 class MusicBoxTests(unittest.TestCase):
+    def test_reserved_stun_follows_damage(self):
+        from engine.data.boss_cadence import PATTERNS
+        pattern = next(p for actions in PATTERNS.values() for skill, *_, p in actions if skill == 9106820)
+        for damage, state in ((True, ""), (False, "Stun")):
+            self.assertEqual([at for at, _, _, d, s in pattern if (d, s) == (damage, state)],
+                             [1600, 2300, 3300])
+
     def test_player_buff_duration_all_classes(self):
         from importlib import import_module
         from engine import CLASSES

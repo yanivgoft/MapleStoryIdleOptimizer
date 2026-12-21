@@ -59,6 +59,11 @@ def pattern(index, events, start=0, avoid=False, path=()):
         values = op.get("Values", [])
         for tick in ticks(skill, op.get("ParentOperationNo") or number):
             at = start + tick + int((op.get("QueueDelayMs") or shape.get("QueueDelayMs") or [0])[0])
+            # ReserveOperation runs after the queue. A parent-bound state
+            # follows its damage contact, including the reservation delay.
+            at += int(shape.get("DelayMs") or 0)
+            if shape is not op:
+                at += int(op.get("DelayMs") or 0)
             if kind == "GetDamageR" or number in eligible[index]:
                 state = (op.get("State") or kind) if number in eligible[index] else ""
                 events.add((at, index, optional, kind == "GetDamageR", state))
