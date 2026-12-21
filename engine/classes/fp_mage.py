@@ -54,7 +54,7 @@ class _Model(model_mod.ModelBase):
 
     # ------------------------------------------------------------------------------------------------------------------
     # ---- per-hit pipeline ----
-    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s):
+    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s, *, companion=False):
         effective_coeff = coeff_pct_val * (1 + s["mastery"] / 100)   # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03)
         base_damage = self.attack * (effective_coeff / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
@@ -62,7 +62,10 @@ class _Model(model_mod.ModelBase):
                       * (1 + self.arcane_aim_pct / 100) ** 5)
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage if is_basic
                       else self.skill_damage + self.art_skill_damage)
-        extra_mult = (self.burning_magic_mult * (1 + self.fervent_drain_pct * 5 / 100) * self.elemental_decrease_mult * self.avg_buff_mult * (1 + self.art_damage / 100)
+        # 53050 and 54090 modify the caster's own poison damage pipeline.
+        # Elemental Decrease instead changes the enemy and benefits both.
+        poison = 1.0 if companion else self.burning_magic_mult * (1 + self.fervent_drain_pct * 5 / 100)
+        extra_mult = (poison * self.elemental_decrease_mult * self.avg_buff_mult * (1 + self.art_damage / 100)
                       * maple_mult_val)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch in blend_branches
         base_hit = (
@@ -567,7 +570,7 @@ class _Model(model_mod.ModelBase):
             ex_b, ex_n = self.extra_boss, self.extra_norm
             agg_att, charm_avg, hex_v = pre.agg_attack_pct, pre.charm_avg, pre.hex_v
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
-                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0)) / 100,
+                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0), companion=not factors.legacy_clamp_enabled()) / 100,
                 sd=self.skill_damage + self.art_skill_damage, aps=self.actions_per_second, avgbuff=self.avg_buff_mult,
                 attack_bucket_avg=self.attack_bucket_avg, agg_damage_avg=eff.agg_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (att_full + agg_att - charm_avg + charm + extra) / 100) * fd_full, boss_pct=self.boss_damage,

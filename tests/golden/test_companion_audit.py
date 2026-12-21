@@ -72,6 +72,35 @@ class CompanionAudit(unittest.TestCase):
             self.assertEqual(row["impacts"][0], .2)
             self.assertAlmostEqual(cpm._uptime(row, 1, .5), .6)
 
+    def test_mage_stack_pipelines_are_personal(self):
+        from engine.classes import fp_mage, ice_lightning_mage
+        from engine.common import factors
+        for job in (fp_mage, ice_lightning_mage):
+            for level in (65, 66, 98, 122, 125):
+                with self.subTest(job=job.__name__, level=level), factors.legacy_clamp(False):
+                    q = dict(job.defaults("World Boss"), level=level, companion_choice="Bishop",
+                             companion_level=2, timeline_hold=(), timeline_potion=80,
+                             timeline_summon=40, _no_sweet_spot=True)
+                    m = job.model(q)
+                    args = (100., True, 1., dict(mastery=0))
+                    player = m.hit_damage(*args)
+                    ally = m.comp_host["unit"] * 100
+                    if job is fp_mage:
+                        m.burning_magic_mult = 1.
+                        m.fervent_drain_pct = 0.
+                    else:
+                        m.damage_bonus = 0.
+                    self.assertAlmostEqual(ally / m.hit_damage(*args), 1.)
+                    if level == 65:
+                        self.assertAlmostEqual(player / ally, 1.)
+                    elif job is fp_mage and level < 125:
+                        self.assertAlmostEqual(player / ally, 1.15 if level < 98 else 1.25)
+                    else:
+                        self.assertGreater(player, ally)
+                    if job is fp_mage:
+                        m.elemental_decrease_mult *= 1.1
+                        self.assertAlmostEqual(m.hit_damage(*args, companion=True) / ally, 1.1)
+
     def test_mage_amp_snapshot(self):
         from engine.classes import bishop, fp_mage, ice_lightning_mage
         from engine.common.timeline import snapshot_multiplier

@@ -53,7 +53,7 @@ class _Model(model_mod.ModelBase):
 
     # ------------------------------------------------------------------------------------------------------------------
     # ---- per-hit pipeline ----
-    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s):
+    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s, *, companion=False):
         effective_coeff = coeff_pct_val * (1 + s["mastery"] / 100)   # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03)
         base_damage = self.attack * (effective_coeff / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
@@ -63,8 +63,11 @@ class _Model(model_mod.ModelBase):
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch in blend_branches
         extra_mult = self.avg_buff_mult * (1 + self.art_damage / 100) * maple_mult_val
+        # 43050 and 44090 are caster pipeline modifiers even though
+        # the ice stacks they read reside on the enemy.
+        frost = 1.0 if companion else 1 + self.damage_bonus / 100
         base_hit = (
-            base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100) * (1 + self.damage_bonus / 100)
+            base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100) * frost
             * (1 + self.damage_amp / 100) * dmg_reduction * final_mult * (1 + source_pct / 100) * extra_mult
         )
         return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate + self.art_crit_rate,
@@ -481,7 +484,7 @@ class _Model(model_mod.ModelBase):
             boss_pct = self.boss_damage + self.art_boss_damage + self.monster_dmg_bonus
             norm_pct = self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
-                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0)) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
+                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0), companion=not factors.legacy_clamp_enabled()) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
                 avgbuff=self.avg_buff_mult, attack_bucket_avg=self.attack_bucket_avg, agg_damage_avg=eff.agg_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (att_full + pre.agg_attack_pct - pre.charm_avg + charm + extra) / 100) * fd_full,
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.art_crit_rate,
