@@ -453,6 +453,10 @@ class _Model(model_mod.ModelBase):
         luna_unit = D.LUNA_HITS * luna_hit * cv_per_second * ec_up
         luna_dps = self.blend_row("LUNA_DIVIDE", luna_unit, luna_unit, 0, luna_targets) if unlocked("LUNA_DIVIDE") else 0.0
         self.luna_dps = luna_dps
+        if unlocked("LUNA_DIVIDE") and self.content.timeline:
+            from ..common.equinox import project
+            # The two lines and full Cycle bonuses are already in luna_hit.
+            self.timed_attack_rows = {"LUNA_DIVIDE": (cv_per_second * ec_up, project)}
         self.luna_targets = luna_targets
 
         skill_dps = {}

@@ -1,4 +1,4 @@
-"""Diagnostic event projection for Dawn Warrior, independent of DPS pricing."""
+"""Event projection for Dawn Warrior, independent of DPS pricing."""
 from ..data import dawn_warrior as data
 from .timeline import queued_time
 

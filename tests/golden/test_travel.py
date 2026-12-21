@@ -13,6 +13,21 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_luna_uses_funded_arrivals(self):
+        from engine.classes import dawn_warrior
+        from engine.common.equinox import project
+        for content in ("World Boss", "Breakthrough"):
+            for mp in (1, 0):
+                m = dawn_warrior.model(dict(dawn_warrior.defaults(content), level=110,
+                                            total_mp=mp, mp_regen=0, timeline_hold=(), timeline_potion=None))
+                t = m.content.timeline
+                split = round(m.content.boss_appear * 1000)
+                _, hits = project(t, 110, split, m.event_info["end_ms"])
+                self.assertEqual(bool(hits), not mp)
+                self.assertEqual(m.event_info["expected_procs"]["LUNA_DIVIDE"]["boss"],
+                                 sum(hit >= split for hit in hits))
+                self.assertEqual(sum(m.event_rows["LUNA_DIVIDE"]) > 0, bool(hits))
+
     def test_equinox_queue_and_distance(self):
         from engine.common.equinox import project
         cycle = SimpleNamespace(skill=162020, basic=False, events=(400,))

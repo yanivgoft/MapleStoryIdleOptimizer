@@ -229,7 +229,18 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key == MIST["row"] and hasattr(model, "mist_boss_hit"):
+        if key in getattr(model, "timed_attack_rows", {}):
+            rate, project_hits = model.timed_attack_rows[key]
+            _, arrivals = project_hits(t, model.level, split, end)
+            samples.extend((at, impact_weight(at)) for at in arrivals)
+            boss_hits = [weight for at, weight in samples if at >= split]
+            normal_hits = [weight for at, weight in samples if not split or at < split]
+            procs[key] = dict(boss=len(boss_hits), normal=len(normal_hits))
+            # Replace the averaged activation rate once. Each event already
+            # carries the row's full line count and conditional multipliers.
+            boss = sum(boss_hits) * 1000 / (rate * max(1, base - split)) if rate else 0.
+            normal = sum(normal_hits) * 1000 / (rate * max(1, split or base)) if rate else 0.
+        elif key == MIST["row"] and hasattr(model, "mist_boss_hit"):
             bd = model.mist_boss_hit
             samples.extend((at, impact_weight(at)) for at in ticks[key] if at >= split)
             boss = sum(w for _, w in samples) * 1000 / max(1, base - split)
