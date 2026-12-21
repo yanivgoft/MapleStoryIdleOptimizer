@@ -13,6 +13,7 @@ def impact_time(key, skill, event):
 # need a separate clock. Only the second hit of each split pair is queued.
 DELAY_MS.update({
     **{("MAGIC_CRASH", skill): 900 for skill in (14040, 24040, 34040)},
+    ("SHADOW_SPARK_EXPLOSION", 132020): 400,
     ("BOLT_SURPLUS", 84050): 100,
     ("ANGEL_RAY_BOSS_PROC", 64020): 200,
     ("DIVINE_MARK_DETONATION", 24020): 700,
@@ -80,26 +81,26 @@ def haze_contact(motion, event, end):
     return None
 
 
-def cosmic_contact(motion, event):
+def cosmic_contact(motion, event, reach=4500):
     """First millisecond a 12 mm/ms homing projectile can reach its target."""
     # 162030 follows SkillTarget. A later spawn cannot steal a live target.
     # Search each continuous segment separately because the boss gap can jump.
     split = getattr(motion, "split", 0)
-    lo, hi = event, event + 375  # 4500 mm range cap
+    lo, hi = event, event + (reach + 11) // 12
     distance = motion.distance
     if event < split:
         if getattr(motion, "waves", ()):
             wave = motion.selected_wave(event)
             distance = lambda at: motion.wave_distance(wave, at)
         if split <= hi:
-            if 12 * (split - 1 - event) >= min(4500, distance(split - 1)):
+            if 12 * (split - 1 - event) >= min(reach, distance(split - 1)):
                 hi = split - 1
             else:
                 # RetargetOnDead, retaining travel along the same axis.
                 lo, distance = split, motion.distance
     while lo < hi:
         mid = (lo + hi) // 2
-        if 12 * (mid - event) >= min(4500, distance(mid)):
+        if 12 * (mid - event) >= min(reach, distance(mid)):
             hi = mid
         else:
             lo = mid + 1

@@ -907,23 +907,23 @@
    "job": "night_walker",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0036,
+   "ratio": 1.0559,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 5.6%; the rows that moved most (share of the Average Total DPS): SHADOW_BAT +3.2%, BAT_EXPLOSION +2.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_walker",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0442,
+   "ratio": 1.1004,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +4.7%, QUINTUPLE_STAR +3.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_walker",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.026,
+   "ratio": 1.0463,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -931,15 +931,15 @@
    "job": "night_walker",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0193,
+   "ratio": 1.0624,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree"
+   "reason": "timed ABOVE Average by 6.2%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +3.1%, SHADOW_BAT +1.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further"
   },
   {
    "job": "night_walker",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.0265,
+   "ratio": 1.0426,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -947,7 +947,7 @@
    "job": "night_walker",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.041,
+   "ratio": 1.0023,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -955,7 +955,7 @@
    "job": "night_walker",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0017,
+   "ratio": 1.0337,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },
@@ -963,7 +963,7 @@
    "job": "night_walker",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0058,
+   "ratio": 0.9762,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree"
   },

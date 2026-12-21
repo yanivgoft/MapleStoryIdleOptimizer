@@ -502,6 +502,10 @@ class _Model(model_mod.ModelBase):
             omen_rate = cast_rate_of("DARK_OMEN")
         omen_bats = omen_rate * omen_bats_per_cast
         bats_b, bats_n = (bat_proc_b + omen_bats if unlocked("SHADOW_BAT") else 0.0), (bat_proc_n + omen_bats if unlocked("SHADOW_BAT") else 0.0)
+        if unlocked("SHADOW_BAT"):
+            self.bat_roll = chance, qs_targets, round(sp["icd"] * 1000)
+            self.omen_clock = ((round(interval * 1000), om["burst"][1] if level >= om["burst"][0] else 0)
+                               if unlocked("DARK_OMEN") else None)
         self.bat_rates = dict(proc_boss=bat_proc_b, proc_normal=bat_proc_n, omen=omen_bats, boss=bats_b, normal=bats_n)
 
         bat_tier = self.tier_key(D.BAT_TIERS)

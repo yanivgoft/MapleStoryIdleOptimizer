@@ -9,6 +9,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_shadow_bat_reservation_and_omen(self):
+        from engine.common.passive import bat_contacts
+        from engine.common.movement import Motion
+        m = SimpleNamespace(bat_roll=(1., 1, 1000), omen_clock=(700, 0),
+                            fight=SimpleNamespace(cap_targets=lambda n: n))
+        t = SimpleNamespace(motion=Motion(6500, 0, 0, 6000), casts=[
+            SimpleNamespace(basic=True, skill=131010, events=[0, 999, 1000]),
+            SimpleNamespace(basic=False, skill=134020, events=[0])])
+        self.assertEqual(bat_contacts(m, t, 0, 2500)["boss"], [(1200, 1.), (1500, 1.), (1900, 1.)])
+
     def test_orbital_timer_uses_contact_and_duration(self):
         from engine.common.passive import orbital_window
         self.assertEqual([orbital_window(t, 15000) for t in (1199, 1200, 16199, 16200, 31199, 31200)],
@@ -117,7 +127,7 @@ class TravelTests(unittest.TestCase):
             return landed_time(key, skill, 1000, split, end, motion)
         self.assertEqual(land("PINPOINT_PIERCE_ARROW1", 143020), 1143)
         self.assertEqual(land("PINPOINT_PIERCE_ARROW2", 143020), 1743)
-        self.assertEqual(land("SHADOW_SPARK_EXPLOSION", 132020), 1000)
+        self.assertEqual(land("SHADOW_SPARK_EXPLOSION", 132020), 1400)
         self.assertEqual(land("BASIC_ATTACK", 134010), 1081)
         self.assertIsNone(land("BASIC_ATTACK", 134010, split=1050))
         self.assertIsNone(land("BASIC_ATTACK", 134010, end=1081))

@@ -206,6 +206,9 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    if hasattr(model, "bat_roll"):
+        from .passive import bat_contacts
+        bats = bat_contacts(model, t, split, end)
     probe_rows = {}
     passives = getattr(model, "timed_passives", {})
     key = candle_bucket = None
@@ -233,6 +236,13 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key in ("SHADOW_BAT", "BAT_EXPLOSION") and hasattr(model, "bat_roll") and model.unlocked(key):
+            procs[key] = {branch: sum(p for _, p in hits) for branch, hits in bats.items()}
+            samples.extend((at, p * impact_weight(at)) for at, p in bats["boss"])
+            b = model.bat_rates["boss"] * (base - split) / 1000
+            n = model.bat_rates["normal"] * (split or base) / 1000
+            boss = sum(w for _, w in samples) / b if b else 0.
+            normal = sum(p * impact_weight(at) for at, p in bats["normal"]) / n if n else 0.
         elif key == "TRIUMPH_FEATHER" and getattr(model, "triumph_feather", None):
             from .feather import feather
             boss, normal, procs[key] = feather(model, t, ticks, split, base, end, impact_weight, samples)

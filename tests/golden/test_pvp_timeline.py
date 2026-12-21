@@ -28,7 +28,7 @@ from snapshot_common import class_module, make_inputs  # noqa: E402
 RATIO_15S = {
     "fp_mage": 1.0605, "hero": 1.1348, "ice_lightning_mage": 0.9910, "blaze_wizard": 1.1638, "paladin": 1.0058, "bowmaster": 1.0603, "bishop": 0.8759,
     "dark_knight": 1.4840, "marksman": 0.9650, "buccaneer": 1.6848, "corsair": 1.0492, "night_lord": 1.2010, "shadower": 1.3620, "dawn_warrior": 1.1985,
-    "night_walker": 0.9876, "wind_archer": 1.0185,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
+    "night_walker": 0.9869, "wind_archer": 1.0185,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
 }
 BAND = 0.06
 LENGTHS = (5, 10, 15)

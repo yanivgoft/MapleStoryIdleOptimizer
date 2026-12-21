@@ -136,3 +136,39 @@ def storm_bringer(model, t, split, base, end, weight, samples):
 def orbital_window(at, duration):
     """152080 fires immediately, then every 30 s. Grant after queue + reserve."""
     return at >= 1200 and (at - 1200) % 30000 < duration
+
+
+def bat_contacts(model, t, split, end):
+    """Time the first bat contact. The ledger includes subsequent bounces."""
+    from .impact import cosmic_contact
+    chance, basic_targets, cooldown = model.bat_roll
+    sources = {132020: ("SHADOW_SPARK", "SHADOW_SPARK_EXPLOSION"),
+               134040: ("SHADOW_STITCH",)}
+    attacks, omen = [], []
+    for c in t.casts:
+        for event in c.events:
+            if c.skill == 134020 and model.omen_clock:
+                interval, burst = model.omen_clock
+                omen.extend(range(event + interval, event + 5001, interval))
+                omen.extend(event + i * 100 for i in range(burst))
+            for key in (("QUINTUPLE_STAR",) if c.basic else sources.get(c.skill, ())):
+                at = landed_time(key, c.skill, event, split, end, t.motion)
+                if at is not None:
+                    n = basic_targets if c.basic else model.DATA.DAMAGE_SKILLS[key]["targets"]
+                    attacks.append((at, model.fight.cap_targets(n)))
+    attacks.sort()
+    result = {}
+    for branch in ("boss", "normal"):
+        rolls = ((at, q_roll(chance, n) if at < split or branch == "normal" else chance)
+                 for at, n in attacks)
+        launches = [(at + 1000, p) for at, p in activations(rolls, cooldown) if p]
+        launches.extend((at, 1.) for at in omen)
+        hits = []
+        for at, mass in launches:
+            if at >= end:
+                continue
+            hit = cosmic_contact(t.motion, at, 6500) if t.motion else at
+            if hit < end and (not split or (branch == "boss") == (hit >= split)):
+                hits.append((hit, mass))
+        result[branch] = sorted(hits)
+    return result
