@@ -260,7 +260,7 @@ class CompanionAudit(unittest.TestCase):
                 for at in (8, (b.starts[0] + b.duration) / 1000):
                     delta = int(at == 8) - b.uptime
                     def own(rows):
-                        return run(dict(h, linked_buffs=rows, sharp_power=lambda _: 0.), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
+                        return run(dict(h, linked_buffs=rows, sharp_power=lambda _: 0., concentration=lambda _: 0.), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
                     def expected(d):
                         return 1 + crit_probability(h["cr_total"] + d * b.crit_rate) * (h["cd_total"] + d * b.crit_damage) / 100
                     self.assertAlmostEqual(own(buffs) / own(baseline), expected(delta) / expected(0))
@@ -295,6 +295,15 @@ class CompanionAudit(unittest.TestCase):
         self.assertAlmostEqual(p(8000), 1 - .7 ** 4 - .3 * .7 ** 2)
         self.assertAlmostEqual(p(9000), p(8000) - .7 * .3 * .7)
         self.assertAlmostEqual(p(12000), 0)
+
+    def test_concentration_counts_active_casts(self):
+        from types import SimpleNamespace
+        from engine.common.linked_passives import concentration
+        casts = [SimpleNamespace(start=i * 100, basic=i == 1) for i in range(13)]
+        h = dict(timeline=SimpleNamespace(casts=casts))
+        concentration(h, dict(stacks=10, duration=6), 3, 12)
+        self.assertEqual([h["concentration"](t) for t in (0, 100, 200, 1200, 7199, 7200)],
+                         [-9, -9, -6, 18, 18, -12])
 
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)

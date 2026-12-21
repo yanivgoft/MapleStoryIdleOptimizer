@@ -629,6 +629,8 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         rate_delta += buff.crit_rate * delta
         power_delta += buff.crit_damage * delta
 
+    if "concentration" in h:
+        power_delta += h["concentration"](round(s * 1000))
     if "sharp_power" in h:
         power_delta += h["sharp_power"](round(s * 1000))
 

@@ -16,7 +16,8 @@ def sharp_eyes(host, skill):
         for start in reversed(buff.starts):
             if at >= start - 300:  # clear previous state at +400
                 if start - 100 <= at < start + buff.duration:
-                    return .2 * base
+                    power = host.get("concentration")
+                    return .2 * (base + (power(start - 100) if power else 0.))
                 break
         return 0.
     host["sharp_power"] = bonus
@@ -70,3 +71,25 @@ def lord_of_darkness(host, spec, duration, rate, power, avg_rate, avg_power):
             cd -= avg_power
             return (1 - p) * prob(cr) * cd + p * prob(cr + rate) * (cd + power)
         host["linked_critical"] = critical
+
+
+def concentration(host, spec, per_stack, average):
+    """73070 refreshes the whole pile on a non-basic active skill start."""
+    from bisect import bisect_right
+    t = clock(host)
+    if not t or not per_stack:
+        return
+    starts, counts = [], []
+    duration = round(spec["duration"] * 1000)
+    for cast in t.casts:
+        if cast.basic:
+            continue
+        old = counts[-1] if starts and cast.start - starts[-1] < duration else 0
+        starts.append(cast.start)
+        counts.append(min(spec["stacks"], old + 1))
+
+    def delta(at):
+        i = bisect_right(starts, at) - 1
+        stacks = counts[i] if i >= 0 and at - starts[i] < duration else 0
+        return stacks * per_stack - average
+    host["concentration"] = delta

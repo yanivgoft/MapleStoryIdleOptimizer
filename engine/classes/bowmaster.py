@@ -508,7 +508,10 @@ class _Model(model_mod.ModelBase):
             # child follows 100 ms later and expires with the parent.
             comp_mod.linked_buff(comp_host, 74030, fight.eff_duration(se_dur1 if level >= se_dur_lvl else se_dur0) - .1,
                                  sharp_eyes_uptime, crit_damage=sharp_eyes_crit_damage_pct, delay_ms=700)
-            from ..common.linked_passives import sharp_eyes
+            from ..common.linked_passives import concentration, sharp_eyes
+            if unlocked("CONCENTRATION"):
+                concentration(comp_host, cn, coeff_pct(cn["base"], cn["fidx"], True, cn["step"]),
+                              concentration_crit_damage)
             sharp_eyes(comp_host, 74030)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
