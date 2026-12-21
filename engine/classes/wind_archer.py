@@ -402,6 +402,10 @@ class _Model(model_mod.ModelBase):
                 attack_sources.append((cast_rate_of(k), min(SKILLS[k]["targets"], fight.max_enemies_hit)))
         x_boss = sb_chance * sum(r for r, _ in attack_sources)
         x_norm = sum(r * dmg.q_roll(sb_chance, t) for r, t in attack_sources)
+        self.storm_roll = (sb_chance, round(1000 * eff_cooldown(sb["cooldown"], True)),
+                           {k: fight.cap_targets(SKILLS[k]["targets"]) for k in
+                            ("SPIRALING_VORTEX", "PINPOINT_PIERCE_ARROW1", "SONG_OF_HEAVEN")},
+                           fight.cap_targets(self.fs_targets))
         self.sb_rate = {"boss": sb_up * x_boss / (1 + sb["icd"] * x_boss), "normal": sb_up * x_norm / (1 + sb["icd"] * x_norm)}
         sb_dps = (self.blend_row("STORM_BRINGER", sb["hits"] * self.sb_rate["boss"] * sb_hit_b, sb["hits"] * self.sb_rate["normal"] * sb_hit_n, 0, sb["targets"])
                   if sb_on else 0.0)

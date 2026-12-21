@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_storm_icd_is_conditional_on_activation(self):
+        from engine.common.passive import storm_hits
+        rules = dict(duration=15, trigger_chance=.5, icd=.5)
+        hits = list(storm_hits([0, 1000], [(0, 1), (499, 1), (500, 1), (15000, 1)], rules, 25000))
+        self.assertEqual(hits, [(0, .5), (500, .5), (15000, .25)])
+
     def test_trifling_self_queue_then_target_reservation(self):
         from engine.common.movement import Motion
         from engine.common.passive import trifling_hits

@@ -83,3 +83,50 @@ def trifling_hits(t, split, end, cooldown):
         at = landed_time("TRIFLING_WIND", 142051, release, split, end, t.motion)
         if at is not None:
             yield at
+
+
+def storm_hits(starts, attacks, rules, cooldown):
+    """Condition the inner ICD on a successful storm, then mix the outcomes."""
+    duration = round(1000 * rules["duration"])
+    for start, mass in activations(((t, rules["trigger_chance"]) for t in starts), cooldown):
+        if not mass:
+            continue
+        rolls = ((at, chance) for at, chance in attacks if start <= at < start + duration)
+        for at, p in activations(rolls, round(1000 * rules["icd"])):
+            if p:
+                yield at, mass * p
+
+
+def storm_bringer(model, t, split, base, end, weight, samples):
+    chance, cooldown, targets, basic = model.storm_roll
+    from ..data.timeline_rules import SOURCES
+    attacks = []
+    starts = []
+    for c in t.casts:
+        if not c.basic:
+            starts.append(c.start)
+        key = SOURCES.get(c.skill, "BASIC").split()[0]
+        if not c.basic and key not in targets:
+            continue
+        for event in c.events:
+            for source in ((key, "PINPOINT_PIERCE_ARROW2") if c.skill == 143020 else (key,)):
+                at = landed_time(source, c.skill, event, split, end, t.motion)
+                if at is not None:
+                    attacks.append((at, basic if c.basic else targets[key]))
+    attacks.sort()
+    scales, counts = [], {}
+    for branch in ("boss", "normal"):
+        attempts = [(at, q_roll(chance, n) if branch == "normal" or at < split else chance)
+                    for at, n in attacks]
+        rolls = storm_hits(starts, attempts, model.DATA.STORM_BRINGER_RULES, cooldown)
+        hits = sorted((hit, p) for at, p in rolls
+                      if (hit := landed_time("STORM_BRINGER", 144041, at, split, end, t.motion)) is not None
+                      and (not split or (hit >= split) == (branch == "boss")))
+        counts[branch] = sum(p for _, p in hits)
+        weighted = [(at, p * weight(at)) for at, p in hits]
+        if branch == "boss":
+            samples.extend(weighted)
+        duration = (base - split) if branch == "boss" else (split or base)
+        expected = model.sb_rate[branch] * duration / 1000
+        scales.append(sum(w for _, w in weighted) / expected if expected else 0.)
+    return (*scales, counts)

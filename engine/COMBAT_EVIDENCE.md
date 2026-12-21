@@ -224,3 +224,14 @@ The Flame Haze regression in test_companion_audit.py isolates an Attack window o
 
 Regression coverage lives in test_travel.py, test_companion_audit.py and
 test_music_box.py under tests/golden.
+
+### Storm Bringer
+
+144040 rolls 500 per thousand on active skills, with a 25 s base cooldown
+and a 15 s grant of 144041. The latter excludes itself, uses OnAttack,
+300 per thousand before mastery, 500 ms cooldown and 90 ms/m. Each possible
+storm start gets its own conditional attack sequence. The timeline uses
+funded direct attacks, including both Pinpoint operations. Secondary passive
+chains, independent rolls per normal target and the exact activation frame
+remain uncertain. Separate storm windows assume the inner cooldown resets
+on regrant. The Average model retains the steady-state rate.
