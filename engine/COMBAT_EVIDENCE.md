@@ -267,3 +267,31 @@ Start with 162020 and 162021. Verify the 300 and 200 ms speed-synced
 queues, respectively, and 162022/3/4 distance delays of 120/100/80 ms/m.
 114080 is tied to Octopunch activation and 114090 requires Assault Mode.
 Keep unknown player HP separate from the infinite boss score meter.
+
+### Dawn Warrior timing audit
+
+The extracted operations for 162020[1] put the start of Equinox Cycle
+300 speed-scaled ms after its 400 ms animation event. Its base duration
+is 15 seconds. Mastery 160105 adds 30% at level 54. The diagnostic applies
+the regular buff duration increase after that mastery.
+
+162021 checks for a basic attack and SM_SolunaTime on activation.
+Operations 2, 4 and 6 have a 200 ms speed-scaled queue. Child damage
+162022, 162023 and 162024 reserves 120, 100 and 80 ms per metre.
+The latter two replace prior operations with passives 163070 and 164050.
+The projection assumes activation at cast start and target selection at
+child release. A projectile already in flight cannot transfer to the boss.
+
+On World Boss defaults in Timeline mode, the projection gave 45, 49 and
+48 arrivals at levels 45, 72 and 99 while the scored row remained zero.
+At 100, 110 and 200 it gave 48, 49 and 44 arrivals. These are simulated
+counts. Verify how the parent grants the passive before moving the
+level-100 damage gate. The diagnostic in common/equinox.py does not
+change scores. When integrating, replace the averaged row once and keep
+the existing full Cycle damage multipliers from being counted twice.
+
+164030 requires SM_SolunaTime on the caster. It unlocks at 103, costs
+120 base MP and has a 200 ms damage event in a 600 ms animation.
+The current player action filter excludes optional casts, so Slash is
+still averaged. A scored replacement must charge an action and MP inside
+Cycle, account for cooldown mastery at 126 and preserve manual holds.

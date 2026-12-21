@@ -13,6 +13,21 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_equinox_queue_and_distance(self):
+        from engine.common.equinox import project
+        cycle = SimpleNamespace(skill=162020, basic=False, events=(400,))
+        basics = [SimpleNamespace(skill=162010, basic=True, start=t) for t in (699, 700, 15700)]
+        clock = SimpleNamespace(casts=[cycle, *basics], bdi=0, speed_changes=[],
+                                snapshot=lambda t: (0,), motion=SimpleNamespace(distance=lambda t: 2000))
+        self.assertEqual(project(clock, 44, 0, 30000), ((), ()))
+        self.assertEqual(project(clock, 45, 0, 30000), (((700, 15700),), (1140,)))
+        self.assertEqual(project(clock, 45, 1000, 30000)[1], ())
+        self.assertEqual(project(clock, 72, 0, 30000)[1], (1100, 16100))
+        self.assertEqual(project(clock, 110, 0, 1060)[1], ())
+        clock.speed_changes = [500]
+        clock.snapshot = lambda t: (100 if t >= 500 else 0,)
+        self.assertEqual(project(clock, 110, 0, 1500), (((600, 1500),), (959, 960)))
+
     def test_assassin_mark_before_venom(self):
         from engine.classes import night_lord
         m = night_lord.model(dict(night_lord.defaults("World Boss"), level=45, timeline_hold=()))

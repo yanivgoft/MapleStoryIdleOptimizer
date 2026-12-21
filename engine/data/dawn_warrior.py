@@ -187,3 +187,10 @@ ROW_NOTES = {
                             "would land after the fight ends do not count.  The same Lv113 +100 % mastery assumed to apply to it.",
     "COSMIC_BURST": "1500 x4 on 12 targets; Damage +50 % (Lv122).",
 }
+
+# Equinox timing, operations 162020[1], 162021[2,4,6].
+# Each child replaces the previous one. Travel is ms per metre.
+CYCLE_CAST = 162020
+CYCLE_QUEUE_MS = 300
+LUNA_QUEUE_MS = 200
+LUNA_TRAVEL = ((45, 162022, 120), (72, 162023, 100), (110, 162024, 80))

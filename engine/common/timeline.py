@@ -67,8 +67,12 @@ def speed_at(base, windows, time):
 
 def synced_impact(skill, at, speed, boundaries=()):
     """Integrate queued operation progress across speed changes."""
+    return queued_time(SYNC_QUEUE[skill], at, speed, boundaries)
+
+
+def queued_time(remaining, at, speed, boundaries=()):
+    """Finish a speed-scaled operation, including non-cast passive children."""
     from math import ceil
-    remaining = SYNC_QUEUE[skill]
     for change in boundaries:
         if change <= at:
             continue
