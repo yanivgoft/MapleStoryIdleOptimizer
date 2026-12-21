@@ -267,6 +267,7 @@ class _Model(model_mod.ModelBase):
         bm_target_mult = next((m for lvl, m in D.BLOOD_MONEY_TARGET_MULT if level >= lvl), 1)
 
         # ---- damage rows (level-resolved) ----
+        self.periodic_counts = {}
         SKILLS = self.skills = {}
         for key, t in D.DAMAGE_SKILLS.items():
             if key == "ASSASSINATE":
@@ -472,6 +473,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("DARK_FLARE", "SUDDEN_RAID_DOT"):
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             pb_, pn_ = self.branch_pair(key, rate, rate, hd, s["mastery_boss"], s["mastery_normal"], s["targets"])
             skill_dps[key] = self.blended((pb_, pn_))
             hit_rate[key] = rate / s["hits"] * target_count_mult(s["targets"])   # proc rolls: once per attack per enemy hit, not per damage line

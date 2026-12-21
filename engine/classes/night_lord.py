@@ -216,6 +216,7 @@ class _Model(model_mod.ModelBase):
         nm = D.NIGHT_LORDS_MARK
         night_lords_mark_pct = coeff_pct(nm["base"], nm["fidx"], True, nm["step"]) if level >= nm["level"] else 0.0
 
+        self.periodic_counts = {}
         SKILLS = self.skills = {}        # DAMAGE_SKILLS after Showdown, resolved for this level (the verify script's DAMAGE_SKILLS minus Showdown)
         for key, t in D.DAMAGE_SKILLS.items():
             if "final" in t:
@@ -473,6 +474,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("DARK_FLARE", "SUDDEN_RAID_DOT"):
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             pb_, pn_ = self.branch_pair(key, rate, rate, hd, s["mastery_boss"], s["mastery_normal"], s["targets"])
             skill_dps[key] = self.blended((pb_, pn_))
             hit_rate[key] = rate / s["hits"] * self.target_count_mult(s["targets"])     # proc rolls: once per attack per enemy hit, not per damage line

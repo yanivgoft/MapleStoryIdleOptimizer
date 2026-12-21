@@ -9,6 +9,14 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_thief_summon_and_dot_start_after_interval(self):
+        from engine.classes import night_lord, shadower
+        for job, flare, raid in ((night_lord, 93040, 94030), (shadower, 103040, 104030)):
+            m = job.model(dict(job.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+            for skill, key, gap in ((flare, "DARK_FLARE", 1500), (raid, "SUDDEN_RAID_DOT", 1000)):
+                first = next(c for c in m.content.timeline.casts if c.skill == skill)
+                self.assertEqual(m.probe["rows"][key][1][0][0], first.events[0] + gap)
+
     def test_shifter_requires_incoming_contacts_and_cooldown(self):
         from engine.classes import night_lord, shadower
         from engine.common.factors import legacy_clamp

@@ -61,6 +61,8 @@ def persistent_hits(model, actions, events, split, end):
                 continue
             delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500, "PHOENIX": 500}.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
+                if key == "SUDDEN_RAID_DOT" and start < split <= hit:
+                    continue
                 if delay and hit - delay < split <= hit:
                     continue
                 result[key].append(hit)
