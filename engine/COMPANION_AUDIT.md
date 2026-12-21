@@ -269,3 +269,7 @@ Bishop 806450 and 806480 are OnStart. Remove their max damage, crit power and ha
 - For a single World Boss phase, reconcile the companion's personal damage plus the player support in the companion ledger plus the change in player DPS against an otherwise neutral run. MP recovery, haste and 806460 already affect player damage. Do not apply them again through the comparison table. The regression test compares all 256 leader and companion combinations against equipped runs.
 
 Run `python tests/golden/test_bishop_support.py` for the post-departure boundary, shield timing, final haste expiry, recovery thresholds, attack-weighted samples and roster reconciliation.
+
+## Comparing plans
+
+Optimize runs independent rotations outside timed World Boss. In timed World Boss each owned companion tries every completed donor schedule. Equal scores prefer its own schedule, then alphabetical donor name. Interrupted comparisons retain completed schedules in memory until the inputs change or the panel unmounts. Quick comparisons discard automatic summon pins from the equipped plan and keep manual choices.

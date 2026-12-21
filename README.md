@@ -185,12 +185,8 @@ not the spreadsheet math — is uncertain.
 Have a feature you want, a bug you've found, or a class that feels off? Open an issue — feedback
 and requests are welcome.
 
-**Next up:** Bishop's own remaining data gap (Divine Protection's growth curve past level 1) is
-the last significant hole among the four classes with the weakest wiki coverage — Paladin,
-Buccaneer, and Corsair have since been substantially closed out using a second data source
-(`maplestoryidle.info`, see "Credits & data sources" above), which also caught a real 10x
-magnitude bug in Corsair's own Broadside skill. See `KNOWN_GAPS.md` for exactly what's still
-flagged in each class.
+Divine Protection uses graph 22. Preset Defense already includes this permanent effect.
+See `KNOWN_GAPS.md` for remaining class-specific limitations.
 
 **Status Effect Damage / KO phases** (FP-Mage, 2026-11-14): a new Inputs row plus the time-resolved `Timeline` engine (`src/status_timeline.py`; see `KNOWN_GAPS.md`
 "Status Effect Damage, KO phases and the timeline engine"); the other eleven classes are the follow-up (Ice-Lightning-Mage ported 2026-11-14 together with Companions: see `KNOWN_GAPS.md` "Ice-Lightning-Mage: Companions + Status Effect Damage").

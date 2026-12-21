@@ -8,9 +8,7 @@ all 12 classes; following them will save you from re-discovering the same bugs.
 `maplestoryidle.info`'s embedded game tables was completed 2026-10-21 (findings, the user's per-item
 decisions and the raw source snapshots live in `data/ref_maplestoryidle_info/`, start with
 `VERIFICATION_FINDINGS_2026-10-20.md`); see "Ground truth sourcing → game tables" below for what
-changed in the method. Bishop's own remaining gap (Divine Protection's growth curve) is the last
-significant per-skill data hole in the four historically weakest classes — Paladin, Buccaneer, and
-Corsair were substantially closed out via `maplestoryidle.info`. Companions (all 16 kits) and the Status Effect Damage / KO timeline engine are modelled in ALL 12 classes
+changed in the method. Divine Protection follows graph 22 and is already included in preset Defense. Companions (all 16 kits) and the Status Effect Damage / KO timeline engine are modelled in ALL 12 classes
 (FP-Mage 2026-11-11..14, the other 11 ported 2026-11-14..17 incl. each class's own stun skills; shared modules
 `src/companion_model.py`, `src/status_timeline.py`; see KNOWN_GAPS "Companions"); MP
 consumption has no scaling data on either source (see that section) and may stay permanently out of scope. Artifacts (Equip Effects
@@ -126,14 +124,14 @@ frozen reference (not extended: e.g. the 5th artifact slot exists only in the ap
   part still equals the builder, `WORKBOOK_ARTIFACT_LABELS` / `_RANK` / `_STAR_VALUES` are the workbook subset the builder comparisons use).  A new game-added artifact = rows in that file + the `Pre` / `Effects`
   wiring in `engine/artifacts.py` + a typed row (`typed_artifacts`) or a `NO_TYPED` entry + `EFFECTS` wording in `web/src/lib/artifacts.ts`; never hard-code the artifact count in a test (derive it from `AD.ARTIFACT_LABELS` / the schema).
 - **Inputs principle** (owner, 2026-12-17): the app asks only for numbers the user can SEE on the in-game preset page (stats, levels, Total MP ...) plus plain choices (content, chapter / stage, companion); everything else
-  the model must know.  Removed that day: Boss walk before stuns (`rush_walk`: the Breakthrough boss walks in for the constant `WALK_IN_S` = 1 s, `engine/data/encounters.py`; boss spawn + walk-in = `Content.boss_appear` 20 s),
+  the model must know.  Removed that day: Boss walk before stuns (`rush_walk`: 19 s spawn plus rounded approach from stage geometry, with a 1 s fallback),
   Icy Soul Rock MP band (`icy_mp`: always the simulated MP, Chapter Hunt = time-averaged steady-state stacks), Manual summon time (`timeline_summon`), Boss shield lifetime (`timeline_shield`, MISSING_DATA row 1) and the
   `timeline_mode` choice (a HIDDEN schema field, `"hidden": true`).  API requests / saved profiles that still carry the four removed keys are accepted and ignored (`api/validation.py` `REMOVED_KEYS`).  `timeline_summon` /
-  `timeline_shield` survive only as hidden ENGINE inputs for tests.  **Total MP is required in the app** (schema min 1, placeholder default `engine/data/mp_defaults.py`, a blank / 0 is replaced with a note in `result["notes"]`;
-  the engine still reads 0 as unlimited for Average mode / goldens).  The LEGACY mode of `factors` (workbook goldens) also means "no walk-in" (Breakthrough 19 s + 20 s like the workbooks); production is 20 s + 19 s.
-  The remaining non-preset inputs are listed in `MISSING_DATA.md` ("Inputs that are not preset-page numbers (owner to decide)").
+  `timeline_shield` are internal inputs used for plan replay, shield estimation and tests.  **Total MP is required in the app** (schema min 1, placeholder default `engine/data/mp_defaults.py`, a blank / 0 is replaced with a note in `result["notes"]`;
+  the engine still reads 0 as unlimited for Average mode / goldens).  The LEGACY mode of `factors` (workbook goldens) also means "no walk-in" (Breakthrough 19 s + 20 s like the workbooks); production uses the stage approach time.
+  The remaining non-preset inputs are listed in `MISSING_DATA.md` ("Inputs and overrides").
 - **Blank numeric inputs**: the engine reads a missing/None value as 0 (an empty Excel cell; the goldens pin this) - the one exception is typed by the user: "Max Enemies In Range" blank/0
-  means uncapped (999), applied in `api/validation.py` (`validate_inputs`) only for content where the field applies. "0 enemies hit" was a bug (0 DPS in Chapter Hunt,
+  uses the geometry estimate when available, otherwise the uncapped fallback (999). "0 enemies hit" was a bug (0 DPS in Chapter Hunt,
   ZeroDivisionError in Ice/Lightning Mage and Bishop). Do NOT put such a rule inside `engine/common/fight.py`: it changes the intermediate normal-branch numbers of boss content and
   breaks the goldens.
 - **Equipment slots (cubes)**: `engine/cubes.py` has `WORKBOOK_CUBE_SLOTS` (the 15 of the frozen workbooks' PotentialCubes table) and `CUBE_SLOTS` = those + the engine-only `neck2` (Necklace 2, game update 2026-12-17; Final Damage % special line like the face accessory; always LAST so the first 15 rows keep their order). Workbook comparisons (builder roll table, `tests/golden/cubes_cases.py`, `gen_xlsx_map.py`, the Excel import / `gen_test_xlsx.py`) use the workbook subset (`cubeTables.workbookSlots`); everything else (API meta/validation, web, snapshots) iterates the full list - never hard-code a slot count in a test. A new slot the game adds later = a `SLOT_SPECIAL_BLOCKS` row + `ENGINE_ONLY_CUBE_SLOTS` + `SLOT_LABELS` in `api/features.py`.
