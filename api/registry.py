@@ -113,6 +113,13 @@ class ClassEntry:
         kwargs = {} if companion_level is None else {"companion_level": companion_level}
         return sens.run_iter(self.module, inputs, which=which, **kwargs)
 
+    def sensitivity_plan(self, inputs, which=None):
+        """The ``plan`` event of ``sensitivity_iter`` (``{parts, items, total, cost}``) from the inputs alone: nothing is built."""
+        sens = _sensitivity_module()
+        if sens is None or not self.supports_sensitivity:
+            raise NotImplementedError("stat values are not modelled for this class yet")
+        return sens.plan(self.module, inputs, which)
+
     def sensitivity_replay(self, inputs, which, result):
         """The events of a finished (cached) ``sensitivity`` result as a short stream (``plan``, ``base``, ``part`` x n, ``done``)."""
         sens = _sensitivity_module()

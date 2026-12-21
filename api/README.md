@@ -97,7 +97,32 @@ the stream.  Same body, same validation, same limits as the plain call: **422 / 
   its first row.  `prepare` is that step as its own stream - the `plan` / `base` / `row` / `part` events of the `stats` part as progress, then `{"event": "stage", "stage": "pricing"}` while the pricing model is built, then
   `done` (`cached: true` and no rows when the pricing was already there) - so the UI can show progress and the `/cubes` chunks that follow take ~0.4 s each.  Same guards; counted with the stat values' rate limit (one call of the
   same cost), not with the cube rows'.
-* Equipment compare and Artifact potentials stay plain calls: after the first one of a character (stat rates cached) they take well under a second; measured numbers in KNOWN_GAPS "Streamed stat values".
+* Equipment compare and Artifact potentials stay plain calls (the web puts the stat values stream, with its progress bar, in front of them): the character's rows come from the shared pool, see "Shared character pool" below.
+
+## Shared character pool and pool hints (2026-12-21)
+
+Why: the Stat values stream, `/cubes/prepare` + `/cubes`, Equipment compare and Artifact potentials each ran their own `engine.sensitivity` build of the SAME `stats` rows of a character (FP Mage: 6 - 20 s each, behind a spinner;
+KNOWN_GAPS "Shared character pool").  Now there is ONE store, `api/pool.py`, and the rows are made once.
+
+* **One character, one flight**: the key is the class + the cleaned inputs without the keys only the Sensitivity / Cubes layers read (`engine/common/memokey.py` `NON_MODEL_KEYS`: `artifact_stars`, `artifact_lines`, `companion_levels`,
+  `companion_potential_lines_pct`, `mp_pct_potentials`) + the Max MP % total of the Cubes lines (the one extra that moves a stat row: the two MP rows).  The first request that needs the rows PRODUCES them (its own worker thread, the
+  usual `run_iter`); every other one - a second stream, a plain call, `/cubes/prepare`, the pricing of a cube row, Equipment compare, Artifact potentials - FOLLOWS: it gets the rows that exist, waits for the rest, never starts a second
+  copy.  A follower stream sends `plan`, `base`, the OTHER parts it computes itself (artifact ranking ...), then the stat rows as they arrive (a finished flight sends its `part` at once), `done` - the same events, counters renumbered over
+  the whole request.  A producer whose client went away goes on while somebody follows and stops before its next row otherwise (an abandoned flight is taken over by the next request).  Answers are bit-identical to the old
+  per-endpoint builds (`api/tests/test_pool_api.py` compares with the pool switched off).
+* **Policy**: `MSI_POOL_ENTRIES` (32 characters, LRU; **0 = off**: every request builds its own rows, the pre-pool behaviour), `MSI_POOL_TTL_S` (600, from the END of the build), at most 4 Max MP % variants per character; a failed or
+  abandoned flight is not kept.  Per instance, in memory (see the hint below for the other instance).  The result cache `sens_cache`, the `rates` / `pricing` caches and the cube row cache are unchanged on top of it.
+* **Search memo**: the potion / placement searches that make the baseline (2 - 5 s on FP Mage) were memoised per EXACT inputs, so a Stat values call (`artifact_stars` in the inputs), a Cubes call (`mp_pct_potentials: 0.0`) and an
+  Equipment call (neither) each searched again.  The memo key now ignores `NON_MODEL_KEYS` and treats a class's `model()` and its `_Model` as one builder.  This alone cut FP Mage's Equipment compare after the Stat values stream from
+  13.6 s to 1.9 s.
+* **Pool hint (cross-instance)**: Cloud Run runs up to two instances with in-memory caches.  After a character's rows exist the server answers with `pool` = `{v, cls, k, mp, rev, ctx, plan, sig}` (~1.6 KB): `ctx` = the rates the
+  Equipment / Potentials / Cube pricing use (+ crit-cap facts), `plan` = the baseline's potion moment and phase placement, `k` = the hash of the character, `mp` its Max MP % total, `rev` the code revision (`K_REVISION`), `sig` =
+  HMAC-SHA256 of all of it with `MSI_POOL_SECRET`.  Where: the `done` event of `sensitivity?stream=1` (also of a cached replay) and of `cubes/prepare`, the JSON of `equipment-compare` and `artifact-potentials` (not the plain
+  `/sensitivity` answer, which stays byte-identical to its cache).  The client sends it back as the extra key **`pool_hint`** of `equipment-compare`, `artifact-potentials`, `cubes` and `cubes/prepare`.  An instance that does not have the
+  character checks it against the character IT computes from the request (class, cleaned inputs, Max MP % total, revision) and the HMAC; a match seeds its caches (no stat rows, no baseline searches: FP Mage Equipment compare on a
+  cold instance 13 - 20 s -> ~0.3 s, identical numbers); a forged, edited, foreign-character or older-revision hint, or a malformed `pool_hint`, is silently ignored and the request builds as if there were none (never a 4xx).  Client
+  numbers are never trusted unsigned.  `MSI_POOL_SECRET` unset = a random key per process (hints verify on the issuing instance only); `deploy/deploy_api.sh` generates one per deployment so both instances share it.  The Stat
+  values stream itself still builds its rows on a cold instance (a hint carries the rates, not the 30 rows the page shows).
 
 ## Cubes, Equipment compare, Artifact potentials
 
@@ -149,6 +174,9 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 | `MSI_CUBES_CACHE_TTL_S` | 600 | lifetime of a cached cube row / character pricing |
 | `MSI_CUBES_TIMEOUT_S` | 150 | request guard of `/cubes` (504 after this) |
 | `MSI_CUBES_WORKERS` | 2 | cube evaluations running at the same time |
+| `MSI_POOL_ENTRIES` | 32 | characters whose stat rows the shared pool keeps (api/pool.py); 0 disables the pool |
+| `MSI_POOL_TTL_S` | 600 | lifetime of a pooled character, from the end of its build |
+| `MSI_POOL_SECRET` | unset | HMAC key of the signed pool hints; set the same value on every instance (`deploy/deploy_api.sh` generates one per deployment); unset = random per process |
 | `MSI_PROXY_HOPS` | 0 | trusted reverse proxies in front; >0 reads the client IP from `X-Forwarded-For` (verify the right count on Cloud Run before relying on it) |
 | `MSI_LOG_LEVEL` | INFO | one JSON line per request (`event`, `id`, `method`, `path`, `status`, `ms`, `ip`) on stdout |
 | `MSI_INCLUDE_UNPUBLISHED` | unset | `1` = also serve the classes whose engine module exports `PUBLISHED = False` (classes under development). Unset (production, the Docker image, `deploy/`) = they are hidden: not in `GET /api/classes`, every `/api/classes/<id>/...` route answers 404 `unknown class`, `/api/health` does not count them. `tests/run_all.py` and `api/tests/conftest.py` set it so such a class is still tested; `web/scripts/gen_fixtures.py --include-unpublished` sets it for fixture generation |

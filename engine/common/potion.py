@@ -14,8 +14,7 @@ every DISTINCT candidate rotation is built and the best Total DPS wins, a tie ke
   baseline; a probe that changes the rotation (Total MP, skill levels, cast speed, cooldowns: ``sensitivity.RECHOOSE_KEYS``) chooses again, but keeps the baseline's choice while its
   candidate rotations are the baseline's (``signature``: only the damage moved).
 """
-import json
-
+from .memokey import builder_id, inputs_json
 from .timeline import timeline_on, potion_candidates
 
 _CACHE = {}
@@ -78,7 +77,7 @@ def choose_potion(build, inputs, near=None):
     the full optimum in 80 - 96 % of the probes, KNOWN_GAPS "Potion timing chosen by DPS"). """
     if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
         return None
-    key = (getattr(build, "__module__", ""), getattr(build, "__qualname__", repr(build)), json.dumps(inputs, sort_keys=True, default=str), near)
+    key = (builder_id(build), inputs_json(inputs), near)         # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))

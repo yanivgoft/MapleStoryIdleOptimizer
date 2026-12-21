@@ -39,6 +39,9 @@ class Settings:
     cubes_cache_ttl_s: int = 600                            # MSI_CUBES_CACHE_TTL_S: lifetime of a cached cube result / pricing
     cubes_timeout_s: int = 150                              # MSI_CUBES_TIMEOUT_S: request guard of /cubes (504 after this; a full 32-row call is ~3-6 s)
     cubes_workers: int = 2                                  # MSI_CUBES_WORKERS: cube evaluations running at the same time
+    pool_entries: int = 32                                  # MSI_POOL_ENTRIES: characters whose stat rows the shared pool keeps (api/pool.py); 0 disables the pool (every request builds its own rows)
+    pool_ttl_s: int = 600                                   # MSI_POOL_TTL_S: lifetime of a pooled character (from the end of its build)
+    pool_secret: str = ""                                   # MSI_POOL_SECRET: HMAC key of the signed pool hints (api/hint.py); empty = random per process (hints then verify on the issuing instance only)
 
     @classmethod
     def from_env(cls):
@@ -63,4 +66,7 @@ class Settings:
             cubes_cache_ttl_s=max(1, _int("MSI_CUBES_CACHE_TTL_S", 600)),
             cubes_timeout_s=max(1, _int("MSI_CUBES_TIMEOUT_S", 150)),
             cubes_workers=max(1, _int("MSI_CUBES_WORKERS", 2)),
+            pool_entries=max(0, _int("MSI_POOL_ENTRIES", 32)),
+            pool_ttl_s=max(1, _int("MSI_POOL_TTL_S", 600)),
+            pool_secret=os.environ.get("MSI_POOL_SECRET", "").strip(),
         )

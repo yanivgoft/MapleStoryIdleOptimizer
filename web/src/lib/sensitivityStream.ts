@@ -33,7 +33,7 @@ export type SensEvent =
   | ({ event: "base" } & SensHeader & { t: number })
   | ({ event: "row"; part: SensPart; index: number; key: string | number; row: unknown } & Counters)
   | ({ event: "part"; part: SensPart; data: unknown } & Counters)
-  | ({ event: "done"; cached?: boolean } & Counters)
+  | ({ event: "done"; cached?: boolean; pool?: unknown } & Counters) // `pool`: the server's signed hint of the finished character (lib/poolStore.ts), kept by api.ts
   | { event: "stage"; stage: "pricing" } // POST .../cubes/prepare only: the stat values are in, the pricing model is being built
   | { event: "ping" }
   | { event: "error"; status: number; detail: string }

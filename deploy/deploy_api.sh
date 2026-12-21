@@ -83,6 +83,14 @@ MSI_PROXY_HOPS: "${PROXY_HOPS}"
 MSI_RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE}"
 MSI_LOG_LEVEL: "${LOG_LEVEL}"
 YAML
+# The key of the signed pool hints (api/hint.py, KNOWN_GAPS "Shared character pool"): the web carries the hint of a character's build back to the API so that the OTHER Cloud Run instance
+# (max-instances 2, in-memory caches) can skip the stat rows; every instance of this deployment must share the key, a new deployment gets a new one (hints of an older revision
+# are then refused, which is what they need to be).  Set MSI_POOL_SECRET yourself to keep one (a hint also binds the code revision, K_REVISION).  Not a credential: it only
+# lets a client vouch for its OWN numbers.
+if [ -z "${MSI_POOL_SECRET:-}" ]; then
+  MSI_POOL_SECRET="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  export MSI_POOL_SECRET
+fi
 # Any other MSI_* variable exported in the environment / deploy/.env (e.g. MSI_SENS_TIMEOUT_S, MSI_RATE_LIMIT_SENS_PER_MIN, MSI_MAX_BODY_BYTES)
 # is passed through to the service unchanged - EXCEPT MSI_INCLUDE_UNPUBLISHED: the publish gate (classes with PUBLISHED = False stay off the live site) must never be
 # opened by a stray variable of the deploying shell.
@@ -110,7 +118,7 @@ DEPLOY_CMD=("${GCLOUD[@]}" run deploy "$SERVICE"
 if [ "$DRY_RUN" = "1" ]; then
   log "DRY_RUN=1: nothing is sent to Google.  Staged files:"
   (cd "$STAGE" && find . -type f | sort | sed 's/^/    /') >&2
-  log "env file:"; sed 's/^/    /' "$ENV_FILE" >&2
+  log "env file:"; sed -e 's/^MSI_POOL_SECRET: .*/MSI_POOL_SECRET: "(generated per deployment, not shown)"/' -e 's/^/    /' "$ENV_FILE" >&2
   [ "$ENABLE_APIS" = "1" ] && log "would run: ${GCLOUD[*]} services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com"
   log "would run: ${DEPLOY_CMD[*]}"
   log "would run: ${GCLOUD[*]} run services describe $SERVICE --region $REGION --format value(status.url)"

@@ -7,6 +7,9 @@ import { ATTACK_STAT, blankEquip, equipPayload, equipVerdict, pctLabel, sideHasC
 import { formatNumber } from "../lib/format";
 import type { RequestStatus } from "../lib/liveRequest";
 import { useLive } from "../lib/useLive";
+import { usePooledStats } from "../lib/useSensitivity";
+import type { SensProgress as Progress } from "../lib/sensitivity";
+import { SensProgress } from "./SensProgress";
 import { NumInput } from "./NumInput";
 import { StatSelect } from "./CubesPanel";
 import { AboutTab, NOT_AVAILABLE_TEXT, Unavailable } from "./TabNotes";
@@ -79,6 +82,8 @@ export function EquipmentView(p: {
   status: RequestStatus;
   stale?: boolean;
   pending?: boolean;
+  /** the character's stat values are being calculated first (the prices of the lines come from them): the same progress bar as the Stat values page instead of a plain spinner */
+  prepare?: Progress | null;
   onRetry?: () => void;
   /** opens the Help tab ("See Help" next to the not-available line) */
   onOpenHelp?: () => void;
@@ -124,7 +129,8 @@ export function EquipmentView(p: {
             <SideEditor title="New equip" side={p.state.new} meta={meta} onChange={(s) => p.onState({ ...p.state, new: s })} />
           </div>
           <div className={p.stale || p.pending ? "sens-stale" : undefined} aria-busy={status.loading}>
-            {(status.loading || p.pending) && (
+            {p.prepare && <SensProgress progress={p.prepare} what="stat values of your character" />}
+            {!p.prepare && (status.loading || p.pending) && (
               <div className="sens-loading" role="status">
                 <span className="spinner" aria-hidden="true" /> Comparing...
               </div>
@@ -182,9 +188,11 @@ interface Props {
 export function EquipmentPanel({ classId, inputs, supported, active, meta, metaStatus, state, onState, onOpenHelp }: Props) {
   const eq = state ?? blankEquip();
   const on = active && supported !== false && !!meta;
+  // the character's stat rows first (one stream, the same progress as the Stat values page; the server's shared pool makes them once for every tab): the compare then answers at once
+  const stats = usePooledStats({ classId, inputs, active: on });
   const key = useMemo(() => (inputs && classId ? JSON.stringify({ inputs, body: equipPayload(eq) }) : ""), [inputs, classId, eq]);
   const live = useLive<EquipResult>({
-    key: on ? key : "",
+    key: on && stats.ready ? key : "",
     group: classId ?? "",
     active: on,
     what: "equipment compare",
@@ -194,5 +202,5 @@ export function EquipmentPanel({ classId, inputs, supported, active, meta, metaS
     },
   });
   if (supported === false) return <EquipmentView meta={null} metaStatus={{ ...metaStatus, unsupported: true }} state={eq} onState={onState} result={null} status={live.status} onOpenHelp={onOpenHelp} />;
-  return <EquipmentView meta={meta} metaStatus={metaStatus} state={eq} onState={onState} result={live.result} status={live.status} stale={live.stale} pending={live.pending} onRetry={live.retry} onOpenHelp={onOpenHelp} />;
+  return <EquipmentView meta={meta} metaStatus={metaStatus} state={eq} onState={onState} result={live.result} status={live.status} stale={live.stale || (on && !stats.ready && !!live.result)} pending={live.pending} prepare={stats.loading ? stats.progress : null} onRetry={live.retry} onOpenHelp={onOpenHelp} />;
 }

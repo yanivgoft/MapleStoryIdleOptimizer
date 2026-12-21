@@ -216,6 +216,30 @@ def resolve_stars(inputs):
     return stars, unlocked
 
 
+def _choose_plan(class_module, inputs):
+    """Put the baseline PLAN into ``inputs`` (in place): the first MP-potion moment ``timeline_potion`` and the phase placement ``timeline_hold``, each chosen by the model's own Total DPS unless
+    the inputs already carry one (memoised searches: engine/common/potion.py, placement.py).  The only place that does it: ``_Base`` and ``baseline_plan`` share it."""
+    if "timeline_potion" not in inputs:
+        from .common.potion import choose_potion
+        inputs["timeline_potion"] = choose_potion(class_module.model, inputs)      # every block compares the same first MP-potion moment (by Total DPS)
+    if "timeline_hold" not in inputs:
+        from .common.placement import choose_hold
+        inputs["timeline_hold"] = choose_hold(class_module.model, inputs)          # every block compares the same phase placement
+        if inputs["timeline_hold"]:
+            from .common.potion import choose_after_hold
+            inputs["timeline_potion"] = choose_after_hold(class_module.model, inputs)     # the held skills change the rotation (around the first choice)
+    return inputs
+
+
+def baseline_plan(class_module, inputs):
+    """``(timeline_potion, timeline_hold)`` a ``_Base`` of ``inputs`` plays (the typed-artifact strip first, then the searches: cheap right after a build, they are memoised).  What the API's
+    pool hint carries so that another server instance can build the same character without searching again (``_Base(dict(inputs, timeline_potion=..., timeline_hold=...))`` is the same model)."""
+    stripped, _info = typed_artifacts.strip_if_flagged(class_module, dict(inputs))
+    stripped.pop("_sens", None)
+    _choose_plan(class_module, stripped)
+    return stripped["timeline_potion"], stripped["timeline_hold"]
+
+
 class _Base:
     """The evaluated main model + everything the blocks read from it (``class_module`` defaults to FP-Mage)."""
 
@@ -229,15 +253,7 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
-        if "timeline_potion" not in self.inputs:
-            from .common.potion import choose_potion
-            self.inputs["timeline_potion"] = choose_potion(self.module.model, self.inputs)      # every block compares the same first MP-potion moment (by Total DPS)
-        if "timeline_hold" not in self.inputs:
-            from .common.placement import choose_hold
-            self.inputs["timeline_hold"] = choose_hold(self.module.model, self.inputs)          # every block compares the same phase placement
-            if self.inputs["timeline_hold"]:
-                from .common.potion import choose_after_hold
-                self.inputs["timeline_potion"] = choose_after_hold(self.module.model, self.inputs)     # the held skills change the rotation (around the first choice)
+        _choose_plan(self.module, self.inputs)             # every block compares the same first MP-potion moment and phase placement (by Total DPS)
         from .common.potion import signature
         self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))

@@ -5,6 +5,7 @@ import type { CubeRow, CubesMeta, CubesResult, GearPayloadRow, RowRef } from "./
 import { compareEquip, type EquipResult, type equipPayload } from "./lib/equipment";
 import { relevel } from "./lib/companions";
 import { computePotentials, type PotentialsResult, type PotentialsState } from "./lib/artifactPotentials";
+import { appPool } from "./lib/poolStore";
 
 // Fixtures (one set per class, dumped from the real API by scripts/gen_fixtures.py) are loaded lazily so a normal build does not ship them in
 // the main bundle: Vite turns each glob entry into its own chunk.
@@ -62,6 +63,26 @@ export const MOCK_STREAM_ROW_MS: number = Number(import.meta.env.VITE_MOCK_STREA
 export const STREAM_CUT_MESSAGE = "The connection to the calculator server was interrupted before the stat values finished.";
 
 const STREAM_TYPE = "application/x-ndjson";
+
+/** `{ pool_hint }` for a request about these inputs: the server's signed hint of THIS character (lib/poolStore.ts), so another server instance can skip its stat rows; nothing when there is none. */
+function hintOf(id: string, inputs: Record<string, unknown>): { pool_hint?: unknown } {
+  const hint = appPool.hintFor(id, inputs);
+  return hint === undefined ? {} : { pool_hint: hint };
+}
+
+/** Keep the hint a server answer carries (`pool`: the `done` event of a stream, a key of a JSON answer) for the next request about the same character. */
+function keepHint(id: string, inputs: Record<string, unknown>, answer: unknown): void {
+  const hint = (answer as { pool?: unknown } | null)?.pool;
+  if (hint) appPool.rememberHint(id, inputs, hint);
+}
+
+/** A stream of events whose `done` event may carry the pool hint: remembered on the way through. */
+async function* keeping(id: string, inputs: Record<string, unknown>, events: AsyncGenerator<SensEvent>): AsyncGenerator<SensEvent> {
+  for await (const ev of events) {
+    if (ev.event === "done") keepHint(id, inputs, ev);
+    yield ev;
+  }
+}
 
 /** Mock base result: the plain fixture; with `inputs.artifacts` the artifacts fixture (`<id>.artifacts_case.json`, real engine output for 4 slots) when
  *  the very same slots are requested, else the plain fixture plus an artifacts block that only lists the equipped artifacts (numbers are not computed in mock mode). */
@@ -260,7 +281,7 @@ export const api = {
       yield* eventsOfResult(full, which ?? ["stats", "artifacts", "companions", "summon_time", "cdr"], MOCK_STREAM_ROW_MS, signal);
       return;
     }
-    yield* ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/sensitivity?stream=1`, which ? { ...inputs, which } : inputs, signal);
+    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/sensitivity?stream=1`, which ? { ...inputs, which } : inputs, signal));
   },
   /** The heavy first step of a cube Calculate as a stream (POST .../cubes/prepare): progress of the character's stat values, then a `stage` event while the pricing model is built;
    *  the `cubes` requests after it are quick.  Same events and error behaviour as `sensitivityStream`; mock mode plays a short made-up progress. */
@@ -270,7 +291,7 @@ export const api = {
       yield* eventsOfPrepare(MOCK_STREAM_ROW_MS * 4, signal);
       return;
     }
-    yield* ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/cubes/prepare`, { ...inputs, gear }, signal);
+    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/cubes/prepare`, { ...inputs, gear, ...hintOf(id, inputs) }, signal));
   },
   /** Static tables of the cube tabs (GET .../cubes/meta): slots, rarities, stat options, pity caps, equipment stats, artifact-potential values.  501 = not modelled. */
   async cubesMeta(id: string, signal?: AbortSignal): Promise<CubesMeta> {
@@ -284,7 +305,7 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockCubes(id, gear, only);
     }
-    return request<CubesResult>(`/api/classes/${encodeURIComponent(id)}/cubes`, { method: "POST", body: JSON.stringify({ ...inputs, gear, only }) }, signal);
+    return request<CubesResult>(`/api/classes/${encodeURIComponent(id)}/cubes`, { method: "POST", body: JSON.stringify({ ...inputs, gear, only, ...hintOf(id, inputs) }) }, signal);
   },
   async equipmentCompare(id: string, inputs: Record<string, unknown>, body: ReturnType<typeof equipPayload>, signal?: AbortSignal): Promise<EquipResult> {
     if (MOCK) {
@@ -292,7 +313,9 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockEquipment(id, body);
     }
-    return request<EquipResult>(`/api/classes/${encodeURIComponent(id)}/equipment-compare`, { method: "POST", body: JSON.stringify({ ...inputs, ...body }) }, signal);
+    const res = await request<EquipResult>(`/api/classes/${encodeURIComponent(id)}/equipment-compare`, { method: "POST", body: JSON.stringify({ ...inputs, ...body, ...hintOf(id, inputs) }) }, signal);
+    keepHint(id, inputs, res);
+    return res;
   },
   async artifactPotentials(id: string, inputs: Record<string, unknown>, potentials: Record<string, unknown>, signal?: AbortSignal): Promise<PotentialsResult> {
     if (MOCK) {
@@ -300,7 +323,9 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockPotentials(id, inputs, potentials as unknown as PotentialsState);
     }
-    return request<PotentialsResult>(`/api/classes/${encodeURIComponent(id)}/artifact-potentials`, { method: "POST", body: JSON.stringify({ ...inputs, potentials }) }, signal);
+    const res = await request<PotentialsResult>(`/api/classes/${encodeURIComponent(id)}/artifact-potentials`, { method: "POST", body: JSON.stringify({ ...inputs, potentials, ...hintOf(id, inputs) }) }, signal);
+    keepHint(id, inputs, res);
+    return res;
   },
   async sensitivityMeta(id: string, signal?: AbortSignal): Promise<SensitivityMeta> {
     if (MOCK) {

@@ -535,17 +535,17 @@ def test_equipment_failure_paths(monkeypatch):
     c = make_client(sens_timeout_s=1)
     entry = c.app.state.classes["fp_mage"]
 
-    def slow(self, inputs, which=None, companion_level=None):
+    def slow(self, inputs, which=None, companion_level=None):          # (the character's stat rows are made by ``sensitivity_iter`` since the shared pool, 2026-12-21)
         time.sleep(1.6)
-        return {}
+        return iter(())
 
-    monkeypatch.setattr(type(entry), "sensitivity", slow)
+    monkeypatch.setattr(type(entry), "sensitivity_iter", slow)
     r = c.post(EQUIP, json=CASE)
     assert r.status_code == 504 and "longer than 1 s" in r.json()["detail"]
     time.sleep(0.8)
     monkeypatch.undo()
     c2 = make_client()
-    monkeypatch.setattr(type(c2.app.state.classes["fp_mage"]), "sensitivity", lambda self, inputs, which=None, companion_level=None: (_ for _ in ()).throw(RuntimeError("secret")))
+    monkeypatch.setattr(type(c2.app.state.classes["fp_mage"]), "sensitivity_iter", lambda self, inputs, which=None, companion_level=None: (_ for _ in ()).throw(RuntimeError("secret")))
     r = c2.post(EQUIP, json=CASE)
     assert r.status_code == 500 and "secret" not in r.text
 

@@ -217,7 +217,7 @@ def test_engine_failure_is_500_without_trace(monkeypatch):
     def boom(self, inputs, which=None, companion_level=None):
         raise RuntimeError("secret internals")
 
-    monkeypatch.setattr(type(entry), "sensitivity", boom)
+    monkeypatch.setattr(type(entry), "sensitivity_iter", boom)            # (the API's producer is ``sensitivity_iter`` since the shared pool, 2026-12-21)
     r = c.post(URL, json=CASE)
     assert r.status_code == 500 and "secret" not in r.text and "Traceback" not in r.text
     monkeypatch.undo()
@@ -229,9 +229,9 @@ def test_timeout_guard_is_504(monkeypatch):
 
     def slow(self, inputs, which=None, companion_level=None):
         time.sleep(1.6)
-        return {}
+        return iter(())
 
-    monkeypatch.setattr(type(entry), "sensitivity", slow)
+    monkeypatch.setattr(type(entry), "sensitivity_iter", slow)
     r = c.post(URL, json=CASE)
     assert r.status_code == 504 and "longer than 1 s" in r.json()["detail"]
     time.sleep(0.8)                                                            # let the worker thread finish before the monkeypatch is undone

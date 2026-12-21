@@ -19,7 +19,7 @@ COPY web/src/lib/playerCasts.json web/src/lib/companionCasts.json web/src/lib/mp
 COPY src/companion_kits.py src/companion_python_model.py src/status_timeline.py /app/src/
 COPY data/factor_table.json /app/data/factor_table.json
 COPY data/cube_potential_data.json /app/data/cube_potential_data.json
-COPY api/__init__.py api/cache.py api/features.py api/main.py api/middleware.py api/registry.py api/settings.py api/validation.py /app/api/
+COPY api/__init__.py api/cache.py api/features.py api/hint.py api/main.py api/middleware.py api/pool.py api/registry.py api/settings.py api/validation.py /app/api/
 
 RUN useradd --system --no-create-home app
 USER app

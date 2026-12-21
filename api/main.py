@@ -10,6 +10,8 @@ POST /api/classes/{id}/sensitivity      body: the same inputs + optional ``which
 GET  /api/classes/{id}/sensitivity/meta labels / types / notes of the stats and artifact toggles
 GET  /api/classes/{id}/cubes/meta       slots, rarities, stat options, pity caps, milestones (+ equipment-compare / artifact-potential tables)
 POST /api/classes/{id}/cubes            inputs + ``gear`` (+ ``only``) -> cube optimizer rows (engine.cubes.recommend)
+                                        (cubes / cubes/prepare / equipment-compare / artifact-potentials also take the optional ``pool_hint`` the server's earlier answers carried as ``pool``: api/hint.py;
+                                        a character's stat rows are made once for all of them: api/pool.py, api/README.md "Shared character pool")
 POST /api/classes/{id}/cubes/prepare    the same body -> NDJSON stream: the pricing the first ``/cubes`` request would build, with progress (the next ``/cubes`` requests are quick)
 POST /api/classes/{id}/equipment-compare  inputs + ``current`` / ``new`` equips -> Total DPS gain of each, delta (engine.equipment.compare)
 POST /api/classes/{id}/artifact-potentials  inputs + ``potentials`` -> DPS gain per artifact potential line (engine.potentials)
@@ -30,6 +32,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from . import features, registry, validation
+from . import hint as hint_mod
+from . import pool as pool_mod
 from .cache import TTLCache, cache_key
 from .middleware import BodySizeLimitMiddleware, RateLimitMiddleware, RequestLogMiddleware, is_compare_call, is_cubes_call, is_sensitivity_call
 from .settings import Settings
@@ -105,8 +109,12 @@ def create_app(settings=None):
     # cube optimizer: its own pool + result cache; pricing caches (stat rates of a character) shared by cubes / equipment-compare / artifact-potentials
     app.state.cubes_cache = TTLCache(settings.cubes_cache_entries, settings.cubes_cache_ttl_s)
     cubes_pool = ThreadPoolExecutor(max_workers=settings.cubes_workers, thread_name_prefix="cubes")
+    # the shared per-character pool (api/pool.py): the stat rows of a character are made once for the Stat values stream, the Cubes prices, Equipment compare and Artifact potentials
+    char_pool = pool_mod.CharacterPool(settings.pool_entries, settings.pool_ttl_s, wait_cap_s=settings.sens_stream_cap_s or STREAM_CAP_FACTOR * settings.sens_timeout_s)
+    app.state.pool = char_pool
     pricing = features.PricingService(settings.cubes_cache_ttl_s, rates_entries=32 if settings.cubes_cache_entries else 0,
-                                      pricing_entries=16 if settings.cubes_cache_entries else 0)
+                                      pricing_entries=16 if settings.cubes_cache_entries else 0, pool=char_pool,
+                                      signer=hint_mod.HintSigner(settings.pool_secret or None))
     app.state.pricing = pricing
 
     # last added = outermost: log -> CORS -> body limit -> rate limit(s) -> app (429/413 responses still carry CORS headers)
@@ -202,13 +210,21 @@ def create_app(settings=None):
             headers["Vary"] = "Accept-Encoding"
         return headers
 
-    def replay_response(entry, inputs, which, payload, gzip_ok):
+    def replay_response(entry, inputs, which, payload, gzip_ok, clean=None):
         """A cached result as a short stream (plan, base, every part, done): the same client code reads it as a live one."""
         events = entry.sensitivity_replay(inputs, which, json.loads(payload))
 
         async def body():
             z = _Gzip() if gzip_ok else None
+            hint = None
+            if clean is not None and (which is None or "stats" in which):               # (the pool hint of api/hint.py on the done event, as a live stream sends it)
+                try:
+                    hint = await asyncio.get_running_loop().run_in_executor(None, lambda: pricing.hint_for(entry, clean, clean.get(pool_mod.MP_KEY)))
+                except Exception:                      # noqa: BLE001
+                    log.error('{"event": "pool_hint_failed", "class": "%s"}', entry.id, exc_info=True)
             for part, kind, data in events:
+                if kind == "done" and hint is not None:
+                    data = dict(data, pool=hint)
                 line = ndjson_line(kind, part, data)
                 yield z.line(line) if z else line.encode()
             if z:
@@ -216,7 +232,7 @@ def create_app(settings=None):
         return StreamingResponse(body(), media_type=STREAM_MEDIA_TYPE, headers=stream_headers("HIT", gzip_ok))
 
     def live_stream_response(make_events, class_id, gzip_ok, on_complete=None, what="stat values"):
-        """The events of ``make_events()`` (an engine generator of ``(part, kind, payload)``) as they are produced.  It runs in the sensitivity pool and hands its events over through a
+        """The events of ``make_events(cancel)`` (an engine generator of ``(part, kind, payload)``; ``cancel`` = the event a waiting follower watches) as they are produced.  It runs in the sensitivity pool and hands its events over through a
         queue; the guard is an INACTIVITY timeout (no event for ``sens_timeout_s`` seconds) plus a hard cap on the whole stream; ``on_complete(collected base / part events)`` runs when
         the ``done`` event arrives (a finished sensitivity stream puts the assembled result into the cache like a normal call).  A client that goes away stops it before its next row."""
         loop = asyncio.get_running_loop()
@@ -235,7 +251,7 @@ def create_app(settings=None):
         def worker():
             gen = None
             try:
-                gen = make_events()
+                gen = make_events(cancel)
                 while not cancel.is_set():                 # a cancelled stream stops before its next row (the row in progress is finished: a thread cannot be killed)
                     event = next(gen, None)
                     if event is None:
@@ -294,6 +310,20 @@ def create_app(settings=None):
                 cancel.set()                                     # also when the client went away: the worker stops before its next row
         return StreamingResponse(body(), media_type=STREAM_MEDIA_TYPE, headers=stream_headers("MISS", gzip_ok))
 
+    def with_hint(events, entry, clean, mp):
+        """The engine events with the signed pool hint (api/hint.py) on the ``done`` event: the web keeps it and sends it with its next cube / equipment / potentials request, so another
+        instance can skip the character's stat rows.  Runs in the stream's worker thread (the hint needs the finished rows, never builds them)."""
+        for event in events:
+            if event[1] == "done":
+                try:
+                    hint = pricing.hint_for(entry, clean, mp)
+                except Exception:                      # noqa: BLE001 - a hint is a convenience: the stream is complete without it
+                    log.error('{"event": "pool_hint_failed", "class": "%s"}', entry.id, exc_info=True)
+                    hint = None
+                if hint is not None:
+                    event = (event[0], event[1], dict(event[2], pool=hint))
+            yield event
+
     @app.post("/api/classes/{class_id}/sensitivity")
     async def class_sensitivity(class_id: str, request: Request, body: dict = Body(...)):
         entry = get_class(class_id)
@@ -330,16 +360,19 @@ def create_app(settings=None):
         hit = cache.get(key)
         if hit is not None:
             if streaming:
-                return replay_response(entry, inputs, which, hit, gzip_ok)
+                return replay_response(entry, inputs, which, hit, gzip_ok, clean)
             return Response(content=hit, media_type="application/json", headers={"X-Cache": "HIT"})
+        mp = clean.get(pool_mod.MP_KEY)
         if streaming:
             def cache_result(collected):
                 cache.put(key, json.dumps(_json_safe(entry.sensitivity_assemble(collected)), allow_nan=False, separators=(",", ":")).encode())
-            return live_stream_response(lambda: entry.sensitivity_iter(inputs, which=which, companion_level=level), class_id, gzip_ok, cache_result)
+            wants_stats = which is None or "stats" in which
+            return live_stream_response(lambda cancel: with_hint(pool_mod.request_events(char_pool, entry, clean, inputs, which, level, mp, cancel), entry, clean, mp) if wants_stats
+                                        else pool_mod.request_events(char_pool, entry, clean, inputs, which, level, mp, cancel), class_id, gzip_ok, cache_result)
         loop = asyncio.get_running_loop()
         try:
             result = await asyncio.wait_for(
-                loop.run_in_executor(sens_pool, lambda: entry.sensitivity(inputs, which=which, companion_level=level)),
+                loop.run_in_executor(sens_pool, lambda: pool_mod.request_result(char_pool, entry, clean, inputs, which, level, mp)),
                 timeout=settings.sens_timeout_s)
         except asyncio.TimeoutError:
             log.error('{"event": "sensitivity_timeout", "class": "%s", "timeout_s": %s}', class_id, settings.sens_timeout_s)
@@ -387,7 +420,8 @@ def create_app(settings=None):
             return invalid(errors)
         gzip_ok = "gzip" in request.headers.get("accept-encoding", "").lower()
         pct, mp = features.companion_pct(gear), features.mp_pct(gear)
-        return live_stream_response(lambda: pricing.prepare_events(entry, clean, pct, mp), class_id, gzip_ok, what="cube prices")
+        pricing.seed(entry, clean, mp, extras.get("pool_hint"))
+        return live_stream_response(lambda cancel: with_hint(pricing.prepare_events(entry, clean, pct, mp, cancel), entry, clean, mp), class_id, gzip_ok, what="cube prices")
 
     async def run_pooled(pool, fn, timeout_s, what, class_id, unsupported):
         """Run ``fn`` in ``pool`` under the request guard: (result, None) or (None, error response)."""
@@ -416,6 +450,7 @@ def create_app(settings=None):
         if errors:
             return invalid(errors)
         cache = app.state.cubes_cache
+        pricing.seed(entry, clean, features.mp_pct(gear), extras.get("pool_hint"))
         found, missing = features.cubes_lookup(cache, class_id, clean, gear, only)
         if not missing:
             payload = json.dumps(_json_safe(features.cubes_payload(class_id, found)), allow_nan=False, separators=(",", ":")).encode()
@@ -440,6 +475,7 @@ def create_app(settings=None):
         errors = (errors or []) + extra_errors
         if errors:
             return invalid(errors)
+        pricing.seed(entry, clean, clean.get(pool_mod.MP_KEY), extras.get("pool_hint"))          # a verified hint of another instance stands in for the character's stat rows
         if pricing.cached_rates(class_id, clean) is None:
             _, err = await run_pooled(sens_pool, lambda: pricing.rates_context(entry, clean), settings.sens_timeout_s, what, class_id, unsupported)
             if err:
@@ -454,7 +490,12 @@ def create_app(settings=None):
         except Exception as exc:                       # noqa: BLE001
             log.error('{"event": "%s_failed", "class": "%s"}', what.replace(" ", "_"), class_id, exc_info=exc)
             return JSONResponse(status_code=500, content={"detail": "computation failed for these inputs"})
-        return JSONResponse(_json_safe(result))
+        try:
+            hint = await asyncio.get_running_loop().run_in_executor(None, lambda: pricing.hint_for(entry, clean, clean.get(pool_mod.MP_KEY)))
+        except Exception:                              # noqa: BLE001 - a hint is a convenience
+            log.error('{"event": "pool_hint_failed", "class": "%s"}', class_id, exc_info=True)
+            hint = None
+        return JSONResponse(_json_safe(dict(result, pool=hint) if hint is not None else result))
 
     @app.post("/api/classes/{class_id}/equipment-compare")
     async def class_equipment_compare(class_id: str, body: dict = Body(...)):

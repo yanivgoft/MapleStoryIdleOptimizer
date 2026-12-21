@@ -34,6 +34,7 @@ The search only ever accepts improvements of the objective: the result is never 
 """
 from bisect import bisect_right
 
+from .memokey import builder_id, inputs_json
 from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
@@ -74,13 +75,12 @@ def choose_hold(build, inputs):
     """Placement entries for these inputs.  ``build(inputs)`` -> an evaluated model (with ``total_dps`` and ``content.timeline``).  Memoised per (class, inputs)."""
     if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
         return ()
-    import json
     if "timeline_potion" not in inputs and not inputs.get("_sens"):
         # the plan is searched under the first MP-potion moment the model itself would choose (``ModelBase.__init__`` chooses it BEFORE the placement): a caller that hands over bare inputs
         # (Cubes pricing) gets the same plan - and the same search key - as the model, and the search does not choose a potion again in every one of its builds
         from .potion import choose_potion
         inputs = dict(inputs, timeline_potion=choose_potion(build, inputs))
-    key = (getattr(build, "__module__", ""), getattr(build, "__qualname__", repr(build)), json.dumps(inputs, sort_keys=True, default=str))
+    key = (builder_id(build), inputs_json(inputs))          # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))

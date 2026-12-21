@@ -5,6 +5,7 @@ import { ApiError } from "../api";
 import type { InFlight, PartialRows, SensPart, SensProgress, SensitivityResult } from "./sensitivity";
 import { loadedParts, mergeResult, missingParts } from "./sensitivity";
 import type { SensEvent } from "./sensitivityStream";
+import type { PoolStore } from "./poolStore";
 
 export interface SensStatus {
   loading: boolean;
@@ -57,6 +58,8 @@ export class SensitivityLoader {
   constructor(
     private fetcher: Fetcher,
     private onChange: (s: LoaderState) => void = () => undefined,
+    /** the app's shared store of finished parts (lib/poolStore.ts): parts other tabs already loaded for identical inputs are not asked for again, what this loader finishes is put in */
+    private pool: PoolStore | null = null,
   ) {}
 
   private set(patch: Partial<LoaderState>) {
@@ -84,6 +87,7 @@ export class SensitivityLoader {
   load(classId: string, key: string, wanted: SensPart[]) {
     if (this.state.unsupportedFor === classId) return;
     this.target = { classId, key, wanted };
+    this.adopt(classId, key, wanted);
     const cur = this.state.loaded;
     const same = cur !== null && cur.classId === classId && cur.key === key;
     const todo = missingParts(same ? loadedParts(cur.result) : [], wanted);
@@ -99,6 +103,22 @@ export class SensitivityLoader {
       return;
     }
     this.start(classId, key, todo);
+  }
+
+  /** When the shared store holds EVERY wanted part that is not loaded yet (another tab loaded them for the same character / inputs), take them over: no request at all.  All or nothing: a
+   *  part that is still missing means a request anyway, and the table that is there must not be replaced by a partial one. */
+  private adopt(classId: string, key: string, wanted: SensPart[]) {
+    if (!this.pool) return;
+    const cur = this.state.loaded;
+    const same = cur !== null && cur.classId === classId && cur.key === key;
+    const todo = missingParts(same ? loadedParts(cur.result) : [], wanted);
+    if (!todo.length) return;
+    const inputs = JSON.parse(key) as Record<string, unknown>;
+    const held = todo.map((p) => [p, this.pool!.getPart(classId, inputs, p)] as const);
+    if (held.some(([, h]) => h === null)) return;
+    let result = same ? cur.result : ({ ...held[0][1]!.header } as SensitivityResult);
+    for (const [p, h] of held) result = { ...result, [p]: h!.data } as SensitivityResult;
+    this.set({ loaded: { classId, key, result } });
   }
 
   private start(classId: string, key: string, todo: SensPart[]) {
@@ -188,6 +208,7 @@ export class SensitivityLoader {
         const base = merge ? prev.result : header ? ({ ...header } as SensitivityResult) : null;
         if (!base) return; // (a part before the baseline: the server never does that)
         const result = { ...base, [ev.part]: ev.data } as SensitivityResult;
+        this.pool?.putPart(classId, JSON.parse(key), ev.part, header ?? base, ev.data);
         const rows = f ? { ...f.rows } : {};
         delete rows[ev.part];
         this.set({ loaded: { classId, key, result }, inFlight: f ? { ...f, rows } : null });
@@ -196,6 +217,7 @@ export class SensitivityLoader {
       case "result": {
         const prev = s.loaded;
         const merge = prev !== null && prev.classId === classId && prev.key === key;
+        this.pool?.putResult(classId, JSON.parse(key), ev.result, loadedParts(ev.result));
         this.set({ loaded: { classId, key, result: merge ? mergeResult(prev.result, ev.result) : ev.result } });
         return;
       }

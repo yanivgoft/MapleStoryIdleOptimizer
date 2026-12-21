@@ -136,6 +136,10 @@ POTENTIALS_CASE = {"potentials": {"book_of_ancient": {"star": 5, "lines": [{"rar
 CURVE_FIXTURE_CLASSES = {"fp_mage"}      # the per-cube-count curve (`ev_pct_by_cubes`, 1001 numbers per row) is kept in this class's fixture only (it is ~250 KB per class); the others fall back to the milestones
 
 
+def without_pool(answer):
+    return {k: v for k, v in answer.items() if k != "pool"}
+
+
 def dump_cubes_case(cid, gear, result):
     """``<id>.cubes_case.json``: the rows' ``ev_pct_by_cubes`` arrays are written on ONE line each (kept for CURVE_FIXTURE_CLASSES, dropped for the rest)."""
     arrays = []
@@ -161,7 +165,8 @@ def dump_cubes(client, cid):
     dump_cubes_case(cid, CUBES_GEAR, r.json())
     e = client.post(f"/api/classes/{cid}/equipment-compare", json={**inputs, **EQUIP_CASE})
     assert e.status_code == 200, (cid, e.text)
-    dump(f"{cid}.equipment_case.json", {"request": EQUIP_CASE, "result": e.json()})
+    # (the answers carry the server's signed pool hint under `pool`: signed with a per-run key, no use in a fixture, and it would change the bytes of every regeneration)
+    dump(f"{cid}.equipment_case.json", {"request": EQUIP_CASE, "result": without_pool(e.json())})
     p = client.post(f"/api/classes/{cid}/artifact-potentials", json={**inputs, **POTENTIALS_CASE})
     assert p.status_code == 200, (cid, p.text)
     entry = client.app.state.classes[cid]
@@ -169,7 +174,7 @@ def dump_cubes(client, cid):
     clean, _ = validate_inputs(entry.schema, entry.defaults, inputs)
     rates = cubes.sweep_rates(sensitivity.run(entry.module, clean, which=["stats"]))
     by_stat = {stat: float(rates.get(key, 0.0)) for stat, key in potentials.STAT_TO_KEY.items() if key is not None}
-    dump(f"{cid}.potentials_case.json", {"request": POTENTIALS_CASE, "result": p.json(), "rate_by_stat": by_stat})
+    dump(f"{cid}.potentials_case.json", {"request": POTENTIALS_CASE, "result": without_pool(p.json()), "rate_by_stat": by_stat})
     print(cid, "cubes ok", len(r.json()["rows"]), "rows, equipment delta", round(e.json()["delta_pct"], 3), "%")
 
 

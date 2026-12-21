@@ -300,3 +300,25 @@ describe("Artifacts tab: the table needs no cube meta, the potentials are part o
     expect(withMeta).toEqual(WITH_STAT_VALUES.map((x) => x.info.id).sort());
   });
 });
+
+describe("the character's stat values are calculated first (shared pool)", () => {
+  const progress = { stage: "calculating" as const, done: 12, total: 29, fraction: 0.4, part: "stats" as const, label: "Crit Rate %" };
+  it("Equipment compare shows the Stat values progress bar instead of the plain spinner while the stat rows are made", () => {
+    const common = { meta, metaStatus: IDLE_STATUS, state: blankEquip(), onState: noop, result: null, status: IDLE_STATUS };
+    const busy = strip(renderToString(<EquipmentView {...common} prepare={progress} />));
+    expect(busy).toContain('role="progressbar"');
+    expect(busy).toContain("Calculating stat values of your character: 12 of 29 rows");
+    expect(busy).toContain('aria-valuetext="12 of 29 rows"');
+    expect(busy).not.toContain("Comparing...");
+    const plain = strip(renderToString(<EquipmentView {...common} status={{ ...IDLE_STATUS, loading: true }} />));
+    expect(plain).toContain("Comparing...");
+    expect(plain).not.toContain('role="progressbar"');
+  });
+  it("Artifact potentials show it too (only when the table shows gains)", () => {
+    const art = fixtureFor("fp_mage").schema.artifacts as ArtifactSchema;
+    const st = setLine(art, setStar(art, emptyArtifacts(art), "book_of_ancient", 5), "pigs_ribbon", 0, { rarity: "Unique", stat: "Defense Penetration %" });
+    const html = strip(renderToString(<ArtifactTableView art={art} state={st} onState={noop} tables={STATIC_POTENTIAL_TABLES} result={null} status={IDLE_STATUS} onOpenCompanion={noop} equipped={[]} prepare={progress} />));
+    expect(html).toContain("Calculating stat values of your character: 12 of 29 rows");
+    expect(html).not.toContain("Calculating the potential gains...");
+  });
+});

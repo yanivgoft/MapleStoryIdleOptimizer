@@ -11,10 +11,13 @@ The engine does the maths (``engine.cubes`` / ``engine.equipment`` / ``engine.po
 Class capability = the sensitivity module's (``ClassEntry.supports_sensitivity``, ``registry.SENSITIVITY_CLASSES``): pricing comes from it.  Classes get their own
 potential / equipment stat -> sweep-key maps through ``STAT_TO_KEY_BY_CLASS`` (empty = the engine's FP-Mage / INT defaults).
 """
+import json
 import logging
 import math
 import threading
 
+from . import hint as hint_mod
+from . import pool as pool_mod
 from .cache import TTLCache, cache_key
 
 log = logging.getLogger("msi.features")
@@ -83,7 +86,7 @@ def split_body(body, keys):
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Cubes
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-CUBES_EXTRA_KEYS = ("gear", "only")
+CUBES_EXTRA_KEYS = ("gear", "only", "pool_hint")        # ``pool_hint``: the signed hint of api/hint.py (checked by ``PricingService.seed``, never validated here)
 
 
 def _validate_lines(raw, name, errors, stats, n):
@@ -265,7 +268,7 @@ def cubes_meta():
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Equipment compare
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-EQUIPMENT_EXTRA_KEYS = ("current", "new")
+EQUIPMENT_EXTRA_KEYS = ("current", "new", "pool_hint")
 
 
 def _validate_equip(raw, name, errors):
@@ -293,7 +296,7 @@ def validate_equipment_extras(extras):
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Artifact potentials
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-POTENTIALS_EXTRA_KEYS = ("potentials",)
+POTENTIALS_EXTRA_KEYS = ("potentials", "pool_hint")
 
 
 def validate_potentials_extras(extras):
@@ -371,41 +374,127 @@ def validate_artifact_lines(raw):
 # Pricing (expensive, cached)
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 class PricingService:
-    """The shared, cached pricing of a character: ``rates_context`` (stats part) and ``cubes_pricing`` (stats + cdr + summon_time parts).  Thread-safe; one
-    build at a time per kind (a second request for the same key waits for the first and then hits the cache)."""
+    """The shared, cached pricing of a character: ``rates_context`` (stats part) and ``cubes_pricing`` (stats part + the pricing model).  Thread-safe; one build at a time per kind
+    (a second request for the same key waits for the first and then hits the cache).  The character's STAT ROWS come from the shared ``pool`` (``api/pool.py``): the Stat values stream,
+    ``/cubes/prepare``, Equipment compare and the cube pricing all read the same flight instead of each running its own ``engine.sensitivity`` build."""
 
-    def __init__(self, ttl_s=600, rates_entries=32, pricing_entries=16, clock=None):
+    def __init__(self, ttl_s=600, rates_entries=32, pricing_entries=16, clock=None, pool=None, signer=None):
         kw = {} if clock is None else {"clock": clock}
         self.rates = TTLCache(rates_entries, ttl_s, **kw)
         self.pricing = TTLCache(pricing_entries, ttl_s, **kw)
         self.runners = TTLCache(pricing_entries, ttl_s, **kw)
+        self.ctxs = TTLCache(rates_entries, ttl_s, **kw)       # rates contexts by (class, character, Max MP % total): derived from a pool flight or SEEDED by a verified hint
+        self.plans = TTLCache(rates_entries, ttl_s, **kw)      # baseline plans (potion moment, phase placement) taken over from a verified hint
+        self.hints = TTLCache(rates_entries, ttl_s, **kw)      # issued hints
+        self.pool = pool if pool is not None else pool_mod.CharacterPool(0)         # (no pool = every build private: the pre-pool behaviour)
+        self.signer = signer                                    # api.hint.HintSigner; None = no hints issued, none accepted
         self._rates_lock = threading.Lock()
         self._pricing_lock = threading.Lock()
         self._runner_lock = threading.Lock()
         self.rates_builds = self.pricing_builds = 0           # (tests / diagnostics)
+        self.hints_seeded = 0
 
     # -- Sensitivity column H + the crit-cap facts ---------------------------------------------------------------------------------------------
     def rates_key(self, class_id, clean):
         return cache_key("rates", class_id, clean)
 
     def cached_rates(self, class_id, clean):
-        return self.rates.get(self.rates_key(class_id, clean))
+        hit = self.rates.get(self.rates_key(class_id, clean))
+        if hit is None:                                       # a verified hint of another instance may have seeded the context
+            hit = self.ctxs.get(self._ctx_key(class_id, clean, clean.get(pool_mod.MP_KEY)))
+            if hit is not None:
+                self.rates.put(self.rates_key(class_id, clean), hit)
+        return hit
+
+    def _ctx_key(self, class_id, clean, mp):
+        return cache_key("ctx", class_id, pool_mod.character_inputs(clean), pool_mod.normalize_mp(mp))
+
+    def _derive_ctx(self, entry, clean, sens):
+        ctx = {"rates": cubes.sweep_rates(sens), "total_dps": sens["baseline_total"], "content_type": sens.get("content_type"), "normal_weight": sens.get("normal_weight")}
+        ctx.update(_crit_facts(entry, clean))
+        return ctx
 
     def rates_context(self, entry, clean):
         key = self.rates_key(entry.id, clean)
-        hit = self.rates.get(key)
+        hit = self.cached_rates(entry.id, clean)
         if hit is not None:
             return hit
-        with self._rates_lock:
+        sens = pool_mod.stats_result(self.pool, entry, clean, clean.get(pool_mod.MP_KEY))          # the character's stat rows: the pool's (single flight), made here only when nobody has them
+        with self._rates_lock:                                                                    # (the context itself is built once per key)
             hit = self.rates.get(key)
             if hit is not None:
                 return hit
-            sens = entry.sensitivity(dict(clean), which=["stats"])
-            ctx = {"rates": cubes.sweep_rates(sens), "total_dps": sens["baseline_total"], "content_type": sens.get("content_type")}
-            ctx.update(_crit_facts(entry, clean))
+            ctx = self._derive_ctx(entry, clean, sens)
             self.rates_builds += 1
             self.rates.put(key, ctx)
+            self.ctxs.put(self._ctx_key(entry.id, clean, clean.get(pool_mod.MP_KEY)), ctx)
             return ctx
+
+    # -- cross-instance hints (api/hint.py) ---------------------------------------------------------------------------------------------------
+    def with_plan(self, entry, clean):
+        """``clean`` plus the baseline plan of a verified hint (``timeline_potion`` / ``timeline_hold``): the searches are not run again on this instance.  Without a hint: ``clean`` as it is
+        (the searches are memoised per process: ``engine/common/memokey.py``)."""
+        plan = self.plans.get(cache_key("plan", entry.id, pool_mod.character_inputs(clean)))
+        if plan is None:
+            return clean
+        return dict(clean, timeline_potion=plan["potion"], timeline_hold=hint_mod.tuplify(plan["hold"]))
+
+    def seed(self, entry, clean, mp, hint):
+        """Take over the context and plan of a hint THIS deployment issued for exactly this character (HMAC + class + character key + Max MP % total + revision), unless the instance
+        has them already.  Anything else - no signer, a forged / edited / foreign hint, a different character - is ignored: the request builds as if there were none.  True = seeded."""
+        if self.signer is None or hint is None:
+            return False
+        character = pool_mod.CharacterPool.character_key(entry.id, clean)
+        verified = self.signer.verify(hint, entry.id, character, pool_mod.normalize_mp(mp))
+        if verified is None:
+            return False
+        ctx, plan = verified
+        ckey, pkey = self._ctx_key(entry.id, clean, mp), cache_key("plan", entry.id, pool_mod.character_inputs(clean))
+        if self.ctxs.get(ckey) is None and isinstance(ctx, dict) and isinstance(ctx.get("rates"), dict) and ctx.get("total_dps"):
+            self.ctxs.put(ckey, ctx)
+            self.hints.put(ckey, hint)
+        if self.plans.get(pkey) is None and isinstance(plan, dict) and "potion" in plan and isinstance(plan.get("hold"), list):
+            self.plans.put(pkey, plan)
+        self.hints_seeded += 1
+        return True
+
+    def hint_for(self, entry, clean, mp=None):
+        """The signed hint of a character whose stat rows exist on this instance (the pool's finished flight, or a context already seeded), else None: nothing is built for it."""
+        if self.signer is None:
+            return None
+        mp = clean.get(pool_mod.MP_KEY) if mp is None else mp
+        ckey = self._ctx_key(entry.id, clean, mp)
+        hint = self.hints.get(ckey)
+        if hint is not None:
+            return hint
+        ctx = self.ctxs.get(ckey)
+        if ctx is None:
+            flight = self.pool.peek(entry.id, clean, mp)
+            if flight is None:
+                return None
+            sens = entry.sensitivity_assemble([(None, "base", flight.header), ("stats", "part", dict(data=flight.part))])
+            ctx = self._derive_ctx(entry, clean, sens)
+            self.ctxs.put(ckey, ctx)
+        plan = self.plans.get(cache_key("plan", entry.id, pool_mod.character_inputs(clean)))
+        if plan is None:
+            from engine import sensitivity
+            potion, hold = sensitivity.baseline_plan(entry.module, clean)                # (memoised: this instance has just searched it)
+            plan = {"potion": potion, "hold": json.loads(json.dumps(hold))}
+        hint = self.signer.issue(entry.id, pool_mod.CharacterPool.character_key(entry.id, clean), mp, ctx, plan)
+        if hint is not None:
+            self.hints.put(ckey, hint)
+        return hint
+
+    def _stub(self, ctx):
+        """A ``sensitivity`` result carrying what the pricing reads of the stats part (the rates, the Total DPS), built from a seeded context."""
+        return {"baseline_total": ctx["total_dps"], "normal_weight": ctx.get("normal_weight"), "content_type": ctx.get("content_type"),
+                "stats": {"rows": [{"key": k, "dps_gain": v} for k, v in ctx["rates"].items()]}}
+
+    def _seeded(self, entry, clean, mp):
+        """The seeded context of this character when this instance has no flight of its own (a hint stood in for the stat rows), else None."""
+        if self.pool.find(entry.id, clean, mp) is not None:
+            return None
+        return self.ctxs.get(self._ctx_key(entry.id, clean, mp))
 
     # -- the cube optimizer's Pricing ---------------------------------------------------------------------------------------------------------
     def pricing_key(self, class_id, clean, companion_pct, mp_pct=0.0):
@@ -417,14 +506,16 @@ class PricingService:
         hit = self.pricing.get(key)
         if hit is not None:
             return hit
+        # the MP % of the gear's lines is part of Total MP (the base MP is Total / (1 + MP %)); every stat with a non-linear response is priced on the real model by removal /
+        # replacement (``engine.cubes`` lines mode), so only the stat rates of the Sensitivity run are needed here (no cooldown table, no summoning-time table): the character's
+        # ``stats`` rows are the pool's (the Stat values stream / an Equipment compare of the same character has them already)
+        inputs = self.with_plan(entry, dict(clean, mp_pct_potentials=mp_pct))
+        seeded = self._seeded(entry, clean, mp_pct)
+        sens = self._stub(seeded) if seeded is not None else pool_mod.stats_result(self.pool, entry, clean, mp_pct)
         with self._pricing_lock:
             hit = self.pricing.get(key)
             if hit is not None:
                 return hit
-            # the MP % of the gear's lines is part of Total MP (the base MP is Total / (1 + MP %)); every stat with a non-linear response is priced on the real model by removal /
-            # replacement (``engine.cubes`` lines mode), so only the stat rates of the Sensitivity run are needed here (no cooldown table, no summoning-time table)
-            inputs = dict(clean, mp_pct_potentials=mp_pct)
-            sens = entry.sensitivity(dict(inputs), which=["stats"])
             return self._store_pricing(entry, key, inputs, sens)
 
     def _store_pricing(self, entry, key, inputs, sens):
@@ -433,17 +524,18 @@ class PricingService:
         self.pricing.put(key, pricing)
         return pricing
 
-    def prepare_events(self, entry, clean, companion_pct, mp_pct=0.0):
+    def prepare_events(self, entry, clean, companion_pct, mp_pct=0.0, cancel=None):
         """``POST .../cubes/prepare``: the first request of a Calculate builds the shared pricing (the Stat values rows + the pricing model, 6 - 17 s on FP Mage), so it is its own STREAM
-        (``engine.sensitivity.run_iter`` rows of the ``stats`` part as progress, then a ``stage`` event while the pricing model is built); the chunk requests that follow find it in the cache.
-        Yields engine events ``(part, kind, payload)``; the last one is ``done`` (``cached`` = the pricing was already there)."""
+        (the ``stats`` rows as progress - the pool's: followed when the Stat values page / another tab is making them, produced here otherwise - then a ``stage`` event while the pricing
+        model is built); the chunk requests that follow find it in the cache.  Yields engine events ``(part, kind, payload)``; the last one is ``done`` (``cached`` = the pricing was already there)."""
         key = self.pricing_key(entry.id, clean, companion_pct, mp_pct)
         if self.pricing.get(key) is not None:
             yield (None, "done", dict(done=0, total=0, cost_done=0.0, cost_total=0.0, t=0.0, cached=True))
             return
-        inputs = dict(clean, mp_pct_potentials=mp_pct)
+        inputs = self.with_plan(entry, dict(clean, mp_pct_potentials=mp_pct))
         collected, last = [], None
-        for event in entry.sensitivity_iter(dict(inputs), which=["stats"]):
+        seeded = self._seeded(entry, clean, mp_pct)
+        for event in (() if seeded is not None else pool_mod.stats_only_events(self.pool, entry, clean, mp_pct, cancel)):
             part, kind, payload = event
             if kind == "done":
                 last = payload
@@ -454,9 +546,8 @@ class PricingService:
         yield (None, "stage", dict(stage="pricing"))
         with self._pricing_lock:
             if self.pricing.get(key) is None:                 # (a concurrent chunk request may have built it meanwhile)
-                self._store_pricing(entry, key, inputs, entry.sensitivity_assemble(collected))
-        yield (None, "done", dict(last or {}, cached=False))
-
+                self._store_pricing(entry, key, inputs, self._stub(seeded) if seeded is not None else entry.sensitivity_assemble(collected))
+        yield (None, "done", dict(last or dict(done=0, total=0, cost_done=0.0, cost_total=0.0, t=0.0), cached=False))
 
     # -- Equipment compare: the character's model runner (the typed state, the empty-slot state ... are shared between edits of the two items) ---------------------------------------
     def equipment_runner(self, entry, clean):
@@ -469,7 +560,7 @@ class PricingService:
             if hit is None:
                 from engine import sensitivity
                 from engine.line_pricing import LineRunner
-                hit = LineRunner(sensitivity._Base(dict(clean), class_module=entry.module))
+                hit = LineRunner(sensitivity._Base(dict(self.with_plan(entry, clean)), class_module=entry.module))
                 self.runners.put(key, hit)
         return hit
 
@@ -584,7 +675,7 @@ def run_equipment(service, entry, clean, current, new):
     mapping = _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY
     out = equipment_exact(entry.module, clean, current, new, mapping, runner=service.equipment_runner(entry, clean))
     rbs = equipment.stat_rates(ctx["rates"], ctx["crit_rate_total"], ctx["ring_of_cycles_equipped"], ctx["book_of_ancient_equipped"], mapping)
-    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=False, timeline=_timeline_on(entry, clean), rate_by_stat=rbs)
+    return dict(out, class_id=entry.id, baseline_total=total, crit_rate_total=ctx["crit_rate_total"], crit_priced_as_crit_damage=False, timeline=_timeline_on(entry, service.with_plan(entry, clean)), rate_by_stat=rbs)
 
 
 def _timeline_on(entry, clean):
@@ -607,7 +698,7 @@ def run_potentials(service, entry, clean, state):
         elif art and art not in state:
             state[art] = {"star": s.get("star"), "lines": []}
     from engine import sensitivity as _sens
-    rows = _sens.potential_rows(entry.module, dict(clean), state, slots)           # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
+    rows = _sens.potential_rows(entry.module, dict(service.with_plan(entry, clean)), state, slots)           # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
     return {"class_id": entry.id, "baseline_total": total, "rows": rows}
 
 

@@ -190,6 +190,15 @@ placeholders "calculating..." / "not calculated" after a stop; the relative bars
 * **Cubes**: `CubesRunner` first runs `api.cubesPrepare` (`POST .../cubes/prepare`, the same events): "Preparing prices: 12 of 29 rows", then an indeterminate bar while the pricing model is built, then the usual "rows done / total"
   chunks (`RunState.prepare`); a server without that route (404 / 405) is skipped, any other failure stops the run like a failed chunk.
 
+## Shared character pool on the client (2026-12-21)
+
+The server makes a character's stat rows once for every tab (`api/README.md` "Shared character pool"); the page mirrors it so that switching tabs never asks again for what is in hand.  `lib/poolStore.ts` (`appPool`, React-free): finished PARTS of the stat values, the `stats` part keyed by the
+CHARACTER (the inputs without `artifact_stars`, `artifact_lines`, `companion_levels`, `companion_potential_lines_pct` - the server's `NON_MODEL_KEYS`; the Cubes tab's Max MP % lines stay in the key), every other part by the full request inputs; bounded (24 parts, least recently used out).
+`SensitivityLoader` (given the store by `useSensitivity`) takes over the wanted parts from it when ALL of them are there (no request, no flash; a part that is still missing means one request) and puts every part it finishes in.  The signed hint the server returns (`done` event of the stat-value / cube streams, `pool`
+of the equipment / potentials answers) is kept per class and character and added as `pool_hint` to the cube / equipment / potentials requests of the SAME character (`api.ts`), so another server instance can skip the stat rows; an input change makes it unused (the server checks it again).
+`usePooledStats` (Equipment compare, Artifact potentials): before their own request those tabs ask the stat-values stream for the character (`which=["stats"]`, through the server's pool) and show the Stat values page's progress bar ("Calculating stat values of your character: 12 of 29 rows") instead of the plain spinner;
+with the rows in the store (or in the server's pool) the step costs nothing and the request goes out at once.  Tests: `lib/poolStore.test.ts`, `lib/sensitivityLoader.pool.test.ts`, `api.pool.test.ts`, the progress cases of `components/CubeTabs.test.tsx`.
+
 ## Cubes, Equipment compare and artifact potentials
 
 Three views over `GET .../cubes/meta` + `POST .../cubes | equipment-compare | artifact-potentials` (see `api/README.md`).  They exist for the classes whose `status.stat_values` is true (the stat prices come from

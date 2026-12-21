@@ -12,8 +12,10 @@ import {
 } from "../lib/artifactPotentials";
 import { NONE_STAT, NOT_ROLLABLE_ON_ARTIFACTS, type CubesMeta } from "../lib/cubes";
 import type { RequestStatus } from "../lib/liveRequest";
-import { signedPct } from "../lib/sensitivity";
+import { signedPct, type SensProgress as Progress } from "../lib/sensitivity";
 import { useLive } from "../lib/useLive";
+import { usePooledStats } from "../lib/useSensitivity";
+import { SensProgress } from "./SensProgress";
 import type { ArtifactInfo, ArtifactSchema, ArtifactsState } from "../types";
 import { StatSelect } from "./CubesPanel";
 
@@ -49,6 +51,8 @@ interface ViewProps {
   /** the class's `status.stat_values` is still unknown or the potentials tables are still loading: nothing to say */
   stale?: boolean;
   pending?: boolean;
+  /** the character's stat values are being calculated first (the lines are priced on them): the same progress bar as the Stat values page instead of the plain spinner */
+  prepare?: Progress | null;
   onRetry?: () => void;
   onOpenCompanion: () => void;
   /** artifact ids equipped in the CURRENT content type (read-only here: they are chosen in the Calculator's "Equipped artifacts" section) */
@@ -250,7 +254,8 @@ export function ArtifactTableView(p: ViewProps) {
           </tbody>
         </table>
       </div>
-      {(p.status.loading || p.pending) && showGains && (
+      {p.prepare && showGains && <SensProgress progress={p.prepare} what="stat values of your character" />}
+      {!p.prepare && (p.status.loading || p.pending) && showGains && (
         <div className="sens-loading" role="status">
           <span className="spinner" aria-hidden="true" /> Calculating the potential gains...
         </div>
@@ -295,9 +300,11 @@ export function ArtifactTable({ classId, inputs, supported, active, meta, metaSt
   const payload = useMemo(() => potentialsRequest(art, state, tables), [art, state, tables]);
   const hasLines = Object.keys(payload).length > 0;
   const on = active && supported !== false && !metaStatus.unsupported && hasLines;
+  // the character's stat rows first (one stream with the Stat values page's progress; the server's shared pool makes them once for every tab): the potentials then answer at once
+  const stats = usePooledStats({ classId, inputs, active: on });
   const key = useMemo(() => (inputs && classId && hasLines ? JSON.stringify({ inputs, potentials: payload }) : ""), [inputs, classId, payload, hasLines]);
   const live = useLive<PotentialsResult>({
-    key: on ? key : "",
+    key: on && stats.ready ? key : "",
     group: classId ?? "",
     active: on,
     what: "artifact potentials",
@@ -315,8 +322,9 @@ export function ArtifactTable({ classId, inputs, supported, active, meta, metaSt
       result={hasLines ? live.result : null}
       status={live.status}
       gainsUnsupported={supported === false || metaStatus.unsupported}
-      stale={live.stale}
+      stale={live.stale || (on && !stats.ready && !!live.result)}
       pending={live.pending}
+      prepare={stats.loading ? stats.progress : null}
       onRetry={live.retry}
       onOpenCompanion={onOpenCompanion}
       equipped={equipped}
