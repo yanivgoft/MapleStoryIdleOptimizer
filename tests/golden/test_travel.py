@@ -4,6 +4,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+
+FACTOR_MODE = factor_mode.pin("extended")
 from engine.common.movement import estimate, pauses, CENTERS, RUSH, RUSHES, REACH
 from engine.common.timeline import PLAYERS
 

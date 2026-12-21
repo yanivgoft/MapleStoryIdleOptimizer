@@ -3,6 +3,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+
+FACTOR_MODE = factor_mode.pin("extended")
 from engine.common import content, factors
 from engine.classes import fp_mage
 

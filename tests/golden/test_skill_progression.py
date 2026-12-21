@@ -5,6 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+
+FACTOR_MODE = factor_mode.pin("extended")
 from engine.common import factors, timeline
 from engine.data import bishop
 

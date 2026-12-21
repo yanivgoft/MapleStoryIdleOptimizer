@@ -3,6 +3,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+
+FACTOR_MODE = factor_mode.pin("extended")
 from engine.encounter_replay import reach_delay_ms, replay
 from engine.common.factors import legacy_clamp
 

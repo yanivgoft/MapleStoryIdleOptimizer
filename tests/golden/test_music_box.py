@@ -3,6 +3,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+
+FACTOR_MODE = factor_mode.pin("extended")
 from engine.common.music_box import (Applications, MusicBox, debuff_chance,
                                      debuff_duration_factor, weapon_contacts, world_contacts)
 from engine.common.timed_artifacts import timer_factor

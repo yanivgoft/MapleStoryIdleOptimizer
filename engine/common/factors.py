@@ -23,6 +23,22 @@ def set_legacy_clamp(on):
     return prev
 
 
+# Workbook compatibility restores historical mechanics as well as the curve cap.
+# Use this separate override to compare curves with production mechanics.
+_CURVE_ONLY = False
+
+
+@contextmanager
+def curve_cap(on=True):
+    global _CURVE_ONLY
+    previous, _CURVE_ONLY = _CURVE_ONLY, on
+    try:
+        with legacy_clamp(False):
+            yield
+    finally:
+        _CURVE_ONLY = previous
+
+
 def legacy_clamp_enabled():
     return _LEGACY_CLAMP
 
@@ -83,7 +99,7 @@ def linear_factor(level, idx):
 
 def get_factor(level, idx):
     level = max(1, round(level))
-    if _LEGACY_CLAMP:
+    if _LEGACY_CLAMP or _CURVE_ONLY:
         return factor_table()[min(300, min(1000, level))][idx]
     if idx in LINEAR_CURVES:
         return linear_factor(level, idx)             # keeps its last slope past 1000 too (owner 2026-12-16: skill levels that high are never reached; no cap needed)
