@@ -34,7 +34,7 @@ DPS_ROW_ORDER = ["CELESTIAL_VISION", "LUNA_DIVIDE", "COSMIC_MATTER", "COSMIC_MAT
 # The basic attack (Celestial Vision III) is the 4th-job one: unlocked at level 100 and ABSENT below it, exactly like Hero's Raging Blow (no pre-100 basic attack data exists for any class).
 UNLOCK_LEVEL = {
     "CELESTIAL_VISION": 100,
-    "LUNA_DIVIDE": 100,                 # triggered by Basic Attack skills = Celestial Vision III (level 100), Equinox Cycle (45)
+    "LUNA_DIVIDE": 45,                  # HeroSkill 162020 grants ExtraSkillIndex 162021
     "COSMIC_MATTER": 35,
     "COSMIC_MATTER_BLAST": 35,
     "SOL_RUSH": 63,
@@ -162,8 +162,7 @@ STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 ROW_NOTES = {
     "CELESTIAL_VISION": "Basic attack from level 100 (absent below, like every class).  Damage chain = raw tiers 10/11/12/13/14/15 summed then x(1+m/100); +10 / +10 Boss Damage "
                         "(Lv111 / Lv124) is this row's own boss mastery.  Target count 6 + Basic Attack Target Increase (that input already includes the Lv64 mastery).",
-    "LUNA_DIVIDE": "FLAGGED: one Luna Divide (2 hits) per Celestial Vision III swing while Equinox Cycle is up (only Basic Attack skills trigger it; no other basic attack exists "
-                   "in this model).  Counted as a Basic Attack damage line ([Basic Attack Effect]); max targets 5 +2 (Lv49) +2 (Equinox Mastery) +1 (Master of the Sword); "
+    "LUNA_DIVIDE": "Equinox Cycle grants one Luna Divide (2 hits) per basic attack from level 45. Counted as a Basic Attack damage line ([Basic Attack Effect]); max targets 5 +2 (Lv49) +2 (Equinox Mastery) +1 (Master of the Sword); "
                    "Equinox Mastery sets its damage to 70 (idx 21), +40 % (Lv94); Master of the Sword's Final Damage is a 1 + pct/100 multiplier on THIS row only (user-confirmed target; "
                    "exact form assumed, x1.8 from Lv118 = 'boost by 80 %' read as +80 % of the boost).  Equinox Cycle's Attack and +16 Basic Attack Damage count at "
                    "full strength here (the row only exists while the Cycle is up); the +8 Final Damage is time-averaged like for every row.",

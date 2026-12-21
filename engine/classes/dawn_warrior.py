@@ -9,7 +9,7 @@ in-game skill text (``engine/data/dawn_warrior.py``, every displayed number repr
 
 Dawn Warrior specifics:
 
-* **Basic attack = Celestial Vision III** (level 100+, absent below like every class).  Equinox Cycle makes each swing trigger **Luna Divide**.
+* **Basic attack** follows the unlocked tier, reaching Celestial Vision III at 100.  Equinox Cycle makes each swing trigger **Luna Divide**.
 * **Timed buffs** (duty-cycle averages, cast on cooldown): Soul Elemental (Attack% + Soul Blessing; Soul Blessing II Crit Rate / Crit Damage; Soul Blessing III Final Damage), Equinox
   Cycle (Attack% + Master of the Sword's pp; Equinox Mastery's Basic Attack Damage; Master of the Sword's +8 % Final Damage), Elemental Harmony (Attack Speed).  Rows that only
   exist inside the Cycle (Luna Divide, Equinox Slash, enhanced Sol Rush) get the Cycle's Attack % and Basic Attack Damage at FULL strength, everything else the average.

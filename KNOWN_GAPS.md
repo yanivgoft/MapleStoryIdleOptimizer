@@ -1990,7 +1990,7 @@ Dawn Warrior (Cygnus Knight, STR main / DEX sub) is the first class that exists 
 live site data (`maplestoryidle.info`) has no Dawn Warrior rows: the ONLY source is the user's in-game text (character level 120, skill bonuses +67 / +67 / +81 / +121 = total levels 127 / 157 / 201 / 181).  The independent
 real-game check is `tests/golden/test_dawn_warrior_displayed.py`: every displayed number of the 11 active skills, the 16 passives and the cooldowns (51 values) is reproduced EXACTLY by the engine's own coefficient function
 `trunc_1dp(base x factor[idx][total level])` (the game truncates to 1 decimal): damage idx 12, basic attack / active buffs idx 21, passives idx 22, Call of Cygnus idx 23; every base is a round number.
-The kit is modelled from level 100 up like every other class (the basic attack, Celestial Vision III, is the 4th-job one: unlocked at 100, ABSENT below it exactly like Hero's Raging Blow; Luna Divide is a basic-attack effect, so it starts there too).
+Equinox Cycle grants Luna Divide at level 45. All Celestial Vision tiers count as basic attacks. The child operation changes at levels 72 and 110.
 
 **Treated as "already in the stat screen"** (the Inputs come from the in-game stat screen, which contains always-on passives and stat masteries; Hero's "Magic Critical pattern": only their Sensitivity level DELTA is modelled, as `PASSIVE_LEVELS` in the spec):
 Soul Speed (Attack Speed 5 + the Lv44 +7 pp mastery), Physical Training (Basic Attack Damage), Sword Mastery (Min Damage Multiplier), Divine Hand (Attack %), Inner Shout (Final Damage), Soul Pledge (Attack % + Crit Damage),

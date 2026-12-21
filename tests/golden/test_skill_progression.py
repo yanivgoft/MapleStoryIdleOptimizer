@@ -71,6 +71,14 @@ class Progression(unittest.TestCase):
                     actions = timeline.player_actions("blaze_wizard", inputs)
                     self.assertEqual(any(a["id"] == skill for a in actions), n == level)
 
+    def test_luna_divide_follows_cycle(self):
+        from engine.classes import dawn_warrior
+        for mode in ("Timeline", "Average"):
+            for level in (44, 45, 59, 60, 72, 99, 100, 110):
+                m = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=level,
+                                            timeline_mode=mode, timeline_hold=()))
+                self.assertEqual(m.luna_dps > 0, level >= 45, (mode, level))
+
     def test_early_basic_attacks(self):
         from engine import CLASSES
         from importlib import import_module
