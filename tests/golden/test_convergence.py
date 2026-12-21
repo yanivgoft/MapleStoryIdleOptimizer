@@ -67,7 +67,15 @@ class ProcRate(unittest.TestCase):
 
     def test_real_profiles(self):
         entries = DATA["proc_real"]
-        self.assertEqual({e["job"] for e in entries}, {"fp_mage", "ice_lightning_mage", "buccaneer", "corsair"})     # the classes with a timed proc
+        # These two comparisons include window alignment or a blended target
+        # count. Pin the counts as well as the ratio instead of assuming the
+        # stationary, branch-specific envelope used by the original profiles.
+        special = {("blaze_wizard", "ORBITAL_EXPLOSION"), ("marksman", "BOLT_SURPLUS")}
+        original = {"fp_mage", "ice_lightning_mage", "buccaneer", "corsair"}
+        self.assertEqual({e["job"] for e in entries}, original | {j for j, _ in special})
+        for job, passive in special:
+            self.assertEqual({e["content"] for e in entries if (e["job"], e["passive"]) == (job, passive)},
+                             set(C.CONTENTS))
         problems = []
         for job, content in sorted({(e["job"], e["content"]) for e in entries}):
             measured = C.proc_real(job, content)
@@ -75,11 +83,17 @@ class ProcRate(unittest.TestCase):
             if set(measured) != set(recorded):
                 problems.append(f"{job} / {content}: procs {sorted(measured)} != recorded {sorted(recorded)}")
                 continue
-            for key, (ratio, _, _) in measured.items():
+            for key, (ratio, timed, averaged) in measured.items():
                 e = recorded[key]
                 if abs(ratio - e["ratio"]) > e["tol"]:
                     problems.append(f"{job} / {content} / {key}: timed/averaged {ratio:.4f}, recorded {e['ratio']:.4f}")
-                if not 0.75 <= ratio <= 1.30:                              # today's envelope of the real profiles
+                if (job, key[0]) in special:
+                    with self.subTest(job=job, content=content, proc=key):
+                        self.assertGreaterEqual(timed, 0)
+                        self.assertGreater(averaged, 0)
+                        self.assertEqual(round(timed, 3), e["timed"])
+                        self.assertEqual(round(averaged, 3), e["averaged"])
+                elif not 0.75 <= ratio <= 1.30:
                     problems.append(f"{job} / {content} / {key}: {ratio:.3f} is outside the 0.75 .. 1.30 envelope")
         self.assertEqual(problems, [], "\n".join(problems))
 

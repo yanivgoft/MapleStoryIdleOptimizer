@@ -49,6 +49,14 @@ def build():
         totals = list(pool.map(total_entry, pairs))
         procs = [e for chunk in pool.map(proc_entry, pairs) for e in chunk]
     for e in procs:
+        if e["passive"] == "ORBITAL_EXPLOSION":
+            e["reason"] = ("Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. "
+                           "Average uses duty cycle and a steady attack rate, so burst placement changes the ratio.")
+            continue
+        if e["passive"] == "BOLT_SURPLUS":
+            e["reason"] = ("Timed arrows use branch-specific targets and a shared 100 ms cooldown and queue. "
+                           "Average uses one blended enemy-hit rate for both branches, even for absent normal targets.")
+            continue
         e["reason"] = ("timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); "
                        "the averaged value is X / (1 + ICD x X) with X = chance x attacks per second")
     regular = [dict(chance=c, rate=r, icd=i, gap=round(C.proc_gap_regular(c, r, i), 4))
