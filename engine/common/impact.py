@@ -13,6 +13,7 @@ def impact_time(key, skill, event):
 # need a separate clock. Only the second hit of each split pair is queued.
 DELAY_MS.update({
     **{("MAGIC_CRASH", skill): 900 for skill in (14040, 24040, 34040)},
+    ("ANGEL_RAY_BOSS_PROC", 64020): 200,
     ("DIVINE_MARK_DETONATION", 24020): 700,
     ("GUNGNIRS_DESCENT", 34020): 600,
     ("BLIZZARD", 44030): 1000,

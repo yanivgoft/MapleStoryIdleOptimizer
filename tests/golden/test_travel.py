@@ -9,6 +9,17 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_bishop_child_contacts(self):
+        from engine.classes import bishop
+        m = bishop.model(dict(bishop.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+        rows = m.probe["rows"]
+        t = m.content.timeline
+        self.assertEqual(next(a["events"] for a in t.actions if a["id"] == 64010), [500])
+        first = {c.skill: c.events[0] for c in reversed(t.casts) if c.events}
+        self.assertEqual(rows["BAHAMUT"][1][0][0], first[64060] + 5500)
+        self.assertEqual(rows["GENESIS"][1][0][0], t.queue_time(64030, first[64030]))
+        self.assertEqual(rows["ANGEL_RAY_BOSS_PROC"][1][0][0], rows["ANGEL_RAY"][1][0][0] + 200)
+
     def test_storm_icd_is_conditional_on_activation(self):
         from engine.common.passive import storm_hits
         rules = dict(duration=15, trigger_chance=.5, icd=.5)

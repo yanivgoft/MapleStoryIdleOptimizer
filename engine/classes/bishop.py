@@ -455,6 +455,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "BAHAMUT":
+                self.periodic_counts = {key: rate / s["hits"] * self.fight_duration}
             skill_dps[key] = self.blend_branches(key, s, rate * hd)
 
         # ---- Triumph Feather: bespoke two-stage steady-state proc; R = the character's total attack rate ----

@@ -278,6 +278,9 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] == 64010:
+            # Only tick 500[1] deals damage. The other seven drive effects.
+            row = dict(row, events=[500])
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 

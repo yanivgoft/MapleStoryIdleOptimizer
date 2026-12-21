@@ -50,7 +50,7 @@ def persistent_hits(model, actions, events, split, end):
                 reserve = eruption["reserve_ms"]
                 if fire + reserve < end and not fire < split <= fire + reserve:
                     result[eruption["row"]].append(fire + reserve)
-            delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else 0
+            delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500}.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
                 if delay and hit - delay < split <= hit:
                     continue
