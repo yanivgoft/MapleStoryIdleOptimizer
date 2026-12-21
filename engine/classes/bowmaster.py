@@ -454,6 +454,8 @@ class _Model(model_mod.ModelBase):
 
         # ---- Damage rows ----
         self.periodic_counts = {}
+        self.bow_rates = {}
+        self.bow_basic_targets = arrow_stream_targets
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -463,10 +465,12 @@ class _Model(model_mod.ModelBase):
             hd = self.skill_hit(s)
             proc_prob = 1 - (1 - s.get("proc_chance", 100) / 100) ** 1
             if key == "FINAL_ATTACK_BOW":
+                self.bow_rates[key] = (proc_prob * trig_attacks_total, proc_prob * trig_enemy_rolls)
                 # no ICD: expected procs per attack = c (one enemy) or c x N (every enemy hit rolls); each proc hits only the enemy it rolled for
                 skill_dps[key] = self.branch_blend(key, proc_prob * trig_attacks_total, proc_prob * trig_enemy_rolls, hd, 0, 0, 1)
                 continue
             if key == "FLASH_MIRAGE":
+                self.bow_rates[key] = (flash_mirage_rate(fm_x_boss), flash_mirage_rate(fm_x_normal))
                 skill_dps[key] = self.branch_blend(key, s["hits"] * flash_mirage_rate(fm_x_boss), s["hits"] * flash_mirage_rate(fm_x_normal),
                                                    hd * proc_prob, 0, 0, s["targets"])
                 continue
@@ -480,6 +484,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("QUIVER_CARTRIDGE", "ENCHANTED_QUIVER_DRAIN"):
+                self.bow_rates[key] = (rate * proc_prob, rate * proc_prob)
             if key in ("PHOENIX", "ARROW_PLATTER"):
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
             skill_dps[key] = self.branch_blend(key, rate, rate, hd * proc_prob, s.get("mastery_boss", 0), s.get("mastery_normal", 0),

@@ -206,6 +206,9 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    if getattr(model, "bow_rates", None):
+        from .archer import bow_hits
+        bow = bow_hits(model, t, ticks, split, end)
     if hasattr(model, "bat_roll"):
         from .passive import bat_contacts
         bats = bat_contacts(model, t, split, end)
@@ -236,6 +239,13 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key in getattr(model, "bow_rates", {}):
+            boss_rate, normal_rate = model.bow_rates[key]
+            samples.extend(sorted((at, p * impact_weight(at)) for at, p in bow[key, False]))
+            procs[key] = dict(boss=sum(p for _, p in bow[key, False]), normal=sum(p for _, p in bow[key, True]))
+            boss = sum(w for _, w in samples) * 1000 / (boss_rate * max(1, base - split)) if boss_rate else 0.
+            normal = (sum(p * impact_weight(at) for at, p in bow[key, True]) * 1000 /
+                      (normal_rate * (split or base))) if normal_rate else 0.
         elif key in ("SHADOW_BAT", "BAT_EXPLOSION") and hasattr(model, "bat_roll") and model.unlocked(key):
             procs[key] = {branch: sum(p for _, p in hits) for branch, hits in bats.items()}
             samples.extend((at, p * impact_weight(at)) for at, p in bats["boss"])

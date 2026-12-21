@@ -9,6 +9,11 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_quiver_resamples_speed(self):
+        from engine.common.archer import quiver
+        t = SimpleNamespace(snapshot=lambda at: (150 if at >= 1000 else 0,), motion=None)
+        self.assertEqual(list(quiver(t, 2200)), [(1000, 1000), (1600, 1600)])
+
     def test_phoenix_first_hit_and_turret_ticks(self):
         from engine.classes import bowmaster
         m = bowmaster.model(dict(bowmaster.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
