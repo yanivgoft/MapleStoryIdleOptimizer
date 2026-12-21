@@ -470,6 +470,8 @@ class _Model(model_mod.ModelBase):
             T = fight_duration
             if key == "EQUINOX_SLASH":
                 rate = s["hits"] * (slash_casts / T if fixed_duration_active else slash_casts)
+                if self.content.timeline:
+                    self.conditional_cast_counts = {key: rate * T / s["hits"]}
             elif status_on and key in ENGINE_N:
                 per_cast = s["hits"] * (fight_mod.ticks(fight.capped_window(window), icd) if icd else 1)
                 rate = per_cast * (E_FS[key] if key in D.STATUS_FS_KEYS else ENGINE_N[key]) / T * s["share"]

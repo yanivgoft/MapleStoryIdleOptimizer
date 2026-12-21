@@ -13,6 +13,32 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_slash_requires_cycle_and_spends_a_cast(self):
+        from engine.classes import dawn_warrior
+        from engine.common.equinox import project
+        for level in (102, 103, 125, 126):
+            for bonus in (0, 60):
+                m = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=level,
+                                            buff_duration_increase_pct=bonus, timeline_hold=(),
+                                            timeline_potion=None, total_mp=1000000,
+                                            companion_choice="Bishop", companion_level=10))
+                t = m.content.timeline
+                windows, _ = project(t, level, 0, t.duration)
+                casts = [c for c in t.casts if c.skill == 164030]
+                self.assertEqual(bool(casts), level >= 103)
+                self.assertEqual(m.event_rows["EQUINOX_SLASH"][0] > 0, bool(casts))
+                if casts:
+                    action = next(a for a in t.actions if a["id"] == 164030)
+                    self.assertEqual(action["cd"], 7700 if level >= 126 else 11000)
+                    self.assertGreater(action["cost"], 0)
+                    for c in casts:
+                        self.assertTrue(any(a <= c.start < b for a, b in windows))
+                        self.assertEqual(c.cost, action["cost"])
+                    for a, b in zip(casts, casts[1:]):
+                        self.assertGreaterEqual(b.start - a.start, action["cd"])
+                    for a, b in zip(t.casts, t.casts[1:]):
+                        self.assertGreaterEqual(b.start, a.release)
+
     def test_luna_uses_funded_arrivals(self):
         from engine.classes import dawn_warrior
         from engine.common.equinox import project

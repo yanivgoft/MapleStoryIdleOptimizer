@@ -99,6 +99,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     tick = interval if capacity and recovery else end + 1
     check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
+    states = {}
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
     for index, span in enumerate(haste):
         windows[("support", index)] = span
@@ -146,6 +147,11 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
             waits = False
+            if "requires_state" in row:
+                begin, expiry = states.get(row["requires_state"], (0, 0))
+                if time >= expiry:
+                    continue
+                at = max(at, begin)
             if group in holds:
                 floors = holds[group]
                 done = made.get(group, 0)
@@ -183,6 +189,11 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped))
             ready[group] = time + row["cd"]
             made[group] = made.get(group, 0) + 1
+            if events and "grants_state" in row:
+                delay, duration = row["grants_state"]
+                edges = sorted({edge for a, b, _ in windows.values() for edge in (a, b)})
+                begin = queued_time(delay, events[0], lambda at: speed_at(now, windows.values(), at), edges)
+                states[row["id"]] = (begin, begin + ms(duration * (1 + bdi / 100)))
             buff = EFFECTS.get(row["id"], {}).get("AttackSpeed")
             if buff and events:
                 windows[group] = (events[0], events[0] + ms(buff[1] * (1 + bdi / 100)), buff[0])
@@ -293,7 +304,7 @@ def events_per_cast(job, key):
 def player_actions(job, inputs):
     level = inputs["level"]
     mastered = class_cooldowns(job, int(level))
-    kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"])]
+    kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"] or s["id"] in player.REQUIRES_STATE)]
     basic = next((s for s in reversed(kit) if s["basic"]), None)
     # Always cast the self buffs first (user, 2026-12-16: no table-order rotation), preserving table order within each tier.
     kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
@@ -306,6 +317,13 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] in player.REQUIRES_STATE:
+            row = dict(row, requires_state=player.REQUIRES_STATE[row["id"]])
+        if row["id"] in player.GRANTS_STATE:
+            delay, spec = player.GRANTS_STATE[row["id"]]
+            unlock, multiplier = spec["duration_mastery"]
+            duration = spec["duration"] * (multiplier if level >= unlock else 1)
+            row = dict(row, grants_state=(delay, duration * 1000))
         mastery = player.MASTERY_ANIMATION.get(row["id"])
         if mastery and level >= mastery[0]:
             alt = next(a for a in PLAYERS[job] if a["id"] == mastery[1])

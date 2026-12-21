@@ -1,6 +1,6 @@
 """Event projection for Dawn Warrior, independent of DPS pricing."""
 from ..data import dawn_warrior as data
-from .timeline import queued_time
+from .timeline import queued_time, ms
 
 
 def project(clock, level, split, end):
@@ -14,7 +14,7 @@ def project(clock, level, split, end):
     _, _, travel = max(row for row in data.LUNA_TRAVEL if row[0] <= level)
     spec = data.EQUINOX_CYCLE
     unlock, multiplier = spec["duration_mastery"]
-    duration = round(1000 * spec["duration"] * (multiplier if level >= unlock else 1) * (1 + clock.bdi / 100))
+    duration = ms(1000 * spec["duration"] * (multiplier if level >= unlock else 1) * (1 + clock.bdi / 100))
 
     def queued(at, delay):
         return queued_time(delay, at, lambda t: clock.snapshot(t)[0], clock.speed_changes)

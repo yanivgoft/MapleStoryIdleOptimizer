@@ -339,6 +339,7 @@ def project(model, inputs):
             expected = rates * model.fight_duration if key == basic else model.engine_n.get(key)
             if periodic_count is not None:
                 expected = periodic_count
+            expected = getattr(model, "conditional_cast_counts", {}).get(key, expected)
             if expected is None:
                 expected = model.fight.non_buff_casts(a["cd"] / 1000)
             if expected <= 0:
