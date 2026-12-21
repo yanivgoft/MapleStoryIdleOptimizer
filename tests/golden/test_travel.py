@@ -9,6 +9,14 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_phoenix_first_hit_and_turret_ticks(self):
+        from engine.classes import bowmaster
+        m = bowmaster.model(dict(bowmaster.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+        casts = m.content.timeline.casts
+        first = next(c for c in casts if c.skill == 73030)
+        self.assertEqual(m.probe["rows"]["PHOENIX"][1][0][0], first.events[0] + 2100 + 500)
+        self.assertGreater(len(m.probe["rows"]["ARROW_PLATTER"][1]), 100)
+
     def test_hurricane_mastery_replaces_channel(self):
         from engine.common.timeline import player_actions
         for level, length, hits in ((133, 5000, 20), (134, 8000, 35)):

@@ -453,6 +453,7 @@ class _Model(model_mod.ModelBase):
             return 1 / cycle
 
         # ---- Damage rows ----
+        self.periodic_counts = {}
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -479,6 +480,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("PHOENIX", "ARROW_PLATTER"):
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             skill_dps[key] = self.branch_blend(key, rate, rate, hd * proc_prob, s.get("mastery_boss", 0), s.get("mastery_normal", 0),
                                                s["targets"])
         self.skill_dps = skill_dps

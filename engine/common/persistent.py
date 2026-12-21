@@ -50,7 +50,16 @@ def persistent_hits(model, actions, events, split, end):
                 reserve = eruption["reserve_ms"]
                 if fire + reserve < end and not fire < split <= fire + reserve:
                     result[eruption["row"]].append(fire + reserve)
-            delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500}.get(key, 0)
+            if key == "ARROW_PLATTER":
+                # 73041 queues 100 ms/m at the projectile. Approximate its
+                # distance with the player's gap until we know turret position.
+                motion = model.content.timeline.motion
+                for fire in periodic_hits(start, interval, duration, end):
+                    hit = fire + (int(motion.distance(fire) / 10) if motion else 0)
+                    if hit < end and not fire < split <= hit:
+                        result[key].append(hit)
+                continue
+            delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500, "PHOENIX": 500}.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
                 if delay and hit - delay < split <= hit:
                     continue
