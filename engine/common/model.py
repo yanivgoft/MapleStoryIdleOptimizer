@@ -107,7 +107,9 @@ class ModelBase:
             if auto_box and self.boss_plan is not None:
                 spread = {"World Boss": 1450, "Weapon Dungeon": 1500}.get(self.content_type, 0)
                 trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers), spread)
-                self.notes.append("Old Music Box uses estimated debuff contacts. Optional hits use estimated buff coverage and may be skipped for better damage.")
+                self.notes.append("Old Music Box uses estimated debuff contacts. " + (
+                    "Some voluntary hits are skipped for better damage." if avoid else
+                    "Avoidable hits are taken only to extend buff uptime."))
         pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
         if self.content.timeline:
             self.content.timeline.music_box = pre.music_box
