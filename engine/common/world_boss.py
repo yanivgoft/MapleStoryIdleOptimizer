@@ -213,13 +213,18 @@ class Golem:
             return base * (both if entry else single if not removed else both - single)
         return gain
 
-    def damage_window(self, player_dps):
+    def damage_window(self, player_dps, *, attack_at=None, average=0.):
         """Player damage inside a half-open interval in seconds, including uniform rows."""
         times = sorted(self.landed)
         prefix = [0.]
+        # Optional second integral gives damage gained per additional
+        # Attack point. Untimed rows retain the mean Attack denominator.
         for at in times:
-            prefix.append(prefix[-1] + self.landed[at])
-        uniform = max(0., player_dps - prefix[-1])
+            amount = self.landed[at]
+            if attack_at:
+                amount /= 100 + attack_at(at)
+            prefix.append(prefix[-1] + amount)
+        uniform = max(0., player_dps - sum(self.landed.values())) / (100 + average) if attack_at else max(0., player_dps - prefix[-1])
 
         def damage(start, stop):
             a, b = round(start * 1000), round(stop * 1000)

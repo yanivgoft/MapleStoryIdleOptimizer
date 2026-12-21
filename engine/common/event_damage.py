@@ -316,6 +316,23 @@ def project(model, inputs):
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
         if golem:
             damage = golem.damage_window(model.pb_total)
+            average = model.comp_host["attack_bucket_avg"]
+            fixed = average - sum(v for k, v in baseline if k == "Attack") - pre.charm_avg
+
+            def attack_at(at):
+                active = sum(v for k, _, v in t.active(at) if k == "Attack")
+                charm = pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
+                return fixed + active + charm + (pre.music_box.delta(at) if pre.music_box else 0)
+
+            # Most trial builds have no Attack support. Construct the
+            # second prefix only if a companion grants Attack on a hit.
+            attack_prefix = None
+            def attack_window(a, b):
+                nonlocal attack_prefix
+                if attack_prefix is None:
+                    attack_prefix = golem.damage_window(model.pb_total, attack_at=attack_at, average=average)
+                return attack_prefix(a, b)
+            model.comp_host["attack_window"] = attack_window
             model.comp_host.update(golem_cases=golem.cases, damage_window=damage,
                                    dispel_gain=golem.dispel_gain, half_hp=half_hp_clock(model.content.stage, damage, end))
     if model.comp_host and cr:

@@ -96,7 +96,7 @@ class BishopSupportTests(unittest.TestCase):
                 def window(a, b):
                     self.assertLessEqual(b, 75.000001)
                     return float(a <= at < b)
-                return run(dict(h, damage_window=window), "Bishop", 2, 12, pin=(summon, 0))
+                return run(dict(h, damage_window=window, attack_window=None), "Bishop", 2, 12, pin=(summon, 0))
             before, after = hit(stop - .01), hit(stop + .01)
             self.assertEqual(before["own_boss_dps"], after["own_boss_dps"])
             if summon == 6:
@@ -190,6 +190,10 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual(damage(1, 2), 310)
         self.assertEqual(damage(2, 3), 610)
         self.assertEqual(damage(0, 10), 1000)
+        points = Golem.damage_window(clock, 100, attack_at=lambda at: 100 if at == 2000 else 0, average=25)
+        self.assertAlmostEqual(points(1, 2), 300 / 100 + 10 / 125)
+        self.assertAlmostEqual(points(2, 3), 600 / 200 + 10 / 125)
+        self.assertAlmostEqual(points(0, 10), 6.8)
 
     def test_equipped_matches_comparison(self):
         for summon in (0, 28):

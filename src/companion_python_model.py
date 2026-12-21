@@ -717,9 +717,13 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         # player uplift
         pl = h["player_boss"] if branch == "b" else h["player_norm"]
 
-        def player_ratio():
+        def player_ratio(at_interval=None):
             rp = ratios("p", branch)
-            core_p = (((1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)) * rp["fdR"] * rp["crR"]
+            attack = (1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)
+            if at_interval and rp["atk"] and h.get("attack_window"):
+                a, b, amount = at_interval
+                attack = 1 + rp["atk"] * h["attack_window"](a, b) / amount
+            core_p = (attack * rp["fdR"] * rp["crR"]
                       * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
             timed_haste = (getattr(h.get("timeline"), "support_start", None) is not None or
                            (choice == "Bishop" and getattr(h.get("timeline"), "bishop", None)))
@@ -734,7 +738,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             edges = sorted(boundaries)
             uplift = 0.
             for moment, stop in zip(edges, edges[1:]):
-                uplift += window(s + moment, s + stop) * (player_ratio() - 1)
+                amount = window(s + moment, s + stop)
+                if amount > 0:
+                    uplift += amount * (player_ratio((s + moment, s + stop, amount)) - 1)
             moment = None
         else:
             uplift = pl * W * (player_ratio() - 1) * tf
