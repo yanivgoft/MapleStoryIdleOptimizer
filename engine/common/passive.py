@@ -203,3 +203,16 @@ def rage_hits(clock, level, split, end):
         if hit < end and not release < split <= hit:
             hits.append(hit)
     return (), tuple(hits)
+
+
+def serpent_windows(clock, level, split, end, duration, boss_factor):
+    """SerpentMark overrides itself on the same target. It cannot follow a phase change."""
+    _, arrivals = rage_hits(clock, level, split, end)
+    spans = []
+    for at in arrivals:
+        stop = min(split, at + duration) if at < split else min(end, at + round(duration * boss_factor))
+        if spans and at < spans[-1][1]:
+            spans[-1] = (spans[-1][0], max(stop, spans[-1][1]))
+        elif at < stop:
+            spans.append((at, stop))
+    return tuple(spans)

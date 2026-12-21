@@ -60,6 +60,7 @@ def defense_factor(defense, penetration):
 class Golem:
     def __init__(self, model, peach, end, silver=None, reset=None):
         self.lava = None
+        self.taken_spans = getattr(model, "timed_taken", ((),))[0]
         self.reset = reset
         self.silver = silver
         self.end = end
@@ -101,7 +102,7 @@ class Golem:
         attack = defense = regular
         if self.peach:
             other = sum(v for k, _, v in self.timing.active(at) if k == "Weakness")
-            skill_weakness = bool(other)
+            skill_weakness = bool(other) or any(a < at < b for a, b in self.taken_spans)
             if self.reset:
                 other += self.reset.value(at)
             if self.silver:

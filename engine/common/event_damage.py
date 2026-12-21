@@ -119,6 +119,8 @@ def project(model, inputs):
         mp = t.balances[bisect_right(amp_times, at) - 1][1] if amp_times and amp_times[0] <= at else t.capacity
         return 1.0 if 100 * mp >= amp_rule[0] * t.capacity else 1 / (1 + amp_rule[2] / 100)
 
+    timed_taken = getattr(model, "timed_taken", None)
+
     def impact_weight(at, *, drain=False):
         effects = [(k, v) for k, _, v in t.active(at)]
         skill_weakness = any(k == "Weakness" and v for k, v in effects)
@@ -136,6 +138,19 @@ def project(model, inputs):
         if poison and not drain:
             weight *= poison.factor(at)
         boss = at >= split
+        if timed_taken:
+            spans, amount, mean = timed_taken
+            # The parent hit precedes its debuff. Replace only the mean
+            # already present in this branch, preserving other damage terms.
+            marked = any(start < at < stop for start, stop in spans)
+            skill_weakness |= marked
+            if model.monster_type == "pvp":
+                weight *= 1 + amount * marked / 100
+            else:
+                boss_branch = boss and model.monster_type != "normal"
+                bonus = (model.boss_damage + model.art_boss_damage if boss_branch
+                         else model.normal_damage + model.art_normal_damage)
+                weight *= 1 + (amount * marked - mean) / (100 + bonus + model.monster_dmg_bonus)
         if critical:
             weight *= critical.factor(at, boss and model.monster_type != "normal", key == basic)
         if horn:

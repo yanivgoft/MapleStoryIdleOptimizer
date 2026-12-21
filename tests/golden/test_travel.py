@@ -13,6 +13,26 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_serpent_mark_is_a_target_debuff(self):
+        from engine.common.passive import serpent_windows
+        from engine.classes import buccaneer
+        clock = SimpleNamespace(casts=[SimpleNamespace(skill=114020, start=s) for s in (0, 2000, 6000)])
+        self.assertEqual(serpent_windows(clock, 117, 6000, 12000, 5000, .47),
+                         ((900, 6000), (6900, 9250)))
+        for bonus in (0, 60):
+            m = buccaneer.model(dict(buccaneer.defaults("World Boss"), level=200,
+                                     buff_duration_increase_pct=bonus, timeline_hold=(), _probe=True))
+            spans, amount, mean = m.timed_taken
+            start, end = spans[0]
+            self.assertEqual(end - start, 5000)
+            self.assertEqual(start, m.impact_samples["SEA_SERPENTS_RAGE"][0][0][0])
+            weight = m.probe["weight"]
+            bucket = 100 + m.boss_damage + m.art_boss_damage + m.monster_dmg_bonus - mean
+            self.assertAlmostEqual(weight(start + 1, "HOOK_BOMBER") / weight(start, "HOOK_BOMBER"),
+                                   1 + amount / bucket)
+            self.assertAlmostEqual(weight(end - 1, "HOOK_BOMBER") / weight(end, "HOOK_BOMBER"),
+                                   1 + amount / bucket)
+
     def test_rage_uses_activation_once_and_drops_reserved_hits_on_phase_change(self):
         from engine.common.passive import rage_hits
         from engine.classes import buccaneer

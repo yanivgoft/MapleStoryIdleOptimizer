@@ -301,10 +301,21 @@ class _Model(model_mod.ModelBase):
 
         self.crit_rate_bonus = 0.0
         self.crit_damage_bonus = 0.0
-        # Sea Serpent's Rage Assault Mark: +15% x f21 damage taken for 5s (x (1+BDI)) per Octopunch cast.
+        # SerpentMark is a debuff. Only the frozen workbook extends it with BDI.
         sw = D.SSR_WEAKEN
         ssr_weaken_pct = coeff_pct(sw["base"], sw["fidx"], True, sw["step"]) if unlocked("SSR_WEAKEN") else 0.0
-        self.monster_dmg_bonus = ssr_weaken_pct * min(1.0, sw["duration"] * (1 + buff_duration_increase_pct / 100) / eff_cooldown(octopunch_cooldown, True))
+        duration = sw["duration"] * (1 + buff_duration_increase_pct / 100 if factors.legacy_clamp_enabled() else 1)
+        self.monster_dmg_bonus = ssr_weaken_pct * min(1.0, duration / eff_cooldown(octopunch_cooldown, True))
+        if ssr_weaken_pct and ct.timeline and not factors.legacy_clamp_enabled():
+            from ..common.passive import serpent_windows
+            split = round(1000 * ct.boss_appear)
+            end = round(1000 * fight_duration)
+            factor = content_mod.boss_stun_factor(content_type, ct.resist_ignore) if content_type == "Breakthrough" else 1.
+            spans = serpent_windows(ct.timeline, level, split, ct.timeline.duration, round(duration * 1000), factor)
+            # Preserve the existing branch bucket for untimed rows and the companion.
+            uptime = sum(max(0, min(b, end) - a) for a, b in spans) / end
+            self.monster_dmg_bonus = ssr_weaken_pct * uptime
+            self.timed_taken = (spans, ssr_weaken_pct, self.monster_dmg_bonus)
         ssr_monster_dmg_bonus = self.monster_dmg_bonus      # (+ Peach Tree / Silver Pendant once the artifact effects are known, below)
 
         # ---- Engine pass 1: the buff schedule (independent of the skill weights) ----
