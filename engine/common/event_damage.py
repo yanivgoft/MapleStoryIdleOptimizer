@@ -233,6 +233,9 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key == "TRIUMPH_FEATHER" and getattr(model, "triumph_feather", None):
+            from .feather import feather
+            boss, normal, procs[key] = feather(model, t, ticks, split, base, end, impact_weight, samples)
         elif key == "STORM_BRINGER" and getattr(model, "sb_up", 0):
             from .passive import storm_bringer
             boss, normal, procs[key] = storm_bringer(model, t, split, base, end, impact_weight, samples)

@@ -9,6 +9,20 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_feather_refresh_gap(self):
+        from engine.common.feather import rolls
+        attacks = [(0, 1), (18000, 1), (18100, 2), (18300, 3), (18400, 3)]
+        self.assertEqual(sorted(rolls(attacks, (1, 1, 18000, 17800, False), 0)),
+                         [(18000, 1, False), (18100, 1, False), (18400, 1, False)])
+
+    def test_feather_grant_and_per_target_lock(self):
+        from engine.common.feather import rolls
+        attacks = [(0, 1), (399, 1), (400, 1), (500, 3), (1399, 1), (1400, 1), (10400, 1)]
+        self.assertEqual(list(rolls(attacks, (1, 1, 18000, 10000, True), 0)),
+                         [(400, 1, True), (400, 1, False), (1400, 1, False), (500, 2, False)])
+        self.assertEqual(list(rolls([(0, 1), (400, 1), (500, 1)], (.5, .5, 18000, 10000, False), 500)),
+                         [(400, .25, False), (500, .25, False)])
+
     def test_feather_masteries(self):
         from engine.classes import bishop
         from engine.common.factors import legacy_clamp
