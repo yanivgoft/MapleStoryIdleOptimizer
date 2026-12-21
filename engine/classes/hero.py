@@ -137,7 +137,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -151,7 +151,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.RAGING_BLOW_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.RAGING_BLOW_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack, Advanced Final Attack, Maple Hero): own coefficients only, no independent DPS ----
         fa, afa = D.FINAL_ATTACK, D.ADVANCED_FINAL_ATTACK
@@ -167,12 +167,12 @@ class _Model(model_mod.ModelBase):
             final_attack_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.FINAL_ATTACK_RAGING_BLOW_SHARE
             if unlocked("FINAL_ATTACK_HELPER") else 0.0
         )
-        raging_blow_mastery_damage = gated(D.RAGING_BLOW_MASTERY)
-        self.raging_blow_mastery_boss_damage = raging_blow_mastery_boss_damage = gated(D.RAGING_BLOW_BOSS_MASTERY)
+        raging_blow_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.RAGING_BLOW_MASTERY)
+        self.raging_blow_mastery_boss_damage = raging_blow_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.RAGING_BLOW_BOSS_MASTERY)
         raging_blow_pct = self.skill_coefficient_base * (1 + raging_blow_mastery_damage / 100) + raging_blow_final_attack_addition
-        raging_blow_targets = 6 + basic_attack_target_increase
+        raging_blow_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.RAGING_BLOW_HITS
-        raging_blow_hits = hits1 if level >= hits_lvl else hits0
+        raging_blow_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Attack% bucket: Combo Attack (steady-state max stacks) + Spirit Blade (duty-cycle) ----
         self.combo_stacks = combo_stacks = 8 if level >= 118 else (7 if level >= 110 else 5)
@@ -435,6 +435,13 @@ class _Model(model_mod.ModelBase):
                 norm_pct=self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus,
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
+            from ..common.linked_passives import enrage
+            enrage(comp_host, fight.eff_duration(efd["duration"]),
+                   fight.buff_uptime(efd["cooldown"], efd["duration"], False),
+                   enrage_fd_pct, enrage_critdmg_pct)
+            if level >= D.LIVE_DEFPEN[0]:
+                from ..common.linked_passives import advanced_combo
+                advanced_combo(comp_host, def_pen, fight.eff_duration(10), combo_stacks)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

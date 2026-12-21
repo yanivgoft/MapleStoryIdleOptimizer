@@ -87,9 +87,9 @@ def close(a, b, tol=TOL):
 
 # ---- (a) Companion Summoning Time ----------------------------------------------------------------------------------------------------------------------------------
 def test_a_companion_summoning_time_line_is_priced_by_removal_on_the_whole_model():
-    """Breakthrough 30-5 with the Blaze Wizard companion: the 12 % boots line (inside the typed 12 %) gives the 2nd Maelstrom stun.  The companion-only model priced it at about a
+    """Breakthrough 38-2 with the Blaze Wizard companion: the 12 % boots line (inside the typed 12 %) gives the 2nd Maelstrom stun.  The companion-only model priced it at about a
     quarter of its worth (the player's own DPS was frozen); the line is now worth the whole model's growth without it, and a roll replacing it likewise."""
-    inp = inputs(fp_mage, "Breakthrough", comp=True, chapter_stage="30-5", companion_summon_time_increase_pct=12, boss_normal_weight_choice="More Boss", attack_speed=60)
+    inp = inputs(fp_mage, "Breakthrough", comp=True, chapter_stage="38-2", companion_summon_time_increase_pct=12, boss_normal_weight_choice="More Boss", attack_speed=60)
     w = weight(fp_mage, inp)
     assert 0 < w < 1
     gear = sheet(("boots", "Potential", "legendary", [(cubes.COMPANION_STAT, 12.0)]))
@@ -139,7 +139,7 @@ def test_a_the_row_result_carries_the_removal_value_and_does_not_depend_on_the_o
 
 def test_a_the_stat_values_summoning_time_table_has_the_whole_model_column():
     """``summon_time`` rows keep the workbook's companion-only ``weighted_dps_change`` and add ``exact_weighted_dps_change`` (the whole model: the player's DPS moves with a 2nd stun)."""
-    inp = inputs(fp_mage, "Breakthrough", comp=True, chapter_stage="30-5", companion_summon_time_increase_pct=12, companion_potential_lines_pct=12, boss_normal_weight_choice="More Boss",
+    inp = inputs(fp_mage, "Breakthrough", comp=True, chapter_stage="38-2", companion_summon_time_increase_pct=12, companion_potential_lines_pct=12, boss_normal_weight_choice="More Boss",
                  attack_speed=60)
     rows = {r["total_pct"]: r for r in sensitivity.run(fp_mage, dict(inp), which=["summon_time"])["summon_time"]["rows"]}
     w = weight(fp_mage, inp)

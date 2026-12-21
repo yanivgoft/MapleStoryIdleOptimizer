@@ -260,8 +260,8 @@ def check_model_levels():
     eq("Shadow Spark stun off at Lv48", model(48).pl_on, False)
     eq("Shadow Spark stun on at Lv49", model(49).pl_on, True)
     eq("Quad Star / Lucky Seven / Triple Throw are not rows", len([k for k in D.DPS_ROW_ORDER if "QUAD" in k or "LUCKY" in k or "TRIPLE" in k]), 0)
-    if model(99).qs_dps != 0.0 or model(99).skill_dps["SHADOW_STITCH"] != 0.0:
-        bad.append("below level 100 there is no basic attack and Shadow Stitch (Lv105) is locked")
+    if model(99).qs_dps <= 0.0 or model(99).skill_dps["SHADOW_STITCH"] != 0.0:
+        bad.append("level 99 uses Quadruple Throw and Shadow Stitch (Lv105) is locked")
     if model(100).qs_dps <= 0.0:
         bad.append("Quintuple Star must exist at level 100")
     # Shadow Bat's per-attack damage ladder 1, .75, .5, .25, .25, .25

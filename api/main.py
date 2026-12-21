@@ -5,6 +5,7 @@ GET  /api/classes
 GET  /api/classes/{id}/schema
 GET  /api/classes/{id}/defaults?content_type=...
 POST /api/classes/{id}/compute          body: inputs dict (missing keys take the content type's defaults)
+POST /api/classes/{id}/companion-replay World Boss plan of one companion replayed with every owned companion (``companion_levels``); the stat values' guard / rate limit
 POST /api/classes/{id}/sensitivity      body: the same inputs + optional ``which`` / ``companion_comparison_level`` / ``artifact_stars`` / ``artifact_lines`` -> stat values;
                                         ``?stream=1`` (or ``Accept: application/x-ndjson``) streams the rows as they are computed (NDJSON, see api/README.md "Streamed stat values")
 GET  /api/classes/{id}/sensitivity/meta labels / types / notes of the stats and artifact toggles
@@ -193,6 +194,34 @@ def create_app(settings=None):
             result = dict(result, notes=list(clean.result_notes) + list(result.get("notes") or []))      # a placeholder Total MP stood in for a missing one
         if getattr(clean, "notes", ()):
             result = dict(result, input_notes=list(clean.notes))         # e.g. Defense Penetration above the 99.9 cap was clamped
+        return JSONResponse(_json_safe(result))
+
+    @app.post("/api/classes/{class_id}/companion-replay")
+    async def companion_replay(class_id: str, body: dict = Body(...)):
+        """One World Boss plan per request. Only the server creates hold entries.  It rebuilds the model once per owned companion (seconds of CPU each): it runs in the stat values'
+        worker pool under their request guard (504 after ``sens_timeout_s``) and counts against their rate limit (``is_sensitivity_call``)."""
+        from engine.companion_replay import replay
+        from engine.common.timeline import timeline_on
+        entry = get_class(class_id)
+        inputs = dict(body)
+        levels = inputs.pop("companion_levels", None)
+        clean, errors = validation.validate_inputs(entry.schema, entry.defaults, inputs)
+        extra, more = validation.validate_sensitivity_extras(entry.schema, {"companion_levels": levels}, ())
+        if errors or more:
+            return JSONResponse(status_code=422, content={"detail": "Invalid inputs", "errors": errors + more})
+        owned = extra.get("companion_levels", {})
+        name = clean.get("companion_choice")
+        if (clean.get("content_type") != "World Boss" or not timeline_on(clean.get("timeline_mode"))
+                or not name or name == "None" or not owned.get(name)
+                or owned[name] != clean.get("companion_level")):
+            raise HTTPException(status_code=422, detail="Choose an owned companion and a World Boss timeline")
+        build = entry.module.model
+
+        def work():
+            return replay(build, clean, owned, build(dict(clean, _no_sweet_spot=True)))
+        result, err = await run_pooled(sens_pool, work, settings.sens_timeout_s, "companion replay", class_id, SENS_UNSUPPORTED)
+        if err:
+            return err
         return JSONResponse(_json_safe(result))
 
     @app.get("/api/classes/{class_id}/sensitivity/meta")

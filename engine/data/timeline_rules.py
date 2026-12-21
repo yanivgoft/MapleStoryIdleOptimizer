@@ -8,7 +8,7 @@ MAGE_ATTACK = {41030: 1, 51030: 1, 61030: 1, 42040: 2, 52040: 2, 62030: 2}
 START_DELAY = {skill: 200 for skill in (*MAGE_ATTACK, 24050, 32040, 64040)}
 START_DELAY.update({skill: 1500 for skill in INFINITY})
 # queued operations whose landing time follows the speed at that moment: skill id -> queue length (ms)
-SYNC_QUEUE = {14030: 1000, 163040: 300, 815420: 200}
+SYNC_QUEUE = {14030: 1000, 64030: 1000, 163040: 300, 815420: 200, 801440: 1000, 802430: 700}
 # base cooldown (ms) a cast row takes from this level on, where the class data does not carry it (Magic Guard 30 s -> 21 s at Lv21): id -> (level, ms)
 COOLDOWN_OVERRIDES = {41030: (21, 21000), 51030: (21, 21000), 61030: (21, 21000)}
 # Meditation (the MAGE_ATTACK tier 2 buffs) lasts 19.5 s from this level: (level, ms)

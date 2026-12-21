@@ -171,7 +171,6 @@ class _Model(model_mod.ModelBase):
         basic_attack_target_increase = inp("basic_attack_target_increase")
         buff_duration_increase_pct = inp("buff_duration_increase_pct") + sens.get("bdi_extra", 0.0)     # (+ Shamaness Marble what-if, Sensitivity only)
         summon_time_inc = inp("companion_summon_time_increase_pct")
-        incoming_hit_rate = inp("incoming_hit_rate")
         self.pvp_len = pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
         fight = self.fight = fight_mod.Fight(ct, pvp_len, inp("skill_cooldown_decrease"), buff_duration_increase_pct,
                                              inp("max_enemies_hit"))
@@ -182,7 +181,9 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
+        from ..common.music_box import incoming_rate
+        self.incoming_hit_rate = incoming_hit_rate = incoming_rate(ct, inp.raw("incoming_hit_rate"), self.boss_plan)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -203,18 +204,20 @@ class _Model(model_mod.ModelBase):
         sl = self.sl
 
         basic_lvl = sl.input_level(4)
-        self.skill_coefficient_base = D.SHOWDOWN_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.SHOWDOWN_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- level-resolved values of the rows ----
-        SHOWDOWN_TARGETS = 6 + basic_attack_target_increase
-        showdown_hits = _lv(level, D.SHOWDOWN_HITS)
-        showdown_mastery = gated(D.SHOWDOWN_MASTERY)
-        showdown_mastery_boss = gated(D.SHOWDOWN_MASTERY_BOSS)
+        SHOWDOWN_TARGETS = self.basic_targets(6) + basic_attack_target_increase
+        self.venom_basic_targets = SHOWDOWN_TARGETS  # Mark unlocks before Venom.
+        showdown_hits = self.basic_hits(_lv(level, D.SHOWDOWN_HITS))
+        showdown_mastery = self.early_basic.damage if self.early_basic else gated(D.SHOWDOWN_MASTERY)
+        showdown_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.SHOWDOWN_MASTERY_BOSS)
         toxic_venom_mastery = gated(D.TOXIC_VENOM["mastery"])
         adrenalin_buff_duration = _lv(level, D.ADRENALIN_DURATION)
         nm = D.NIGHT_LORDS_MARK
         night_lords_mark_pct = coeff_pct(nm["base"], nm["fidx"], True, nm["step"]) if level >= nm["level"] else 0.0
 
+        self.periodic_counts = {}
         SKILLS = self.skills = {}        # DAMAGE_SKILLS after Showdown, resolved for this level (the verify script's DAMAGE_SKILLS minus Showdown)
         for key, t in D.DAMAGE_SKILLS.items():
             if "final" in t:
@@ -472,6 +475,12 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "MARK_OF_ASSASSIN":
+                self.assassin_rate = rate
+            if key == "VENOM":
+                self.venom_rate = rate
+            if key in ("DARK_FLARE", "SUDDEN_RAID_DOT"):
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             pb_, pn_ = self.branch_pair(key, rate, rate, hd, s["mastery_boss"], s["mastery_normal"], s["targets"])
             skill_dps[key] = self.blended((pb_, pn_))
             hit_rate[key] = rate / s["hits"] * self.target_count_mult(s["targets"])     # proc rolls: once per attack per enemy hit, not per damage line
@@ -526,6 +535,8 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus + self.art_crit_damage, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c, pst=pst)
+            comp_mod.linked_buff(comp_host, 91030, fight.eff_duration(dsc["duration"]), dark_sight_crit_uptime,
+                                 crit_rate=dark_sight_crit_pct, delay_ms=100)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

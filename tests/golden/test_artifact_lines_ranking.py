@@ -30,6 +30,8 @@ def inputs(typed, equipped, content="Breakthrough", **extra):
     d["artifacts"] = [{"key": ARWEN, "star": 5}] if equipped else []
     d["artifact_stars"] = {ARWEN: 5}
     d["timeline_hold"] = ()      # value-window placement pinned: the rows (fixed plan) are compared with plain recomputations
+    if content == "Breakthrough":
+        d["chapter_stage"] = "38-2"  # long enough to expose the extra cast
     d.update(extra)
     return d
 

@@ -1,18 +1,53 @@
 """Companion plumbing shared by every class: the neutral 'stub' host used to probe a companion's stun windows, and the choice/level
 normalisation.  The companion's own rules and kits stay in ``src/companion_python_model.py`` / ``src/companion_kits.py`` (single
 source of truth, imported through the ``engine._src`` shim)."""
+from dataclasses import dataclass
 from .. import _src  # noqa: F401  (puts src/ on sys.path)
 import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
 import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
 from . import content as content_mod
+from .factors import legacy_clamp_enabled
 from ..data.timeline_rules import MAELSTROM  # noqa: E402
 from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
 EARLIEST_SUMMON = 6.0         # a companion can be summoned 6 s into a fight at the earliest (user, 2026-12-14; the workbooks assumed 7 s)
+
+
+@dataclass(frozen=True)
+class LinkedBuff:
+    starts: tuple
+    duration: int
+    uptime: float
+    basic: float
+    skill_damage: float
+    attack: float
+    final: float
+    crit_rate: float = 0.
+    crit_damage: float = 0.
+
+    def active(self, at):
+        return any(start <= at < start + self.duration for start in self.starts)
+
+
+def linked_buff(host, skill, duration, uptime, *, basic=0., skill_damage=0., attack=0., final=0.,
+                crit_rate=0., crit_damage=0., delay_ms=0):
+    """Replace the leader unit's average contribution at each candidate summon."""
+    timeline = host.get("timeline")
+    if not timeline or legacy_clamp_enabled():
+        return
+    starts = tuple(c.events[0] + delay_ms for c in timeline.casts if c.skill == skill and c.events)
+    host.setdefault("linked_buffs", {})[skill] = LinkedBuff(
+        starts, round(duration * 1000), uptime, basic, skill_damage, attack, final, crit_rate, crit_damage)
+
+
+def linked_attack(player_level, companion_level):
+    """Legendary Supporter graph 12, in integer thousandths before scaling."""
+    ratio = int(cpm.LEVEL_MULT[min(10, max(1, companion_level)) - 1] * 10)
+    return ratio * min(100, max(0, int(player_level))) // 100 / 1000
 
 
 def defense_ratio(defense, penetration, extra_penetration, defense_debuff):
@@ -28,16 +63,42 @@ def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""
     host = dict(host, defense_ratio=defense_ratio, crit_probability=crit_probability)
+    if host.get("leader_level") and not legacy_clamp_enabled():
+        host["linked_attack"] = linked_attack(host["leader_level"], lvl)
     timeline = host.get("timeline")
     if timeline:
         from .timeline import timed_stuns, snapshot_multiplier
         host["pst"] = list(timed_stuns(timeline, host.get("pst") or []))
         if host.get("engine_host"):
             host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
-                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra)
+                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra, host.get("linked_buffs"))
     if timeline and choice != "None" and lvl >= 1:
+        from .ally_impact import EVENT_PROCS, world_procs
+        if host["content"] == "World Boss" and choice in EVENT_PROCS:
+            host["world_procs"] = lambda s, d, rows, proc: world_procs(timeline, choice, lvl, s, d, rows, proc)
         from .timeline import schedule_rows
-        host["schedule_rows"] = lambda rows, s, d: schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
+        if choice == "Shadower" and host.get("dispel_gain"):
+            gain = host["dispel_gain"]()
+            host["shadower_gain"] = {}
+
+        def scheduled(rows, s, d):
+            result = schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
+            if choice == "Shadower" and host.get("golem_cases"):
+                from .world_boss import shadower_rolls
+                origin = round(s * 1000)
+                attacks = sorted(origin + round(t * 1000) for r in result
+                                 if lvl >= 2 and (r["kind"] == "basic" or r["id"] in ("a2", "a3", "a3_fin"))
+                                 for t in r.get("impacts", ()))
+                source = next(r for r in result if r["id"] == "special")
+                def removal(at, first, last, removed, entry, mass):
+                    gains = host["shadower_gain"]
+                    gains[s] = gains.get(s, 0.) + mass * gain(at, first, last, removed, entry)
+                callback = removal if "shadower_gain" in host else None
+                for at, probability in shadower_rolls(host["golem_cases"], origin, attacks, callback):
+                    result.append(dict(source, id="810470", g_br="boss", pct=5000 * probability, lines=3,
+                                       impacts=[(at - origin) / 1000]))
+            return result
+        host["schedule_rows"] = scheduled
     elif host.get("maelstrom_events") and choice == MAELSTROM["companion"] and host["content"] == MAELSTROM["content"] and host["T"]:
         def schedule(rows, s, duration):
             offsets = host["maelstrom_events"](lvl, duration, s)
@@ -139,7 +200,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     return dict(
         timeline=m.content.timeline, mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
         tb0=m.content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
-        engine_host=True, bad=m.basic_attack_damage + m.art_basic_attack_damage,
+        engine_host=True, leader_level=m.level, bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,
         chalice_avg_boss=eff.rows["chalice_boss"], chalice_avg_norm=eff.rows["chalice_normal"], chalice_full=eff.chalice_full,

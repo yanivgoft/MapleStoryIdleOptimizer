@@ -1,5 +1,5 @@
 {
- "total_dps": 5.738230225801248e+16,
+ "total_dps": 5.521038334730865e+16,
  "mp_sweet_spot": null,
  "artifacts": {
   "equipped": [],
@@ -79,95 +79,95 @@
    "phase_factor_normal": 1.0
   }
  },
- "player_dps": 4.493983871799122e+16,
- "boss_dps": 5.738230225801248e+16,
+ "player_dps": 4.2842345011010616e+16,
+ "boss_dps": 5.521038334730865e+16,
  "normal_dps": 1.011745784201247e+16,
- "player_boss_dps": 4.493983871799122e+16,
+ "player_boss_dps": 4.2842345011010616e+16,
  "player_normal_dps": 0.0,
  "skills": [
   {
    "key": "BIG_BANG",
    "name": "Big Bang",
    "dps": 2.075052698705385e+16,
-   "share": 0.36161893424477204,
+   "share": 0.37584464604275164,
    "boss_dps": 2.075052698705385e+16,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.36161893424477204
+   "phase_share": 0.37584464604275164
   },
   {
    "key": "ANGEL_RAY",
    "name": "Angel Ray",
    "dps": 3431052660917768.5,
-   "share": 0.05979287212092783,
+   "share": 0.06214506136163285,
    "boss_dps": 3431052660917768.5,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.05979287212092783
+   "phase_share": 0.06214506136163285
   },
   {
    "key": "ANGEL_RAY_BOSS_PROC",
    "name": "Angel Ray - Boss Monster Damage (Mastery Lv.122)",
    "dps": 381228073435307.56,
-   "share": 0.006643652457880869,
+   "share": 0.006905006817959205,
    "boss_dps": 381228073435307.56,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.006643652457880869
+   "phase_share": 0.006905006817959205
   },
   {
    "key": "GENESIS",
    "name": "Genesis",
    "dps": 4414957468092716.0,
-   "share": 0.07693935750854683,
+   "share": 0.07996607160504225,
    "boss_dps": 4414957468092716.0,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.07693935750854683
+   "phase_share": 0.07996607160504225
   },
   {
    "key": "BAHAMUT",
    "name": "Bahamut",
    "dps": 6622436202139072.0,
-   "share": 0.1154090362628202,
+   "share": 0.11994910740756336,
    "boss_dps": 6622436202139072.0,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.1154090362628202
+   "phase_share": 0.11994910740756336
   },
   {
    "key": "TRIUMPH_FEATHER",
    "name": "Triumph Feather",
-   "dps": 9339637326352502.0,
-   "share": 0.16276163483922218,
-   "boss_dps": 9339637326352502.0,
+   "dps": 7242143619371905.0,
+   "share": 0.1311735796836292,
+   "boss_dps": 7242143619371905.0,
    "normal_dps": 0.0,
    "unlocked": true,
-   "phase_share": 0.16276163483922218
+   "phase_share": 0.1311735796836292
   }
  ],
  "companion": {
   "choice": "Blaze Wizard",
   "level": 10,
-  "dps": 1.2442463540021262e+16,
-  "boss_dps": 1.2442463540021262e+16,
+  "dps": 1.236803833629803e+16,
+  "boss_dps": 1.236803833629803e+16,
   "normal_dps": 1.011745784201247e+16,
-  "share": 0.21683451256583,
+  "share": 0.2240165270814215,
   "damage": 7.593506751820456e+17,
-  "uplift": 1.1162177261944282e+17,
+  "uplift": 1.0641200835881651e+17,
   "own_dps": 1.0847866788314936e+16,
   "own_boss_dps": 1.0847866788314936e+16,
   "own_normal_dps": 1.011745784201247e+16,
-  "effects_dps": 1594596751706326.0,
-  "effects_boss_dps": 1594596751706326.0,
+  "effects_dps": 1520171547983094.0,
+  "effects_boss_dps": 1520171547983094.0,
   "effects_normal_dps": 0.0,
   "best_candidate": 1,
   "summon_time_s": 40.0,
   "window_s": 30.0,
   "details": {
-   "comp_boss_dps": 1.2442463540021262e+16,
+   "comp_boss_dps": 1.236803833629803e+16,
    "comp_norm_dps": 1.011745784201247e+16,
-   "comp_blend_dps": 1.2442463540021262e+16,
+   "comp_blend_dps": 1.236803833629803e+16,
    "own_boss_dps": 1.0847866788314936e+16,
    "own_norm_dps": 1.011745784201247e+16,
    "best": 1,
@@ -183,12 +183,12 @@
    "hasstun": 0,
    "dmg_b": 7.593506751820456e+17,
    "dmg_n": 7.08222048940873e+17,
-   "upl_b": 1.1162177261944282e+17,
+   "upl_b": 1.0641200835881651e+17,
    "upl_n": 0.0
   },
-  "phase_share": 0.21683451256583,
-  "own_phase_share": 0.18904551336296746,
-  "effects_phase_share": 0.027788999202862538
+  "phase_share": 0.2240165270814215,
+  "own_phase_share": 0.19648236673299135,
+  "effects_phase_share": 0.027534160348430148
  },
  "engine_on": false,
  "engine": null,
@@ -216,11 +216,11 @@
   "invincible_conversion_rate": 14.2,
   "invincible_int_bonus": 10536.94883,
   "triumph_feather": {
-   "boss_rate": 0.36470811360817035,
-   "normal_rate": 0.05814869451697126,
+   "boss_rate": 0.2828020452622966,
+   "normal_rate": 0.0,
    "hits": 3,
    "targets": 7,
-   "stage1_chance_pct": 25
+   "stage1_chance_pct": 15
   },
   "stunned_share_boss": 0.0,
   "stunned_share_normal": 0.1,

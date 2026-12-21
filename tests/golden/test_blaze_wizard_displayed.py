@@ -96,7 +96,7 @@ MASTERY_VALUES = [
     ("Final Orbital Flame Boss Monster Damage (Lv124)", 10, D.FOF_BOSS_MASTERY[124]),
 ]
 FOF_CHAIN = {102: 10, 106: 11, 116: 12, 120: 13, 128: 14, 132: 15}
-UNLOCK_GRID_ACTIVES = {0, 30, 35, 50, 60, 63, 69, 100, 103, 110, 115}          # the icon grid (level-less icons = 0)
+UNLOCK_GRID_ACTIVES = {0, 15, 30, 35, 50, 60, 63, 69, 100, 103, 110, 115}          # HeroSkill 151020 supplies the level 15 gate
 UNLOCK_GRID_PASSIVES = {0, 33, 38, 40, 43, 45, 66, 72, 74, 75, 100, 105, 107, 117, 120, 125}
 
 
@@ -326,11 +326,11 @@ def check_mastery_values_and_unlocks():
         n += 1
         if D.UNLOCK_LEVEL[k] not in UNLOCK_GRID_PASSIVES:
             bad.append(f"{k}: unlock {D.UNLOCK_LEVEL[k]} is not a passive-grid level")
-    # the basic attack is absent below Lv100 (no 3rd-job basic attack is modelled)
+    # The third-job attack occupies the basic row before level 100.
     low = model(level=99)
     n += 2
-    if low.fof_dps != 0.0 or low.oe_dps != 0.0:
-        bad.append("Final Orbital Flame / Orbital Explosion must be absent below level 100")
+    if low.fof_dps <= 0.0 or low.oe_dps <= 0.0:
+        bad.append("Orbital Flame 3 and Orbital Explosion must contribute at 99")
     if not model(level=100).unlocked("FINAL_ORBITAL_FLAME"):
         bad.append("Final Orbital Flame unlocks at 100")
     return n, bad

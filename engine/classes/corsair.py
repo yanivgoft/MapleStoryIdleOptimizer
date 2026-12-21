@@ -155,7 +155,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(art_eq, actx)
+        pre = self.art_pre = self.artifact_pre(art_eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(art_eq)
@@ -175,7 +175,7 @@ class _Model(model_mod.ModelBase):
         self.crit_damage_bonus = 0.0
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.EASTON_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.EASTON_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Maple Hero + Ahoy Mateys helpers (own coefficients; they multiply the rows named in the ratio tables) ----
         mh, am = D.MAPLE_HERO, D.AHOY_MATEYS
@@ -221,11 +221,11 @@ class _Model(model_mod.ModelBase):
         self.stf_n = stf_n = stun_pin["stunfracN"]
 
         # ---- Basic attack (Eight-Legs Easton) ----
-        eight_legs_easton_targets = 6 + basic_attack_target_increase
+        eight_legs_easton_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.EASTON_HITS
-        EIGHT_LEGS_EASTON_HITS = hits1 if level >= hits_lvl else hits0
-        eight_legs_easton_mastery_damage = gated(D.EASTON_MASTERY)
-        self.easton_boss_mastery = eight_legs_easton_mastery_boss_damage = gated(D.EASTON_BOSS_MASTERY)
+        EIGHT_LEGS_EASTON_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
+        eight_legs_easton_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.EASTON_MASTERY)
+        self.easton_boss_mastery = eight_legs_easton_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.EASTON_BOSS_MASTERY)
         eight_legs_easton_pct = self.skill_coefficient_base * (1 + eight_legs_easton_mastery_damage / 100)
 
         # ---- Quickdraw (Lv125) closed-form fixed point: B* = (APS - c0 - x0)/(1 + K*x0); f = 1 + K*B* ----

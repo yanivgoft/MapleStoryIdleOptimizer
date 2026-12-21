@@ -163,7 +163,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -179,7 +179,7 @@ class _Model(model_mod.ModelBase):
         buff_avg = self.buff_avg
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.EPA_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.EPA_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack: Crossbow, Advanced Final Attack, Maple Hero): own coefficients only, folded into Empowered Piercing Arrow ----
         fa = D.FINAL_ATTACK_CROSSBOW
@@ -196,8 +196,8 @@ class _Model(model_mod.ModelBase):
             final_attack_crossbow_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.EPA_FINAL_ATTACK_SHARE
             if unlocked("FINAL_ATTACK_CROSSBOW_HELPER") else 0.0
         )
-        epa_damage_mastery = gated(D.EPA_MASTERY)
-        self.epa_boss_mastery = epa_boss_mastery = gated(D.EPA_BOSS_MASTERY)
+        epa_damage_mastery = self.early_basic.damage if self.early_basic else gated(D.EPA_MASTERY)
+        self.epa_boss_mastery = epa_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.EPA_BOSS_MASTERY)
 
         # ---- Attack% bucket: Marksmanship (base + conditional) + Illusion Step + Blink Bolt (unconditional), summed additively ----
         mk = D.MARKSMANSHIP
@@ -342,10 +342,10 @@ class _Model(model_mod.ModelBase):
 
         # ---- Empowered Piercing Arrow (basic attack) ----
         epa_pct = self.skill_coefficient_base * (1 + epa_damage_mastery / 100) + epa_final_attack_addition
-        epa_targets = 6 + basic_attack_target_increase
+        epa_targets = self.basic_targets(6) + basic_attack_target_increase
         epa_hit = self.hit_damage(epa_pct, True)
         hits0, hits_lvl, hits1 = D.EPA_HITS
-        EPA_HITS = hits1 if level >= hits_lvl else hits0
+        EPA_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved; excludes Bolt Surplus, handled below via its own dual-trigger rate) ----
         SKILLS = self.skills = {}
@@ -470,6 +470,13 @@ class _Model(model_mod.ModelBase):
             bolt_surplus_pct = coeff_pct(bs["base"], bs["fidx"], True, bs["step"]) * (1 + gated(bs["gated"]) / 100)
             bolt_surplus_hd = self.hit_damage(bolt_surplus_pct, False)
             rate_bs = bs["chance"] * bolt_surplus_trigger_rate * bolt_surplus_hits
+            # 84050 rolls on the two arrow skills with a shared 100 ms ICD.
+            from ..common.passive import targeted_passive
+            targets = {"EMPOWERED_PIERCING_ARROW": epa_targets, "SNIPE": 1}
+            rate = bs["chance"] * bolt_surplus_trigger_rate
+            self.timed_passives = {"BOLT_SURPLUS": targeted_passive(
+                "BOLT_SURPLUS", 84050, targets, self.fight.max_enemies_hit,
+                bs["chance"], .1, rate, rate)}
             bolt_surplus_dps = self.branch_blend("BOLT_SURPLUS", rate_bs, rate_bs, bolt_surplus_hd, 0, 0, bolt_surplus_targets)
         else:
             bolt_surplus_dps = 0.0
@@ -498,6 +505,12 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c, pst=pst)
+            # Sharp Eyes self state starts at +600 ms. Its flat power
+            # child follows 100 ms later and expires with the parent.
+            comp_mod.linked_buff(comp_host, 84030, fight.eff_duration(se_dur1 if level >= se_dur_lvl else se_dur0) - .1,
+                                 sharp_eyes_uptime, crit_damage=sharp_eyes_crit_damage_pct, delay_ms=700)
+            from ..common.linked_passives import sharp_eyes
+            sharp_eyes(comp_host, 84030)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = player_dps + self.companion_dps

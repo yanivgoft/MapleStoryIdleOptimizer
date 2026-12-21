@@ -41,6 +41,10 @@ class ModelBase:
     def __init__(self, inputs):
         # ``typed_includes_artifacts`` (engine default False = the workbooks' convention): the typed stats already contain the equipped artifacts' effects, so derive
         # the character without them first; the pipeline below then adds the effects back live (engine/typed_artifacts.py)
+        # Resolve before artifact stripping, potion selection and rotation planning.
+        finale = content_mod.trial_finale(inputs) and not factors.legacy_clamp_enabled()
+        if finale:
+            inputs = dict(inputs, content_type="Chapter Boss")
         self.typed_info = None
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
@@ -54,15 +58,69 @@ class ModelBase:
             if hold:
                 from .potion import choose_after_hold
                 inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
+        # Choose the summon on the unassisted clock, then replay it once.
+        # Pin the choice so the added casts cannot move their own cause.
+        from .timeline import timeline_on
+        choice, level = comp_mod.normalise_companion(inputs.get("companion_choice"), inputs.get("companion_level"))
+        from .support import changes_rotation, haste
+        if (changes_rotation(choice, level)
+                and timeline_on(inputs.get("timeline_mode")) and not inputs.get("_support_probe")
+                and not factors.legacy_clamp_enabled()):
+            probe = type(self)(dict(inputs, _support_probe=True, _timeline_only=False,
+                                    _no_sweet_spot=True, timeline_hold=inputs.get("timeline_hold", ()),
+                                    timeline_potion=inputs.get("timeline_potion")))
+            if probe.content.timeline and probe.companion_result:
+                cr = probe.companion_result
+                start, stop = round(cr["s"] * 1000), round((cr["s"] + cr["W"]) * 1000)
+                if choice == "Bishop":
+                    inputs = dict(inputs, _bishop=(start, stop, level))
+                elif choice == "Night Walker":
+                    from .support import night_walker_haste
+                    from .timeline import ally_rotation
+                    speed = probe.content.timeline.snapshot(start)[0]
+                    casts = ally_rotation(choice, level, round(speed, 6), stop - start)
+                    inputs = dict(inputs, _support_start=start, _support_haste=night_walker_haste(casts, start, stop))
+                else:
+                    inputs = dict(inputs, _support_start=start, _support_haste=haste(choice, start, stop))
         # hidden ``artifact_effect_scale`` ({artifact id: multiplier}, engine/rng_variance.py): the chance artifacts' effect in a run with better / worse luck (absent = the model's mean)
         with art_mod.effect_scales(inputs.get("artifact_effect_scale")):
             self._build(Inputs(inputs))
+            if finale:
+                self.notes.append(f"{inputs['chapter_stage']} is a Chapter Boss finale. The boss is present from the start.")
             if self.content.timeline:
                 from .event_damage import project
+                from .shields import estimate
+                estimate(self, inputs)
                 project(self, inputs)
 
     # ------------------------------------------------------------------------------------------------------------------
+    def artifact_pre(self, eq, ctx):
+        from ..artifacts import Pre
+        from .music_box import Applications
+        trace = self.raw_inputs.get("_music_box_trace")
+        from .factors import legacy_clamp_enabled
+        self.boss_plan = None
+        if not legacy_clamp_enabled():
+            from .boss_schedule import encounter, plan
+            auto_box = "old_music_box" in eq and not isinstance(trace, Applications)
+            avoid = tuple(e[2] for e in self.raw_inputs.get("timeline_hold") or ()
+                          if isinstance(e, (list, tuple)) and len(e) == 3 and e[0] == "music_avoid")
+            self.boss_plan = plan(encounter(self.content), round(ctx.fight_duration * 1000),
+                                  ctx.bdi if auto_box else None, avoid)
+            if auto_box and self.boss_plan is not None:
+                spread = {"World Boss": 1450, "Weapon Dungeon": 1500}.get(self.content_type, 0)
+                trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers), spread)
+                self.notes.append("Old Music Box uses estimated debuff contacts. " + (
+                    "Some voluntary hits are skipped for better damage." if avoid else
+                    "Avoidable hits are taken only to extend buff uptime."))
+        pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
+        if self.content.timeline:
+            self.content.timeline.music_box = pre.music_box
+        return pre
+
     def unlocked(self, key):
+        if key == self.DATA.DPS_ROW_ORDER[0] and getattr(self, "early_basic", None):
+            return True
         threshold = self.DATA.UNLOCK_LEVEL.get(key)
         return threshold is None or self.level >= threshold
 
@@ -90,6 +148,9 @@ class ModelBase:
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
                                                 inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"),
                                                 resist_ignore=inp("resist_ignore"))
+        if self.content_type in content_mod.INPUT_APPLICABLE_CONTENT_TYPES["max_enemies_hit"]:
+            from .geometry import apply
+            apply(ct, self.DATA.__name__.split(".")[-1], level, inp)
         self.notes = ct.notes                       # appended to by the timeline projection; ``result()["notes"]`` when non-empty
         from .timeline import Timeline, timeline_on
         pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
@@ -102,6 +163,10 @@ class ModelBase:
         if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= MAX_TIMED_FIGHT:
             ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
+            from .shields import ShieldTrace
+            trace = inp.d.get("_shield_trace")
+            if isinstance(trace, ShieldTrace) and self.content_type == "Chapter Boss" and trace.chapter == ct.chapter:
+                ct.timeline.shield_durations = trace.durations(ct.timeline.duration)
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
         if inp.raw("_timeline_only"):             # the potion choice enumerates its candidates from the bare timeline (engine/common/potion.py)
             from .potion import TimelineOnly
@@ -109,7 +174,15 @@ class ModelBase:
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))
+        from .early import resolve
+        self.early_basic = resolve(self.DATA.__name__.split(".")[-1], level, self.sl)
         return ct
+
+    def basic_targets(self, default):
+        return self.early_basic.targets if self.early_basic else default
+
+    def basic_hits(self, default):
+        return self.early_basic.hits if self.early_basic else default
 
     # ---- the companion run ----
     def begin_companion(self, summon_time_inc):
@@ -223,7 +296,8 @@ class ModelBase:
             else:
                 dps = self.row_dps(key)
                 share = self.ledger.branch_share(key, dps)
-            rows.append(dict(key=key, name=D.SKILL_NAMES[key], dps=dps, share=(dps / total if total else 0.0),
+            name = self.early_basic.name if self.early_basic and key == D.DPS_ROW_ORDER[0] else D.SKILL_NAMES[key]
+            rows.append(dict(key=key, name=name, dps=dps, share=(dps / total if total else 0.0),
                              boss_dps=(share[0] if share else 0.0), normal_dps=(share[1] if share else 0.0),
                              unlocked=self.unlocked(key)))
         companion = None

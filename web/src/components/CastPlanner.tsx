@@ -32,6 +32,13 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
+      {t.bishop && <details>
+        <summary>Bishop support · {t.bishop.boosts_ms.length} of {t.bishop.pulses} MP pulses granted Final Damage</summary>
+        {t.bishop.haste_ms && <p>Player attack speed buff (+20% at full HP) from {left(t.bishop.haste_ms[0])} to {left(t.bishop.haste_ms[1])} s left. Cast times include this bonus.</p>}
+        <p>Every 2 s Bishop restores 3% of maximum MP. At 50% MP or more after recovery, +8% Final Damage lasts 5 s. Further pulses refresh the duration.
+          {t.bishop.unlimited && " Unlimited MP is assumed."}</p>
+        {!!t.bishop.boosts_ms.length && <p>Buff applied or refreshed at {t.bishop.boosts_ms.map(left).join(", ")} s left.</p>}
+      </details>}
       {!!t.placement?.length && <details open>
         <summary>Held casts · {t.placement.length}</summary>
         <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then),
@@ -59,6 +66,27 @@ export function CastPlanner(props: Props) {
         <p>Companion hits use the active stack count. Untimed effects use the average.</p>
         <ul>{t.watch_stacks.map(([at, n]) => <li key={at}>{left(at)} s left · {n} {n === 1 ? "stack" : "stacks"}</li>)}</ul>
       </details>}
+      {t.music_box?.summon_selected && t.music_box.summon_ms != null && <p>
+        <strong>Old Music Box · summon at {left(t.music_box.summon_ms)} s left</strong>{" "}
+        The companion snapshots +{t.music_box.snapshot_bonus?.toFixed(1)}% expected Attack from Music Box.
+        This timing scored higher after accounting for the remaining fight time.
+      </p>}
+      {!!t.boss_contacts?.length && <details>
+        <summary>Boss attacks{t.music_box && <> · Old Music Box active {(t.music_box.uptime * 100).toFixed(1)}% of the fight</>}</summary>
+        <p>Times are estimates. Expected hits are treated as unavoidable. Movement and interruptions can change the schedule.</p>
+        {t.music_box && <p>Buff duration {seconds(t.music_box.duration_ms)} s · cooldown 20 s.
+          {t.music_box.replay ? " Using recorded applications." : " Take the marked hits to maximize buff uptime. Dodge other avoidable attacks."}</p>}
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Boss attack schedule">
+          <table><thead><tr><th>Time left (s)</th><th>Skill ID</th><th>Effect on you</th><th>Plan</th><th>Music Box</th></tr></thead>
+            <tbody>{t.boss_contacts.map((c, i) => <tr key={i}>
+              <td>{left(c.at_ms)}</td><td>{c.skill}</td>
+              <td>{[...(c.damage ? ["Damage"] : []), ...c.states.map(s => s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2"))].join(", ")}</td>
+              <td>{{take: "Take hit", avoid: "Dodge", expected: "Expected"}[c.action]}</td>
+              <td>{c.proc ? "Triggers" : "—"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </details>}
       {t.lava && <details>
         <summary>Flaming Lava · boss conditions</summary>
         <p>Final Damage increases independently for a non-shield buff (+{t.lava.buff}%), a debuff (+{t.lava.debuff}%)
@@ -67,7 +95,9 @@ export function CastPlanner(props: Props) {
         {t.lava.shield_kind && <p>{t.lava.shield_kind === "removable"
           ? "Peach can remove this shield before the triggering hit."
           : "This shield activates Flaming Lava even though Peach cannot remove it."}{" "}
-          {t.lava.shield_ms ? `Assumed shield lifetime before any dispel · ${seconds(t.lava.shield_ms)} s.`
+          {t.lava.shield_durations_ms?.length
+            ? `Shield lifetimes before dispel · ${t.lava.shield_durations_ms.map(ms => seconds(ms) + " s").join(", ")}.`
+            : t.lava.shield_ms ? `Assumed shield lifetime before any dispel · ${seconds(t.lava.shield_ms)} s.`
             : "Shield bonus excluded: the boss shield lifetime is not known yet."}</p>}
       </details>}
       {t.peach && <details>
@@ -100,6 +130,7 @@ export function CastPlanner(props: Props) {
           </details>)}
       </details>}
       {!!t.delayed_hits?.length && <details><summary>Delayed damage events</summary>
+      <p>Travel times use estimated target positions. Fixed delays and projectile flight affect when damage lands. They do not extend the cast.</p>
       {t.delayed_hits.map(([key, launch, hit], i) => <p key={key + launch + "-" + i}>
         {key === "FLAME_HAZE_BURST" ? "Flame Haze burst" : key.replaceAll("_", " ").toLowerCase()} · launched at {left(launch)} s left · fires at {left(hit)} s left
       </p>)}</details>}

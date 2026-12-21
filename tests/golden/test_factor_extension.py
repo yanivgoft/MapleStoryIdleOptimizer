@@ -32,12 +32,17 @@ def growing(idx):
 
 def inputs(module, content, levels):
     d = SN.make_inputs(module, content, "late", content == "Chapter Hunt")
+    # Isolate curve behavior from the live encounter defaults.
+    d.update(max_enemies_hit=999, incoming_hit_rate=1, companion_choice="None", companion_level=0)
     d.update({k: v for k, v in levels.items() if k in d or k == "level"})
     return d
 
 
 def total(module, d, legacy):
-    with factors.legacy_clamp(legacy):
+    # The workbook switch also restores historical skill mechanics (e.g.
+    # Triumph Feather). Hold mechanics fixed and change only the curve cap.
+    from unittest.mock import patch
+    with factors.legacy_clamp(legacy), patch.object(factors, "legacy_clamp_enabled", lambda: False):
         return module.compute(dict(d))["total_dps"]
 
 

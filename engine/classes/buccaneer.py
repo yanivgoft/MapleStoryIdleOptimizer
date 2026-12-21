@@ -164,7 +164,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=self.attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -179,17 +179,17 @@ class _Model(model_mod.ModelBase):
         duty_cycle_uptime = lambda cooldown, duration: fight.buff_uptime(cooldown, duration, True)  # noqa: E731
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = skill_coefficient_base = D.HOOK_BOMBER_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.HOOK_BOMBER_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Maple Hero (Serpent Assault / Corkscrew Blow) ----
         mh = D.MAPLE_HERO
         self.maple_hero_pct = coeff_pct(mh["base"], mh["fidx"], True, mh["step"]) if unlocked("MAPLE_HERO_HELPER") else 0.0
 
         hb_hits0, hb_hits_lvl, hb_hits1 = D.HOOK_BOMBER_HITS
-        hook_bomber_targets = 6 + basic_attack_target_increase
-        HOOK_BOMBER_HITS = hb_hits1 if level >= hb_hits_lvl else hb_hits0
-        hook_bomber_mastery_damage = gated(D.HOOK_BOMBER_MASTERY)
-        hook_bomber_mastery_boss_damage = gated(D.HOOK_BOMBER_BOSS_MASTERY)
+        hook_bomber_targets = self.basic_targets(6) + basic_attack_target_increase
+        HOOK_BOMBER_HITS = self.basic_hits(hb_hits1 if level >= hb_hits_lvl else hb_hits0)
+        hook_bomber_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.HOOK_BOMBER_MASTERY)
+        hook_bomber_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.HOOK_BOMBER_BOSS_MASTERY)
         hook_bomber_pct = skill_coefficient_base * (1 + hook_bomber_mastery_damage / 100)
 
         # ---- Actions Per Second: raw Attack Speed + the duty-cycle-averaged AS buffs (Nimble Feet + Speed Infusion) via the diminishing-returns stack ----
@@ -528,6 +528,11 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=self.crit_damage + self.crit_damage_bonus, def_pen=self.def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else ((1 - normal_weight) * boss_pct + normal_weight * norm_pct), pst=pst)
+            from ..common.linked_passives import elemental_penetration
+            if crossbones_full:
+                # 114040 applies both stats with the same level graph and window.
+                comp_mod.linked_buff(comp_host, 114040, fight.eff_duration(cb["duration"]), 1., final=crossbones_full)
+                elemental_penetration(comp_host, 114040, self.def_pen, coeff_pct(50, cb["fidx"], True, cb["step"]))
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

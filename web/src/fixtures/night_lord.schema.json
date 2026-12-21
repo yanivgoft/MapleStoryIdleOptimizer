@@ -740,7 +740,7 @@
    "group": "Additional bonuses",
    "type": "int",
    "unit": "",
-   "default": 999,
+   "default": null,
    "per_content": true,
    "applicable": [
     "EXP Dungeon",
@@ -751,7 +751,7 @@
    ],
    "options": null,
    "computed": false,
-   "help": "Normal-monster content only; 999 = no limit.",
+   "help": "Leave blank to estimate from stage and basic attack range. Enter 999 for no limit.",
    "default_by_content": null,
    "min": 0,
    "max": 100000
@@ -762,12 +762,12 @@
    "group": "Additional bonuses",
    "type": "float",
    "unit": "hits/s",
-   "default": 1,
+   "default": null,
    "per_content": true,
    "applicable": null,
    "options": null,
    "computed": false,
-   "help": "Hits per second you take (user-estimated); feeds Shadow Shifter's counterattack only.",
+   "help": "Leave blank for estimated boss attacks or 1 hit/s elsewhere. Enter a measured rate to override Shadow Shifter.",
    "default_by_content": null,
    "min": 0,
    "max": 100

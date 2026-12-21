@@ -1,4 +1,5 @@
 """Nonlinear growth factors for levels 301 through 1000, indexed by graph number."""
+# Generated from SkillLevelFactor by data/porting/skill_progression.py.
 
 EXTENDED = {
     1: (

@@ -17,6 +17,7 @@ POST /api/classes/{id}/cubes                       body: the compute inputs + ge
 POST /api/classes/{id}/cubes/prepare               the same body -> NDJSON stream: the pricing the first `/cubes` request would build, with progress (the `/cubes` requests that follow find it cached)
 POST /api/classes/{id}/equipment-compare           body: the compute inputs + current / new equip -> Total DPS gain of each, delta
 POST /api/classes/{id}/artifact-potentials         body: the compute inputs + potentials -> DPS gain of every artifact potential line, per artifact total
+POST /api/classes/{id}/companion-replay             body: the compute inputs (World Boss, timeline, an owned companion) + `companion_levels` -> the chosen companion's plan replayed with every owned companion; runs in the stat values' worker pool under `MSI_SENS_TIMEOUT_S` (504) and counts against their rate limit
 GET  /api/docs                                     Swagger UI
 ```
 

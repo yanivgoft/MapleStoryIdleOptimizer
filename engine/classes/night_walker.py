@@ -251,7 +251,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -263,7 +263,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         # ---- curves of the scaled effects ----
-        self.skill_coefficient_base = self.curve_pct("QUINTUPLE_STAR")
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else self.curve_pct("QUINTUPLE_STAR")
 
         # ---- level-resolved cooldown rows (static part: cooldowns, targets, Call of Cygnus) ----
         SKILLS = self.skills = {}
@@ -389,12 +389,12 @@ class _Model(model_mod.ModelBase):
         self.ph_b, self.ph_n = art_mod.phase_state_ratios(self.content.boss_appear, fight_duration, pre.hex_v, pre.hex_avg, self.attack_bucket_avg, pre.charm_val, pre.charm_avg)
 
         # ---- Quintuple Star (basic attack): its own damage chain + boss chain, hits, targets ----
-        qs_mastery = gated(D.QS_MASTERY)
-        self.qs_mastery_boss = qs_mastery_boss = gated(D.QS_BOSS_MASTERY)
+        qs_mastery = self.early_basic.damage if self.early_basic else gated(D.QS_MASTERY)
+        self.qs_mastery_boss = qs_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.QS_BOSS_MASTERY)
         qs_pct = self.skill_coefficient_base * (1 + qs_mastery / 100)
-        qs_targets = 6 + basic_attack_target_increase
+        qs_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.QS_HITS
-        qs_hits = h1 if level >= hl else h0
+        qs_hits = self.basic_hits(h1 if level >= hl else h0)
         qs_hit = self.hit_damage(qs_pct, True)
 
         # ---- per-row hit damage of the cooldown rows ----
@@ -502,6 +502,10 @@ class _Model(model_mod.ModelBase):
             omen_rate = cast_rate_of("DARK_OMEN")
         omen_bats = omen_rate * omen_bats_per_cast
         bats_b, bats_n = (bat_proc_b + omen_bats if unlocked("SHADOW_BAT") else 0.0), (bat_proc_n + omen_bats if unlocked("SHADOW_BAT") else 0.0)
+        if unlocked("SHADOW_BAT"):
+            self.bat_roll = chance, qs_targets, round(sp["icd"] * 1000)
+            self.omen_clock = ((round(interval * 1000), om["burst"][1] if level >= om["burst"][0] else 0)
+                               if unlocked("DARK_OMEN") else None)
         self.bat_rates = dict(proc_boss=bat_proc_b, proc_normal=bat_proc_n, omen=omen_bats, boss=bats_b, normal=bats_n)
 
         bat_tier = self.tier_key(D.BAT_TIERS)
@@ -562,6 +566,7 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.sd_ba_avg          # Shadow Double's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket the unit carries
+            comp_mod.linked_buff(comp_host, 133020, eff_duration(sd_dur), sd_up, basic=self.sd_ba_full)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

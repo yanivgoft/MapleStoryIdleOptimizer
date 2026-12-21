@@ -150,7 +150,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(art_eq, actx)
+        pre = self.art_pre = self.artifact_pre(art_eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(art_eq)
@@ -166,7 +166,7 @@ class _Model(model_mod.ModelBase):
         buff_avg = self.buff_avg
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.ARROW_STREAM_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.ARROW_STREAM_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack: Bow's coefficient is its own damage row now; Advanced Final Attack, Enchanted Quiver, Maple Hero,
         #      Flash Mirage II): own coefficients only, they feed another row's extra Final Damage term ----
@@ -330,13 +330,13 @@ class _Model(model_mod.ModelBase):
             qc["base"] - qc["scale"] * min(qc["cap"], (actions_per_second - 1) / qc["aps_span"]))
 
         # ---- Arrow Stream (basic attack) ----
-        self.arrow_stream_mastery_damage = gated(D.ARROW_STREAM_MASTERY)
-        self.arrow_stream_mastery_boss_damage = arrow_stream_mastery_boss_damage = gated(D.ARROW_STREAM_BOSS_MASTERY)
+        self.arrow_stream_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.ARROW_STREAM_MASTERY)
+        self.arrow_stream_mastery_boss_damage = arrow_stream_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.ARROW_STREAM_BOSS_MASTERY)
         arrow_stream_pct = self.skill_coefficient_base * (1 + self.arrow_stream_mastery_damage / 100)
-        arrow_stream_targets = 6 + basic_attack_target_increase
+        arrow_stream_targets = self.basic_targets(6) + basic_attack_target_increase
         arrow_stream_hit = self.hit_damage(arrow_stream_pct, True)
         hits0, hits_lvl, hits1 = D.ARROW_STREAM_HITS
-        ARROW_STREAM_HITS = hits1 if level >= hits_lvl else hits0
+        ARROW_STREAM_HITS = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved) ----
         SKILLS = self.skills = {}
@@ -453,6 +453,9 @@ class _Model(model_mod.ModelBase):
             return 1 / cycle
 
         # ---- Damage rows ----
+        self.periodic_counts = {}
+        self.bow_rates = {}
+        self.bow_basic_targets = arrow_stream_targets
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -462,10 +465,12 @@ class _Model(model_mod.ModelBase):
             hd = self.skill_hit(s)
             proc_prob = 1 - (1 - s.get("proc_chance", 100) / 100) ** 1
             if key == "FINAL_ATTACK_BOW":
+                self.bow_rates[key] = (proc_prob * trig_attacks_total, proc_prob * trig_enemy_rolls)
                 # no ICD: expected procs per attack = c (one enemy) or c x N (every enemy hit rolls); each proc hits only the enemy it rolled for
                 skill_dps[key] = self.branch_blend(key, proc_prob * trig_attacks_total, proc_prob * trig_enemy_rolls, hd, 0, 0, 1)
                 continue
             if key == "FLASH_MIRAGE":
+                self.bow_rates[key] = (flash_mirage_rate(fm_x_boss), flash_mirage_rate(fm_x_normal))
                 skill_dps[key] = self.branch_blend(key, s["hits"] * flash_mirage_rate(fm_x_boss), s["hits"] * flash_mirage_rate(fm_x_normal),
                                                    hd * proc_prob, 0, 0, s["targets"])
                 continue
@@ -479,6 +484,10 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("QUIVER_CARTRIDGE", "ENCHANTED_QUIVER_DRAIN"):
+                self.bow_rates[key] = (rate * proc_prob, rate * proc_prob)
+            if key in ("PHOENIX", "ARROW_PLATTER"):
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             skill_dps[key] = self.branch_blend(key, rate, rate, hd * proc_prob, s.get("mastery_boss", 0), s.get("mastery_normal", 0),
                                                s["targets"])
         self.skill_dps = skill_dps
@@ -504,6 +513,15 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c, pst=pst)
+            # Sharp Eyes self state starts at +600 ms. Its flat power
+            # child follows 100 ms later and expires with the parent.
+            comp_mod.linked_buff(comp_host, 74030, fight.eff_duration(se_dur1 if level >= se_dur_lvl else se_dur0) - .1,
+                                 sharp_eyes_uptime, crit_damage=sharp_eyes_crit_damage_pct, delay_ms=700)
+            from ..common.linked_passives import concentration, sharp_eyes
+            if unlocked("CONCENTRATION"):
+                concentration(comp_host, cn, coeff_pct(cn["base"], cn["fidx"], True, cn["step"]),
+                              concentration_crit_damage)
+            sharp_eyes(comp_host, 74030)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = player_dps + self.companion_dps

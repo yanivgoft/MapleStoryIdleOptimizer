@@ -378,7 +378,11 @@ def _stat_sens(base, key, cur, new):
         for p in spec.passive_levels:
             if p.unlock is not None and level < p.unlock:
                 continue
-            new_v, old_v = sl_new.coeff_pct(p.base, p.fidx, True, p.step), sl_old.coeff_pct(p.base, p.fidx, True, p.step)
+            if p.integer_operation and not factors.legacy_clamp_enabled():
+                new_v = factors.operation_value(p.base, sl_new.input_level(p.step), p.fidx) / 10
+                old_v = factors.operation_value(p.base, sl_old.input_level(p.step), p.fidx) / 10
+            else:
+                new_v, old_v = sl_new.coeff_pct(p.base, p.fidx, True, p.step), sl_old.coeff_pct(p.base, p.fidx, True, p.step)
             delta = new_v - old_v
             if delta:
                 if p.hook == "final_damage_delta":
@@ -437,6 +441,14 @@ def _level_average(base, key, cur, new, spec, probes=None):
         sens = _stat_sens(base, key, cur, probe)
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
+        # Higher MP costs can invalidate the baseline potion and hold plan.
+        # On a loss, compare with an independently scheduled rotation at the
+        # same skill level. Keep real losses when both plans lose damage.
+        if r < 1 and base.model.content.timeline:
+            raw = {k: v for k, v in base.typed_inputs.items() if k not in ("timeline_hold", "timeline_potion")}
+            raw[key] = _num(raw.get(key)) + amount * (new - cur)
+            fresh = _Base(raw, naive=base.naive, class_module=base.module)
+            r = max(r, base.weighted_ratio(fresh.boss_only, fresh.normal_only))
         per_level.append((r - 1) / amount)
     mean = 1 + sum(per_level) / len(per_level)
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
@@ -488,6 +500,11 @@ def stat_row(base, key, label, kind):
     spec = base.spec
     has_mp = _num(base.inputs.get("total_mp")) > 0
     cur = _num(base.inputs.get(key))
+    typed_hit = None
+    if key == "incoming_hit_rate" and base.inputs.get(key) is None and hasattr(base.model, "incoming_hit_rate"):
+        # Compare +1 hit/s against the same boss cadence the baseline scored.  Only THIS row steps from the model's own rate: an explicit rate in the inputs of every block would be a
+        # different (uniform) Shadow Shifter model, and every other row would read that difference as part of its own gain.
+        cur = typed_hit = base.model.incoming_hit_rate
     extra = _num(getattr(base.model, dict(spec.mult_extra)[key])) if (kind == "mult" and key in dict(spec.mult_extra)) else 0.0
     new = _new_value(kind, cur, extra)
     if key in ("mp_flat", "mp_pct_equips"):
@@ -502,7 +519,7 @@ def stat_row(base, key, label, kind):
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
     d = pct - 100
     # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
-    typed_cur = _num(base.typed_inputs.get(key))
+    typed_cur = _num(base.typed_inputs.get(key)) if typed_hit is None else typed_hit
     typed_new = new if typed_cur == cur else _new_value(kind, typed_cur, extra)
     return dict(key=key, label=label, type=kind, current=typed_cur + extra, new=typed_new + extra, baseline_total=base.total, new_total=total, dps_gain=gain,
                 pct_gain=pct, dps_per_1=gain, units_per_1pct=(1 / d if d != 0 else None), new_boss_total=boss, new_normal_total=normal,
@@ -834,12 +851,27 @@ def companion_rows(base, level=None):
     pb, pn, w = m.pb_total, m.pn_total, base.w
     cur = m.companion_dps
     levels = _companion_levels(base, level)
+    from .common.support import changes_rotation
+    # Compare each companion against the same player clock. Faster casts are player damage and must not leak into the other candidates.
+    neutral = m
+    if getattr(m.content.timeline, "bishop", None) or getattr(m.content.timeline, "support_start", None) is not None:
+        neutral = base.module.model(dict(base.inputs, companion_choice="None", companion_level=0,
+                                         _sens={"want_comp_host": True}))
+        host = neutral.comp_host
+        pb, pn = neutral.pb_total, neutral.pn_total
 
     def one(name):
         lvl = levels[name]
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
-        ratio = (1 - w) * _ratio_div(pb + r["comp_boss_dps"], pb) + w * _ratio_div(pn + r["comp_norm_dps"], pn)
-        return dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(base.total - cur) * (ratio - 1), pct_gain=(ratio - 1) * 100 + 100,
+        candidate = neutral
+        if changes_rotation(name, lvl) and m.content.timeline:
+            candidate = m if m.companion_choice == name and m.companion_level == lvl else base.module.model(
+                dict(base.inputs, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
+            r = candidate.companion_result
+        ratio = ((1 - w) * _ratio_div(candidate.pb_total + r["comp_boss_dps"], pb)
+                 + w * _ratio_div(candidate.pn_total + r["comp_norm_dps"], pn))
+        return dict(name=name, level=lvl, unlocked=lvl >= 1, dps_gain=(neutral.player_dps if neutral is not m else base.total - cur) * (ratio - 1),
+                    pct_gain=(ratio - 1) * 100 + 100,
                     companion_dps=r["comp_blend_dps"], companion_boss_dps=r["comp_boss_dps"], companion_normal_dps=r["comp_norm_dps"])
 
     def finish(rows):
@@ -972,6 +1004,7 @@ COST_ARTIFACT = 1.0           # an equip toggle
 COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the block chooses the potion again
 COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)
 COST_COMPANION = 0.2          # closed-form companion run
+COST_COMPANION_ROTATION = 2.0  # a companion that changes the player's rotation (Bishop, the haste companions: engine/common/support.py) in a timed fight: a whole model build + its support probe
 COST_SUMMON = 1.0             # one exact block (full summon-time search)
 COST_CDR = 6.0                # one block with the local potion search
 
@@ -1006,7 +1039,10 @@ def _plan(spec, inputs, which):
         elif part == "artifacts":
             items[part] = [dict(key=k, label=lab, cost=_artifact_cost(k)) for k, lab in AD.ARTIFACT_LABELS.items()]
         elif part == "companions":
-            items[part] = [dict(key=n, label=n, cost=COST_COMPANION) for n in comp_mod.COMPANIONS_ORDER]
+            from .common.support import changes_rotation
+            from .common.timeline import timeline_on
+            timed = timeline_on(inputs.get("timeline_mode"))
+            items[part] = [dict(key=n, label=n, cost=COST_COMPANION_ROTATION if timed and changes_rotation(n, 1) else COST_COMPANION) for n in comp_mod.COMPANIONS_ORDER]
         elif part == "summon_time":
             items[part] = [dict(key=x, label=f"+{x}%", cost=COST_SUMMON) for x in COMPANION_POT_TOTALS]
         else:

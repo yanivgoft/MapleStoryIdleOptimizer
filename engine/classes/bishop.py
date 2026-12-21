@@ -14,7 +14,7 @@ level of the chosen companion, 0 = not unlocked).  A missing / ``None`` value re
 
 Bishop specifics (all in the verify script):
 
-* INT-main / LUK-sub.  Defense is a stat: ``total_defense = Defense x (1 + (Defense % + Divine Protection's averaged bonus) / 100)``; Invincible (Lv35+)
+* INT-main / LUK-sub.  Defense is a stat: ``total_defense = Defense x (1 + (preset Defense %) / 100)``; Invincible (Lv35+)
   converts ``10 x factor22(level) / 1000`` percent of it into INT before the INT % multiplier (STAT_DAMAGE), and PvP assumes the opponent has the same
   total Defense (``monster_defense``).
 * Big Bang is the basic attack (5 hits, 6 from Lv136; target count ``6 + increase``).  Angel Ray (stuns 1 s from Lv103, on cooldown from the start) is
@@ -23,7 +23,7 @@ Bishop specifics (all in the verify script):
   Angel Ray cast, boss branch only.  Genesis (10 targets), Bahamut (30 s summon, 4 s ticks, 3 targets / 6 from Lv130).
 * Magic Guard / Heal / Bless / Holy Magic Shell are Attack% buffs (one additive bucket), Advanced Blessing / Infinity Final Damage buffs (own factors;
   Infinity = time-average of its ramp x64/45; in the timeline strip Advanced Blessing carries Infinity's steady-state average, the mean-field cross term).
-  All six are engine-timed.  Nimble Feet, Holy Fountain, Holy Symbol and Divine Protection stay duty-cycle averages.
+  All six are engine-timed.  Nimble Feet, Holy Fountain and Holy Symbol stay averaged. Divine Protection is permanent.
 * Triumph Feather: bespoke two-stage chance proc (per attack per enemy hit, 1 s ICD on stage 2), uniformly spread, with Maple Hero's share as an extra
   Final Damage factor.  Holy Symbol: Normal Monster Damage (averaged) + flat Damage Boost (Lv90).  Holy Fountain: Boss Monster Damage (averaged).
 * Damage% is ONE additive bucket (Damage input + Holy Symbol's Damage Boost); the companion host reads it as ``agg_damage_avg`` and ``taken_bucket``.
@@ -104,7 +104,7 @@ class _Model(model_mod.ModelBase):
         """Enemies one attack of this skill hits: 1 vs boss/PvP, the skill's own target count (capped by Max Enemies In Range) vs normal."""
         if self.monster_type == "pvp":
             return 1
-        targets = 6 + self.basic_attack_target_increase if key == "BIG_BANG" else self.normal_targets.get(key, 1)
+        targets = self.basic_targets(6) + self.basic_attack_target_increase if key == "BIG_BANG" else self.normal_targets.get(key, 1)
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):
@@ -176,7 +176,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -190,12 +190,12 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.BIG_BANG_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BIG_BANG_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Big Bang (basic attack) and the level-resolved damage rows ----
-        big_bang_mastery = gated(D.BIG_BANG_MASTERY)
-        big_bang_boss_mastery = gated(D.BIG_BANG_BOSS_MASTERY)
-        big_bang_hits = self.big_bang_hits = self.tier(D.BIG_BANG_HITS)
+        big_bang_mastery = self.early_basic.damage if self.early_basic else gated(D.BIG_BANG_MASTERY)
+        big_bang_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.BIG_BANG_BOSS_MASTERY)
+        big_bang_hits = self.big_bang_hits = self.basic_hits(self.tier(D.BIG_BANG_HITS))
         SKILLS = self.skills = {}
         self.normal_targets = {}
         for key, t in D.SKILL_TEMPLATES.items():
@@ -455,6 +455,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "BAHAMUT":
+                self.periodic_counts = {key: rate / s["hits"] * self.fight_duration}
             skill_dps[key] = self.blend_branches(key, s, rate * hd)
 
         # ---- Triumph Feather: bespoke two-stage steady-state proc; R = the character's total attack rate ----
@@ -463,15 +465,16 @@ class _Model(model_mod.ModelBase):
             tf = D.TRIUMPH_FEATHER
             tf_mastery = gated(tf["mastery"])
             tf_hd = self.hit_damage(self.coeff_pct(tf["base"], tf["fidx"], True, tf["job_step"]), False, dict(mastery=tf_mastery), "TRIUMPH_FEATHER")
-            p1 = self.tier(tf["p1"])
+            from ..common.factors import legacy_clamp_enabled
+            legacy = legacy_clamp_enabled()
+            p1 = self.tier(tf["p1"]) if legacy else 15
             d1 = fight.eff_duration(tf["d1"])       # the angel-power window is a timed effect: Buff Duration Increase applies (precedent: Hero / Night Lord proc windows)
             tf_cd = eff_cooldown(tf["cooldown"], True)
-            p2 = tf["p2"]
-            icd2 = self.tier(tf["icd2"])        # the feathers' 1 s activation limit; removed from Lv94 (mastery "Harnessing")
+            p2 = tf["p2"] + (10 if not legacy and level >= 78 else 0)
+            icd2 = self.tier(tf["icd2"]) if legacy else 1
+            self.feather_rules = (p1 / 100, p2 / 100, round(tf_cd * 1000), round(d1 * 1000), level >= 94)
 
-            # Both stages roll "When attacking, X% chance" once per ATTACK per ENEMY HIT: an action that hits N enemies triggers a stage with
-            # q = 1-(1-c)^N.  Action stream = Big Bang (6+bti targets) + every action-slot cast; only Angel Ray / Genesis casts hit a known enemy count,
-            # every other cast (buffs, Bahamut's summon cast) is a single roll.  Rates are per branch (boss/PvP: N=1; normal: N=min(targets, cap)).
+            # Legacy spreadsheet fixtures also count non-damaging action slots.
             def tf_hit_rate(k):
                 if not (SKILLS[k]["costs_action"] and unlocked(k)):
                     return 0.0
@@ -480,13 +483,15 @@ class _Model(model_mod.ModelBase):
             def tf_x(chance, normal_branch, linear=False):
                 def q(targets):
                     n = fight.cap_targets(targets) if (normal_branch and monster_type != "pvp") else 1
-                    # with an activation limit only "at least one of the N rolls succeeds" matters; without one (stage 2 from Lv94) every successful roll activates the feathers:
-                    # N x chance (the rule of the other no-limit procs, Toxic Venom / Bolt Surplus)
                     return n * chance if linear else dmg.q_roll(chance, n)
                 hit_rates = {k: tf_hit_rate(k) for k in ("ANGEL_RAY", "GENESIS")}
-                x = big_bang_per_second * q(6 + self.basic_attack_target_increase)
-                x += (cast_rate - sum(hit_rates.values())) * chance
-                x += sum(rt * q(self.normal_targets[k]) for k, rt in hit_rates.items())
+                x = big_bang_per_second * q(self.basic_targets(6) + self.basic_attack_target_increase)
+                if legacy:
+                    x += (cast_rate - sum(hit_rates.values())) * chance
+                else:
+                    hit_rates["ANGEL_RAY"] *= 3
+                    hit_rates["BAHAMUT"] = tf_hit_rate("BAHAMUT") * 7
+                x += sum(rt * q(self.normal_targets.get(k, 1)) for k, rt in hit_rates.items())
                 return x
 
             def tf_branch_rate(normal_branch):
@@ -497,6 +502,15 @@ class _Model(model_mod.ModelBase):
                     on = (x1 * d1) / (1 + x1 * tf_cd)
                 else:
                     on = (x1 * tf_cd + 1 - math.exp(-x1 * (d1 - tf_cd))) / (1 + x1 * tf_cd)
+                if not legacy:
+                    # 63051 locks each struck target independently. Approximate
+                    # an even distribution in Average. 63052 fires once per grant.
+                    n = max(1, self.enemies_hit("BIG_BANG")) if normal_branch else 1
+                    rate = tf_x(p2 / 100, normal_branch, linear=True)
+                    direct = on * rate / (1 + rate / n)
+                    volley = x1 / (1 + x1 * tf_cd) if level >= 94 else 0
+                    width = max(1, self.enemies_hit("TRIUMPH_FEATHER")) if normal_branch else 1
+                    return direct / width + volley
                 return on * x2 / (1 + icd2 * x2)
 
             tf_targets = self.tier(tf["targets"])

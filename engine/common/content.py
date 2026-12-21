@@ -6,7 +6,7 @@ Everything here mirrors the workbook's Inputs-sheet computed rows (``monster_typ
 carry byte-identical copies).
 """
 
-from ..data.encounters import WALK_IN_S
+from ..data.encounters import DEBUFF_DURATION_REDUCTION, KILL_BOSS_STAGE, SINGLE_BOSS_CLEAR, WALK_IN_S
 
 CONTENT_TYPES = [
     "Chapter Boss", "Breakthrough", "PvP", "EXP Dungeon", "Equipment Dungeon",
@@ -124,19 +124,25 @@ def compute_fight_duration(content_type, chapter=0, stage=None):
     }.get(content_type, 0)
 
 
-def boss_appear_time(content_type, chapter=0):
-    """Second at which the boss appears in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
-    (spawn + walk-in = 20 s from chapter 3, the fallback's 20 s before); Hero Dungeon: 30 s.
-    A function of the content and chapter, never inferred from the fight length."""
+def scheduled_spawn(content_type, chapter=0):
+    """Spawn clock in seconds, before range and animation. Early rushes have no tagged spawn."""
     if content_type == "Breakthrough":
-        return BREAKTHROUGH_SPAWN + walk_in_s() if chapter >= 3 else BREAKTHROUGH_FALLBACK[0]
+        return BREAKTHROUGH_SPAWN if chapter >= 3 else None
     return 30 if content_type == "Hero Dungeon" else 0
 
 
+def boss_appear_time(content_type, chapter=0):
+    """Estimated second at which the boss is in reach in the contents whose normal-monster phase comes first (0 elsewhere).  Breakthrough: the scheduled spawn
+    (spawn + walk-in = 20 s from chapter 3, the fallback's 20 s before); Hero Dungeon: 30 s.
+    A function of the content and chapter, never inferred from the fight length."""
+    spawn = scheduled_spawn(content_type, chapter)
+    if content_type == "Breakthrough":
+        return spawn + walk_in_s() if spawn is not None else BREAKTHROUGH_FALLBACK[0]
+    return spawn
+
+
 # Rush boss skill 26 supplies 40 resistance. Table entries are reductions per thousand.
-RUSH_REDUCTION = (0, 100, 115, 130, 144, 158, 172, 186, 199, 212, 225, 237, 249, 261, 273, 285, 296,
-                  307, 318, 329, 340, 351, 362, 373, 384, 395, 405, 415, 425, 435, 445, 454, 463, 472,
-                  481, 490, 498, 506, 514, 522, 530)
+RUSH_REDUCTION = DEBUFF_DURATION_REDUCTION[:41]
 
 
 def boss_stun_factor(content_type, ignore=0):
@@ -163,6 +169,15 @@ def parse_chapter_stage(raw):
         return v, v
     except ValueError:
         return 28.0, 9.0
+
+
+def trial_finale(inputs):
+    """Only explicit chapter-stage selections identify a final map."""
+    raw = inputs.get("chapter_stage")
+    if inputs.get("content_type") != "Breakthrough" or "-" not in str(raw):
+        return False
+    chapter, stage = parse_chapter_stage(raw)
+    return KILL_BOSS_STAGE.get(chapter) == stage or SINGLE_BOSS_CLEAR.get(chapter) == stage
 
 
 def compute_breakthrough_normal_weight_pct(choice):
@@ -226,7 +241,7 @@ class Content:
             self.fight_duration = 40  # frozen workbook
         if extensions is not None and str(extensions) not in ("Estimated", "0", "1", "2", "3", "4", "5"):
             raise ValueError(f"exp_extensions must be 'Estimated' or 0-5 (got {extensions!r})")
-        if content_type == "EXP Dungeon" and str(extensions) in ("0", "1", "2", "3", "4", "5"):
+        if content_type == "EXP Dungeon" and not legacy_clamp_enabled() and str(extensions) in ("0", "1", "2", "3", "4", "5"):
             self.fight_duration = 22 + 4 * int(str(extensions))
         self.boss_appear = boss_appear_time(content_type, self.chapter)
         # Fixed fight-duration mode: off for PvP (own always-on fixed-duration model) or when no duration is set (steady state)

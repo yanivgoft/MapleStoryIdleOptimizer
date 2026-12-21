@@ -75,19 +75,44 @@ class Golem:
             dispels = sorted(probabilities.items())          # authoritative on World Boss (``Peach.adopt_schedule``)
             peach.adopt_schedule(dispels, sum(p * min(WEAKNESS, end - t) for t, p in dispels), defense_saved_ms=remaining / self.count)
         pre = model.art_effects.pre
+        self.box = pre.music_box if getattr(pre, "music_box", None) and pre.music_box.spread else None
+        self.pre = pre
         self.hex_step = pre.hex_v
         self.timing = model.content.timeline
         self.totals = defaultdict(float)
         self.weights = {}
         self.extra_ratio = {}
         self.increment = defaultdict(float)
+        self.landed = defaultdict(float)
+        self.before_golem = defaultdict(float)
 
     def factors(self, at, drain=False):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
         key = (at, drain)
         if key in self.weights:
             return self.weights[key]
-        active = sum(live_count(at, 8000, 10900, off) for off in range(0, self.end, COOLDOWN))
+        # timer_factor already priced the average Attack% at this instant.
+        # Reweight each Peach case by its conditional Attack% to account for
+        # the same cast starting both Defence Up and the Music Box trigger.
+        if self.box:
+            other_attack = sum(v for k, _, v in self.timing.active(at) if k == "Attack")
+            charm = self.pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
+            base_attack = 100 + self.pre.a0 + other_attack + charm - self.box.mean
+            average = base_attack + self.box.mean + self.box.delta(at)
+
+        def mass(lo, hi):
+            if hi < lo:
+                return 0
+            n = hi - lo + 1
+            if not self.box:
+                return n
+            live = self.box.live_shifts(at, lo - 9450, hi - 9450)
+            return (n * base_attack + live * self.box.bonus) / average
+
+        def active_mass(lo, hi, offset):
+            return mass(max(lo, at - offset - DURATION + 1), min(hi, at - offset))
+
+        active = sum(active_mass(8000, 10900, off) for off in range(0, self.end, COOLDOWN))
         # Both states share a cast. One remains after either dispel.
         buff = 1 + self.lava.buff if self.lava else 1.
         regular = 1 + (self.factor * buff - 1) * active / self.count
@@ -108,12 +133,12 @@ class Golem:
             for lo, hi, hit, offset in self.cases:
                 if hit is None or at < hit:
                     continue
-                still_up = live_count(at, lo, hi, offset)
+                still_up = active_mass(lo, hi, offset)
                 restored = (1 - self.factor) * buff * still_up / self.count
                 defense += restored
                 if at < hit + WEAKNESS:
                     # The Weakness window can extend beyond natural buff expiry.
-                    live_weight = (hi - lo + 1 + (buff - 1) * still_up) / self.count
+                    live_weight = (mass(lo, hi) + (buff - 1) * still_up) / self.count
                     attack += extra * (live_weight - restored)
                     defense += extra * live_weight
         self.weights[key] = (regular, attack, defense, (attack + defense) / 2)
@@ -136,6 +161,8 @@ class Golem:
                 self.increment[at] += base * regular * self.extra_ratio[key]
             # Retry for Defence Up on the first successful dispel.
             result += base * defense
+            self.before_golem[at] += base * self.end / 1000
+            self.landed[at] += base * defense
         return result
 
     def report(self, player_dps):
@@ -158,3 +185,123 @@ class Golem:
                     regular_only=attack - self.totals["weakness"], remove_attack=attack,
                     remove_defense=player_dps, expected=attack + defense / 2,
                     hex_step=self.hex_step, defense_factor=self.factor)
+
+    def dispel_gain(self):
+        """Incremental player damage from removing one or both Golem buffs.
+        Integrate the random natural expiry over each partition of cast starts.
+        The base samples already include average Music Box and regular Peach.
+        """
+        times = sorted(self.before_golem)
+        sums, moments = [0.], [0.]
+        for t in times:
+            amount = self.before_golem[t]
+            sums.append(sums[-1] + amount)
+            moments.append(moments[-1] + t * amount)
+        buff = 1 + self.lava.buff if self.lava else 1.
+        single = .5 * (1 - self.factor) * buff
+        both = 1 - self.factor * buff
+
+        def gain(at, first, last, removed, entry):
+            # Peach already claimed Defence Up in this cycle. Overlapping
+            # Peach cycles are left to its dedicated correlated model.
+            a = bisect_left(times, at)
+            b = bisect_left(times, first + DURATION)
+            c = bisect_left(times, last + DURATION)
+            base = sums[b] - sums[a]
+            base += ((last + DURATION) * (sums[c] - sums[b]) -
+                     (moments[c] - moments[b])) / (last - first + 1)
+            return base * (both if entry else single if not removed else both - single)
+        return gain
+
+    def damage_window(self, player_dps, *, attack_at=None, average=0.):
+        """Player damage inside a half-open interval in seconds, including uniform rows."""
+        times = sorted(self.landed)
+        prefix = [0.]
+        # Optional second integral gives damage gained per additional
+        # Attack point. Untimed rows retain the mean Attack denominator.
+        for at in times:
+            amount = self.landed[at]
+            if attack_at:
+                amount /= 100 + attack_at(at)
+            prefix.append(prefix[-1] + amount)
+        uniform = max(0., player_dps - sum(self.landed.values())) / (100 + average) if attack_at else max(0., player_dps - prefix[-1])
+
+        def damage(start, stop):
+            a, b = round(start * 1000), round(stop * 1000)
+            timed = prefix[bisect_left(times, b)] - prefix[bisect_left(times, a)]
+            return timed * self.end / 1000 + uniform * (b - a) / 1000
+
+        return damage
+
+
+# CreatureStat[1008].MaxHp (200000) times MonsterTier[3000000 + stage]
+# MaxHp ratio per thousand. Same provisional scaling as chapter shield pools.
+MAX_HP = (
+    200000, 866600, 7800000, 31200000, 118560000, 414960000, 1244880000,
+    3734640000, 11203920000, 33611760000, 168058800000, 840294000000,
+    4201470000000, 21007350000000, 105036750000000, 525183750000000,
+    2625918750000000, 13129593750000000, 65647968750000000, 328239843750000000,
+)
+
+
+def half_hp_clock(stage, damage, end):
+    """First ms below half. Spread estimated companion contribution over its summon."""
+    if stage == 20:
+        # Dungeon 3000-20 explicitly sets InfiniteBossHp. A damage meter
+        # crossing half a tier pool is not evidence of HpRatio < 500.
+        return lambda s, duration, extra: end / 1000
+    hp = MAX_HP[int(stage) - 1 if 1 <= stage <= len(MAX_HP) else -1]
+
+    def crossing(s, duration, extra):
+        lo, hi = 0, end
+        while lo < hi:
+            mid = (lo + hi) // 2
+            elapsed = mid / 1000
+            ally = extra * min(1., max(0., (elapsed - s) / duration))
+            if damage(0, elapsed) + ally > hp / 2:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo / 1000
+    return crossing
+
+
+def shadower_rolls(cases, summon, attacks, on_remove=None):
+    """Expected 810470 hits by attack time. Partition the golem start jitter
+    at cast, expiration, Peach and summon boundaries, then track buffs left."""
+    count = sum(hi - lo + 1 for lo, hi, _, _ in cases)
+    results = defaultdict(float)
+    for lo, hi, dispel, offset in cases:
+        for shift in range(0, max([summon, *attacks]) + 1, COOLDOWN):
+            edges = {lo, hi + 1}
+            for at in (summon, *attacks):
+                for edge in (at - shift + 1, at - shift - DURATION + 1):
+                    if lo < edge <= hi:
+                        edges.add(edge)
+            edges = sorted(edges)
+            for left, right in zip(edges, edges[1:]):
+                start = left + shift
+                mass0 = (right - left) / count
+                def removal(at, mass, removed, entry=False):
+                    if on_remove and offset != shift:
+                        on_remove(at, start, right - 1 + shift, removed, entry, mass)
+
+                if start <= summon < start + DURATION:
+                    removal(summon, mass0, 0, True)
+                    continue  # 810400 removes two buffs on entry
+                states = {(2, 0): mass0}
+                for at in attacks:
+                    if not start <= at < start + DURATION:
+                        continue
+                    nxt = defaultdict(float)
+                    for (remaining, ready), mass in states.items():
+                        spent = int(offset == shift and dispel is not None and dispel <= at)
+                        if remaining <= spent or at < ready:
+                            nxt[remaining, ready] += mass
+                        else:
+                            removal(at, mass * .2, 2 - remaining)
+                            results[at] += mass * .2
+                            nxt[remaining - 1, at + 3000] += mass * .2
+                            nxt[remaining, ready] += mass * .8
+                    states = nxt
+    return sorted(results.items())

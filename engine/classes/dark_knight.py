@@ -181,7 +181,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -197,7 +197,7 @@ class _Model(model_mod.ModelBase):
         self.monster_dmg_bonus = 0.0
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.DARK_IMPALE_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.DARK_IMPALE_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Helper rows (Final Attack, Advanced Final Attack, Maple Hero, Evil Eye Shock Enhancement): own coefficients only ----
         fa, afa, mh, ese = D.FINAL_ATTACK, D.ADVANCED_FINAL_ATTACK, D.MAPLE_HERO, D.EVIL_EYE_SHOCK_ENH
@@ -214,12 +214,12 @@ class _Model(model_mod.ModelBase):
         dark_impale_final_attack_addition = (
             final_attack_pct / 100 * (1 + advanced_final_attack_pct / 100) * D.FINAL_ATTACK_SHARE
             if unlocked("FINAL_ATTACK_HELPER") else 0.0)
-        dark_impale_mastery_damage = gated(D.DARK_IMPALE_MASTERY)
-        self.dark_impale_mastery_boss_damage = dark_impale_mastery_boss_damage = gated(D.DARK_IMPALE_BOSS_MASTERY)
+        dark_impale_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.DARK_IMPALE_MASTERY)
+        self.dark_impale_mastery_boss_damage = dark_impale_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.DARK_IMPALE_BOSS_MASTERY)
         dark_impale_pct = self.skill_coefficient_base * (1 + dark_impale_mastery_damage / 100) + dark_impale_final_attack_addition
-        dark_impale_targets = 6 + basic_attack_target_increase
+        dark_impale_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.DARK_IMPALE_HITS
-        dark_impale_hits = hits1 if level >= hits_lvl else hits0
+        dark_impale_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Attack% buffs: Hex of the Evil Eye + Dark Resonance + Cross Over Chains + Hyper Body (live Attack% buffs, summed additively) ----
         eye_base, eye_lvl, eye_mult = D.EVIL_EYE_COOLDOWN
@@ -484,6 +484,9 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=self.crit_damage + self.crit_damage_bonus + self.art_crit_damage, def_pen=self.def_pen_total,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct + normal_weight * norm_pct, pst=pst)
+            from ..common.linked_passives import lord_of_darkness
+            lord_of_darkness(comp_host, lod, fight.eff_duration(lod["duration"]),
+                             lord_critrate_pct, lord_critdmg_pct, lord_critrate_avg, lord_critdmg_avg)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

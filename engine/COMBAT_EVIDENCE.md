@@ -13,7 +13,7 @@ ProjectileInfo updates position before checking ticks (0xba9f56c, 0xba9f698). Mo
 
 ### Reservations, speed and target lifetime
 
-OperationController.ReserveOperation reads DelayMs and DistanceDelayMs together (0xb228148). It adds trunc(DistanceWithoutZ × DistanceDelayMs / 1000) at 0xb228304–0xb22832c. UpdateReservedOperations adds elapsed ticks unless solo time is frozen (0xb22750c–0xb227524). Brain Scrambler 124020 has a 500 ms reservation after its zero-time effect. The speed-sync flag governs the separate queue. The planner previews distance additions for 47 skill IDs. Scored runs omit these additions because live positions are unknown.
+OperationController.ReserveOperation reads DelayMs and DistanceDelayMs together (0xb228148). It adds trunc(DistanceWithoutZ × DistanceDelayMs / 1000) at 0xb228304–0xb22832c. UpdateReservedOperations adds elapsed ticks unless solo time is frozen (0xb22750c–0xb227524). Brain Scrambler 124020 has a 500 ms reservation after its zero-time effect. The speed-sync flag governs the separate queue. The planner previews distance additions for 47 skill IDs. Scored runs apply the mapped direct operations in common/impact.py using estimated positions. Child operations with unknown projectile origins remain excluded.
 
 For speed-synced queues GetSkillSpeed reads stat 11 (AttackSpeed), checking IgnoreSkillSpeed first (0xb467894–0xb4678f8). Puncture 14030 has 1000 ms of work, True Sight 163040 has 300 ms and Inferno Rise Lion 815420 has 200 ms. Timed player queues integrate across attack speed changes. True Sight's linked weakness starts on impact. Puncture's wound row moves with its parent but its individual ticks remain aggregated. Companion queues use estimated summon speed and assume no pending impact after despawn.
 
@@ -128,3 +128,142 @@ Other modeled sources include Peach, Silver Pendant's 30-second healing reductio
 Shiny Watch equips separate skills on the leader and supporter. Skill 9052501 supplies the leader's Attack bonus. Supporter skill 9052500 activates 9052502, which grants one Final Damage stack every three seconds up to ten. Skill 9052504 mirrors the count for display. The existing compounded stack rule is retained. The engine now weights scheduled basic attacks, direct impacts and individual companion ticks by elapsed summon time. Effects without timestamps retain the window average. A delayed summon shifts the whole ramp.
 
 Horn Flute 9051900 applies on summon. The Chapter Boss replacement clears the first state after 100 ms and supplies two stacks. The projection retains the previous doubled-value assumption there. Skill 9051901 checks for despawn every 200 ms. The clock is anchored at the summon and clips to encounter end. Player hits use that window. The companion's own Horn Flute calculation and summon candidate search still use their existing estimates. The exact order of snapshot, summon effects and same-frame attacks needs a live check.
+
+## Movement and travel in scored rotations
+
+Regenerate with `.venv/bin/python data/porting/movement.py <recovery-root>`. The generator joins Dungeon, the map camps, monster-content.csv, CreatureStat and MonsterTier. Tests in test_travel.py cross-check boss positions against all 554 rush keys and basic reach against all class kits.
+
+* Breakthrough uses the nearest modeled normal wave and then the boss center from its 19 s spawn. Time in overlapping stun windows is counted once, assuming independent rolls. The existing phase split still determines when the boss becomes attackable. The wall clock and extension are unchanged.
+* Static encounters use horizontal starting gaps. The player is assumed to follow within basic reach. Vertical gaps, terrain, player dashes, killed waves, collision radii and individual target selection are uncertain. A missing map leaves the old hit timing intact.
+* The reservation multiplier samples distance at release. Pinpoint Pierce adds its second queue independently. A reserved normal hit cannot transfer to a new boss. Movement changes the damage clock, never the next cast or MP charge. Shadow Spark's explosion remains separate.
+* Cosmic Matter 162030 homes at 12,000 mm/s. The model estimates first center contact and groups the blast with it. Flame Haze 54040 checks every 100 ms at 1,500 mm/s. Its burn starts at estimated overlap. Its stationary burst and mist have separate clocks. Both moving paths assume cast range at release. Rebounds, retargeting, terrain and projectile-origin child attacks need further measurements.
+
+## World Boss main companion comparison
+
+The player damage integral in world_boss.py uses the same per-hit results as Golem.score. Uniform damage rows contribute proportionally. The comparison uses this integral for the summon and the scheduled stat windows, including Heal and Holy Magic Shell. Each scheduled stat transition splits the player damage integral. Simultaneous effects are combined before multiplying by the damage inside that interval. Companion damage still uses averaged stat values. The quick comparison shares player holds and the potion threshold. Optimize each rotation runs the bounded planner independently for each owned candidate. Bishop gets a separate rotation replay. A manual summon takes precedence. Horn-dependent rotations keep the original summon in the equipped calculation.
+
+Bishop's Big Bang 806410 fires damage on 500[1]. The 100 ms tick selects operations 2, 5 and 6. Passive 806480 applies critical power and speed to friend and self after 100 ms. The schedule uses the full HP assumption of +20% speed from companion level 3. The inherited snapshot stays separate. Heal 806420 checks HP of at least 30%. Shell 806430 also cleanses one condition. MP Boost 806460 restores 3% on a two-second timer and checks for 50% MP before granting five seconds of 8% final damage to the friend.
+
+### Bishop replay
+
+The first pass selects a summon with the ordinary player clock. A second pass pins that time and applies 806480 to casts starting from summon +100 ms until despawn. Speed uses the existing capped combination rule. It does not change cooldowns or rescale an animation already in progress. The player's MP, potion checks, skill funding, speed-synced queues and skill placement use the adjusted clock. The companion inherits the snapshot before its own haste starts. The ordinary basic-attack uplift approximation is disabled for Bishop during replay. Old Music Box can still test alternate summons.
+
+806460 targets a single friend. Its Final Damage operation targets the parent, with no separate self operation. The timeline therefore assigns this buff to the player only. Each two-second pulse before despawn restores 3% of maximum MP before the threshold check and before a tied potion check. Successful pulses refresh one five-second window. Unlimited MP qualifies on every pulse. The last window can finish after despawn. Exact same-frame ordering and post-despawn persistence need live verification.
+
+The ranking measures the extra player damage against a neutral rotation. The calculator's own companion DPS field excludes the casts and Final Damage now credited directly to the player. Compare total DPS with and without the companion to reproduce the ranking gain. The scored rotation displays the haste interval and successful MP checks.
+
+### Night Lord
+
+* Summon 809400 has separate coefficients of 800% and 2400% per line against normal targets and bosses respectively, four lines each. Previously the timeline inherited 300% and 900% from the workbook.
+* Quadruple Throw 809430 has one GetDamageR operation with four lines, then three visual effects. Model one OnAttack opportunity and 130 ms per metre. Purge Area 809440 creates its 20-second touch projectile after 1200 ms. Its child 809441 applies 20% Weakness against bosses. Continuous contact is assumed.
+* Sudden Raid 809420 applies a 15% boss Defence reduction for ten seconds. 809470 gains up to fifteen 1.5% Final Damage stacks. 809480 is a 35% boss-only OnAttack roll. The timeline counts direct attack operations, excluding repeat DoT, visual and passive chains. The number of rolls per multi-line operation remains an assumption.
+
+### Dawn Warrior
+
+* 816400 delays the player's ten-second Attack and Critical Power bonuses by 100 ms. 816420 uses 12,000 mm/s homing travel. World Boss passive 816460 rolls at basic activation and queues 816411 for 200 ms scaled by skill speed, followed by 80 ms per metre.
+* For World Boss, 816430 uses the estimated HP at every 300 ms tick. 816440 checks below 50% at the initial mark. Operation 4 requires the mark five seconds later and starts the ten-second Weakness window. Effects are clipped at the summon boundary. 816481 starts on an eligible below-half hit and refreshes in ten-second windows. Damage weighting still uses estimated uptime.
+* Stage 20 alone has InfiniteBossHp in Dungeon 3000. We assume it never crosses half. The infinity display supports this interpretation but does not expose the internal HpRatio. Finite stage HP uses CreatureStat 1008 and MonsterTier 3000001–3000020. Estimate the crossing from the player hit curve plus the companion's pre-execute contribution spread across the summon. If the boss stays above half, no execute bonuses are earned. Other modes retain the prior HP assumptions. This is a DPS comparison over the selected encounter duration, not a kill-time solver.
+
+### Validation and remaining assumptions
+
+Run `tests/golden/test_bishop_support.py` with the project interpreter. It compares equipping each of the three companions with the ranking across all sixteen player classes under common World Boss settings. Keep gear, stage, levels, MP and holds fixed when comparing game captures. Individual companion coordinates are unavailable, so travel uses the modeled player gap. Full HP, target contact, the trigger source set, and continuous coverage of the summon are assumptions. Average mode retains workbook rules. Timed World Boss uses 806470's 20% rolls, three-second cooldown and 150 ms per metre travel.
+
+### Persistent Attack reads in the December 14 recovery
+
+GetDotR.OnTick (0xb349444) passes Dot (0x400) to GetDamageR.ProcessDamage at 0xb349468. ProcessDamage retrieves FiredCreature at 0xb349298 and passes it to 0xb5cc8ec at 0xb349364. That routine reads its StatController at 0xb5ccac4 and queries Attack (7) at 0xb5ccd1c. This supports evaluating Attack at tick time. For a summoned creature that controller can itself hold inherited snapshot stats. This path does not establish whether every other modifier, child effect or coefficient is live.
+
+The Flame Haze regression in test_companion_audit.py isolates an Attack window on one tick. Recheck these addresses against later clients before attributing changes to a patch.
+
+## Section 3 timing audit
+
+### Target selection and movement
+
+* Companion distance reservations sample at release. Skill 814430 operations
+  1 and 2 both specify 70 ms/m. Only operation 2 queues another 600 ms.
+  Weakness has ParentOperationNo 2. Keep the original action even if the
+  reserved hit expires. The phase boundary stands in for target loss
+  (FireOperationToTarget at 0xb463518 and 0xb464e2c). Individual normal
+  monster deaths are unknown.
+* Projectile 162030 follows SkillTarget at 12000 mm/s with RetargetOnDead.
+  UpdatePositionAndUseSkill checks death at 0xba9f49c and calls the closest
+  target routine at 0xba9f4d0 and 0xba9f520. HasReachedBounceTarget measures
+  magnitude without Z at 0xbaa14a4. The optimizer follows the selected wave
+  until the phase change, then assumes the new target is on the same axis.
+  The range cap, wave selection, continuous motion between stops and exact
+  retarget instant are estimates. No new kill rate or pack size is assumed.
+
+### Trigger clocks
+
+* 12030 and 33070 use OnAttack. Linked Combo and Lord of Darkness use
+  landed direct events, including the speed-adjusted 14030 queue. Rebuild
+  opportunities after attaching movement. Extra multi-target rolls and
+  passive chains remain unverified.
+* 142050 uses OnActiveSkill, ratio 1000 and 2000 ms cooldown. Its self
+  queue releases 142051 after 500 ms. 143040 substitutes 142052. Both use
+  150 ms/m. Count volleys in expected_procs. Existing arrow count, double
+  damage and repeated-hit estimates stay in the class ledger. Cast start
+  approximates the activation frame and one gap represents the volley.
+  Song arrows and Storm Bringer remain separate from these procs.
+
+### Boss schedule and Old Music Box
+
+* Regenerate engine/data/boss_cadence.py with data/porting/boss_cadence.py
+  and the recovered outputs directory. Of 235 traversed skills, 11 had
+  fixed DelayMs. Include both the queue and reservation. For 9106820 the
+  300 ms reservation moves damage and attached Stun to 1600, 2300 and
+  3300 ms relative to cast start. Projectile patterns retain first-tick
+  contact estimates. Initial cooldown midpoint, dodging and positioning
+  still need gameplay observations.
+* Voluntary contacts initially optimize active time. Timeline then tests up to four skips for damage (see docs/combat/encounters.md). The summon search evaluates
+  full builds and reserves two of twelve candidates for +1 and +2 seconds
+  from the current winner if the box is active. This can displace late
+  candidates. It respects manual pins and does not guarantee a global
+  optimum. On the level 200 Hero / level 4 Blaze Wizard World Boss fixture
+  with a zero-star box, 14.3 s beat 12.3 s by about 0.11% with the same
+  attack holds. This is a simulation result for that fixture only.
+
+Regression coverage lives in test_travel.py, test_companion_audit.py and
+test_music_box.py under tests/golden.
+
+### Storm Bringer
+
+144040 rolls 500 per thousand on active skills, with a 25 s base cooldown
+and a 15 s grant of 144041. The latter excludes itself, uses OnAttack,
+300 per thousand before mastery, 500 ms cooldown and 90 ms/m. Each possible
+storm start gets its own conditional attack sequence. The timeline uses
+funded direct attacks, including both Pinpoint operations. Secondary passive
+chains, independent rolls per normal target and the exact activation frame
+remain uncertain. Separate storm windows assume the inner cooldown resets
+on regrant. The Average model retains the steady-state rate.
+
+## Passive timing checkpoint (a81b753)
+
+* Bishop 63050 grants 63051 after 400 ms. Mastery 60155 adds 100/1000 to
+  63051 at level 78. 60195 enables the separate 63052 volley at level 94.
+  The 1 s TriumphFeather_Check is per target and caster. 60215 upgrades both
+  line counts. Stable target slots approximate packs. See common/feather.py.
+* 64010 only damages on tick 500[1]. 64031 queues 1000 ms with speed sync.
+  Bahamut 64060 fires every 4 s and 64061 reserves 1500 ms. See test_travel.py.
+* 70285 replaces 74020 with 74021 at level 134. Covering Fire 100[2] is a
+  dash. Arrow Platter uses player distance as a turret position estimate.
+  72030 permits the explicit 70275 Dot chain. See common/archer.py.
+* TriggerSkill reads TriggerTimeMs[2] at 0xb58cd90 and checks the result at
+  0xb58cdc0. 152080 starts immediately with 200 + 1000 ms grant delay.
+  84050 has a 100 ms cooldown and 100 ms queue. 144020 launches 142052.
+* Shadow Bat uses first contact for aggregate bounces. Venom assumes a
+  preexisting state for Toxic Venom. 94070 and 104070 use 12 s cooldowns
+  when an incoming schedule exists. 92041 consumes a timed mark per target.
+  24070 counts basic activations. Attack speed scaling of its projectile is
+  estimated. Bishop HP replay instructions are in docs/combat/replay.md.
+
+### Resume here
+
+Rerun tests/run_all.py --build on the final branch before publishing.
+Remaining averaged World Boss rows at level 200 include Hero combo-gated
+14020, Dark Knight Beholder and revenge, Shadower Meso and Blood Money,
+Buccaneer Assault Mode and serpent chains, Night Walker marks and double,
+Blaze Wizard lion/fox variants and Dawn Warrior Luna Divide and Slash.
+Start with 162020 and 162021. Verify the 300 and 200 ms speed-synced
+queues, respectively, and 162022/3/4 distance delays of 120/100/80 ms/m.
+114080 is tied to Octopunch activation and 114090 requires Assault Mode.
+Keep unknown player HP separate from the infinite boss score meter.

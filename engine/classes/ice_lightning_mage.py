@@ -53,7 +53,7 @@ class _Model(model_mod.ModelBase):
 
     # ------------------------------------------------------------------------------------------------------------------
     # ---- per-hit pipeline ----
-    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s):
+    def hit_damage(self, coeff_pct_val, is_basic, maple_mult_val, s, *, companion=False):
         effective_coeff = coeff_pct_val * (1 + s["mastery"] / 100)   # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03)
         base_damage = self.attack * (effective_coeff / 100)
         dmg_reduction = dmg.defense_reduction(self.monster_defense, self.def_pen)
@@ -63,8 +63,11 @@ class _Model(model_mod.ModelBase):
         source_pct = (self.basic_attack_damage + self.art_basic_attack_damage) if is_basic else (self.skill_damage + self.art_skill_damage)
         # Boss/Normal Monster Damage% is deliberately NOT applied here - it is blended per branch in blend_branches
         extra_mult = self.avg_buff_mult * (1 + self.art_damage / 100) * maple_mult_val
+        # 43050 and 44090 are caster pipeline modifiers even though
+        # the ice stacks they read reside on the enemy.
+        frost = 1.0 if companion else 1 + self.damage_bonus / 100
         base_hit = (
-            base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100) * (1 + self.damage_bonus / 100)
+            base_damage * (1 + self.stat_damage / 100) * (1 + self.damage / 100) * frost
             * (1 + self.damage_amp / 100) * dmg_reduction * final_mult * (1 + source_pct / 100) * extra_mult
         )
         return dmg.expected_hit(base_hit, self.min_damage, self.max_damage, self.crit_rate + self.art_crit_rate,
@@ -75,7 +78,7 @@ class _Model(model_mod.ModelBase):
         """Enemies one attack of this skill hits: 1 vs boss/PvP, the skill's own target count (capped by Max Enemies In Range) vs normal."""
         if self.monster_type == "pvp":
             return 1
-        targets = 6 + self.basic_attack_target_increase if key == "CHAIN_LIGHTNING" else self.normal_targets.get(key, 1)
+        targets = self.basic_targets(6) + self.basic_attack_target_increase if key == "CHAIN_LIGHTNING" else self.normal_targets.get(key, 1)
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):
@@ -149,7 +152,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -165,12 +168,12 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.CHAIN_LIGHTNING_BASE * factors.get_factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CHAIN_LIGHTNING_BASE * factors.get_factor(basic_lvl, 21) / 1000
 
         # ---- Chain Lightning (basic attack) and the level-resolved damage rows ----
-        chain_lightning_mastery = gated(D.CHAIN_LIGHTNING_MASTERY)
-        chain_lightning_boss_mastery = gated(D.CHAIN_LIGHTNING_BOSS_MASTERY)
-        chain_lightning_hits = self.tier(D.CHAIN_LIGHTNING_HITS)
+        chain_lightning_mastery = self.early_basic.damage if self.early_basic else gated(D.CHAIN_LIGHTNING_MASTERY)
+        chain_lightning_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.CHAIN_LIGHTNING_BOSS_MASTERY)
+        chain_lightning_hits = self.basic_hits(self.tier(D.CHAIN_LIGHTNING_HITS))
         self.chain_lightning_hits = chain_lightning_hits
         SKILLS = self.skills = {
             "CHAIN_LIGHTNING": dict(job_step=4, cooldown=None, hits=chain_lightning_hits, base=None, fidx=None, scales=True,
@@ -415,7 +418,7 @@ class _Model(model_mod.ModelBase):
                 # q = 1-(1-c)^N (one proc per attack at most, shared ICD).  Steady-state rate X/(1+ICD*X), X = sum(attack rate x triggers per
                 # cast x q), per branch (boss/PvP N=1, normal N=min(attack's targets, max_enemies_hit)), time-weighted like every other row.
                 def roll(source, branch, chance=proc):
-                    targets = (6 + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
+                    targets = (self.basic_targets(6) + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
                                else D.NORMAL_MONSTER_TARGETS[source])
                     n = fight.cap_targets(targets) if branch == "normal" and monster_type != "pvp" else 1
                     return dmg.q_roll(chance, n)
@@ -481,7 +484,7 @@ class _Model(model_mod.ModelBase):
             boss_pct = self.boss_damage + self.art_boss_damage + self.monster_dmg_bonus
             norm_pct = self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus
             comp_host = dict(comp_mod.host_common(self, pre, eff, basic_b, basic_n),
-                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0)) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
+                unit=self.hit_damage(100.0, True, 1.0, dict(mastery=0), companion=not factors.legacy_clamp_enabled()) / 100, sd=self.skill_damage + self.art_skill_damage, aps=actions_per_second,
                 avgbuff=self.avg_buff_mult, attack_bucket_avg=self.attack_bucket_avg, agg_damage_avg=eff.agg_damage,
                 avgbuff_snap=lambda charm, extra: (1 + (att_full + pre.agg_attack_pct - pre.charm_avg + charm + extra) / 100) * fd_full,
                 boss_pct=boss_pct, norm_pct=norm_pct, cr_total=self.crit_rate + self.art_crit_rate,

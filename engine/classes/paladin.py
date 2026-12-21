@@ -193,7 +193,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         # Arwen's Glass Shoes: the companion's effective Summoning Time Increase % = the Inputs value + the artifact (every use below)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
@@ -316,7 +316,7 @@ class _Model(model_mod.ModelBase):
                 else:
                     assert p.hook == "max_damage_delta", p.hook
                     self.max_damage += d
-        self.skill_coefficient_base = D.BLAST_BASE * self.factor_eff(basic_lvl, 21, 4) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.BLAST_BASE * self.factor_eff(basic_lvl, 21, 4) / 1000
         combat_orders_attack_avg = (D.COMBAT_ORDERS_ATTACK_PCT * self.co_u) if level >= co["attack_min_level"] else 0.0
 
         # ---- Helper rows (Final Attack, Maple Hero): own coefficients only, no independent DPS ----
@@ -332,12 +332,12 @@ class _Model(model_mod.ModelBase):
             final_attack_pct / 100 * D.FINAL_ATTACK_BLAST_SHARE * (1 + D.FINAL_ATTACK_MAPLE_SHARE * maple_hero_pct / 100)
             if unlocked("FINAL_ATTACK_HELPER") else 0.0
         )
-        blast_mastery_damage = gated(D.BLAST_MASTERY)
-        self.blast_mastery_boss_damage = blast_mastery_boss_damage = gated(D.BLAST_BOSS_MASTERY)
+        blast_mastery_damage = self.early_basic.damage if self.early_basic else gated(D.BLAST_MASTERY)
+        self.blast_mastery_boss_damage = blast_mastery_boss_damage = self.early_basic.boss_damage if self.early_basic else gated(D.BLAST_BOSS_MASTERY)
         blast_pct = self.skill_coefficient_base * (1 + blast_mastery_damage / 100) + blast_final_attack_addition
-        blast_targets = 6 + basic_attack_target_increase
+        blast_targets = self.basic_targets(6) + basic_attack_target_increase
         hits0, hits_lvl, hits1 = D.BLAST_HITS
-        blast_hits = hits1 if level >= hits_lvl else hits0
+        blast_hits = self.basic_hits(hits1 if level >= hits_lvl else hits0)
 
         # ---- Damage skills (level-resolved) ----
         SKILLS = self.skills = {}
@@ -383,7 +383,7 @@ class _Model(model_mod.ModelBase):
         vessel_of_light_pct = (coeff_pct(vol["base"], vol["fidx"], True, vol["step"]) + gated(vol["gated"])) if unlocked("VESSEL_OF_LIGHT") else 0.0
         # PROC RULE (2026-11-04): the 15% rolls once per basic ATTACK per ENEMY HIT -> 1-(1-c)^N activations per attack
         # (boss / PvP N=1; normal N = 6+Basic Attack Target Increase capped by Max Enemies Hit), blended by time per branch.
-        vol_n = min(6 + basic_attack_target_increase, max_enemies_hit)
+        vol_n = min(self.basic_targets(6) + basic_attack_target_increase, max_enemies_hit)
         vol_u_boss = min(1.0, vol["duration"] * vol["proc_chance"] * blast_per_second_avg)
         vol_u_normal = min(1.0, vol["duration"] * (1 - (1 - vol["proc_chance"]) ** vol_n) * blast_per_second_avg)
         self.vessel_of_light_uptime = vessel_of_light_uptime = (
@@ -526,6 +526,11 @@ class _Model(model_mod.ModelBase):
             blast_per_second if unlocked("DIVINE_JUDGMENT") else 0,
             self.pvp_len if self.monster_type == "pvp" else fight_duration)
         basic_bucket = 100 + self.basic_attack_damage + self.art_basic_attack_damage
+        if unlocked("DIVINE_JUDGMENT") and self.content.timeline:
+            # Give the ledger a nonzero unit even if the evenly spaced
+            # estimate missed a whole cycle. Event scoring supplies the count.
+            judgment_rate = judgment_rate or 1 / fight_duration
+            self.judgment_clock = judgment_rate, basic_bucket
         blast_hit *= 1 + 30 * self.judgment_uptime / basic_bucket
 
         # ---- Blast (basic attack) DPS ----

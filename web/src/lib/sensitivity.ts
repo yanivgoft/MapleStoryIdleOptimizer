@@ -84,6 +84,8 @@ export interface ArtifactsPart {
 }
 
 export interface CompanionRow {
+  replay?: {source: string; casts: [string, number][]; potion: number | null};
+  summon_time_s?: number;
   name: string;
   level: number;
   unlocked: boolean;

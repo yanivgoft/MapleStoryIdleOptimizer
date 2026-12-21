@@ -60,7 +60,7 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     steady = (not pvp) and h["T"] == 0
     Teff = h["pvp_len"] if pvp else h["T"]
     period = max(D, SUMMON_COOLDOWN) if steady else Teff
-    lvlmult = LEVEL_MULT[min(10, max(1, lvl)) - 1] / 100
+    lvlmult = h.get("linked_attack", LEVEL_MULT[min(10, max(1, lvl)) - 1] / 100)
     isBT = 1 if h["content"] == "Breakthrough" else 0
     chboss = 1 if h["content"] == "Chapter Boss" else 0
     tb0 = 20 if h["content"] == "Breakthrough" else (30 if h["content"] == "Hero Dungeon" else 0)
@@ -155,6 +155,12 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
 
     s_a = 0.0 if steady else max(EARLIEST_SUMMON_, Teff - D)
     manual = timeline.summon if timeline and sel else 0
+    if choice == "Bishop" and getattr(timeline, "bishop", None):
+        # Replay pin only. Leave the user-facing summon setting untouched
+        # so Music Box can still search alternative summon times.
+        manual = timeline.bishop[0] / 1000
+    if getattr(timeline, "support_start", None) is not None:
+        manual = timeline.support_start / 1000
     if manual:
         s_a = max(EARLIEST_SUMMON_, manual)
     E0, E_prev = ext_for(s_a)
@@ -283,8 +289,14 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
         if W <= 0:
             res = (0.0, 0.0, 0.0, 0.0, 0.0)
         else:
-            res = _evaluate(h, scheduled(s), W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
-                            st_mult("b", s, W), st_mult("n", s, W))
+            args = (h, scheduled(s), W, s, steady, pvp, isBT, chboss, tb0, Tend, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice,
+                    st_mult("b", s, W), st_mult("n", s, W))
+            if choice == "Dawn Warrior" and h.get("half_hp"):
+                # Estimate the crossing without granting execute bonuses early.
+                first = _evaluate(*args, half=Tend)
+                res = _evaluate(*args, half=h["half_hp"](s, W, first[0] + first[2]))
+            else:
+                res = _evaluate(*args)
         dmg_b, dmg_n, upl_b, upl_n = res[:4]
         ext = ext_value(E) if (W > 0 or E > 0) else 0.0
         if tb0 > 0:
@@ -373,7 +385,7 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
                 dmg_b=dmg_b, dmg_n=dmg_n, upl_b=upl_b, upl_n=upl_n)
 
 
-def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice, stm_b=1.0, stm_n=1.0):
+def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasic, skratio, lvlmult, ct_ok, lvl, choice, stm_b=1.0, stm_n=1.0, half=None):
     stacks_hex = 3 if steady else min(3, int(s // 20))
     charm = 0.5 if steady else (1 if (s >= 10 and s % 10 < 5) else 0)
     Wn = max(0.0, min(s + W, tb0) - s) if (tb0 > 0 and W > 0) else 0.0
@@ -391,6 +403,19 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         return csn / cst if branch == "n" else 1 - csn / cst
 
     f50b = 0.5 if (steady) else max(0.0, min(1.0, (s + W - max(s, tb0 + (Teff - tb0) / 2)) / W))
+    if half is not None:
+        f50b = min(1., max(0., (s + W - half) / W))
+        # 816440 marks on the initial hit. Operation 4 requires that mark
+        # five seconds later and is itself the parent of the weakness.
+        rows = [dict(r, impacts=[t + 5 for t in r["impacts"] if s + t >= half], g_hp="-")
+                if r["id"] in ("a3_lo", "a3_taken") else r for r in rows]
+        # 816481 is a ten-second, single-stack refresh on a qualifying
+        # attack. Keep its activation distinct from crossing the threshold.
+        triggers = sorted({t for r in rows if r["kind"] == "basic" or
+                           (r["kind"] == "hit" and r["id"] != "a3_lo")
+                           for t in r.get("impacts", ()) if half <= s + t and t < W})
+        rows = [dict(r, impacts=triggers, dur=10, g_hp="-") if r["id"] == "p4_lo" else r
+                for r in rows]
     f50s = (1 - w) * f50b + w * 0.5
 
     def hp_f(r, branch_f):
@@ -408,13 +433,52 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         return _min(r["tgt"], cap)
 
     # action economy
-    ACT = sum(casts(r) for r in rows if r["action"] == 1 and ct_ok(r))
+    ACT = sum((sum(t < W for t in r["activation_times"]) if "activation_times" in r else casts(r))
+              for r in rows if r["action"] == 1 and ct_ok(r))
+
+    # Engine World Boss samples include the actual burst, KO and defence
+    # windows. Keep the workbook and the companion's own stats time-based.
+    window = h.get("damage_window")
+    spans = {}
+    boundaries = {0., W}
+    remaining = W if steady else max(W, Teff - s)
+    if window or (remaining > W and any(r.get("timed_friend") for r in rows)):
+        for r in rows:
+            if r["kind"] != "stat" or r["who"] == "c" or not ct_ok(r):
+                continue
+            intervals = []
+            for j in range(casts(r)):
+                start = _impact(r, j) + r.get("friend_delay", 0.)
+                if start >= W:
+                    continue
+                # A cast must land before departure. Only the recipient
+                # window can run past W, never the companion rotation.
+                stop = min(remaining if r.get("timed_friend") else W, start + r["dur"])
+                if r.get("hp_trace"):
+                    from engine.common.timeline import hp_steps
+                    heal = r["id"] == "a1"
+                    steps = hp_steps(r["hp_trace"], round((s + start) * 1000),
+                                     round((s + stop) * 1000), 100 if heal else 200)
+                    for a, b, hp in steps:
+                        value = r["val"] * (int(hp >= 30) if heal else (hp // 10) / 10)
+                        lo, hi = a / 1000 - s, b / 1000 - s
+                        intervals.append((lo, hi, value))
+                        boundaries.update((lo, hi))
+                    continue
+                intervals.append((start, stop, r["val"]))
+                boundaries.update((start, stop))
+            spans[r["id"]] = intervals
+    moment = None
 
     # stat-like rows: average effective value per code and group
     def row_avg(r, ba=None, atkc=None):
         k = r["kind"]
+        if moment is not None and moment >= W and not r.get("timed_friend"):
+            return 0.
         if k == "stat":
             N = casts(r)
+            if moment is not None and r["id"] in spans:
+                return next((value for a, b, value in spans[r["id"]] if a <= moment < b), 0.)
             up = _uptime(r, N, W)
             return r["val"] * up
         if k == "stack":
@@ -507,6 +571,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 if h.get("timeline") and "impacts" in r:
                     times = (at + n * r["tick"] for at in r["impacts"] if at < W
                              for n in range(1, int(min(W - at, r["dur"]) / r["tick"] + 1e-9) + 1))
+                    if half is not None and branch == "b" and r["id"] in ("a2_hi", "a2_lo"):
+                        times = [t for t in times if (s + t >= half) == (r["id"] == "a2_lo")]
+                        hf = 1.
                     dot += hf * watch_count(times, branch) * r["lines"] * r["pct"] * tg(r)
                     continue
                 ticks = 0
@@ -557,7 +624,11 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                         n_roll += sum(casts(x) * x["atk"] * (1 - (1 - ce) ** tgt_n(x)) for x in hits)
                 x_ = n_roll / W
                 tg = tgt_n(r)
-            procs = W * x_ / (1 + r["icd"] * x_)
+            if branch == "b" and h.get("world_procs"):
+                procs = sum(mass * watch_count([at], branch)
+                            for at, mass in h["world_procs"](s, W, rows, r))
+            else:
+                procs = W * x_ / (1 + r["icd"] * x_)
             echo = sum(e["lines"] * e["pct"] for e in rows if e["kind"] == "echoproc" and e["src"] == str(r["slot"]) and ct_ok(e))
             total += procs * (r["lines"] * r["pct"] * tg + echo)
         return total
@@ -565,6 +636,19 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     # ratio pieces
     def groups_for(grp):
         return (grp, "b")
+
+    basic_delta = skill_delta = rate_delta = power_delta = 0.
+    for buff in h.get("linked_buffs", {}).values():
+        delta = buff.active(round(s * 1000)) - buff.uptime
+        basic_delta += buff.basic * delta
+        skill_delta += buff.skill_damage * delta
+        rate_delta += buff.crit_rate * delta
+        power_delta += buff.crit_damage * delta
+
+    if "concentration" in h:
+        power_delta += h["concentration"](round(s * 1000))
+    if "sharp_power" in h:
+        power_delta += h["sharp_power"](round(s * 1000))
 
     def ratios(grp, branch):
         gr = groups_for(grp)
@@ -575,10 +659,19 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         atk = stat_sum("atk", gr, ba=ba, atkc=atkc)
         crr = stat_sum("crit_rate", gr, ba=ba, atkc=atkc)
         cdd = stat_sum("crit_dmg", gr, ba=ba, atkc=atkc)
+        if grp == "c":
+            # The unit already contains average crit. Replace it in the
+            # numerator before applying the chance cap and per-mille roll.
+            crr += rate_delta
+            cdd += power_delta
         if "crit_probability" in h:
             prob = h["crit_probability"]
-            crR = ((1 + prob(h["cr_total"] + crr) * (h["cd_total"] + cdd) / 100)
-                   / (1 + prob(h["cr_total"]) * h["cd_total"] / 100))
+            cr, cd = h["cr_total"], h["cd_total"]
+            if grp == "c" and "linked_critical" in h:
+                critical = h["linked_critical"](round(s * 1000), prob, cr + crr, cd + cdd)
+            else:
+                critical = prob(cr + crr) * (cd + cdd)
+            crR = (1 + critical / 100) / (1 + prob(cr) * cd / 100)
         else:
             crR = ((1 + min(1.0, (h["cr_total"] + crr) / 100) * (h["cd_total"] + cdd) / 100)
                    / (1 + min(1.0, h["cr_total"] / 100) * h["cd_total"] / 100))
@@ -587,7 +680,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         dpd = stat_sum("def_pen", gr, ba=ba, atkc=atkc)
         mdef = stat_sum("mon_def", ("m",)) + stat_sum("mon_def_" + branch, ("m",))
         dp, D_ = h["def_pen"], h["defense"]
-        if "defense_ratio" in h:
+        if grp == "c" and "linked_defense" in h:
+            dfR = h["linked_defense"](round(s * 1000), branch, dpd, mdef)
+        elif "defense_ratio" in h:
             dfR = h["defense_ratio"](D_, dp, dpd, mdef)
         else:  # Standalone workbook verification retains its original continuous formula.
             dfR = (6000 + D_ * (1 - dp / 100)) / (6000 + D_ * (1 - min(0.95, mdef / 100)) * (1 - dp / 100) * (1 - dpd / 100))
@@ -599,6 +694,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         sdR = (1 + (h["sd"] + stat_sum("skill_dmg", gr, ba=ba, atkc=atkc)) / 100) / (1 + h["sd"] / 100)
         bdR = (1 + (h["bad"] + stat_sum("bad", gr, ba=ba, atkc=atkc)) / 100) / (1 + h["bad"] / 100)
         asd = stat_sum("as", gr, ba=ba, atkc=atkc)
+        if grp == "c":
+            sdR += skill_delta / (100 + h["sd"])
+            bdR += basic_delta / (100 + h["bad"])
         return dict(fdR=fdR, atk=atk, crR=crR, mxR=mxR, dfR=dfR, tkR=tkR, pcR=pcR, sdR=sdR, bdR=bdR, asd=asd)
 
     out = {}
@@ -628,16 +726,49 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         dmg = h["unit"] * core * (BAS * rc["bdR"] + skratio * rc["sdR"] * (hit + dot + tf * (ech + stn + procs_d)))
         dmg *= (1 if pvp else 1 + pct / 100) * extra
         # player uplift
-        rp = ratios("p", branch)
-        core_p = (((1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)) * rp["fdR"] * rp["crR"]
-                  * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
-        as_ratio = _aps_after(h["aps"], rp["asd"]) / h["aps"]
         pl = h["player_boss"] if branch == "b" else h["player_norm"]
-        pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
-        share = pb / pl if pl > 0 else 0.0
-        ratio_p = core_p * (share * rp["bdR"] * as_ratio + (1 - share) * rp["sdR"])
-        out[branch] = (dmg, pl * W * (ratio_p - 1) * tf)
-    return out["b"][0], out["n"][0], out["b"][1], out["n"][1], 0.0
+
+        def player_ratio(at_interval=None):
+            rp = ratios("p", branch)
+            attack = (1 + (h["attack_bucket_avg"] + rp["atk"]) / 100) / (1 + h["attack_bucket_avg"] / 100)
+            if at_interval and rp["atk"] and h.get("attack_window"):
+                a, b, amount = at_interval
+                attack = 1 + rp["atk"] * h["attack_window"](a, b) / amount
+            core_p = (attack * rp["fdR"] * rp["crR"]
+                      * rp["mxR"] * rp["dfR"] * rp["tkR"] * rp["pcR"])
+            timed_haste = (getattr(h.get("timeline"), "support_start", None) is not None or
+                           (choice == "Bishop" and getattr(h.get("timeline"), "bishop", None)))
+            as_ratio = 1 if timed_haste else _aps_after(h["aps"], rp["asd"]) / h["aps"]
+            pb = h["player_basic_boss"] if branch == "b" else h["player_basic_norm"]
+            share = pb / pl if pl > 0 else 0.0
+            return core_p * (share * rp["bdR"] * as_ratio + (1 - share) * rp["sdR"])
+
+        if branch == "b" and window:
+            # Evaluate simultaneous modifiers together for the damage that
+            # actually lands between each pair of support transitions.
+            edges = sorted(boundaries)
+            uplift = 0.
+            for moment, stop in zip(edges, edges[1:]):
+                amount = window(s + moment, s + stop)
+                if amount > 0:
+                    uplift += amount * (player_ratio((s + moment, s + stop, amount)) - 1)
+            moment = None
+        else:
+            uplift = pl * W * (player_ratio() - 1) * tf
+            # Outside the World Boss hit ledger, keep the existing
+            # phase-average estimate and add only post-departure seconds.
+            edges = sorted(t for t in boundaries if t >= W)
+            for moment, stop in zip(edges, edges[1:]):
+                length = stop - moment
+                if tb0 > 0:
+                    normal = max(0., min(stop, tb0 - s) - moment)
+                    length = normal if branch == "n" else length - normal
+                if length:
+                    uplift += pl * length * (player_ratio() - 1)
+            moment = None
+        out[branch] = (dmg, uplift)
+    dispel = h.get("shadower_gain", {}).get(s, 0.)
+    return out["b"][0], out["n"][0], out["b"][1] + dispel, out["n"][1], 0.0
 
 
 def _impact(r, j):

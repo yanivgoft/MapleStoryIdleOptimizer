@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from . import content, companion
-from .world_boss import Golem
+from .world_boss import Golem, half_hp_clock
 from .timed_artifacts import Candle, CriticalWindows, HornFlute, timer_factor
 from .poison import ElementalReset, Poison
 from .persistent import fire_hits, ignite, ignite_clock, persistent_hits
@@ -10,7 +10,8 @@ from .lava import Lava
 from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
-from .impact import landed_time, boss_followup, DELAY_MS
+from .impact import landed_time, boss_followup
+from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
 
@@ -73,9 +74,10 @@ def project(model, inputs):
     pre = model.art_pre
     timed_crit = t.icy or {"rainbow_snail_shell", "ring_of_cycles"}.intersection(model.art_effects.equipped)
     critical = CriticalWindows(model, inputs, end) if timed_crit else None
-    timers = pre.charm_val or pre.hex_v
+    timers = pre.charm_val or pre.hex_v or pre.music_box
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
+    t.motion = estimate(model.content, t.actions, split, stuns, pack_stuns)
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
@@ -173,7 +175,7 @@ def project(model, inputs):
 
     funded = 1
     if t.capacity:
-        reference = rotate(t.actions, end, t.speed, bdi=t.bdi)
+        reference = rotate(t.actions, end, t.speed, bdi=t.bdi, bishop=t.bishop, haste=t.haste)
         funded = min(1, attacks(t.casts) / max(1, attacks(reference)))
 
     basic = model.DATA.DPS_ROW_ORDER[0]
@@ -184,7 +186,7 @@ def project(model, inputs):
     if hasattr(model, "ignite_ticks_per_s") and model.unlocked("IGNITE"):
         walls, random_fire = ignite_clock(model, actions, events, ticks, split, end)
     if hasattr(model, "drain_rate"):
-        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end)]
+        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end, t.motion)]
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
         if model.unlocked("METEOR_PROC"):
             arrivals = {}
@@ -196,7 +198,7 @@ def project(model, inputs):
         poison = Poison(model, events, ticks, split, end, fire, random_fire)
     lava = None
     if model.art_effects.rows["flaming_lava"] and encounter(model.content):
-        lava = Lava(model, peach, split, end, poison, reset, stuns, events)
+        lava = Lava(model, peach, split, end, poison, reset, stuns, events, ticks.get("DARK_FLARE", ()))
         if golem:
             golem.lava = lava
     rates = model.derived_extra()["basic_attacks_per_second"]
@@ -204,6 +206,19 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    if hasattr(model, "judgment_clock"):
+        from .passive import judgments
+        judgment_rate, blast_bucket = model.judgment_clock
+        grants, detonations = judgments(t, end)
+    if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
+        from .venom import venom_hits
+        venom_boss, venom_normal = venom_hits(model, t, ticks, split, end)
+    if getattr(model, "bow_rates", None):
+        from .archer import bow_hits
+        bow = bow_hits(model, t, ticks, split, end)
+    if hasattr(model, "bat_roll"):
+        from .passive import bat_contacts
+        bats = bat_contacts(model, t, split, end)
     probe_rows = {}
     impact_samples = {}
     passives = getattr(model, "timed_passives", {})
@@ -232,8 +247,76 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key == "DIVINE_JUDGMENT" and hasattr(model, "judgment_clock"):
+            samples.extend((at, impact_weight(at)) for at in detonations if at >= split)
+            normals = [impact_weight(at) for at in detonations if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            boss = sum(w for _, w in samples) * 1000 / (judgment_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (judgment_rate * max(1, split or base))
+        elif key in ("VENOM", "TOXIC_VENOM", "MARK_OF_ASSASSIN") and model.unlocked(key):
+            if key == "MARK_OF_ASSASSIN":
+                rate = model.assassin_rate
+            elif key == "VENOM":
+                rate = model.venom_rate
+            else:
+                rate = model.DATA.TOXIC_VENOM["chance"] * model.total_hit_rate
+            samples.extend((at, p * impact_weight(at)) for at, p in venom_boss[key])
+            procs[key] = dict(boss=sum(p for _, p in venom_boss[key]), normal=sum(p for _, p in venom_normal[key]))
+            boss = sum(w for _, w in samples) * 1000 / (rate * max(1, base - split)) if rate else 0.
+            normal = (sum(p * impact_weight(at) for at, p in venom_normal[key]) * 1000 /
+                      (rate * (split or base))) if rate else 0.
+        elif (key == "SHADOW_SHIFTER" and model.boss_plan and model.unlocked(key)
+              and inputs.get("incoming_hit_rate") is None and not split):
+            from .passive import activations
+            chance = model.DATA.SHADOW_SHIFTER["chance"]
+            contacts = model.boss_plan.damage_times()
+            rolls = list(activations(((at, chance) for at in contacts if at < end), 12000))
+            samples.extend((at, p * impact_weight(at)) for at, p in rolls)
+            procs[key] = dict(boss=sum(p for _, p in rolls), normal=0.)
+            expected = len(contacts) * chance
+            boss = sum(w for _, w in samples) / expected if expected else 0.
+            normal = 0.
+        elif key in getattr(model, "bow_rates", {}):
+            boss_rate, normal_rate = model.bow_rates[key]
+            samples.extend(sorted((at, p * impact_weight(at)) for at, p in bow[key, False]))
+            procs[key] = dict(boss=sum(p for _, p in bow[key, False]), normal=sum(p for _, p in bow[key, True]))
+            boss = sum(w for _, w in samples) * 1000 / (boss_rate * max(1, base - split)) if boss_rate else 0.
+            normal = (sum(p * impact_weight(at) for at, p in bow[key, True]) * 1000 /
+                      (normal_rate * (split or base))) if normal_rate else 0.
+        elif key in ("SHADOW_BAT", "BAT_EXPLOSION") and hasattr(model, "bat_roll") and model.unlocked(key):
+            procs[key] = {branch: sum(p for _, p in hits) for branch, hits in bats.items()}
+            samples.extend((at, p * impact_weight(at)) for at, p in bats["boss"])
+            b = model.bat_rates["boss"] * (base - split) / 1000
+            n = model.bat_rates["normal"] * (split or base) / 1000
+            boss = sum(w for _, w in samples) / b if b else 0.
+            normal = sum(p * impact_weight(at) for at, p in bats["normal"]) / n if n else 0.
+        elif key == "TRIUMPH_FEATHER" and getattr(model, "triumph_feather", None):
+            from .feather import feather
+            boss, normal, procs[key] = feather(model, t, ticks, split, base, end, impact_weight, samples)
+        elif key == "STORM_BRINGER" and getattr(model, "sb_up", 0):
+            from .passive import storm_bringer
+            boss, normal, procs[key] = storm_bringer(model, t, split, base, end, impact_weight, samples)
+        elif key == "SONG_SPIRIT_ARROWS" and getattr(model, "song_volley_rate", 0):
+            # 144020 op 2 launches 142052 directly on every funded channel tick.
+            hits = [(at, impact_weight(at)) for release in events[144020]
+                    if (at := landed_time(key, 142052, release, split, end, t.motion)) is not None]
+            samples.extend((at, w) for at, w in hits if at >= split)
+            normals = [w for at, w in hits if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            boss = sum(w for _, w in samples) * 1000 / (model.song_volley_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (model.song_volley_rate * max(1, split or base))
+        elif key == "TRIFLING_WIND" and getattr(model, "trifling_rate", 0):
+            from .passive import trifling_hits
+            cooldown = round(model.DATA.TRIFLING_WIND["icd"] * 1000)
+            hits = [(at, impact_weight(at)) for at in trifling_hits(t, split, end, cooldown)]
+            samples.extend((at, w) for at, w in hits if at >= split)
+            normals = [w for at, w in hits if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            # The ledger already includes arrow count and the repeat-hit ladder.
+            boss = sum(w for _, w in samples) * 1000 / (model.trifling_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, **passives[key])
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, motion=t.motion, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples)
         else:
@@ -257,12 +340,16 @@ def project(model, inputs):
             elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
             for event in events[a["id"]] if periodic_count is None else ():
-                at = landed_time(key, a["id"], event, split, end)
+                at = landed_time(key, a["id"], event, split, end, t.motion)
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)
                 if at is not None and at < end:
-                    samples.append((at, impact_weight(at)))
-                    if (key, a["id"]) in DELAY_MS or a["id"] in SYNC_QUEUE:
+                    value = impact_weight(at)
+                    if key == "BLAST" and hasattr(model, "judgment_clock"):
+                        active = any(start <= at < start + 5000 for start in grants)
+                        value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
+                    samples.append((at, value))
+                    if at != event:
                         delayed.append((key, event, at))
             # The ledger contains the aggregate for one cast, including channels.
             # Equal shares approximate the damage of individual animation events.
@@ -310,20 +397,58 @@ def project(model, inputs):
     model.pb_total = sum(b for b, _ in rows.values())
     model.pn_total = sum(n for _, n in rows.values())
     model.player_dps = model.monster_blend(model.pb_total, model.pn_total)
-    if model.comp_host and cr:
+    if model.comp_host:
         # The timed rows already include extension hits. Award extra time only to
         # expected-value rows and retain the summon selected for this rotation.
         model.comp_host.update(player_boss=model.pb_total, player_norm=model.pn_total,
                                player_basic_boss=rows[basic][0], player_basic_norm=rows[basic][1],
                                player_uniform_boss=sum(rows[k][0] for k in unmapped))
+        if golem:
+            damage = golem.damage_window(model.pb_total)
+            average = model.comp_host["attack_bucket_avg"]
+            fixed = average - sum(v for k, v in baseline if k == "Attack") - pre.charm_avg
+
+            def attack_at(at):
+                active = sum(v for k, _, v in t.active(at) if k == "Attack")
+                charm = pre.charm_val if at >= 10000 and at % 10000 < 5000 else 0
+                return fixed + active + charm + (pre.music_box.delta(at) if pre.music_box else 0)
+
+            # Most trial builds have no Attack support. Construct the
+            # second prefix only if a companion grants Attack on a hit.
+            attack_prefix = None
+            def attack_window(a, b):
+                nonlocal attack_prefix
+                if attack_prefix is None:
+                    attack_prefix = golem.damage_window(model.pb_total, attack_at=attack_at, average=average)
+                return attack_prefix(a, b)
+            model.comp_host["attack_window"] = attack_window
+            model.comp_host.update(golem_cases=golem.cases, damage_window=damage,
+                                   dispel_gain=golem.dispel_gain, half_hp=half_hp_clock(model.content.stage, damage, end))
+    if model.comp_host and cr:
+        # Only reselect on a single phase with no summon-dependent player
+        # windows. The companion search itself respects manual summon pins.
+        reselect = golem and not horn and not model.sens.get("comp_pin")
         model.companion_result = companion.run(model.comp_host, model.companion_choice, model.companion_level,
-                                               model.summon_time_inc, pin=(cr["s"], cr["E"]))
+                                               model.summon_time_inc, pin=None if reselect else (cr["s"], cr["E"]))
+        cr = model.companion_result
         model.companion_dps = model.companion_result["comp_blend_dps"]
     model.total_dps = model.player_dps + model.companion_dps
     info = dict(delayed_hits=delayed, potions=[(time, amount) for time, amount in t.potions if time < end],
                 player_events=[(c.skill, c.start, [at for at in c.events if at < end]) for c in t.casts if c.start < end],
                 stun_events=stuns, pack_stun_events=[list(e) for e in pack_stuns], end_ms=end, boss_ms=split, mp_spent=costs, casts=dict(counts), down_windows=windows,
                 expected_rows=unmapped, basic_rate=counts.get(actions[basic]["id"], 0) * 1000 / end if basic in actions else 0)
+    if t.bishop:
+        start, stop, level = t.bishop[:3]
+        stop = min(stop, end)
+        info["bishop"] = dict(haste_ms=[start + 100, stop] if level >= 3 and start + 100 < stop else None,
+                              pulses=len(range(start + 2000, stop, 2000)),
+                              boosts_ms=[at for at in t.boosts if at < end], unlimited=not t.capacity)
+    if model.boss_plan and not model.sens and not inputs.get("_probe"):
+        info["boss_contacts"] = model.boss_plan.report()
+        if pre.music_box:
+            info["music_box"] = dict(duration_ms=pre.music_box.duration,
+                                     uptime=pre.music_box.mean / pre.music_box.bonus if pre.music_box.bonus else 0,
+                                     replay=bool(inputs.get("_music_box_trace")))
     if not model.sens and not inputs.get("_probe") and not inputs.get("_no_sweet_spot"):       # (not inside a Sensitivity block: the search simulates the rotation ~100 times; not in the placement / potion searches either)
         info["mp_sweet_spot"] = t.sweet_spots()
     held = [e for e in (inputs.get("timeline_hold") or ()) if isinstance(e, (tuple, list)) and len(e) >= 4]
@@ -341,6 +466,7 @@ def project(model, inputs):
     if lava:
         info["lava"] = dict(buff=round(lava.buff * 100, 3), debuff=round(lava.debuff * 100, 3),
                             shield=round(lava.shield * 100, 3), shield_ms=lava.shield_ms,
+                            shield_durations_ms=list(lava.shield_durations),
                             shield_kind="removable" if lava.shield_only else "fixed" if lava.fixed_shield else None,
                             world=lava.world)
     if horn and horn.stop > horn.start:
@@ -353,6 +479,13 @@ def project(model, inputs):
         info["expected_procs"] = procs
         info["proc_target"] = model.monster_type
     if cr and model.companion_choice != "None" and model.companion_level >= 1:
+        if "music_box" in info:
+            from .timeline import MUSIC_SUMMON
+            at = round(cr["s"] * 1000)
+            selected = any(isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON
+                           and e[2] == at for e in inputs.get("timeline_hold") or ())
+            info["music_box"].update(summon_ms=at, summon_selected=selected,
+                                     snapshot_bonus=max(0, pre.music_box.mean + pre.music_box.delta(at)))
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
         ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
         if model.art_effects.watch_per_stack:

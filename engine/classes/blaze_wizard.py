@@ -153,7 +153,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
         self.art_final_damage = self.art_joint_damage = self.art_skill_damage = self.art_basic_attack_damage = 0.0
@@ -165,7 +165,7 @@ class _Model(model_mod.ModelBase):
 
         basic_lvl = self.sl.input_level(4)
         fof_curve = CV["FINAL_ORBITAL_FLAME"]
-        self.skill_coefficient_base = (fof_curve.base / 10) * self._factor(basic_lvl, fof_curve.fidx) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else (fof_curve.base / 10) * self._factor(basic_lvl, fof_curve.fidx) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets, ticks) ----
         SKILLS = self.skills = {}
@@ -320,13 +320,13 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Final Orbital Flame (basic attack): its own damage chain + boss chain, hits, targets per branch ----
-        fof_mastery = gated(D.FOF_MASTERY)
-        self.fof_mastery_boss = fof_mastery_boss = gated(D.FOF_BOSS_MASTERY)
+        fof_mastery = self.early_basic.damage if self.early_basic else gated(D.FOF_MASTERY)
+        self.fof_mastery_boss = fof_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.FOF_BOSS_MASTERY)
         fof_pct = self.skill_coefficient_base * (1 + fof_mastery / 100)
-        self.fof_targets_boss = D.FOF_BASE_TARGETS + basic_attack_target_increase
-        self.fof_targets_normal = D.FOF_BASE_TARGETS + basic_attack_target_increase + lion_basic_target
+        self.fof_targets_boss = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase
+        self.fof_targets_normal = self.basic_targets(D.FOF_BASE_TARGETS) + basic_attack_target_increase + lion_basic_target
         h0, hl, h1 = D.FOF_HITS
-        fof_hits = h1 if level >= hl else h0
+        fof_hits = self.basic_hits(h1 if level >= hl else h0)
         fof_hit_b, fof_hit_n = self.hit_damage(fof_pct, True, 0.0, "boss"), self.hit_damage(fof_pct, True, 0.0, "normal")
 
         for key, s in SKILLS.items():
@@ -395,6 +395,14 @@ class _Model(model_mod.ModelBase):
         self.oe_attempts = {"boss": fof_per_second * dmg.q_roll(chance, 1), "normal": fof_per_second * dmg.q_roll(chance, n_basic_normal)}
         self.oe_rate = {br: oe_up * x / (1 + oe["icd"] * x) for br, x in self.oe_attempts.items()}      # explosions per second averaged over the fight
         oe_on = unlocked("ORBITAL_EXPLOSION") and fof_on
+        if oe_on:
+            from ..common.passive import targeted_passive, orbital_window
+            duration = round(fight.eff_duration(oe["window"]) * 1000)
+            spec = targeted_passive("ORBITAL_EXPLOSION", 152081,
+                                    {"FINAL_ORBITAL_FLAME": self.fof_targets_normal},
+                                    fight.max_enemies_hit, chance, oe["icd"],
+                                    self.oe_rate["boss"], self.oe_rate["normal"])
+            self.timed_passives = {"ORBITAL_EXPLOSION": dict(spec, eligible=lambda at: orbital_window(at, duration))}
         oe_dps = (self.blend_row("ORBITAL_EXPLOSION", oe["hits"] * self.oe_rate["boss"] * oe_hit_b, oe["hits"] * self.oe_rate["normal"] * oe_hit_n, 0, oe["targets"])
                   if oe_on else 0.0)
         self.oe_dps = oe_dps
@@ -440,6 +448,11 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_c, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.gfe_basic_avg          # Grand Flame Elemental's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket
+            comp_mod.linked_buff(comp_host, 151020, eff_duration(fe_dur), fe_up,
+                                 basic=self.gfe_basic_full, skill_damage=self.gfe_skill_full,
+                                 attack=fe_full, final=self.ffe_fd_full, crit_damage=self.ffe_crit_damage_full)
+            from ..common.linked_passives import elemental_penetration
+            elemental_penetration(comp_host, 151020, def_pen_typed, self.ffe_def_pen_full, self.fox_def_pen)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

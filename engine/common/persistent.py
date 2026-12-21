@@ -1,6 +1,7 @@
 """Persistent player effects. All times are battle milliseconds."""
 from collections import defaultdict
 
+from .impact import haze_contact
 from ..data import fp_mage as D
 
 
@@ -19,7 +20,13 @@ def persistent_hits(model, actions, events, split, end):
     for key in getattr(model, "periodic_counts", {}):
         if key in actions and key != "CREEPING_TOXIN":
             group = "mist" if key in D.MIST_ROWS else key
-            groups[group].extend((at, key) for at in events[actions[key]["id"]])
+            for at in events[actions[key]["id"]]:
+                if key == "FLAME_HAZE_DOT":
+                    timeline = getattr(getattr(model, "content", None), "timeline", None)
+                    at = haze_contact(getattr(timeline, "motion", None), at, end)
+                    if at is None:
+                        continue
+                groups[group].append((at, key))
     result = defaultdict(list)
     for group, launches in groups.items():
         launches.sort()
@@ -43,8 +50,19 @@ def persistent_hits(model, actions, events, split, end):
                 reserve = eruption["reserve_ms"]
                 if fire + reserve < end and not fire < split <= fire + reserve:
                     result[eruption["row"]].append(fire + reserve)
-            delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else 0
+            if key == "ARROW_PLATTER":
+                # 73041 queues 100 ms/m at the projectile. Approximate its
+                # distance with the player's gap until we know turret position.
+                motion = model.content.timeline.motion
+                for fire in periodic_hits(start, interval, duration, end):
+                    hit = fire + (int(motion.distance(fire) / 10) if motion else 0)
+                    if hit < end and not fire < split <= hit:
+                        result[key].append(hit)
+                continue
+            delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500, "PHOENIX": 500}.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
+                if key == "SUDDEN_RAID_DOT" and start < split <= hit:
+                    continue
                 if delay and hit - delay < split <= hit:
                     continue
                 result[key].append(hit)
@@ -92,7 +110,7 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
     return ticks
 
 
-def fire_hits(actions, events, ticks, split, end):
+def fire_hits(actions, events, ticks, split, end, motion=None):
     from .impact import landed_time
 
     fire = [(at, "IFRIT") for at in ticks.get("IFRIT", ())]
@@ -103,14 +121,15 @@ def fire_hits(actions, events, ticks, split, end):
         if skill not in D.FIRE_SOURCE_SKILLS:
             continue
         for event in events[skill]:
-            at = landed_time(key, skill, event, split, end)
+            at = landed_time(key, skill, event, split, end, motion)
             if at is not None:
                 fire.append((at, key))
     return sorted(fire)
 
 
 def ignite_clock(model, actions, events, ticks, split, end):
-    fire = fire_hits(actions, events, ticks, split, end)
+    timeline = getattr(getattr(model, "content", None), "timeline", None)
+    fire = fire_hits(actions, events, ticks, split, end, getattr(timeline, "motion", None))
     attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
                 for at, key in fire]

@@ -260,7 +260,7 @@ export function unitSuffix(field: Field): string {
  */
 const INLINE_HELP: Record<string, string> = {
   chapter_stage: "Like 28-9; a plain number for bosses and dungeons.",
-  max_enemies_hit: "999 = no limit.",
+  max_enemies_hit: "Blank estimates from stage and range. 999 = no limit.",
   fight_duration: "0 = no time limit.",
 };
 export function inlineHelpText(field: Pick<Field, "key" | "help">): string | null {

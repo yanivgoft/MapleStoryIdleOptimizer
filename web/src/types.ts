@@ -129,8 +129,9 @@ export interface ComputeResult {
     mp_sweet_spot?: { full: number | null; amp: number | null; icy: number | null };
     peach?: {star: number; amount: number; boss: string; buffs: string[]; attempts: number;
       targets?: string[]; dispels: [number, number][]; extra_ms: number; defense_saved_ms?: number; world?: WorldPeach};
-    lava?: {buff: number; debuff: number; shield: number; shield_ms: number;
+    lava?: {buff: number; debuff: number; shield: number; shield_ms: number; shield_durations_ms?: number[];
       shield_kind: "removable" | "fixed" | null; world: boolean};
+    bishop?: {haste_ms: [number, number] | null; pulses: number; boosts_ms: number[]; unlimited: boolean};
     horn_window?: [number, number];
     watch_stacks?: [number, number][];
     icy_stacks?: [number, number][];
@@ -145,6 +146,9 @@ export interface ComputeResult {
     stun_events: [string, number, number, number][];
     /** the stun windows before the boss arrives (Breakthrough / Hero Dungeon normal-monster phase) or through a whole duel, same shape as ``stun_events`` */
     pack_stun_events?: [string, number, number, number][];
+    boss_contacts?: {at_ms: number; skill: number; damage: boolean; states: string[];
+      action: "expected" | "take" | "avoid"; proc: boolean}[];
+    music_box?: {duration_ms: number; uptime: number; replay: boolean; summon_ms?: number; summon_selected?: boolean; snapshot_bonus?: number};
     down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;
     snapshot_speed?: number; ally_impacts?: [number, number][]; player_events: [number, number, number[]][];
   };

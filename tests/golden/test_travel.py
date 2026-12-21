@@ -1,0 +1,236 @@
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine.common.movement import estimate, pauses, CENTERS, RUSH, RUSHES, REACH
+from engine.common.timeline import PLAYERS
+
+
+class TravelTests(unittest.TestCase):
+    def test_assassin_mark_before_venom(self):
+        from engine.classes import night_lord
+        m = night_lord.model(dict(night_lord.defaults("World Boss"), level=45, timeline_hold=()))
+        self.assertGreater(m.event_info["expected_procs"]["MARK_OF_ASSASSIN"]["boss"], 0)
+        self.assertNotIn("VENOM", m.event_info["expected_procs"])
+
+    def test_judgment_counts_only_basic_starts(self):
+        from engine.common.passive import judgments
+        t = SimpleNamespace(casts=[SimpleNamespace(start=1000 * i, basic=i > 0) for i in range(21)],
+                            snapshot=lambda at: (0,), motion=None)
+        self.assertEqual(judgments(t, 21700), ([10500, 20500], [11700]))
+
+    def test_marks_are_consumed_once_and_do_not_transfer(self):
+        from engine.common.venom import marked_contacts
+        attacks = [(1900, 3), (2000, 1), (2100, 1), (2200, 3), (4200, 4)]
+        self.assertEqual(list(marked_contacts(attacks, 2000, 3, 0)), [(2000, 1), (2200, 2), (4200, 3)])
+        self.assertEqual(list(marked_contacts(attacks, 2000, 1, 2050)), [(4200, 1)])
+
+    def test_venom_per_target_expiry_and_toxic_gate(self):
+        from engine.common.venom import target_hits
+        result = target_hits([(0, 1), (500, 2), (10000, 1)], 1., 10000, 11000, .2)
+        self.assertEqual(result["TOXIC_VENOM"], [(0, 0), (500, .2), (10000, 0)])
+        self.assertEqual(sum(p for _, p in result["VENOM"]), 20)
+        self.assertEqual(result["VENOM"][0], (1000, 1.))
+
+    def test_thief_summon_and_dot_start_after_interval(self):
+        from engine.classes import night_lord, shadower
+        for job, flare, raid in ((night_lord, 93040, 94030), (shadower, 103040, 104030)):
+            m = job.model(dict(job.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+            for skill, key, gap in ((flare, "DARK_FLARE", 1500), (raid, "SUDDEN_RAID_DOT", 1000)):
+                first = next(c for c in m.content.timeline.casts if c.skill == skill)
+                self.assertEqual(m.probe["rows"][key][1][0][0], first.events[0] + gap)
+
+    def test_shifter_requires_incoming_contacts_and_cooldown(self):
+        from engine.classes import night_lord, shadower
+        from engine.common.factors import legacy_clamp
+        with legacy_clamp(False):
+            for job in (night_lord, shadower):
+                d = dict(job.defaults("Weapon Dungeon"), level=150, timeline_hold=())
+                m = job.model(d)
+                count = m.event_info["expected_procs"]["SHADOW_SHIFTER"]["boss"]
+                self.assertGreater(count, 0)
+                self.assertLess(count, m.boss_plan.hits() * .2)
+                manual = job.model(dict(d, incoming_hit_rate=1))
+                self.assertIn("SHADOW_SHIFTER", manual.event_info["expected_rows"])
+
+    def test_song_arrows_follow_funded_channel_ticks(self):
+        from engine.classes import wind_archer
+        from engine.common.impact import landed_time
+        m = wind_archer.model(dict(wind_archer.defaults("World Boss"), level=150, timeline_hold=()))
+        t = m.content.timeline
+        count = sum(landed_time("SONG_SPIRIT_ARROWS", 142052, at, 0, t.duration, t.motion) is not None
+                    for c in t.casts if c.skill == 144020 for at in c.events)
+        self.assertGreater(count, 0)
+        self.assertEqual(m.event_info["expected_procs"]["SONG_SPIRIT_ARROWS"]["boss"], count)
+
+    def test_quiver_resamples_speed(self):
+        from engine.common.archer import quiver
+        t = SimpleNamespace(snapshot=lambda at: (150 if at >= 1000 else 0,), motion=None)
+        self.assertEqual(list(quiver(t, 2200)), [(1000, 1000), (1600, 1600)])
+
+    def test_phoenix_first_hit_and_turret_ticks(self):
+        from engine.classes import bowmaster
+        m = bowmaster.model(dict(bowmaster.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+        casts = m.content.timeline.casts
+        first = next(c for c in casts if c.skill == 73030)
+        self.assertEqual(m.probe["rows"]["PHOENIX"][1][0][0], first.events[0] + 2100 + 500)
+        self.assertGreater(len(m.probe["rows"]["ARROW_PLATTER"][1]), 100)
+
+    def test_hurricane_mastery_replaces_channel(self):
+        from engine.common.timeline import player_actions
+        for level, length, hits in ((133, 5000, 20), (134, 8000, 35)):
+            rows = [a for a in player_actions("bowmaster", dict(level=level)) if a["group"] == 74020]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual((rows[0]["duration"], len(rows[0]["events"])), (length, hits))
+
+    def test_shadow_bat_reservation_and_omen(self):
+        from engine.common.passive import bat_contacts
+        from engine.common.movement import Motion
+        m = SimpleNamespace(bat_roll=(1., 1, 1000), omen_clock=(700, 0),
+                            fight=SimpleNamespace(cap_targets=lambda n: n))
+        t = SimpleNamespace(motion=Motion(6500, 0, 0, 6000), casts=[
+            SimpleNamespace(basic=True, skill=131010, events=[0, 999, 1000]),
+            SimpleNamespace(basic=False, skill=134020, events=[0])])
+        self.assertEqual(bat_contacts(m, t, 0, 2500)["boss"], [(1200, 1.), (1500, 1.), (1900, 1.)])
+
+    def test_orbital_timer_uses_contact_and_duration(self):
+        from engine.common.passive import orbital_window
+        self.assertEqual([orbital_window(t, 15000) for t in (1199, 1200, 16199, 16200, 31199, 31200)],
+                         [False, True, True, False, False, True])
+        self.assertTrue(orbital_window(18000, 21000))
+
+    def test_covering_fire_excludes_dash(self):
+        from engine.common.timeline import player_actions
+        for job, skill in (("marksman", 82020), ("bowmaster", 72020)):
+            row = next(a for a in player_actions(job, dict(level=150)) if a["id"] == skill)
+            self.assertEqual(row["events"], [600, 700, 800])
+
+    def test_bolt_surplus_cooldown_and_queue(self):
+        from engine.common.passive import final_attack, targeted_passive
+        spec = targeted_passive("BOLT_SURPLUS", 84050, {"SNIPE": 1}, 1, .15, .1, 1, 1)
+        samples = []
+        final_attack({"SNIPE": {"id": 84020}}, {84020: [0, 50, 100, 200]}, 0, 300, 300,
+                     lambda at: 1, boss_samples=samples, **spec)
+        self.assertEqual([at for at, _ in samples], [100, 150, 200])
+        self.assertAlmostEqual(samples[1][1], .15 * .85)
+        self.assertAlmostEqual(samples[2][1], .15 * (1 - .15 * .85))
+
+    def test_feather_refresh_gap(self):
+        from engine.common.feather import rolls
+        attacks = [(0, 1), (18000, 1), (18100, 2), (18300, 3), (18400, 3)]
+        self.assertEqual(sorted(rolls(attacks, (1, 1, 18000, 17800, False), 0)),
+                         [(18000, 1, False), (18100, 1, False), (18400, 1, False)])
+
+    def test_feather_grant_and_per_target_lock(self):
+        from engine.common.feather import rolls
+        attacks = [(0, 1), (399, 1), (400, 1), (500, 3), (1399, 1), (1400, 1), (10400, 1)]
+        self.assertEqual(list(rolls(attacks, (1, 1, 18000, 10000, True), 0)),
+                         [(400, 1, True), (400, 1, False), (1400, 1, False), (500, 2, False)])
+        self.assertEqual(list(rolls([(0, 1), (400, 1), (500, 1)], (.5, .5, 18000, 10000, False), 500)),
+                         [(400, .25, False), (500, .25, False)])
+
+    def test_feather_masteries(self):
+        from engine.classes import bishop
+        from engine.common.factors import legacy_clamp
+        with legacy_clamp(False):
+            for level in (63, 77, 78, 93, 94, 104):
+                m = bishop.model(dict(bishop.defaults("World Boss"), level=level, timeline_hold=()))
+                first, second, _, _, volley = m.feather_rules
+                self.assertEqual((first, second, volley), (.15, .45 if level >= 78 else .35, level >= 94))
+                self.assertEqual(m.triumph_feather["hits"], 3 if level >= 104 else 2)
+
+    def test_bishop_child_contacts(self):
+        from engine.classes import bishop
+        m = bishop.model(dict(bishop.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))
+        rows = m.probe["rows"]
+        t = m.content.timeline
+        self.assertEqual(next(a["events"] for a in t.actions if a["id"] == 64010), [500])
+        first = {c.skill: c.events[0] for c in reversed(t.casts) if c.events}
+        self.assertEqual(rows["BAHAMUT"][1][0][0], first[64060] + 5500)
+        self.assertEqual(rows["GENESIS"][1][0][0], t.queue_time(64030, first[64030]))
+        self.assertEqual(rows["ANGEL_RAY_BOSS_PROC"][1][0][0], rows["ANGEL_RAY"][1][0][0] + 200)
+
+    def test_storm_icd_is_conditional_on_activation(self):
+        from engine.common.passive import storm_hits
+        rules = dict(duration=15, trigger_chance=.5, icd=.5)
+        hits = list(storm_hits([0, 1000], [(0, 1), (499, 1), (500, 1), (15000, 1)], rules, 25000))
+        self.assertEqual(hits, [(0, .5), (500, .5), (15000, .25)])
+
+    def test_trifling_self_queue_then_target_reservation(self):
+        from engine.common.movement import Motion
+        from engine.common.passive import trifling_hits
+        t = SimpleNamespace(motion=Motion(4000, 2600, 1000, 2000),
+                            casts=[SimpleNamespace(start=s, basic=s == 4000)
+                                   for s in (0, 1999, 2000, 4000, 4100)])
+        self.assertEqual(list(trifling_hits(t, 2600, 5000, 2000)), [650, 4900])
+        t.motion = Motion(4000, 2500, 1000, 2000)
+        self.assertEqual(list(trifling_hits(t, 2500, 4900, 2000)), [650, 2800])
+
+    def test_homing_selection_and_retarget(self):
+        from engine.common.movement import Motion
+        from engine.common.impact import cosmic_contact
+        waves = ((0, 3000, 1000), (50, 100, 0))
+        self.assertEqual(cosmic_contact(Motion(4500, 500, 0, 4500, waves=waves), 0), 231)
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 600, 4500), 0), 50)
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 1200, 3600), 0), 300)
+
+    def test_pinpoint_reserves_at_release(self):
+        from engine.common.ally_impact import scheduled
+        from engine.common.movement import Motion
+        motion = Motion(4000, 20000, 2000, 1000)
+        for key in ("pinpoint_second", "pinpoint_debuff"):
+            row = dict(comp="Wind Archer", id=key, impacts=[0, .26, .5, 1])
+            result = scheduled(row, motion, 19)
+            self.assertEqual(result["impacts"], [.74, 1.67])
+            self.assertEqual(result["activation_times"], row["impacts"])
+            self.assertEqual(scheduled(row, None, 19)["impacts"][0], .6)
+
+    def test_coverage(self):
+        self.assertEqual(CENTERS.keys(), RUSHES.keys())
+        self.assertTrue(RUSHES.keys() <= RUSH.keys())
+        for kit in PLAYERS.values():
+            for action in kit:
+                if action["basic"]:
+                    self.assertIn(action["id"], REACH)
+
+    def test_reservation(self):
+        from engine.common.impact import landed_time
+        from engine.common.movement import Motion
+        motion = Motion(5000, 0, 0, 2049)
+        def land(key, skill, split=0, end=5000):
+            return landed_time(key, skill, 1000, split, end, motion)
+        self.assertEqual(land("PINPOINT_PIERCE_ARROW1", 143020), 1143)
+        self.assertEqual(land("PINPOINT_PIERCE_ARROW2", 143020), 1743)
+        self.assertEqual(land("SHADOW_SPARK_EXPLOSION", 132020), 1400)
+        self.assertEqual(land("BASIC_ATTACK", 134010), 1081)
+        self.assertIsNone(land("BASIC_ATTACK", 134010, split=1050))
+        self.assertIsNone(land("BASIC_ATTACK", 134010, end=1081))
+        self.assertEqual(land("BASIC_ATTACK", 14010), 1000)
+
+    def test_projectiles(self):
+        from engine.common.impact import haze_contact, landed_time
+        from engine.common.movement import Motion
+        m = Motion(4000, 0, 0, 3000)
+        self.assertEqual(haze_contact(m, 500, 5000), 1600)
+        self.assertIsNone(haze_contact(m, 500, 1600))
+        self.assertEqual(landed_time("FLAME_HAZE_BURST", 54040, 500, 0, 5000, m), 2400)
+        self.assertEqual(landed_time("COSMIC_MATTER", 162030, 500, 0, 5000, m), 750)
+        moving = Motion(4000, 19000, 0, 3000, 1000)
+        self.assertEqual(landed_time("COSMIC_MATTER", 162030, 19000, 19000, 22000, moving), 19231)
+
+    def test_rush(self):
+        stage = SimpleNamespace(content_type="Breakthrough", chapter=39, stage=2)
+        motion = estimate(stage, [dict(basic=True, id=134010)], 20000,
+                          [("player", 20000, 2000, 1), ("companion", 21000, 2000, 1)], [])
+        self.assertEqual(motion.distance(1000), 3500)
+        self.assertEqual(motion.distance(20000), 3874)
+        self.assertEqual(motion.distance(23000), 3874)
+        self.assertEqual(motion.distance(24000), 3199)
+        self.assertGreater(motion.distance(31000), motion.distance(30000))
+        self.assertEqual(list(pauses([("a", 0, 10, .5), ("b", 0, 10, .5)], 0)), [(0, 10, .75)])
+
+
+if __name__ == "__main__":
+    unittest.main()

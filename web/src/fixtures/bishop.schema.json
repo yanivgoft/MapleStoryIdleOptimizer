@@ -756,7 +756,7 @@
    "group": "Additional bonuses",
    "type": "int",
    "unit": "",
-   "default": 999,
+   "default": null,
    "per_content": true,
    "applicable": [
     "EXP Dungeon",
@@ -767,7 +767,7 @@
    ],
    "options": null,
    "computed": false,
-   "help": "Normal-monster content only; 999 = no limit.",
+   "help": "Leave blank to estimate from stage and basic attack range. Enter 999 for no limit.",
    "default_by_content": null,
    "min": 0,
    "max": 100000

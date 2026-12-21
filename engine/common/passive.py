@@ -25,16 +25,18 @@ def meteor(model, actions, events, split, base, end, weight, boss_samples=None, 
                         ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
-                        "METEOR_PROC", 54031, boss_samples=boss_samples, arrivals=arrivals)
+                        "METEOR_PROC", 54031, boss_samples=boss_samples, arrivals=arrivals,
+                        motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
                   for event in events[actions[key]["id"]]
-                  if (at := landed_time(key, actions[key]["id"], event, split, end)) is not None)
+                  if (at := landed_time(key, actions[key]["id"], event, split, end, motion)) is not None
+                  and (eligible is None or eligible(at)))
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
@@ -49,7 +51,7 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
                     for at, key in candidates if at < end and (branch == "boss" or not split or at < split))
         rolls = activations(attempts, cooldown)
         samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
-                   if (hit := landed_time(row, skill, at, split, end)) is not None]
+                   if (hit := landed_time(row, skill, at, split, end, motion)) is not None]
         if arrivals is not None:
             arrivals[branch] = samples
         counts[branch] = sum(p for _, p in samples)
@@ -67,3 +69,121 @@ def targeted_passive(row, skill, targets, cap, chance, icd, boss_rate, normal_ra
         return q_roll(chance, min(targets[source], cap) if branch == "normal" else 1)
     return dict(row=row, skill=skill, cooldown=round(1000 * icd),
                 sources=targets, probability=roll, octopunch_boss=octopunch_boss, rates=dict(boss=boss_rate, normal=normal_rate))
+
+
+def trifling_hits(t, split, end, cooldown):
+    """142050 queues a self cast. Its child selects the target at release."""
+    ready = 0
+    for cast in t.casts:
+        if cast.basic or cast.start < ready:
+            continue
+        ready = cast.start + cooldown
+        release = cast.start + 500
+        if release >= end:
+            break
+        at = landed_time("TRIFLING_WIND", 142051, release, split, end, t.motion)
+        if at is not None:
+            yield at
+
+
+def storm_hits(starts, attacks, rules, cooldown):
+    """Condition the inner ICD on a successful storm, then mix the outcomes."""
+    duration = round(1000 * rules["duration"])
+    for start, mass in activations(((t, rules["trigger_chance"]) for t in starts), cooldown):
+        if not mass:
+            continue
+        rolls = ((at, chance) for at, chance in attacks if start <= at < start + duration)
+        for at, p in activations(rolls, round(1000 * rules["icd"])):
+            if p:
+                yield at, mass * p
+
+
+def storm_bringer(model, t, split, base, end, weight, samples):
+    chance, cooldown, targets, basic = model.storm_roll
+    from ..data.timeline_rules import SOURCES
+    attacks = []
+    starts = []
+    for c in t.casts:
+        if not c.basic:
+            starts.append(c.start)
+        key = SOURCES.get(c.skill, "BASIC").split()[0]
+        if not c.basic and key not in targets:
+            continue
+        for event in c.events:
+            for source in ((key, "PINPOINT_PIERCE_ARROW2") if c.skill == 143020 else (key,)):
+                at = landed_time(source, c.skill, event, split, end, t.motion)
+                if at is not None:
+                    attacks.append((at, basic if c.basic else targets[key]))
+    attacks.sort()
+    scales, counts = [], {}
+    for branch in ("boss", "normal"):
+        attempts = [(at, q_roll(chance, n) if branch == "normal" or at < split else chance)
+                    for at, n in attacks]
+        rolls = storm_hits(starts, attempts, model.DATA.STORM_BRINGER_RULES, cooldown)
+        hits = sorted((hit, p) for at, p in rolls
+                      if (hit := landed_time("STORM_BRINGER", 144041, at, split, end, t.motion)) is not None
+                      and (not split or (hit >= split) == (branch == "boss")))
+        counts[branch] = sum(p for _, p in hits)
+        weighted = [(at, p * weight(at)) for at, p in hits]
+        if branch == "boss":
+            samples.extend(weighted)
+        duration = (base - split) if branch == "boss" else (split or base)
+        expected = model.sb_rate[branch] * duration / 1000
+        scales.append(sum(w for _, w in weighted) / expected if expected else 0.)
+    return (*scales, counts)
+
+
+def orbital_window(at, duration):
+    """152080 fires immediately, then every 30 s. Grant after queue + reserve."""
+    return at >= 1200 and (at - 1200) % 30000 < duration
+
+
+def bat_contacts(model, t, split, end):
+    """Time the first bat contact. The ledger includes subsequent bounces."""
+    from .impact import cosmic_contact
+    chance, basic_targets, cooldown = model.bat_roll
+    sources = {132020: ("SHADOW_SPARK", "SHADOW_SPARK_EXPLOSION"),
+               134040: ("SHADOW_STITCH",)}
+    attacks, omen = [], []
+    for c in t.casts:
+        for event in c.events:
+            if c.skill == 134020 and model.omen_clock:
+                interval, burst = model.omen_clock
+                omen.extend(range(event + interval, event + 5001, interval))
+                omen.extend(event + i * 100 for i in range(burst))
+            for key in (("QUINTUPLE_STAR",) if c.basic else sources.get(c.skill, ())):
+                at = landed_time(key, c.skill, event, split, end, t.motion)
+                if at is not None:
+                    n = basic_targets if c.basic else model.DATA.DAMAGE_SKILLS[key]["targets"]
+                    attacks.append((at, model.fight.cap_targets(n)))
+    attacks.sort()
+    result = {}
+    for branch in ("boss", "normal"):
+        rolls = ((at, q_roll(chance, n) if at < split or branch == "normal" else chance)
+                 for at, n in attacks)
+        launches = [(at + 1000, p) for at, p in activations(rolls, cooldown) if p]
+        launches.extend((at, 1.) for at in omen)
+        hits = []
+        for at, mass in launches:
+            if at >= end:
+                continue
+            hit = cosmic_contact(t.motion, at, 6500) if t.motion else at
+            if hit < end and (not split or (branch == "boss") == (hit >= split)):
+                hits.append((hit, mass))
+        result[branch] = sorted(hits)
+    return result
+
+
+def judgments(t, end):
+    """24070 counts activated basics, not lines. 24071 reserves 200 ms."""
+    starts, hits = [], []
+    for cast in [c for c in t.casts if c.basic][9::10]:
+        start = cast.start + 500
+        if start >= end:
+            break
+        starts.append(start)
+        speed = t.snapshot(start)[0]
+        fire = start + round(1000 - 400 * speed / 150)
+        if fire + 200 < end and not fire < getattr(t.motion, "split", 0) <= fire + 200:
+            hits.append(fire + 200)
+    return starts, hits

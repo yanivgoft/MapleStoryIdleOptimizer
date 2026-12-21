@@ -41,7 +41,7 @@ def state_factor(rolls, at, hit, targets, buff):
 
 
 class Lava:
-    def __init__(self, model, peach, split, end, poison, reset, stuns, events):
+    def __init__(self, model, peach, split, end, poison, reset, stuns, events, flare=()):
         self.peach = peach
         self.reset = reset
         self.poison = poison
@@ -70,8 +70,10 @@ class Lava:
             chance = next(c for level, c in venom["chance"] if model.level >= level)
             # Venom cannot refresh until the previous state expires.
             self.venom_ms = venom["lifetime_ms"]
-            self.venom = list(activations(((at, chance) for at in self.hits), self.venom_ms))
+            contacts = sorted([*self.hits, *(at for at in flare if split <= at < end)])
+            self.venom = list(activations(((at, chance) for at in contacts), self.venom_ms))
         self.shield_ms = model.content.timeline.shield_ms
+        self.shield_durations = getattr(model.content.timeline, "shield_durations", ())
         profile = encounter(model.content)
         self.shield_only = any(b["state"] == "Shield" for b in profile["buffs"])
         self.fixed_shield = "ShieldNotBuff" in profile["other"]
@@ -101,20 +103,16 @@ class Lava:
         return none
 
     def shield_active(self, at, hit):
-        if not self.shield_ms:
+        if not (self.shield_only or self.fixed_shield):
             return False
-        if self.shield_only:
-            first, period = LAVA_SHIELD["removable"]
-            start = at - self.split - first
-            if start < 0:
-                return False
-            elapsed = start % period
-            return elapsed < self.shield_ms and not (hit is not None and at - elapsed <= hit <= at)
-        if self.fixed_shield:
-            first, period = LAVA_SHIELD["fixed"]
-            start = at - self.split - first
-            return start >= 0 and start % period < self.shield_ms
-        return False
+        first, period = LAVA_SHIELD["removable" if self.shield_only else "fixed"]
+        start = at - self.split - first
+        if start < 0:
+            return False
+        cycle, elapsed = divmod(start, period)
+        duration = self.shield_durations[cycle] if cycle < len(self.shield_durations) else self.shield_ms
+        removed = self.shield_only and hit is not None and at - elapsed <= hit <= at
+        return elapsed < duration and not removed
 
     def factor(self, at, weakness, skill_weakness, guaranteed=False):
         if at < self.split:

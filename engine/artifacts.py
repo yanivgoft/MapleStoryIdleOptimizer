@@ -355,13 +355,18 @@ def phase_state_ratios(tb0, fight_duration, hex_v, hex_avg, bucket_avg, charm_v,
 class Pre:
     """Attack% bucket, Hexagon Necklace and Charm of the Undead - the artifact inputs of the timeline strip (A0, hex_v, charm_v, hex_avg)."""
 
-    def __init__(self, eq, c):
+    def __init__(self, eq, c, trace=None):
         def on(k):
             return k in eq
 
         def val(k, key):
             return sv(key, eq[k])
         self.omb = val("old_music_box", "old_music_box_attack_pct") * old_music_box_uptime(c.content_type) if on("old_music_box") else 0
+        self.music_box = None
+        if trace is not None and on("old_music_box") and c.fight_duration > 0:
+            from .common.music_box import MusicBox
+            self.music_box = MusicBox(trace, round(c.fight_duration * 1000), val("old_music_box", "old_music_box_attack_pct"), bdi=c.bdi)
+            self.omb = self.music_box.mean
         self.secret_map_attack = val("secret_map", "secret_map_attack_pct") if on("secret_map") else 0
         self.reindeer_attack = val("reindeer_spear", "reindeer_spear_attack_pct") if on("reindeer_spear") else 0
         self.alliance = val("alliance_badge", "alliance_badge_attack_pct") if on("alliance_badge") else 0

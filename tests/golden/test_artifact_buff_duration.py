@@ -22,6 +22,8 @@ from engine.data import artifacts as AD  # noqa: E402
 def rows(ct, bdi):
     inp = dict(fp_mage.defaults(ct), level=150, flat_attack=200000, attack_pct=300, damage=300, buff_duration_increase_pct=bdi, typed_includes_artifacts=False,
                artifacts=[{"key": "chalice", "star": 5}, {"key": "peach_tree", "star": 5}, {"key": "silver_pendant", "star": 5}])
+    if ct == "Breakthrough":
+        inp["chapter_stage"] = "28-1"  # unmapped, fixed 39 s fallback for the window test
     return fp_mage.model(inp).art_effects.rows
 
 

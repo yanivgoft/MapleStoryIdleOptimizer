@@ -181,7 +181,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         pre.scale_hexagon(self.damage)     # Hexagon Necklace multiplies the VALUE of Damage % (KNOWN_GAPS 'Hexagon Necklace multiplies Damage %')
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
@@ -193,7 +193,7 @@ class _Model(model_mod.ModelBase):
         eff_duration = fight.eff_duration
 
         basic_lvl = self.sl.input_level(4)
-        self.skill_coefficient_base = D.CV_BASE * self._factor(basic_lvl, 21) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else D.CV_BASE * self._factor(basic_lvl, 21) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets, ticks, shares) ----
         SKILLS = self.skills = {}
@@ -334,12 +334,12 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Celestial Vision III (basic attack): its own damage chain + boss chain, hits, targets ----
-        cv_mastery = gated(D.CV_MASTERY)
-        self.cv_mastery_boss = cv_mastery_boss = gated(D.CV_BOSS_MASTERY)
+        cv_mastery = self.early_basic.damage if self.early_basic else gated(D.CV_MASTERY)
+        self.cv_mastery_boss = cv_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.CV_BOSS_MASTERY)
         cv_pct = self.skill_coefficient_base * (1 + cv_mastery / 100)
-        cv_targets = 6 + basic_attack_target_increase
+        cv_targets = self.basic_targets(6) + basic_attack_target_increase
         h0, hl, h1 = D.CV_HITS
-        cv_hits = h1 if level >= hl else h0
+        cv_hits = self.basic_hits(h1 if level >= hl else h0)
         cv_hit = self.hit_damage(cv_pct, True)
 
         # ---- Luna Divide: damage / targets / Master of the Sword's Final Damage multiplier ----
@@ -507,6 +507,11 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.ec_ba_avg          # Equinox Mastery's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket
+            comp_mod.linked_buff(comp_host, 161020, eff_duration(se_dur), se_up,
+                                 attack=se_full, final=sb3_fd_full,
+                                 crit_rate=sb2_rate_full, crit_damage=sb2_dmg_full)
+            comp_mod.linked_buff(comp_host, 162020, eff_duration(ec_dur), ec_up,
+                                 basic=self.ec_ba_full, attack=ec_full, final=ec_fd_full)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

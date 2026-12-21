@@ -881,10 +881,10 @@
     "unlocked": false,
     "potential_gain": 0.0,
     "baked_into_inputs": false,
-    "new_total": 14247744504.554462,
-    "ratio": 1.1429153549562796,
-    "dps_gain": 1781603033.2995882,
-    "pct_gain": 114.29153549562795,
+    "new_total": 12466141471.254875,
+    "ratio": 1.0,
+    "dps_gain": 0.0,
+    "pct_gain": 100.0,
     "rank_position": null
    },
    {

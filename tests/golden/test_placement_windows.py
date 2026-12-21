@@ -165,13 +165,16 @@ def test_the_old_39_2_trade_of_stuns_is_a_weighting_effect():
 def test_enhancement_dungeon_delays_the_burst_and_the_buffs_but_not_the_dots():
     """Enhancement Dungeon (boss down 21-25 s, damage x2.x): the burst skill waits for the window, a self-buff waits so that it is still up during it (it is only cast later when its
     window then covers the knockdown), and - FP Mage - Poison Mist / Flame Haze stay early (their delayed explosions land in the window by themselves)."""
-    for module, burst in ((fp_mage, "Meteor"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Bahamute")):
+    for module, burst in ((fp_mage, "Meteor"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Angel Ray")):
         inp = case(module, "Enhancement Dungeon")
         held = placement.choose_hold(module.model, inp)
         model = module.model(dict(inp, timeline_hold=held))
         plain = module.model(dict(inp, timeline_hold=()))
         notes = {n["name"]: n for n in model.event_info["placement"]}
         lo, hi = model.event_info["down_windows"][0]
+        # Bahamut is periodic. Its summon no longer stands in for a burst.
+        if module is bishop:
+            assert "Bahamute" not in notes
         assert burst in notes and lo * 1000 <= notes[burst]["impact_ms"] < hi * 1000 and "knockdown window" in notes[burst]["reason"], (module.CLASS_ID, notes.get(burst))
         buffs = [n for n in notes.values() if "covers the knockdown window" in n["reason"]]
         assert buffs and all(n["start_ms"] > n["natural_ms"] for n in buffs), (module.CLASS_ID, notes)               # (a buff cast later so that its window still covers the knockdown)

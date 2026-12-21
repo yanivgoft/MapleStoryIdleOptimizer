@@ -1,5 +1,4 @@
-"""A blank / 0 "Max Enemies In Range" typed by the user means "not entered" = uncapped, never "0 enemies are hit" (0 DPS / ZeroDivisionError in normal-only content).
-The engine itself keeps the workbook semantics (blank = 0; the goldens pin that), so the rule lives in the API's input validation."""
+"""The API treats a blank or zero enemy cap as automatic stage estimation."""
 import importlib
 
 import pytest
@@ -16,7 +15,7 @@ def _module(c):
 
 @pytest.mark.parametrize("content", ["Chapter Hunt", "EXP Dungeon"])
 @pytest.mark.parametrize("cls", CLASS_IDS, ids=str)
-def test_blank_cap_is_uncapped(cls, content):
+def test_blank_cap_uses_estimate(cls, content):
     mod = _module(cls)
     schema = mod.schema()
     ref_body = dict(mod.defaults(content), content_type=content)

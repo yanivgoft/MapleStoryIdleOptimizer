@@ -20,6 +20,10 @@ test("passive estimates distinguish wave hits from alternate target scenarios", 
   expect(render("boss")).toContain("2 active bonuses");
   expect(render("boss")).toContain("Peach cannot remove it");
   expect(render("boss")).toContain("Shield bonus excluded");
+  const cycles = renderToStaticMarkup(<CastPlanner classId="hero" inputs={{}} duration={70}
+    timeline={{...timeline, lava: {...timeline.lava, shield_durations_ms: [24000, 16700]}}} />);
+  expect(cycles).toContain("24 s, 16.7 s");
+  expect(cycles).not.toContain("Shield bonus excluded");
   expect(render("boss")).toContain("up to 2 stacks");
   expect(render("boss")).toContain("player bonus from 34 to 4 s left");   // (40 s countdown: 6 s and 36 s after the start)
   expect(render("boss")).toContain("1 active bonus");
@@ -96,4 +100,28 @@ test("auto or manual: held casts and a set order are manual, everything else the
   expect(duel).toContain("Poison Mist · number 1 in the order above");
   const none = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={{...timeline, placement: undefined}} />);
   expect(none).toContain("Nothing has to be cast by hand");
+});
+
+test("boss schedule explains when to take a debuff and when to dodge", () => {
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={22}
+    timeline={{end_ms: 22000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+      stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      music_box: {duration_ms: 35000, uptime: 14900 / 22000, replay: false, summon_ms: 8600, summon_selected: true, snapshot_bonus: 25},
+      boss_contacts: [
+        {at_ms: 6900, skill: 9100110, damage: true, states: ["Stun"], action: "take", proc: true},
+        {at_ms: 15900, skill: 9100110, damage: true, states: ["Stun"], action: "avoid", proc: false},
+      ]}} />);
+  for (const text of ["summon at 13.4 s left", "snapshots +25.0%", "Take hit", "Dodge", "Damage, Stun", "67.7%", "Buff duration 35 s", "Triggers", "<td>15.1</td>", "<td>6.1</td>"]) {   // (22 s countdown: contacts 6.9 s and 15.9 s after the start)
+    expect(html).toContain(text);
+  }
+});
+
+test("Bishop shows the scored haste interval and successful MP checks", () => {
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40}
+    timeline={{end_ms: 40000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+      stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      bishop: {haste_ms: [6100, 36000], pulses: 14, boosts_ms: [8000, 12000], unlimited: false}}} />);
+  expect(html).toContain("2 of 14 MP pulses");
+  expect(html).toContain("from 33.9 to 4 s left");           // (40 s countdown: 6.1 s and 36 s after the start)
+  expect(html).toContain("refreshed at 32, 28 s left");
 });

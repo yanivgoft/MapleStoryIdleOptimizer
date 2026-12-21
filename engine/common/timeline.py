@@ -38,6 +38,23 @@ class Cast:
     amped: bool = False          # cast while Element Amplification was active (MP at / above its threshold): the cost already includes its increase
 
 
+def hp_steps(trace, start, stop, interval):
+    """Hold the last observed HP until the next check on this operation's clock."""
+    changes = {start: 100}
+    for at, pct in trace:
+        tick = start + max(0, (at - start + interval - 1) // interval) * interval
+        if tick < stop:
+            changes[tick] = pct
+    edges = sorted(changes) + [stop]
+    return [(a, b, changes[a]) for a, b in zip(edges, edges[1:]) if a < b]
+
+
+def bishop_haste(bishop):
+    start, stop, _ = bishop[:3]
+    trace = bishop[3] if len(bishop) > 3 else ()
+    return [(a, b, 2 * (hp // 10)) for a, b, hp in hp_steps(trace, start + 100, stop, 200)]
+
+
 def speed_at(base, windows, time):
     for start, end, bonus in windows:
         if start <= time < end:
@@ -63,7 +80,7 @@ def synced_impact(skill, at, speed, boundaries=()):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None):
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=()):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification);
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
@@ -78,17 +95,35 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
+    for index, span in enumerate(haste):
+        windows[("support", index)] = span
+    if initial_speed:
+        windows["ally"] = initial_speed
+    pulse = bishop[0] + 2000 if bishop else end + 1
+    if bishop and pulse >= bishop[1]:
+        pulse = end + 1
+    if bishop and bishop[2] >= 3:
+        for index, span in enumerate(bishop_haste(bishop)):
+            windows[806480, index] = span
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
-        while min(tick, ice_tick, check) <= min(time, end - 1):
-            clock = min(tick, ice_tick, check)
+        while min(tick, ice_tick, pulse, check) <= min(time, end - 1):
+            clock = min(tick, ice_tick, pulse, check)
             if clock == tick:
                 mp = min(capacity, mp + recovery)
                 tick += interval
             elif clock == ice_tick:
                 mp = min(capacity, mp + capacity / 100)
                 ice_tick += 2000
+            elif clock == pulse:
+                # 806460 restores 30 per thousand, then tests the target.
+                mp = min(capacity, mp + capacity * .03)
+                if boosts is not None and mp * 2 >= capacity:
+                    boosts.append(clock)
+                pulse += 2000
+                if pulse >= bishop[1]:
+                    pulse = end + 1
             elif mp < capacity and 100 * mp <= capacity * threshold:
                 restored = min(potion, capacity - mp)
                 if uses is not None:
@@ -101,7 +136,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 balances.append((clock, mp))
         if time >= end:
             break
-        wake = min(end, check, ice_tick)
+        wake = min(end, check, ice_tick, pulse)
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
@@ -116,7 +151,9 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             cost = row.get("cost", 0)
             amped = bool(amp and capacity and 100 * mp >= amp[0] * capacity)
             if amped and cost:
-                cost = int(cost * (1 + amp[1] / 100) + .5)
+                # GetReqMp 0xb471c70 calls StatUtil.MultStat (0xb6e7dfc).
+                # The tuple uses percent, the operation uses per thousand.
+                cost = cost * (1000 + round(amp[1] * 10)) // 1000
             if capacity and cost > mp:
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
@@ -201,20 +238,22 @@ def potion_candidates(job):
     return tuple(range(potion_floor(job), 101, 10))
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None):
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None, bishop=None, boosts=None, haste=()):
     """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
     steps.  ``threshold`` (MP %) given = exactly that first-use threshold (the engine's DPS-driven choice, ``engine/common/potion.py``, hands it down as the hidden input
     ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
     drink as late as possible) - the fallback of callers that have no model to ask (the steady-state simulation, bare ``Timeline`` use).  ``only_floor`` = the lowest only (the
     MP sweet-spot search).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
+    base_costs = {a["id"]: a.get("cost", 0) for a in actions} if amp else {}
     def run(threshold):
         uses, balances = [], ([] if capacity else None)
+        if boosts is not None:
+            boosts.clear()
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
-                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile)
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste)
         fd = 1 + amp[2] / 100 if amp else 1.0
-        base = 1 + amp[1] / 100 if amp else 1.0
         # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
-        return sum((c.cost / base * fd) if c.amped else c.cost for c in casts), casts, uses, balances
+        return sum((base_costs[c.skill] * fd) if c.amped else c.cost for c in casts), casts, uses, balances
     if not capacity:
         _, casts, uses, balances = run(0)
         return casts, uses, balances, 0
@@ -226,6 +265,9 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         result = run(threshold)
         if best is None or result[0] > best[0][0]:
             best = (result, threshold)
+            best_boosts = list(boosts or ())
+    if boosts is not None:
+        boosts[:] = best_boosts
     (_, casts, uses, balances), threshold = best
     return casts, uses, balances, threshold
 
@@ -254,9 +296,21 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] == 74020 and level >= 134:
+            # Mastery 70285 replaces Hurricane with 74021. Keep the shared
+            # source and cooldown key so existing holds continue to work.
+            alt = next(a for a in PLAYERS[job] if a["id"] == 74021)
+            row = dict(row, duration=alt["duration"], events=alt["events"])
+        if row["id"] in (72020, 82020):
+            # Covering Fire 100[2] dashes. Only the three [1:3] ticks hit.
+            row = dict(row, events=[600, 700, 800])
+        if row["id"] == 64010:
+            # Only tick 500[1] deals damage. The other seven drive effects.
+            row = dict(row, events=[500])
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
+MUSIC_SUMMON = "music_summon"  # internal hold entry (tag, 0, battle milliseconds)
 ORDER = "order"          # a ``timeline_hold`` entry ``("order", (skill ids...))``: the priority order of the non-buff attack skills (engine/common/placement.py, PvP)
 
 
@@ -311,8 +365,9 @@ class Timeline:
         marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule})
         out = {}
         for threshold in potion_candidates(self.job):
+            boosts = []
             casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
-                                                       self.amp, self.eater, self.holds, agile=self.agile, threshold=threshold)
+                                                       self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile, threshold=threshold, boosts=boosts)
             flags, last = [], None
             for at, mp in balances or ():
                 state = tuple(100 * mp >= mark * self.capacity for mark in marks)
@@ -323,7 +378,7 @@ class Timeline:
             if self.icy_equipped and balances and self.icy_crit:  # Icy Soul Rock reads the pool through its own 200 ms polls (``timed_artifacts.icy_windows``): key on the stacks it yields
                 from .timed_artifacts import icy_windows
                 icy = tuple(icy_windows(balances, self.capacity, self.duration))
-            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else (), icy)
+            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else (), icy, tuple(boosts))
         return out
 
     def sweet_spots(self):
@@ -331,11 +386,11 @@ class Timeline:
         ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule: the pool is empty right as the potion is
         used); ``amp`` = the mages: the least MP that keeps every attack cast at / above Element Amplification's threshold (the pool goes down to exactly 35 % before the next
         potion); ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
-        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, agile=self.agile))
+        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile))
         attack_ids = {a["id"] for a in self.actions if a["attack"]}
 
         def run(capacity):
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, agile=self.agile)
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, bishop=self.bishop, haste=self.haste, agile=self.agile)
             return casts, balances
 
         def mp_before(balances, time):
@@ -394,6 +449,14 @@ class Timeline:
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
         from ..artifacts import resolve_slots
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
+        if not self.summon and "old_music_box" in slots:
+            self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
+                                if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
+        self.bishop = inputs.get("_bishop")
+        if self.bishop and inputs.get("_bishop_hp"):
+            self.bishop = (*self.bishop[:3], inputs["_bishop_hp"])
+        self.support_start = inputs.get("_support_start")
+        self.support_skill, self.haste = inputs.get("_support_haste", (None, ()))
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
         self.icy_equipped = "icy_soul_rock" in slots
         from ..artifacts import sv
@@ -403,9 +466,10 @@ class Timeline:
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
         self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
         self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
+        self.boosts = []
         self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
-            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, agile=self.agile,
-            threshold=inputs.get("timeline_potion"))          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
+            job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile,
+            threshold=inputs.get("timeline_potion"), boosts=self.boosts)          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))
@@ -437,6 +501,13 @@ class Timeline:
                 start = cast.events[0] + START_DELAY.get(cast.skill, 0)
                 self.effects.setdefault((stat, cast.skill), []).append((start, start + length, amount))
 
+        if self.haste:
+            self.effects["AttackSpeed", self.support_skill] = list(self.haste)
+        if self.boosts:
+            # Same state refreshes. active() yields it once during overlaps.
+            self.effects["FinalDamage", 806460] = [(t, t + 5000, 8) for t in self.boosts]
+        if self.bishop and self.bishop[2] >= 3:
+            self.effects["AttackSpeed", 806480] = bishop_haste(self.bishop)
         self.speed_changes = sorted({time for (stat, _), spans in self.effects.items()
                                      if stat == "AttackSpeed" for start, end, _ in spans for time in (start, end)})
         for (stat, skill), spans in self.effects.items():
@@ -482,7 +553,28 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
-    casts = rotate(kit, duration, speed, start=300)
+    if choice == "Shadower":
+        # 810440 chains into 810441 or 810442. Both have the same 700 ms
+        # animation and 400 ms hit. Only 810442 can stun.
+        kit = [dict(a, duration=1400, events=[400, 1100]) if a["id"] == 810440 else a for a in kit]
+    if choice == "Dark Knight":
+        speed = 100 * (actions_per_second(speed, 25) - 1)  # 803450, self
+    if choice == "Bishop":
+        # Big Bang 806410 selects operation 1 only at 500[1]. Earlier
+        # ticks play effects. Preserve the raw animation table for inspection.
+        kit = [dict(a, events=[500]) if a["id"] == 806410 else a for a in kit]
+        if level >= 3:
+            # 806480 applies to self as well as friend after 100 ms, before
+            # the first action. Same full-HP assumption as the stat ledger.
+            speed = 100 * (actions_per_second(speed, 20) - 1)
+    if choice == "Corsair":
+        speed = 100 * (actions_per_second(speed, 10) - 1)  # 812450 self
+    haste = (0, 15000, 15) if choice == "Buccaneer" else None  # 811400
+    casts = rotate(kit, duration, speed, start=300, initial_speed=haste)
+    if choice == "Shadower":
+        # 810410 GetDamageR.DelayMs starts after the speed-scaled tick.
+        return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
+                     if c.skill == 810410 else c for c in casts)
     return tuple(replace(c, events=tuple(hit for at in c.events
                                          if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
                  if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
@@ -490,21 +582,63 @@ def ally_rotation(choice, level, speed, duration):
 
 def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
+    from .ally_impact import scheduled
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
+    ticks = {i: [] for i in range(4)}
+    finishers = []
+    arrows = []
+    debuffs = []
     offsets = {i: [] for i in range(4)}
     for c in casts:
         if c.events:
-            offsets[c.skill % 100 // 10 - 1].append(c.events[0] / 1000)
+            slot = c.skill % 100 // 10 - 1
+            offsets[slot].append(c.events[0] / 1000)
+            ticks[slot].extend(t / 1000 for t in c.events)
+            if c.skill == 810440:
+                finishers.extend(t / 1000 for t in c.events[1:])
+            if c.skill in (807420, 808420):
+                # Dash at 100, stat at 300, damage at 600/700/800.
+                debuffs.extend(t / 1000 for t in c.events[1:2])
+                arrows.extend(t / 1000 for t in c.events[2:])
     result = []
     for row in rows:
+        if choice == "Bishop" and getattr(timeline, "bishop", None) and row["id"] == "p2":
+            # 806460 targets one friend. Its parent operation supplies the
+            # target for the FD buff. No second self operation as in 806480.
+            continue
+        if choice == "Paladin" and row["id"] == "p3":
+            # 802470 watches the five-second shield. Assume it is not broken early.
+            row = dict(row, dur=5, impacts=[t / 1000 for t in range(10000, ms(duration * 1000), 10000)])
         key = root(row)
         slot = ALLY_SLOT_OF.get(key)
         if key[:2] in ("a1", "a2", "a3"):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
-        result.append(row)
+            if choice == "Shadower" and key == "a3":
+                if row["id"] == "a3_fin":
+                    row = dict(row, impacts=finishers, stun=1, stun_p=.3)
+                else:
+                    row = dict(row, stun=0)
+            if choice == "Buccaneer" and row["id"] == "a2_b":
+                result.append(dict(row, lines=3))
+                row = dict(row, id="octopunch_follow", lines=2, impacts=[t + .2 for t in offsets[slot]], atk=0)
+            if choice == "FP Mage" and key == "a2":
+                # 805430 repeats operation 1 three times, with three lines each.
+                row = dict(row, impacts=[t + 1 for t in ticks[slot]], atk=1)
+            if choice in ("Bow Master", "Marksman") and key == "a1":
+                row = (dict(row, impacts=arrows, lines=1, atk=1) if row["kind"] == "hit"
+                       else dict(row, impacts=debuffs))
+            if (choice, key) in (("Bow Master", "a3"), ("Wind Archer", "song")) and row["kind"] == "hit":
+                row = dict(row, impacts=ticks[slot], lines=1, atk=1, activation_times=offsets[slot])
+            if choice == "Wind Archer" and key == "pinpoint":
+                if row["kind"] == "hit":
+                    result.append(scheduled(dict(row, pct=1550, lines=1, atk=1), getattr(timeline, "motion", None), summon))
+                    row = dict(row, id="pinpoint_second", pct=3450, lines=1, atk=1, action=0)
+        if choice == "Bishop" and len(getattr(timeline, "bishop", None) or ()) > 3 and key in ("a1", "p4_cd"):
+            row = dict(row, hp_trace=timeline.bishop[3])
+        result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 
 # (SOURCES: engine/data/timeline_rules.py)
@@ -523,12 +657,27 @@ def timed_stuns(timeline, entries):
                     yield dict(e, t0=c.events[0] / 1000, cd=1e9)
 
 
-def snapshot_multiplier(timeline, at, original, charm, extra):
+def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None):
     """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
     active = {skill: value for _, skill, value in timeline.active(at)}
     divisor = 1
+    # Mage hit units already include Element Amplification. The inherited
+    # FinalDamage stat only includes it when the leader qualifies at summon.
+    if timeline.amp and timeline.capacity:
+        threshold, _, bonus = timeline.amp
+        if 100 * timeline.mp_at(at) < threshold * timeline.capacity:
+            divisor *= 1 + bonus / 100
+    for skill, buff in (linked_buffs or {}).items():
+        # Attack starts at full strength in avgbuff_snap, Final Damage at average in unit.
+        if buff.attack or buff.final:
+            live = buff.active(at)
+            if not live:
+                extra -= buff.attack
+            divisor *= (100 + buff.final * buff.uptime) / (100 + buff.final * live)
     for row in timeline.actions:
         skill = row["id"]
+        if linked_buffs and skill in linked_buffs and (linked_buffs[skill].attack or linked_buffs[skill].final):
+            continue
         if skill in INFINITY:
             divisor *= (100 + timeline.full_values[skill]) / (100 + active.get(skill, 0))
             continue
@@ -539,6 +688,8 @@ def snapshot_multiplier(timeline, at, original, charm, extra):
             extra -= timeline.full_values[skill]
         if "FinalDamage" in effects and skill not in NO_FD_SNAPSHOT:
             divisor *= 1 + effects["FinalDamage"][0] / 100
+    if getattr(timeline, "music_box", None):
+        extra += timeline.music_box.delta(at)
     return original(charm, extra) / divisor
 
 

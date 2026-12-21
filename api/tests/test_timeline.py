@@ -19,12 +19,10 @@ def test_timeline_and_saved_profile():
     trace = result.json()["timeline"]
     assert trace["proc_target"] == "breakthrough"
     assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
-    # The scored rotation may hold casts where they are worth more (engine/common/placement.py): with the boss at 20 s (19 s spawn + 1 s walk-in) the plain rotation's first Poison Breath
-    # (1.1 s) is followed by a second one at 19.2 s whose stun lands just before the boss; the stun-alignment search (2026-12-17, owner bug: the Breath was never a candidate) holds the first
-    # Breath to 1.6 s so both stun the boss (20.1 / 38.6 s), delays Magic Guard's recast to 26.6 s so it covers the last Maelstrom and Meteor #1 to 5.3 s (weighted objective: boss and normal
-    # branches by their time share)
+    # The boss arrives at 20 s. Holding the opening Breath until 2.231 s
+    # puts two later hits inside the boss phase alongside both Blaze Wizard stuns.
     assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38587, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert trace["stun_events"] == [["Player", 20761, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39206, 705, 1], ["Companion", 39401, 2115, 1]]
     assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Meteor"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]

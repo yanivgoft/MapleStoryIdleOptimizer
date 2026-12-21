@@ -161,7 +161,7 @@ class _Model(model_mod.ModelBase):
         actx = self.art_ctx = art_mod.Ctx(self.content_type, monster_type, fight_duration, pvp_len, fixed_duration_active,
                                           crit_rate=self.crit_rate_input, attack_speed=attack_speed_base,
                                           icy_stacks=self.icy_steady_stacks(), bdi=self.fight.bdi, boss_appear=self.content.boss_appear)   # bdi: Chalice's 30 s window is a buff on the player (Peach Tree / Silver Pendant debuff the target: no)
-        pre = self.art_pre = art_mod.Pre(eq, actx)
+        pre = self.art_pre = self.artifact_pre(eq, actx)
         summon_time_inc += art_mod.summon_time_inc_pct(eq)
         fight.cd_extra_pct = art_mod.soul_contract_pct(eq, self.content_type)
         self.art_final_damage = self.art_joint_damage = self.art_skill_damage = self.art_basic_attack_damage = 0.0
@@ -173,7 +173,7 @@ class _Model(model_mod.ModelBase):
 
         basic_lvl = self.sl.input_level(4)
         fs_curve = CV["FAIRY_SPIRAL"]
-        self.skill_coefficient_base = (fs_curve.base / 10) * self._factor(basic_lvl, fs_curve.fidx) / 1000
+        self.skill_coefficient_base = self.early_basic.coefficient if self.early_basic else (fs_curve.base / 10) * self._factor(basic_lvl, fs_curve.fidx) / 1000
 
         # ---- level-resolved rows (static part: cooldowns, targets) ----
         SKILLS = self.skills = {}
@@ -309,12 +309,12 @@ class _Model(model_mod.ModelBase):
                                                           pre.charm_val, pre.charm_avg)
 
         # ---- Fairy Spiral (basic attack): its own damage chain + boss chain, hits, targets ----
-        fs_mastery = gated(D.FS_MASTERY)
-        self.fs_mastery_boss = fs_mastery_boss = gated(D.FS_BOSS_MASTERY)
+        fs_mastery = self.early_basic.damage if self.early_basic else gated(D.FS_MASTERY)
+        self.fs_mastery_boss = fs_mastery_boss = self.early_basic.boss_damage if self.early_basic else gated(D.FS_BOSS_MASTERY)
         fs_pct = self.skill_coefficient_base * (1 + fs_mastery / 100)
-        self.fs_targets = D.FS_BASE_TARGETS + basic_attack_target_increase
+        self.fs_targets = self.basic_targets(D.FS_BASE_TARGETS) + basic_attack_target_increase
         h0, hl, h1 = D.FS_HITS
-        fs_hits = h1 if level >= hl else h0
+        fs_hits = self.basic_hits(h1 if level >= hl else h0)
         fs_hit_b, fs_hit_n = self.hit_damage(fs_pct, True, 0.0, "boss"), self.hit_damage(fs_pct, True, 0.0, "normal")
 
         hits_of = {key: self.skill_hit(s) for key, s in SKILLS.items()}
@@ -375,6 +375,7 @@ class _Model(model_mod.ModelBase):
         n_tw = tw["arrows"] + gated(dict(tw["arrows_bonus"]))
         self.tw_arrows_per_cast = n_tw
         act_rate = cast_rate / (1 + tw["icd"] * cast_rate)          # skill activations per second, at most one per 2 s (cooldown of the passive)
+        self.trifling_rate = act_rate if tw_on else 0.
         tw_dps = (self.blend_row("TRIFLING_WIND", act_rate * n_tw * arrow_b * ladder_mean(n_tw), act_rate * n_tw * arrow_n, 0, 1)
                   if (tw_on and cast_rate > 0) else 0.0)
         self.tw_dps = tw_dps
@@ -385,6 +386,7 @@ class _Model(model_mod.ModelBase):
         song_rate = cast_rate_of("SONG_OF_HEAVEN") if song_on else 0.0
         song_arrow_dps = (self.blend_row("SONG_SPIRIT_ARROWS", song_rate * n_song * arrow_b * ladder_mean(n_song), song_rate * n_song * arrow_n, 0, 1) if song_on else 0.0)
         self.song_arrow_dps = song_arrow_dps
+        self.song_volley_rate = song_rate * sp["volleys"]
 
         # ---- Storm Bringer: a skill activation starts a 15 s storm (50 %, 25 s cooldown); during it attacks roll for the giant arrow ----
         sb = D.STORM_BRINGER_RULES
@@ -401,6 +403,10 @@ class _Model(model_mod.ModelBase):
                 attack_sources.append((cast_rate_of(k), min(SKILLS[k]["targets"], fight.max_enemies_hit)))
         x_boss = sb_chance * sum(r for r, _ in attack_sources)
         x_norm = sum(r * dmg.q_roll(sb_chance, t) for r, t in attack_sources)
+        self.storm_roll = (sb_chance, round(1000 * eff_cooldown(sb["cooldown"], True)),
+                           {k: fight.cap_targets(SKILLS[k]["targets"]) for k in
+                            ("SPIRALING_VORTEX", "PINPOINT_PIERCE_ARROW1", "SONG_OF_HEAVEN")},
+                           fight.cap_targets(self.fs_targets))
         self.sb_rate = {"boss": sb_up * x_boss / (1 + sb["icd"] * x_boss), "normal": sb_up * x_norm / (1 + sb["icd"] * x_norm)}
         sb_dps = (self.blend_row("STORM_BRINGER", sb["hits"] * self.sb_rate["boss"] * sb_hit_b, sb["hits"] * self.sb_rate["normal"] * sb_hit_n, 0, sb["targets"])
                   if sb_on else 0.0)
@@ -441,6 +447,12 @@ class _Model(model_mod.ModelBase):
                 norm_pct=self.normal_damage + self.art_normal_damage + self.taken_normal,
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_c, taken_bucket=self.art_joint_damage, pst=pst)
+            # Sharp Eyes self state starts at +600 ms. Its flat power
+            # child follows 100 ms later and expires with the parent.
+            comp_mod.linked_buff(comp_host, 144030, fight.eff_duration(sye_dur) - .1, sye_up,
+                                 crit_damage=sye_crit_full, delay_ms=700)
+            from ..common.linked_passives import sharp_eyes
+            sharp_eyes(comp_host, 144030)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

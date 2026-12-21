@@ -60,7 +60,11 @@ BUFF_MIN_DELAY_MS = 500  # a buff cast later than this after its natural start i
 STUN_KEEP = 2            # stun-alignment candidates (by the boss stun time they win) offered to the full-model evaluation per pass, ahead of the estimate's ranking
 BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-model evaluation per pass
 
-MAX_EVALUATIONS = 1 + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
+MUSIC_BUILDS = 72  # additional evaluations only with a reachable Old Music Box proc
+MUSIC_SUMMON_BUILDS = 12
+SUPPORT_BUILDS = 12
+MUSIC_CONTACT_BUILDS = 4
+MAX_EVALUATIONS = MUSIC_CONTACT_BUILDS + 2 + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -254,7 +258,7 @@ class _Search:
         """The exact cast list under ``entries`` (cheap: nothing is scored)."""
         t = self.t
         actions = apply_order(t.actions, order_of(entries))
-        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
 
     def rotation(self, entries, casts=None):
         """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
@@ -552,7 +556,7 @@ def _neighbours(order):
 def _cast_signature(t, entries, order):
     """The cast sequence a priority order produces (cheap: no scoring): two orders with the same one give the same model, so only the first is evaluated."""
     actions = apply_order(t.actions, order)
-    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), agile=t.agile, threshold=t.potion_arg)[0]
+    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
     return tuple((c.skill, c.start) for c in casts)
 
 
@@ -632,6 +636,44 @@ def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_
     return entries, base, best, tried, proven
 
 
+def support_plans(model, entries):
+    """Revisit attack holds after choosing a summon. Try a completed cast at
+    entry, then a cast just inside support. Keep every unrelated floor."""
+    t = model.content.timeline
+    at = round(model.companion_result["s"] * 1000)
+    casts = {}
+    for cast in t.casts:
+        if cast.start < at:
+            casts.setdefault(cast.skill, []).append(cast)
+    skills = sorted(movable(t.actions), key=lambda a: -a["cd"])
+    for action in skills:
+        for offset in (None, 100, 2000):
+            skill = action["id"]
+            before = casts.get(skill)
+            if not before:
+                continue
+            cast = before[-1]
+            floor = at + (offset if offset is not None else cast.start - cast.release)
+            if cast.start < floor < t.duration:
+                yield merge(entries, (skill, len(before) - 1, floor, "align with companion summon"))
+
+
+def support_pass(run, ref, entries, trace):
+    base = run(entries)
+    best, winner = objective(base, ref), entries
+    for i, candidate in enumerate(support_plans(base, entries)):
+        if i >= SUPPORT_BUILDS:
+            break
+        trial = run(candidate)
+        score = objective(trial, ref)
+        if trace is not None:
+            trace.append((("companion timing", candidate[-1][0]), 0., score / best - 1,
+                          trial.total_dps / base.total_dps - 1))
+        if score > best * (1 + MIN_GAIN):
+            best, winner = score, candidate
+    return winner
+
+
 def _choose(build, inputs, trace=None):
     memo = {}
 
@@ -670,7 +712,25 @@ def _choose(build, inputs, trace=None):
         from . import schedule
         state = schedule.improve(run, ref, state, trace)
     entries, base, best = state[:3]
-    entries = _prune(base, entries)
+    box = base.art_pre.music_box
+    if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus:
+        from . import music_placement
+
+        def trial(candidate):
+            # The last pass visits each distinct rotation once. Keep the
+            # winning model without retaining every discarded combat trace.
+            if candidate in memo:
+                return memo[candidate]
+            return build(dict(inputs, timeline_hold=candidate, _probe=True))
+
+        entries, base = music_placement.improve(trial, ref, state, trace)
+        entries, base = music_placement.contacts(trial, ref, _prune(base, entries), base, trace)
+        entries = music_placement.summon(trial, ref, entries, base, trace)
+    else:
+        entries = _prune(base, entries)
+    if (inputs.get("content_type") == "World Boss" and base.companion_result
+            and base.companion_choice != "None" and base.companion_level >= 1):
+        entries = support_pass(run, ref, entries, trace)
     if inputs.get("content_type") in ORDER_CONTENTS:
         entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
     return tuple(entries)
@@ -737,7 +797,7 @@ def describe(model, entries):
     t = model.content.timeline
     info = model.event_info
     names = {s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}
-    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, agile=t.agile, threshold=t.potion_arg)[0]
+    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
     out = []
     for entry in entries:
         if not isinstance(entry, (tuple, list)) or len(entry) < 4:
@@ -760,6 +820,11 @@ def describe(model, entries):
         for lo, hi in info["down_windows"]:
             if 1000 * lo <= impact < 1000 * hi:
                 where.append("knockdown window")
+        box = model.art_pre.music_box
+        if box and box.bonus and "Old Music Box" not in (reason or ""):
+            bonus = box.mean + box.delta(impact)
+            if bonus > 1e-8:
+                where.append(f"Old Music Box also active at first event (+{bonus:.1f}% expected Attack)")
         why = ", ".join(dict.fromkeys(where + [reason if reason and reason != "higher-value window" else "worth more at that moment"]))
         if any(a["id"] == skill and (EFFECTS.get(skill, {}).keys() - {"Weakness"}) for a in t.actions):
             why = reason                                       # a buff: the reason names the window it covers (the impact of a buff cast is not scored)
