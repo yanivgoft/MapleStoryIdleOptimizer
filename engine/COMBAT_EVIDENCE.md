@@ -319,3 +319,18 @@ The ledger uses a single cast group and separate damage rows. The normal
 and enhanced dash operations both move 2900 mm over 300 ms. The simulator
 does not replay that displacement or determine whether a moving target
 escaped the hit area. See test_travel.py for duration and resistance checks.
+
+### Sol Rush displacement bounds
+
+DashFromMyself.OnBegin (0xb342640) reads direction and position and
+contains both linear collision adjustment (0xb343094) and same-platform
+placement (0xb3431f4). Both Rush variants request 2900 mm over 300 ms.
+Their ground operation requests SamePlatform. Their air operation does
+not. The damage and dash are sibling operations on the same animation
+event. The stun targets the damage operation's victims.
+
+The available target-distance estimate is unsigned and capped at basic
+reach (3500 or 4000 mm at the levels where Rush is available). It lacks
+the player's platform, facing and exact position. Subtracting 2900 mm
+would assume unobstructed motion and miss overshoots. Keep displacement
+out of damage and stun timing until those inputs can be reconstructed.
