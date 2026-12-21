@@ -621,11 +621,13 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     def groups_for(grp):
         return (grp, "b")
 
-    basic_delta = skill_delta = 0.
+    basic_delta = skill_delta = rate_delta = power_delta = 0.
     for buff in h.get("linked_buffs", {}).values():
         delta = buff.active(round(s * 1000)) - buff.uptime
         basic_delta += buff.basic * delta
         skill_delta += buff.skill_damage * delta
+        rate_delta += buff.crit_rate * delta
+        power_delta += buff.crit_damage * delta
 
     def ratios(grp, branch):
         gr = groups_for(grp)
@@ -636,6 +638,11 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         atk = stat_sum("atk", gr, ba=ba, atkc=atkc)
         crr = stat_sum("crit_rate", gr, ba=ba, atkc=atkc)
         cdd = stat_sum("crit_dmg", gr, ba=ba, atkc=atkc)
+        if grp == "c":
+            # The unit already contains average crit. Replace it in the
+            # numerator before applying the chance cap and per-mille roll.
+            crr += rate_delta
+            cdd += power_delta
         if "crit_probability" in h:
             prob = h["crit_probability"]
             crR = ((1 + prob(h["cr_total"] + crr) * (h["cd_total"] + cdd) / 100)

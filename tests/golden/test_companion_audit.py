@@ -236,6 +236,35 @@ class CompanionAudit(unittest.TestCase):
                     self.assertGreater(full, 0)
                     self.assertAlmostEqual(own(50) / full, .5)
 
+    def test_linked_crit_windows(self):
+        from dataclasses import replace
+        from importlib import import_module
+        from engine.common.companion import run
+        from engine.common.damage import crit_probability
+        for job, skill, delay in (("dawn_warrior", 161020, 0), ("blaze_wizard", 151020, 0),
+                                  ("bowmaster", 74030, 700), ("marksman", 84030, 700),
+                                  ("wind_archer", 144030, 700), ("night_lord", 91030, 100),
+                                  ("shadower", 101030, 100)):
+            with self.subTest(job=job):
+                cls = import_module("engine.classes." + job)
+                m = cls.model(dict(cls.defaults("World Boss"), level=200, timeline_hold=(), timeline_potion=None,
+                                   companion_choice="Bishop", companion_level=2, timeline_summon=8,
+                                   crit_rate=95, crit_damage=120, _no_sweet_spot=True))
+                h = m.comp_host
+                buffs = h["linked_buffs"]
+                b = buffs[skill]
+                first = next(c.events[0] for c in h["timeline"].casts if c.skill == skill)
+                self.assertEqual(b.starts[0], first + delay)
+                self.assertGreater(b.crit_rate + b.crit_damage, 0)
+                baseline = {**buffs, skill: replace(b, crit_rate=0., crit_damage=0.)}
+                for at in (8, (b.starts[0] + b.duration) / 1000):
+                    delta = int(at == 8) - b.uptime
+                    def own(rows):
+                        return run(dict(h, linked_buffs=rows), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
+                    def expected(d):
+                        return 1 + crit_probability(h["cr_total"] + d * b.crit_rate) * (h["cd_total"] + d * b.crit_damage) / 100
+                    self.assertAlmostEqual(own(buffs) / own(baseline), expected(delta) / expected(0))
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

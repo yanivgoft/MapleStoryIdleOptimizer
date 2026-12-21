@@ -525,6 +525,9 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus + self.art_crit_damage, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c, pst=pst)
+            comp_mod.linked_buff(comp_host, 101030, eff_duration(dark_sight_duration),
+                                 buff_uptime(25, dark_sight_duration, casts=ENGINE_N.get("DARK_SIGHT_CRIT")),
+                                 crit_rate=dsc_pct if unlocked("DARK_SIGHT_CRIT") else 0., delay_ms=100)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

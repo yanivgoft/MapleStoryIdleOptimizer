@@ -508,7 +508,8 @@ class _Model(model_mod.ModelBase):
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.ec_ba_avg          # Equinox Mastery's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket
             comp_mod.linked_buff(comp_host, 161020, eff_duration(se_dur), se_up,
-                                 attack=se_full, final=sb3_fd_full)
+                                 attack=se_full, final=sb3_fd_full,
+                                 crit_rate=sb2_rate_full, crit_damage=sb2_dmg_full)
             comp_mod.linked_buff(comp_host, 162020, eff_duration(ec_dur), ec_up,
                                  basic=self.ec_ba_full, attack=ec_full, final=ec_fd_full)
             self.comp_host = comp_host

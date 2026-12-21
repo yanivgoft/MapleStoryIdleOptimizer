@@ -504,6 +504,10 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else (1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c, pst=pst)
+            # Sharp Eyes self state starts at +600 ms. Its flat power
+            # child follows 100 ms later and expires with the parent.
+            comp_mod.linked_buff(comp_host, 74030, fight.eff_duration(se_dur1 if level >= se_dur_lvl else se_dur0) - .1,
+                                 sharp_eyes_uptime, crit_damage=sharp_eyes_crit_damage_pct, delay_ms=700)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = player_dps + self.companion_dps
