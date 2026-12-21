@@ -736,6 +736,13 @@ def _choose(build, inputs, trace=None):
     return tuple(entries)
 
 
+def plan_tags(model):
+    """Preserve priority, avoidance and summon decisions while replacing cast floors."""
+    return [tuple(e) if e[0] != ORDER else (ORDER, tuple(e[1]))
+            for e in getattr(model, "raw_inputs", {}).get("timeline_hold") or ()
+            if e[0] in (ORDER, "music_summon", "music_avoid")]
+
+
 def seed_from(model):
     """``timeline_seed`` entries from an evaluated model of the SAME character under another setting (e.g. another Total MP): the start of every non-basic cast of its rotation as a hold floor,
     ``(skill id, cast number in its cooldown group, start ms, reason)``, so that the rotation of this setting reproduces those cast times where it can (a finite pool's potion waits included).
@@ -746,7 +753,7 @@ def seed_from(model):
     end = model.event_info["end_ms"] if getattr(model, "event_info", None) else t.duration
     group_of = {a["id"]: a.get("group", a["id"]) for a in t.actions}
     skip = {a["id"] for a in t.actions if a["basic"]}
-    count, out = {}, []
+    count, out = {}, plan_tags(model)
     for c in sorted(t.casts, key=lambda c: c.start):
         if c.skill in skip or c.skill not in group_of or c.start >= end:
             continue

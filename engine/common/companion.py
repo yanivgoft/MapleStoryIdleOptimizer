@@ -59,6 +59,17 @@ def defense_ratio(defense, penetration, extra_penetration, defense_debuff):
     return defense_reduction(reduced, combined) / defense_reduction(defense, penetration)
 
 
+def duration_host(host):
+    """Keep the player clock fixed but let each duration pick its own summon."""
+    from copy import copy
+    clock = copy(host.get("timeline"))
+    if clock is None:
+        return host
+    clock.summon = getattr(clock, "manual_summon", clock.summon)
+    clock.bishop = clock.support_start = None
+    return dict(host, timeline=clock)
+
+
 def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""

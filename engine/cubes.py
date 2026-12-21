@@ -1228,7 +1228,7 @@ def _companion_pricing(model, inputs, sens_result):
     else:
         own = inputs.get("companion_potential_lines_pct") or 0
         b0 = max(0, (inputs.get("companion_summon_time_increase_pct") or 0) - own) + art_mod.summon_time_inc_pct(model.eq)
-    return CompanionPricing(lambda inc: comp_mod.run(host, choice, lvl, inc), b0, host["w"], host["player_boss"], host["player_norm"],
+    return CompanionPricing(lambda inc: comp_mod.run(comp_mod.duration_host(host), choice, lvl, inc), b0, host["w"], host["player_boss"], host["player_norm"],
                             total=model.total_dps, current_blend=model.companion_dps,
                             typed=inputs.get("companion_summon_time_increase_pct") or 0, held=inputs.get("companion_potential_lines_pct") or 0)
 

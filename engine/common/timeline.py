@@ -439,7 +439,8 @@ class Timeline:
     def __init__(self, job, inputs, duration, boss_ms=0):
         self.job = job
         self.duration = ms(duration * 1000)
-        self.summon = inputs.get("timeline_summon") or 0
+        self.manual_summon = self.summon = inputs.get("timeline_summon") or 0
+        self.summon_owner = inputs.get("companion_choice")
         sens = inputs.get("_sens") or {}
         self.speed = (inputs.get("attack_speed") or 0) + sens.get("attack_speed_extra", 0)
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)

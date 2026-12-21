@@ -461,7 +461,8 @@ def _replay_hold(base):
     reachable at a higher speed).  Same entry format as ``timeline_hold``."""
     tl = base.model.content.timeline
     group_of = {a["id"]: a.get("group", a["id"]) for a in tl.actions}
-    seen, out = {}, []
+    from .common.placement import plan_tags
+    seen, out = {}, plan_tags(base.model)
     for c in sorted(tl.casts, key=lambda c: c.start):
         if c.basic or c.skill not in group_of:
             continue
@@ -865,8 +866,11 @@ def companion_rows(base, level=None):
     from .common.support import changes_rotation
     # Compare each companion against the same player clock. Faster casts are player damage and must not leak into the other candidates.
     neutral = m
-    if getattr(m.content.timeline, "bishop", None) or getattr(m.content.timeline, "support_start", None) is not None:
-        neutral = base.module.model(dict(base.inputs, companion_choice="None", companion_level=0,
+    holds = base.inputs.get("timeline_hold") or ()
+    comparison = dict(base.inputs, timeline_hold=tuple(e for e in holds if e[0] != "music_summon"))
+    if (len(comparison["timeline_hold"]) != len(holds) or getattr(m.content.timeline, "bishop", None)
+            or getattr(m.content.timeline, "support_start", None) is not None):
+        neutral = base.module.model(dict(comparison, companion_choice="None", companion_level=0,
                                          _sens={"want_comp_host": True}))
         host = neutral.comp_host
         pb, pn = neutral.pb_total, neutral.pn_total
@@ -876,8 +880,8 @@ def companion_rows(base, level=None):
         r = comp_mod.run(host, name, lvl, m.summon_time_inc) if lvl >= 1 else comp_mod.run(host, "None", 0, m.summon_time_inc)
         candidate = neutral
         if changes_rotation(name, lvl) and m.content.timeline:
-            candidate = m if m.companion_choice == name and m.companion_level == lvl else base.module.model(
-                dict(base.inputs, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
+            candidate = m if len(comparison["timeline_hold"]) == len(holds) and m.companion_choice == name and m.companion_level == lvl else base.module.model(
+                dict(comparison, companion_choice=name, companion_level=lvl, _sens={"want_comp_host": True}))
             r = candidate.companion_result
         ratio = ((1 - w) * _ratio_div(candidate.pb_total + r["comp_boss_dps"], pb)
                  + w * _ratio_div(candidate.pn_total + r["comp_norm_dps"], pn))
@@ -906,7 +910,7 @@ def summon_time_rows(base):
     b0 = the Inputs value WITHOUT the boots lines listed on PotentialCubes (``inputs['companion_potential_lines_pct']``, default 0) + Arwen's Glass Shoes.  A row reads the
     total-0 row's numbers too (computed on first use, once)."""
     m = base.model
-    host = m.comp_host
+    host = comp_mod.duration_host(m.comp_host)
     own_lines = _num(base.inputs.get("companion_potential_lines_pct"))
     b0 = max(0, _num(base.inputs.get("companion_summon_time_increase_pct")) - own_lines) + art_mod.summon_time_inc_pct(base.eq)
     choice, lvl = m.companion_choice, m.companion_level
