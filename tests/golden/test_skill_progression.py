@@ -14,6 +14,36 @@ from engine.data import bishop
 
 
 class Progression(unittest.TestCase):
+    def test_production_fourth_job_transition(self):
+        # Production defaults at ead6337. The slower paired level sweep is
+        # check_production_levels.py. Workbook fixtures use legacy mechanics.
+        from importlib import import_module
+        from engine import CLASSES
+        totals = {
+            "fp_mage": 251551.42570471583,
+            "hero": 193680.49978250838,
+            "ice_lightning_mage": 218234.52747442454,
+            "blaze_wizard": 222631.19726644442,
+            "paladin": 228579.31407794106,
+            "bowmaster": 209729.623571066,
+            "bishop": 229828.89717027807,
+            "dark_knight": 344894.62217058544,
+            "marksman": 201533.0770385093,
+            "buccaneer": 138865.00576519888,
+            "corsair": 147250.88153519714,
+            "night_lord": 329598.32057319244,
+            "shadower": 418707.3762882371,
+            "dawn_warrior": 178872.38627082284,
+            "night_walker": 188057.49056809078,
+            "wind_archer": 130350.89000237072,
+        }
+        self.assertEqual(set(totals), set(CLASSES))
+        for name, expected in totals.items():
+            with self.subTest(job=name):
+                job = import_module("engine.classes." + name)
+                data = dict(job.defaults("Chapter Boss"), timeline_mode="Timeline", level=100)
+                self.assertAlmostEqual(job.model(data).total_dps / expected, 1, places=7)
+
     def test_cast_table(self):
         with (ROOT / "data/skill-unlocks.csv").open() as f:
             rows = list(csv.DictReader(f))
