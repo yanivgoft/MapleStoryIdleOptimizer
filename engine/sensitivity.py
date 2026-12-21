@@ -447,8 +447,10 @@ def _level_average(base, key, cur, new, spec, probes=None):
         if r < 1 and base.model.content.timeline:
             raw = {k: v for k, v in base.typed_inputs.items() if k not in ("timeline_hold", "timeline_potion")}
             raw[key] = _num(raw.get(key)) + amount * (new - cur)
-            fresh = _Base(raw, naive=base.naive, class_module=base.module)
-            r = max(r, base.weighted_ratio(fresh.boss_only, fresh.normal_only))
+            potion, hold = baseline_plan(base.module, raw)
+            _, b, n = base.block({key: probe, "timeline_potion": potion, "timeline_hold": hold},
+                                 sens, rechoose=False)
+            r = max(r, base.weighted_ratio(b, n))
         per_level.append((r - 1) / amount)
     mean = 1 + sum(per_level) / len(per_level)
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
@@ -509,7 +511,16 @@ def stat_row(base, key, label, kind):
     new = _new_value(kind, cur, extra)
     if key in ("mp_flat", "mp_pct_equips"):
         return _mp_row(base, key, label, kind, cur)
-    if has_mp and key in LEVEL_KEYS:
+    if typed_hit is not None:
+        # An explicit rate selects uniform hits. Divide out that model switch
+        # before projecting the marginal change onto the scheduled baseline.
+        _, b0, n0 = base.block({key: cur})
+        _, b1, n1 = base.block({key: new})
+        boss = base.boss_only * _ratio_div(b1, b0)
+        normal = base.normal_only * _ratio_div(n1, n0)
+        ratio, gain, pct = _gain_fields(base, base.total, boss, normal)
+        total = base.total * ratio
+    elif has_mp and key in LEVEL_KEYS:
         ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)           # (the single +1 step is not needed: the probes replace it)
     elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
         ratio, gain, pct, total, boss, normal = _replanned_average(base, key, _num(base.typed_inputs.get(key)), new - cur, ATTACK_SPEED_PROBES)
@@ -1042,7 +1053,11 @@ def _plan(spec, inputs, which):
             from .common.support import changes_rotation
             from .common.timeline import timeline_on
             timed = timeline_on(inputs.get("timeline_mode"))
-            items[part] = [dict(key=n, label=n, cost=COST_COMPANION_ROTATION if timed and changes_rotation(n, 1) else COST_COMPANION) for n in comp_mod.COMPANIONS_ORDER]
+            levels = inputs.get("companion_levels") or {}
+            default = inputs.get("companion_comparison_level")
+            if default is None:
+                default = inputs.get("companion_level") or 10
+            items[part] = [dict(key=n, label=n, cost=COST_COMPANION_ROTATION if timed and changes_rotation(n, int(levels.get(n, default) or 0)) else COST_COMPANION) for n in comp_mod.COMPANIONS_ORDER]
         elif part == "summon_time":
             items[part] = [dict(key=x, label=f"+{x}%", cost=COST_SUMMON) for x in COMPANION_POT_TOTALS]
         else:
