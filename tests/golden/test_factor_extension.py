@@ -39,7 +39,10 @@ def inputs(module, content, levels):
 
 
 def total(module, d, legacy):
-    with factors.legacy_clamp(legacy):
+    # The workbook switch also restores historical skill mechanics (e.g.
+    # Triumph Feather). Hold mechanics fixed and change only the curve cap.
+    from unittest.mock import patch
+    with factors.legacy_clamp(legacy), patch.object(factors, "legacy_clamp_enabled", lambda: False):
         return module.compute(dict(d))["total_dps"]
 
 
