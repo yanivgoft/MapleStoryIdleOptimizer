@@ -425,11 +425,37 @@ class PricingService:
             # replacement (``engine.cubes`` lines mode), so only the stat rates of the Sensitivity run are needed here (no cooldown table, no summoning-time table)
             inputs = dict(clean, mp_pct_potentials=mp_pct)
             sens = entry.sensitivity(dict(inputs), which=["stats"])
-            pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), entry.module, stat_to_key=_map(entry.id, "cubes"),
-                                                     sub_stat_pct_lines=_map(entry.id, "cubes_sub_stat_pct"))
-            self.pricing_builds += 1
-            self.pricing.put(key, pricing)
-            return pricing
+            return self._store_pricing(entry, key, inputs, sens)
+
+    def _store_pricing(self, entry, key, inputs, sens):
+        pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), entry.module, stat_to_key=_map(entry.id, "cubes"), sub_stat_pct_lines=_map(entry.id, "cubes_sub_stat_pct"))
+        self.pricing_builds += 1
+        self.pricing.put(key, pricing)
+        return pricing
+
+    def prepare_events(self, entry, clean, companion_pct, mp_pct=0.0):
+        """``POST .../cubes/prepare``: the first request of a Calculate builds the shared pricing (the Stat values rows + the pricing model, 6 - 17 s on FP Mage), so it is its own STREAM
+        (``engine.sensitivity.run_iter`` rows of the ``stats`` part as progress, then a ``stage`` event while the pricing model is built); the chunk requests that follow find it in the cache.
+        Yields engine events ``(part, kind, payload)``; the last one is ``done`` (``cached`` = the pricing was already there)."""
+        key = self.pricing_key(entry.id, clean, companion_pct, mp_pct)
+        if self.pricing.get(key) is not None:
+            yield (None, "done", dict(done=0, total=0, cost_done=0.0, cost_total=0.0, t=0.0, cached=True))
+            return
+        inputs = dict(clean, mp_pct_potentials=mp_pct)
+        collected, last = [], None
+        for event in entry.sensitivity_iter(dict(inputs), which=["stats"]):
+            part, kind, payload = event
+            if kind == "done":
+                last = payload
+                break
+            if kind in ("base", "part"):
+                collected.append(event)
+            yield event
+        yield (None, "stage", dict(stage="pricing"))
+        with self._pricing_lock:
+            if self.pricing.get(key) is None:                 # (a concurrent chunk request may have built it meanwhile)
+                self._store_pricing(entry, key, inputs, entry.sensitivity_assemble(collected))
+        yield (None, "done", dict(last or {}, cached=False))
 
 
     # -- Equipment compare: the character's model runner (the typed state, the empty-slot state ... are shared between edits of the two items) ---------------------------------------

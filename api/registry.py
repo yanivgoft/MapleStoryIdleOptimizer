@@ -105,6 +105,26 @@ class ClassEntry:
         kwargs = {} if companion_level is None else {"companion_level": companion_level}
         return sens.run(self.module, inputs, which=which, **kwargs)
 
+    def sensitivity_iter(self, inputs, which=None, companion_level=None):
+        """Engine ``sensitivity.run_iter``: the same tables as ``sensitivity`` as a stream of ``(part, kind, payload)`` events (``plan`` first; the stream endpoint's source)."""
+        sens = _sensitivity_module()
+        if sens is None or not self.supports_sensitivity:
+            raise NotImplementedError("stat values are not modelled for this class yet")
+        kwargs = {} if companion_level is None else {"companion_level": companion_level}
+        return sens.run_iter(self.module, inputs, which=which, **kwargs)
+
+    def sensitivity_replay(self, inputs, which, result):
+        """The events of a finished (cached) ``sensitivity`` result as a short stream (``plan``, ``base``, ``part`` x n, ``done``)."""
+        sens = _sensitivity_module()
+        if sens is None or not self.supports_sensitivity:
+            raise NotImplementedError("stat values are not modelled for this class yet")
+        return sens.replay_events(self.module, inputs, which, result)
+
+    @staticmethod
+    def sensitivity_assemble(events):
+        """The ``sensitivity`` result (the non-streaming answer) from the events of a complete stream, whatever order its parts finished in."""
+        return _sensitivity_module().assemble(events)
+
     def sensitivity_meta(self):
         """Static metadata for rendering the tables without computing: stats, artifact toggles, parts."""
         if self._sens_meta is None:

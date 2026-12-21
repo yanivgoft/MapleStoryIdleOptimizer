@@ -30,6 +30,8 @@ class Settings:
     sens_cache_entries: int = 128                           # MSI_SENS_CACHE_ENTRIES: LRU size of the sensitivity result cache; 0 disables
     sens_cache_ttl_s: int = 600                             # MSI_SENS_CACHE_TTL_S: lifetime of a cached sensitivity result
     sens_timeout_s: int = 150                               # MSI_SENS_TIMEOUT_S: request guard; a slower call answers 504 (the worker thread finishes in the background)
+    sens_stream_cap_s: int = 0                              # MSI_SENS_STREAM_CAP_S: hard cap of one streamed stat-value call (?stream=1); 0 = 4 x MSI_SENS_TIMEOUT_S (which is its inactivity guard); Cloud Run's own --timeout cuts first
+    sens_stream_ping_s: int = 10                            # MSI_SENS_STREAM_PING_S: a streamed call that is silent this long sends a {"event": "ping"} line (keeps idle proxies from cutting it)
     sens_workers: int = 2                                   # MSI_SENS_WORKERS: sensitivity calls evaluated at the same time (the rest wait for a worker)
     rate_limit_cubes_per_minute: int = 20                   # MSI_RATE_LIMIT_CUBES_PER_MIN: per client IP on POST .../cubes (the UI sends ~5 requests per Calculate); 0 disables
     rate_limit_compare_per_minute: int = 60                 # MSI_RATE_LIMIT_COMPARE_PER_MIN: per client IP on POST .../equipment-compare and .../artifact-potentials; 0 disables
@@ -52,6 +54,8 @@ class Settings:
             sens_cache_entries=max(0, _int("MSI_SENS_CACHE_ENTRIES", 128)),
             sens_cache_ttl_s=max(1, _int("MSI_SENS_CACHE_TTL_S", 600)),
             sens_timeout_s=max(1, _int("MSI_SENS_TIMEOUT_S", 150)),
+            sens_stream_cap_s=max(0, _int("MSI_SENS_STREAM_CAP_S", 0)),
+            sens_stream_ping_s=max(1, _int("MSI_SENS_STREAM_PING_S", 10)),
             sens_workers=max(1, _int("MSI_SENS_WORKERS", 2)),
             rate_limit_cubes_per_minute=_int("MSI_RATE_LIMIT_CUBES_PER_MIN", 20),
             rate_limit_compare_per_minute=_int("MSI_RATE_LIMIT_COMPARE_PER_MIN", 60),

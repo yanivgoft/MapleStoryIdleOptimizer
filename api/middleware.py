@@ -132,8 +132,8 @@ class RateLimitMiddleware:
 
 
 def is_sensitivity_call(scope):
-    """``POST /api/classes/{id}/sensitivity`` (the expensive endpoint with its own, tighter limit)."""
-    return scope.get("method") == "POST" and scope.get("path", "").endswith("/sensitivity")
+    """``POST /api/classes/{id}/sensitivity`` (the expensive endpoint with its own, tighter limit) and ``.../cubes/prepare`` (the stat values the cube pricing is built from: one call of the same cost)."""
+    return scope.get("method") == "POST" and scope.get("path", "").endswith(("/sensitivity", "/cubes/prepare"))
 
 
 def is_cubes_call(scope):

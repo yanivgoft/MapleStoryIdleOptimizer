@@ -5,10 +5,12 @@ GET  /api/classes
 GET  /api/classes/{id}/schema
 GET  /api/classes/{id}/defaults?content_type=...
 POST /api/classes/{id}/compute          body: inputs dict (missing keys take the content type's defaults)
-POST /api/classes/{id}/sensitivity      body: the same inputs + optional ``which`` / ``companion_comparison_level`` / ``artifact_stars`` / ``artifact_lines`` -> stat values
+POST /api/classes/{id}/sensitivity      body: the same inputs + optional ``which`` / ``companion_comparison_level`` / ``artifact_stars`` / ``artifact_lines`` -> stat values;
+                                        ``?stream=1`` (or ``Accept: application/x-ndjson``) streams the rows as they are computed (NDJSON, see api/README.md "Streamed stat values")
 GET  /api/classes/{id}/sensitivity/meta labels / types / notes of the stats and artifact toggles
 GET  /api/classes/{id}/cubes/meta       slots, rarities, stat options, pity caps, milestones (+ equipment-compare / artifact-potential tables)
 POST /api/classes/{id}/cubes            inputs + ``gear`` (+ ``only``) -> cube optimizer rows (engine.cubes.recommend)
+POST /api/classes/{id}/cubes/prepare    the same body -> NDJSON stream: the pricing the first ``/cubes`` request would build, with progress (the next ``/cubes`` requests are quick)
 POST /api/classes/{id}/equipment-compare  inputs + ``current`` / ``new`` equips -> Total DPS gain of each, delta (engine.equipment.compare)
 POST /api/classes/{id}/artifact-potentials  inputs + ``potentials`` -> DPS gain per artifact potential line (engine.potentials)
 """
@@ -17,13 +19,15 @@ import json
 import logging
 import math
 import sys
+import threading
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from . import features, registry, validation
 from .cache import TTLCache, cache_key
@@ -33,6 +37,8 @@ from .settings import Settings
 log = logging.getLogger("msi.api")
 API_VERSION = "0.1.0"
 SENS_UNSUPPORTED = "stat values are not modelled for this class yet"
+STREAM_MEDIA_TYPE = "application/x-ndjson"
+STREAM_CAP_FACTOR = 4                              # hard cap of one stat-value stream = this x the inactivity guard (MSI_SENS_TIMEOUT_S) unless MSI_SENS_STREAM_CAP_S says otherwise
 
 
 def _json_safe(x):
@@ -44,6 +50,35 @@ def _json_safe(x):
     if isinstance(x, (list, tuple)):
         return [_json_safe(v) for v in x]
     return x
+
+
+def wants_stream(request):
+    """Does the sensitivity request ask for the NDJSON stream (``?stream=1`` or an ``Accept`` that names ``application/x-ndjson``)?"""
+    if request.query_params.get("stream", "").strip().lower() in ("1", "true", "yes"):
+        return True
+    return STREAM_MEDIA_TYPE in request.headers.get("accept", "").lower()
+
+
+def ndjson_line(kind, part, payload):
+    """One wire line of the stat-value stream: ``{"event": kind, "part"?: part, **payload}`` + newline (strict JSON: NaN / inf -> null)."""
+    obj = {"event": kind}
+    if part is not None:
+        obj["part"] = part
+    obj.update(payload)
+    return json.dumps(_json_safe(obj), allow_nan=False, separators=(",", ":")) + "\n"
+
+
+class _Gzip:
+    """Per-line gzip of a stream: every line ends on a sync-flush boundary, so a client can decode it at once (the GZip middleware's own streaming support depends on the Starlette version)."""
+
+    def __init__(self):
+        self.z = zlib.compressobj(6, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
+
+    def line(self, text):
+        return self.z.compress(text.encode()) + self.z.flush(zlib.Z_SYNC_FLUSH)
+
+    def end(self):
+        return self.z.flush()
 
 
 def _configure_logging(level):
@@ -159,8 +194,108 @@ def create_app(settings=None):
             return JSONResponse(status_code=501, content={"detail": SENS_UNSUPPORTED})
         return JSONResponse(_json_safe(entry.sensitivity_meta()))
 
+    def stream_headers(cache_state, gzip_ok):
+        # no-transform + X-Accel-Buffering: no intermediaries (nginx, CDNs, Cloud Run's front end) must pass each line on at once and neither compress nor buffer it
+        headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "X-Cache": cache_state}
+        if gzip_ok:
+            headers["Content-Encoding"] = "gzip"
+            headers["Vary"] = "Accept-Encoding"
+        return headers
+
+    def replay_response(entry, inputs, which, payload, gzip_ok):
+        """A cached result as a short stream (plan, base, every part, done): the same client code reads it as a live one."""
+        events = entry.sensitivity_replay(inputs, which, json.loads(payload))
+
+        async def body():
+            z = _Gzip() if gzip_ok else None
+            for part, kind, data in events:
+                line = ndjson_line(kind, part, data)
+                yield z.line(line) if z else line.encode()
+            if z:
+                yield z.end()
+        return StreamingResponse(body(), media_type=STREAM_MEDIA_TYPE, headers=stream_headers("HIT", gzip_ok))
+
+    def live_stream_response(make_events, class_id, gzip_ok, on_complete=None, what="stat values"):
+        """The events of ``make_events()`` (an engine generator of ``(part, kind, payload)``) as they are produced.  It runs in the sensitivity pool and hands its events over through a
+        queue; the guard is an INACTIVITY timeout (no event for ``sens_timeout_s`` seconds) plus a hard cap on the whole stream; ``on_complete(collected base / part events)`` runs when
+        the ``done`` event arrives (a finished sensitivity stream puts the assembled result into the cache like a normal call).  A client that goes away stops it before its next row."""
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        cancel = threading.Event()
+        inactivity = settings.sens_timeout_s
+        cap = settings.sens_stream_cap_s or STREAM_CAP_FACTOR * inactivity
+        ping = max(1, settings.sens_stream_ping_s)
+
+        def put(item):
+            try:
+                loop.call_soon_threadsafe(queue.put_nowait, item)
+            except RuntimeError:                       # the loop is gone (shutdown): nobody listens any more
+                cancel.set()
+
+        def worker():
+            gen = None
+            try:
+                gen = make_events()
+                while not cancel.is_set():                 # a cancelled stream stops before its next row (the row in progress is finished: a thread cannot be killed)
+                    event = next(gen, None)
+                    if event is None:
+                        break
+                    put(("event", event))
+                put(("end", None))
+            except NotImplementedError:
+                put(("error", (501, SENS_UNSUPPORTED)))
+            except Exception as exc:                       # noqa: BLE001 - never leak a stack trace to the client
+                log.error('{"event": "sensitivity_failed", "class": "%s"}', class_id, exc_info=exc)
+                put(("error", (500, "computation failed for these inputs")))
+            finally:
+                if gen is not None and hasattr(gen, "close"):
+                    gen.close()
+
+        async def body():
+            z = _Gzip() if gzip_ok else None
+
+            def out(line):
+                return z.line(line) if z else line.encode()
+            started = last = loop.time()
+            collected = []
+            loop.run_in_executor(sens_pool, worker)
+            try:
+                while True:
+                    now = loop.time()
+                    if now - last >= inactivity or now - started >= cap:
+                        reason = inactivity if now - last >= inactivity else cap
+                        log.error('{"event": "sensitivity_timeout", "class": "%s", "timeout_s": %s, "stream": true}', class_id, reason)
+                        yield out(ndjson_line("error", None, dict(status=504, detail=f"{what} took longer than {reason} s; try again")))
+                        break
+                    try:
+                        kind, value = await asyncio.wait_for(queue.get(), timeout=max(0.01, min(ping, inactivity - (now - last), cap - (now - started))))
+                    except asyncio.TimeoutError:
+                        if loop.time() - last < inactivity and loop.time() - started < cap:
+                            yield out(ndjson_line("ping", None, {}))          # (keeps idle proxies from cutting a long silent row; does not count as progress)
+                        continue
+                    last = loop.time()
+                    if kind == "event":
+                        part, ekind, data = value
+                        if ekind in ("base", "part"):
+                            collected.append(value)
+                        if ekind == "done" and on_complete is not None:
+                            try:
+                                on_complete(collected)
+                            except Exception as exc:               # noqa: BLE001 - a cache failure must not break the stream
+                                log.error('{"event": "sensitivity_cache_failed", "class": "%s"}', class_id, exc_info=exc)
+                        yield out(ndjson_line(ekind, part, data))
+                        continue
+                    if kind == "error":
+                        yield out(ndjson_line("error", None, dict(status=value[0], detail=value[1])))
+                    break
+                if z:
+                    yield z.end()
+            finally:
+                cancel.set()                                     # also when the client went away: the worker stops before its next row
+        return StreamingResponse(body(), media_type=STREAM_MEDIA_TYPE, headers=stream_headers("MISS", gzip_ok))
+
     @app.post("/api/classes/{class_id}/sensitivity")
-    async def class_sensitivity(class_id: str, body: dict = Body(...)):
+    async def class_sensitivity(class_id: str, request: Request, body: dict = Body(...)):
         entry = get_class(class_id)
         if not entry.supports_sensitivity:
             return JSONResponse(status_code=501, content={"detail": SENS_UNSUPPORTED})
@@ -190,9 +325,17 @@ def create_app(settings=None):
                 inputs[k] = extra_clean[k]
         cache = app.state.sens_cache
         key = cache_key(class_id, clean, extra_clean)
+        streaming = wants_stream(request)
+        gzip_ok = streaming and "gzip" in request.headers.get("accept-encoding", "").lower()
         hit = cache.get(key)
         if hit is not None:
+            if streaming:
+                return replay_response(entry, inputs, which, hit, gzip_ok)
             return Response(content=hit, media_type="application/json", headers={"X-Cache": "HIT"})
+        if streaming:
+            def cache_result(collected):
+                cache.put(key, json.dumps(_json_safe(entry.sensitivity_assemble(collected)), allow_nan=False, separators=(",", ":")).encode())
+            return live_stream_response(lambda: entry.sensitivity_iter(inputs, which=which, companion_level=level), class_id, gzip_ok, cache_result)
         loop = asyncio.get_running_loop()
         try:
             result = await asyncio.wait_for(
@@ -227,6 +370,24 @@ def create_app(settings=None):
         if bad:
             return bad
         return JSONResponse(_json_safe(dict(features.cubes_meta(), class_id=class_id)))
+
+    @app.post("/api/classes/{class_id}/cubes/prepare")
+    async def class_cubes_prepare(class_id: str, request: Request, body: dict = Body(...)):
+        """The first, heavy step of a cube Calculate as a stream (NDJSON like ``/sensitivity?stream=1``): the character's stat values with progress, then the pricing model; the
+        ``/cubes`` requests that follow find the pricing cached.  Same body as ``/cubes`` (the gear's Max MP % lines belong to the pricing key); the rate limit is the stat values' one."""
+        entry = get_class(class_id)
+        bad = feature_check(entry, features.CUBES_UNSUPPORTED)
+        if bad:
+            return bad
+        compute_body, extras = features.split_body(body, features.CUBES_EXTRA_KEYS)
+        clean, errors = validation.validate_inputs(entry.schema, entry.defaults, compute_body)
+        gear, _only, extra_errors = features.validate_cubes_extras(extras)
+        errors = (errors or []) + extra_errors
+        if errors:
+            return invalid(errors)
+        gzip_ok = "gzip" in request.headers.get("accept-encoding", "").lower()
+        pct, mp = features.companion_pct(gear), features.mp_pct(gear)
+        return live_stream_response(lambda: pricing.prepare_events(entry, clean, pct, mp), class_id, gzip_ok, what="cube prices")
 
     async def run_pooled(pool, fn, timeout_s, what, class_id, unsupported):
         """Run ``fn`` in ``pool`` under the request guard: (result, None) or (None, error response)."""

@@ -9,10 +9,12 @@ GET  /api/classes                                  [{id, name, family, stat_iden
 GET  /api/classes/{id}/schema                      engine schema(): fields (label/group/type/unit/default/applicable/options/computed), dps_rows, artifacts
 GET  /api/classes/{id}/defaults?content_type=...   workbook defaults resolved for a content type
 POST /api/classes/{id}/compute                     body: inputs dict -> engine result (total_dps, boss_dps, normal_dps, skills, companion, derived, ...)
-POST /api/classes/{id}/sensitivity                 body: the compute inputs + optional which / companion_comparison_level / artifact_stars / artifact_lines -> stat values (below); 501 for classes without them
+POST /api/classes/{id}/sensitivity                 body: the compute inputs + optional which / companion_comparison_level / artifact_stars / artifact_lines -> stat values (below); 501 for classes without them;
+                                                   `?stream=1` (or `Accept: application/x-ndjson`) streams the rows as they are calculated ("Streamed stat values" below)
 GET  /api/classes/{id}/sensitivity/meta            stat list (key, label, type, step, semantic note), artifact toggle list, parts, CDR milestones, metric definitions
 GET  /api/classes/{id}/cubes/meta                  slots, rarities, stat options per slot, pity caps (Potential vs Bonus Potential), milestones + the equipment-compare and artifact-potential tables
 POST /api/classes/{id}/cubes                       body: the compute inputs + gear (+ only) -> cube optimizer rows (below); 501 for classes without stat values
+POST /api/classes/{id}/cubes/prepare               the same body -> NDJSON stream: the pricing the first `/cubes` request would build, with progress (the `/cubes` requests that follow find it cached)
 POST /api/classes/{id}/equipment-compare           body: the compute inputs + current / new equip -> Total DPS gain of each, delta
 POST /api/classes/{id}/artifact-potentials         body: the compute inputs + potentials -> DPS gain of every artifact potential line, per artifact total
 GET  /api/docs                                     Swagger UI
@@ -63,6 +65,39 @@ inside `companion_summon_time_increase_pct`; the `summon_time` table measures ag
   cache keyed by a hash of (class, canonical validated inputs, extras) - response header `X-Cache: HIT | MISS` -, at most `MSI_SENS_WORKERS` (2) evaluations at a time and a
   `504 {"detail": "stat values took longer than N s; try again"}` guard after `MSI_SENS_TIMEOUT_S` (the worker thread cannot be killed; it finishes in the background and its result is
   discarded).  `GET .../sensitivity/meta` is static, cheap and not part of the sensitivity limit.
+
+## Streamed stat values (`POST .../sensitivity?stream=1`, 2026-12-21)
+
+Why: on a big class a full stat-value call takes tens of seconds (FP Mage Breakthrough: ~7 s to build the character, then ~25 s of rows, the Attack Speed row alone 9 - 16 s), and one long wait with no sign of life is the
+worst answer.  The stream sends every row as soon as it is calculated.  The plain call above is unchanged (old clients, the cache's format); `?stream=1` - or an `Accept` header that names `application/x-ndjson` - selects
+the stream.  Same body, same validation, same limits as the plain call: **422 / 501 / 404 / 413 / 429 are ordinary JSON responses with their status, sent before the stream starts** (a stream is ONE call for the
+`MSI_RATE_LIMIT_SENS_PER_MIN` limit and for the CORS preflight).  `200` with `Content-Type: application/x-ndjson`, one JSON object per line, strict JSON (NaN / inf are `null`):
+
+| `event` | when | fields |
+|---|---|---|
+| `plan` | first, at once (nothing is built yet) | `parts` (the asked parts in table order), `items` = `{part: [{key, label, cost}]}` (EVERY row of every part in table order: stat key / artifact id / companion name / summon total % / CDR value; `cost` = estimated work, relative units, only for a progress bar), `total` rows in all, `cost` |
+| `base` | when the character is built (the potion / placement choice happens ONCE per stream) | the top-level fields of the plain answer (`class_id`, `content_type`, `baseline_total`, `baseline_boss_total`, `baseline_normal_total`, `normal_weight`, `semantics`, `typed_notes`?) + `t` |
+| `row` | per finished row | `part`, `index` (its table position), `key`, `row` (exactly as the final table has it; the ranking fields `rank_position` of artifact / companion rows are `null` until their part is complete), `done`, `total`, `cost_done`, `cost_total`, `t` (seconds since the stream started) |
+| `part` | when a part is complete | `part`, `data` (the part exactly as the plain answer has it, ranking and notes included), the same counters |
+| `done` | last | the counters; `cached` on `cubes/prepare` |
+| `ping` | every `MSI_SENS_STREAM_PING_S` (10) seconds of silence | nothing (keeps idle proxies from cutting a long row; not progress) |
+| `error` | instead of `done` | `status` (504 guard, 500 failure, 501) and `detail` (the same plain texts as the plain call, never a trace); rows already sent stay valid |
+
+* **Order**: the rows come in order of their estimated work, cheap and high-value first (a stat's +1 step, artifacts, companions), the heavy probes last (cooldown decrease, the skill-level rows, Max MP, then Attack Speed's re-planned
+  probes); the `part` events and the final tables keep the table order.  The rows are independent, so the tables are **bit-identical** to the plain call (`tests/golden/test_sensitivity_stream.py`).
+* **Cache**: a finished stream stores the assembled result under the plain call's key (byte-identical to the plain answer, `X-Cache: MISS`); a stream whose result is cached is replayed at once as `plan`, `base`, one `part` per part (no
+  `row` events), `done` (`X-Cache: HIT`); a plain call after a stream (or the reverse) is a hit.  A stream that ends in an error or is abandoned stores nothing.
+* **Guards**: `MSI_SENS_TIMEOUT_S` (150) is an INACTIVITY guard (no event for that long ends the stream with `error` 504 "stat values took longer than N s; try again"; a long run that keeps producing rows is fine) and
+  `MSI_SENS_STREAM_CAP_S` (default 0 = 4 x the guard) a hard cap on the whole stream.  Cloud Run's own `--timeout` (300 s in `deploy/deploy_api.sh`) cuts first when it is the smaller one: the client then sees a connection that
+  ended before `done` and keeps the rows it has.  A client that goes away (aborted fetch) cancels the stream: the worker stops before its NEXT row (a thread cannot be killed, the row in progress is finished).
+* **No buffering**: the response is chunked (no `Content-Length`), `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`; with `Accept-Encoding: gzip` every line is compressed on its own sync-flush boundary by the app
+  itself (`Content-Encoding: gzip`; the GZip middleware leaves an already encoded response alone), so no proxy or middleware version has to be trusted to flush.  Pure ASGI middlewares only (no `BaseHTTPMiddleware`).  Cloud Run
+  streams HTTP/1.1 chunked responses unbuffered; `api/Dockerfile` needs no change (no new file).  `api/tests/test_sensitivity_stream.py` drives the whole stack message by message (sockets are not needed to see WHEN the app sends).
+* **`POST .../cubes/prepare`** (same body as `/cubes`, ignores `only`): the first `/cubes` request of a Calculate used to build the character's shared pricing (the stat values' `stats` rows + the pricing model: 6 - 17 s on FP Mage) before
+  its first row.  `prepare` is that step as its own stream - the `plan` / `base` / `row` / `part` events of the `stats` part as progress, then `{"event": "stage", "stage": "pricing"}` while the pricing model is built, then
+  `done` (`cached: true` and no rows when the pricing was already there) - so the UI can show progress and the `/cubes` chunks that follow take ~0.4 s each.  Same guards; counted with the stat values' rate limit (one call of the
+  same cost), not with the cube rows'.
+* Equipment compare and Artifact potentials stay plain calls: after the first one of a character (stat rates cached) they take well under a second; measured numbers in KNOWN_GAPS "Streamed stat values".
 
 ## Cubes, Equipment compare, Artifact potentials
 
