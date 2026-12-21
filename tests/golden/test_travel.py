@@ -13,6 +13,19 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_rush_stun_uses_the_hit_variant_before_resistance(self):
+        from engine.classes import dawn_warrior
+        for bonus, ignore, duration in ((0, 0, 470), (60, 0, 705), (0, 40, 1000), (60, 40, 1500)):
+            m = dawn_warrior.model(dict(dawn_warrior.defaults("Breakthrough"), level=200,
+                                        companion_choice="None", timeline_hold=(), timeline_potion=None,
+                                        buff_duration_increase_pct=bonus, resist_ignore=ignore))
+            info = m.event_info
+            first, second = [c.events[0] for c in m.content.timeline.casts if c.variant][:2]
+            self.assertIn(["Player", first, 1500, 1.0], info["pack_stun_events"])
+            self.assertIn(("Player", second, duration, 1.0), info["stun_events"])
+        immune = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=200, timeline_hold=()))
+        self.assertFalse(immune.event_info["stun_events"])
+
     def test_rush_replacement_is_one_cast_and_one_damage_row(self):
         from engine.classes import dawn_warrior
         from engine.common.equinox import project

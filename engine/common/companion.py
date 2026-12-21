@@ -178,12 +178,17 @@ def stun_windows(content, fight, pvp_len, pst, choice, c_level, summon_time_inc,
     return stun_info, stun_pin
 
 
-def player_stun_vector(pst, content_type, fight_duration, ignore=0):
+def player_stun_vector(pst, content_type, fight_duration, ignore=0, timeline=None):
     """The timeline strip's share of every second the BOSS is stunned by the player's own skills: the stun-vector of ``status_timeline.pl_stun_vector`` times
     the share of a skill stun that lands on the boss of this content (``content.boss_stun_factor``: 0 in Chapter Boss / Weapon / Enhancement Dungeon / World Boss,
     where only the content's own KO windows stun it)."""
     fac = content_mod.boss_stun_factor(content_type, ignore)
-    vec = stl.pl_stun_vector([dict(e, t0=0.0, dur=e["dur"] * fac) for e in pst], fight_duration, stl.NB_MAX)
+    if timeline is not None and fac:
+        from .timeline import timed_stuns
+        rows = [dict(e, dur=e["dur"] * fac) for e in timed_stuns(timeline, pst)]
+    else:
+        rows = [dict(e, t0=0.0, dur=e["dur"] * fac) for e in pst]
+    vec = stl.pl_stun_vector(rows, fight_duration, stl.NB_MAX)
     return vec
 
 

@@ -689,7 +689,10 @@ def timed_stuns(timeline, entries):
         else:
             for c in timeline.casts:
                 if c.skill == skill and c.events:
-                    yield dict(e, t0=c.events[0] / 1000, cd=1e9)
+                    # The attached stun targets the damage operation's victim.
+                    # Content resistance is applied downstream, once per hit.
+                    duration = player.VARIANT_STUN_SECONDS.get(getattr(c, "variant", None), e["dur"])
+                    yield dict(e, t0=c.events[0] / 1000, cd=1e9, dur=duration)
 
 
 def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None):
