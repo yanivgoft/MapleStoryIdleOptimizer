@@ -180,16 +180,15 @@ def create_app(settings=None):
         return JSONResponse(_json_safe(entry.defaults(content_type)))
 
     @app.post("/api/classes/{class_id}/compute")
-    def class_compute(class_id: str, body: dict = Body(...)):
+    async def class_compute(class_id: str, body: dict = Body(...)):
         entry = get_class(class_id)
         clean, errors = validation.validate_inputs(entry.schema, entry.defaults, body)
         if errors:
             return JSONResponse(status_code=422, content={"detail": "Invalid inputs", "errors": errors})
-        try:
-            result = entry.compute(clean)
-        except Exception as exc:                       # noqa: BLE001 - never leak a stack trace to the client
-            log.error('{"event": "compute_failed", "class": "%s"}', class_id, exc_info=exc)
-            return JSONResponse(status_code=500, content={"detail": "computation failed for these inputs"})
+        result, err = await run_pooled(sens_pool, lambda: entry.compute(clean), settings.sens_timeout_s,
+                                       "compute", class_id, SENS_UNSUPPORTED)
+        if err is not None:
+            return err
         if getattr(clean, "result_notes", ()):
             result = dict(result, notes=list(clean.result_notes) + list(result.get("notes") or []))      # a placeholder Total MP stood in for a missing one
         if getattr(clean, "notes", ()):

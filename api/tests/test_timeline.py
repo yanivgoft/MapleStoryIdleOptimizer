@@ -87,6 +87,8 @@ def test_companion_artifact_clocks_share_the_extended_window():
 
 def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
     client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
-    for key, value in (("timeline_seed", [[52030, 0, 5000, "x"]]), ("timeline_hold", [[52030, 0, 5000, "x"]]), ("timeline_potion", 40)):
+    for key, value in (("timeline_seed", [[52030, 0, 5000, "x"]]), ("timeline_hold", [[52030, 0, 5000, "x"]]), ("timeline_potion", 40),
+                       ("_music_box_trace", []), ("_shield_trace", []), ("_bishop_hp", 90),
+                       ("_bishop", []), ("_support_start", 1), ("_support_haste", []), ("_support_probe", True)):
         response = client.post("/api/classes/fp_mage/compute", json=dict(level=200, content_type="Breakthrough", timeline_mode="Timeline", **{key: value}))
         assert response.status_code == 422 and any(e["field"] == key for e in response.json()["errors"]), key
