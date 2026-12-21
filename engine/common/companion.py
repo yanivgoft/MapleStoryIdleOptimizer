@@ -24,19 +24,21 @@ class LinkedBuff:
     uptime: float
     basic: float
     skill_damage: float
+    attack: float
+    final: float
 
     def active(self, at):
         return any(start <= at < start + self.duration for start in self.starts)
 
 
-def linked_buff(host, skill, duration, uptime, *, basic=0., skill_damage=0.):
+def linked_buff(host, skill, duration, uptime, *, basic=0., skill_damage=0., attack=0., final=0.):
     """Replace the leader unit's average contribution at each candidate summon."""
     timeline = host.get("timeline")
     if not timeline or legacy_clamp_enabled():
         return
     starts = tuple(c.events[0] for c in timeline.casts if c.skill == skill and c.events)
     host.setdefault("linked_buffs", {})[skill] = LinkedBuff(
-        starts, round(duration * 1000), uptime, basic, skill_damage)
+        starts, round(duration * 1000), uptime, basic, skill_damage, attack, final)
 
 
 def linked_attack(player_level, companion_level):
@@ -66,7 +68,7 @@ def run(host, choice, lvl, inc, pin=None):
         host["pst"] = list(timed_stuns(timeline, host.get("pst") or []))
         if host.get("engine_host"):
             host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
-                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra)
+                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra, host.get("linked_buffs"))
     if timeline and choice != "None" and lvl >= 1:
         from .ally_impact import EVENT_PROCS, world_procs
         if host["content"] == "World Boss" and choice in EVENT_PROCS:

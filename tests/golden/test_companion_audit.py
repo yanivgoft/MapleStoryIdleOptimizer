@@ -205,6 +205,18 @@ class CompanionAudit(unittest.TestCase):
                     self.assertGreater(avg, 0)
                     self.assertEqual(own(host) > avg, at == 8)
 
+    def test_linked_attack_and_final_replace_different_baselines(self):
+        from types import SimpleNamespace
+        from engine.common.companion import LinkedBuff
+        from engine.common.timeline import snapshot_multiplier
+        clock = SimpleNamespace(actions=[{"id": 151020}], amp=None, active=lambda at: ())
+        buffs = {151020: LinkedBuff((500,), 1000, .5, 0, 0, 24, 10)}
+        def snap(t):
+            return snapshot_multiplier(clock, t, lambda c, e: 1.24 + e / 100, 0, 0, buffs)
+        self.assertAlmostEqual(snap(499), 1 / 1.05)
+        self.assertAlmostEqual(snap(500), 1.24 * 1.1 / 1.05)
+        self.assertAlmostEqual(snap(1500), 1 / 1.05)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)

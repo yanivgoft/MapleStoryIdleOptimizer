@@ -441,7 +441,8 @@ class _Model(model_mod.ModelBase):
                 def_pen=self.def_pen_c, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.gfe_basic_avg          # Grand Flame Elemental's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket
             comp_mod.linked_buff(comp_host, 151020, eff_duration(fe_dur), fe_up,
-                                 basic=self.gfe_basic_full, skill_damage=self.gfe_skill_full)
+                                 basic=self.gfe_basic_full, skill_damage=self.gfe_skill_full,
+                                 attack=fe_full, final=self.ffe_fd_full)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

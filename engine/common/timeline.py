@@ -623,7 +623,7 @@ def timed_stuns(timeline, entries):
                     yield dict(e, t0=c.events[0] / 1000, cd=1e9)
 
 
-def snapshot_multiplier(timeline, at, original, charm, extra):
+def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None):
     """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
     active = {skill: value for _, skill, value in timeline.active(at)}
     divisor = 1
@@ -633,8 +633,17 @@ def snapshot_multiplier(timeline, at, original, charm, extra):
         threshold, _, bonus = timeline.amp
         if 100 * timeline.mp_at(at) < threshold * timeline.capacity:
             divisor *= 1 + bonus / 100
+    for skill, buff in (linked_buffs or {}).items():
+        # Attack starts at full strength in avgbuff_snap, Final Damage at average in unit.
+        if buff.attack or buff.final:
+            live = buff.active(at)
+            if not live:
+                extra -= buff.attack
+            divisor *= (100 + buff.final * buff.uptime) / (100 + buff.final * live)
     for row in timeline.actions:
         skill = row["id"]
+        if linked_buffs and skill in linked_buffs and (linked_buffs[skill].attack or linked_buffs[skill].final):
+            continue
         if skill in INFINITY:
             divisor *= (100 + timeline.full_values[skill]) / (100 + active.get(skill, 0))
             continue
