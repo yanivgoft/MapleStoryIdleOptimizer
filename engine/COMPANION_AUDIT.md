@@ -217,6 +217,34 @@ For a known cast, subtract the averaged contribution already in the hit unit and
 | Bowmaster, Marksman, Wind Archer | Sharp Eyes 74030, 84030, 144030 | Self state at +600 ms, flat critical power child at +700 ms until parent expiry |
 | Night Lord, Shadower | Dark Sight 91030, 101030 through 91031, 101031 | Critical chance beginning at +100 ms |
 
-These times use the previously decoded operations and the class model's effective duration. The Sharp Eyes child timing assumes parent-relative delay. The model samples only the existing flat bonus. The separate percentage operation and condition polling need validation. Dark Knight's random proc, Hero's conditional Enrage, Bowmaster's concentration stacks and Shadower's Smokescreen field remain estimates. Do not equate entering a projectile field with the cast start.
+### Conditional companion inheritance
+
+These corrections apply to the companion's personal hits in timed fights. The player's rotation and the underlying averaged hit unit retain their prior calculations. Steady-state estimates and workbook compatibility keep their existing behavior. The evidence below uses the previously recovered job skill, mastery, projectile and state rows. Code lives in `engine/common/linked_passives.py` and the companion numerator in `src/companion_python_model.py`.
+
+#### Sharp Eyes and Concentration
+
+The three archer skills clear SharpEyes at +400 ms. Operation 3 at +500 ms excludes the target. Operation 4 at +600 ms grants the caster 200 per thousand of CriticalPower. Operation 5 adds its level-scaled flat power 100 ms after the parent and watches that state every 200 ms. The model samples 20% of pre-buff power once, before the flat child. It assumes immediate expiration with the parent, no additional area bonus to the summon, and no recursion. Artifact power still uses the host average.
+
+Bowmaster 73070 triggers on OnActiveSkill. The state caps at ten, uses Override, and has a six-second base duration. The model counts one non-basic active cast start, including buffs, and refreshes the entire pile. Rapid-fire ticks do not add more stacks. The percentage effect reads the pile at Sharp Eyes activation. The flat contribution of the pile itself is sampled again at summon. The exact mapping of automated basic attacks to the trigger and duration extensions on this state remain assumptions.
+
+#### Enrage and Lord of Darkness
+
+Hero 14050 is a guaranteed OnTimer operation. It grants seven seconds of Final Damage with a watched critical power bonus, starts sticky passive 14051 and defers the original timer. Model the first firing at 300 ms and subsequent firings every 12 seconds from that point. Mastery and buff duration follow the class inputs. This assumes timers start at encounter entry.
+
+Dark Knight 33070 has a 300 per thousand OnAttack chance, three-second cooldown, and eight-second base duration. LordOfDarkness has a one-stack Override state. Each direct attack event is one modeled opportunity. For each successful roll, multiply its probability by the probability of failing all later eligible rolls through summon. Sum only outcomes whose last success is still active. Evaluate crit chance and power together in both states before weighting the two expected hits. This keeps the chance cap and the paired bonuses intact. Additional rolls per enemy, autonomous attacks and periodic damage are unverified.
+
+#### Smokescreen
+
+104040 creates a projectile after 1,600 ms and grants a separate 20-second self Final Damage effect at the same delay. Projectile 104042 is a 20-second child field. Mastery 100235 at level 113 enables operation 2 of skill 104042 for 40 points of critical power. Assume the leader stays in the field for its lifetime. Only the self buff uses duration extension. Actual movement, field-entry latency and direct field effects on companions already present need gameplay checks.
+
+#### Penetration
+
+The leader unit has already paid the defense multiplier. Divide that out, combine the live penetration sources by remaining defense, and apply the existing defense resolver including companion penetration and monster debuffs. Keep the player contribution unchanged.
+
+- Blaze Wizard 154031 grants 30 per thousand scaled on graph 22 during Flame Elemental. Apply the existing Fox bonus only on the boss branch.
+- Buccaneer 114040 grants 50 per thousand on graph 21 for the same 12-second base window as Crossbones Final Damage. The full-buff snapshot includes the entire scaled Final Damage, so cancel it in full when inactive.
+- Hero mastery 10275 enables operation 2 of 12030 at level 130. Each combo stack gives 1% penetration. The recovered attack trigger is 400 per thousand plus 100 from Combo Synergy 13050. Model one roll per direct event, cap at eight at this level, refresh the shared ten-second timer on success, and average resolved defense over possible stack counts. The earlier player model uses 30% plus 10% and a target-count approximation. This pass only changes companion penetration. Correlation with the leader's averaged combo Attack and Final Damage and extra opportunities on groups remain open.
+
+Other observed PiercePower sources on 74090, 123050, 134090 and 144090 are persistent OnStart operations. Adding these again could double count preset stats. The 153048 Fox condition remains tied to the existing class selection.
 
 The tests compare each active and expired window to an otherwise identical host with the crit adjustment disabled. Run tests/golden/test_companion_audit.py and tests/golden/test_bishop_support.py for the snapshot and support boundaries.
