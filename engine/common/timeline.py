@@ -296,6 +296,11 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] == 74020 and level >= 134:
+            # Mastery 70285 replaces Hurricane with 74021. Keep the shared
+            # source and cooldown key so existing holds continue to work.
+            alt = next(a for a in PLAYERS[job] if a["id"] == 74021)
+            row = dict(row, duration=alt["duration"], events=alt["events"])
         if row["id"] in (72020, 82020):
             # Covering Fire 100[2] dashes. Only the three [1:3] ticks hit.
             row = dict(row, events=[600, 700, 800])

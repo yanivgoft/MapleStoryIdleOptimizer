@@ -9,6 +9,13 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_hurricane_mastery_replaces_channel(self):
+        from engine.common.timeline import player_actions
+        for level, length, hits in ((133, 5000, 20), (134, 8000, 35)):
+            rows = [a for a in player_actions("bowmaster", dict(level=level)) if a["group"] == 74020]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual((rows[0]["duration"], len(rows[0]["events"])), (length, hits))
+
     def test_shadow_bat_reservation_and_omen(self):
         from engine.common.passive import bat_contacts
         from engine.common.movement import Motion
