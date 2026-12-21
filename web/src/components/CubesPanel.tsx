@@ -41,6 +41,7 @@ import {
   type GearRowState,
 } from "../lib/cubes";
 import { CubesRunner, IDLE_RUN, type RunState } from "../lib/cubesRunner";
+import { ProgressBar } from "./ProgressBar";
 import { groupedStatChoices } from "../lib/statGroups";
 import type { RequestStatus } from "../lib/liveRequest";
 import { NumInput } from "./NumInput";
@@ -398,7 +399,6 @@ export function CubeCountInput({ text, onText, max }: { text: string; onText: (t
 export function CubesView(p: ViewProps) {
   const { meta, run, cubes, sort } = p;
   const running = run.phase === "running";
-  const pct = run.total ? Math.round((run.done / run.total) * 100) : 0;
   const nRows = meta ? rowsToCalculate(meta, p.state, p.includeBlank).length : 0;
   return (
     <div className="cubes-tab">
@@ -444,23 +444,32 @@ export function CubesView(p: ViewProps) {
                   Calculate ({nRows} {nRows === 1 ? "row" : "rows"})
                 </button>
               )}
-              {(running || run.phase !== "idle") && (
+              {run.prepare ? (
+                // the first stage of a run: the character's prices are being prepared (one request that takes seconds on a big class); counted rows, then the pricing model
                 <>
-                  <div
-                    className="progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={run.total}
-                    aria-valuenow={run.done}
-                    aria-label="Cube calculation progress"
-                  >
-                    <span style={{ width: `${pct}%` }} />
-                  </div>
+                  {run.prepare.stage === "rows" ? (
+                    <ProgressBar label="Cube price preparation progress" value={run.prepare.done} max={run.prepare.total} fraction={run.prepare.fraction} valueText={`${run.prepare.done} of ${run.prepare.total} rows`} />
+                  ) : (
+                    <ProgressBar label="Cube price preparation progress" valueText={run.prepare.stage === "pricing" ? "Building the price model" : "Preparing prices"} />
+                  )}
                   <span className="note">
-                    {run.done} / {run.total} rows
-                    {running ? "" : run.phase === "cancelled" ? " (cancelled)" : run.phase === "error" ? " (stopped)" : " (done)"}
+                    {run.prepare.stage === "rows"
+                      ? `Preparing prices: ${run.prepare.done} of ${run.prepare.total} rows`
+                      : run.prepare.stage === "pricing"
+                        ? "Preparing prices: building the price model..."
+                        : "Preparing prices..."}
                   </span>
                 </>
+              ) : (
+                (running || run.phase !== "idle") && (
+                  <>
+                    <ProgressBar label="Cube calculation progress" value={run.done} max={run.total} />
+                    <span className="note">
+                      {run.done} / {run.total} rows
+                      {running ? "" : run.phase === "cancelled" ? " (cancelled)" : run.phase === "error" ? " (stopped)" : " (done)"}
+                    </span>
+                  </>
+                )
               )}
               {nRows === 0 && <span className="note">Fill in at least one row, or tick the box above.</span>}
             </div>
@@ -568,7 +577,7 @@ export function CubesPanel({ classId, inputs, supported, meta, metaStatus, state
   const [sort, setSort] = useState<CubeSort>("ev");
   const [includeBlank, setIncludeBlank] = useState(false);
   const runner = useRef<CubesRunner | null>(null);
-  if (runner.current === null) runner.current = new CubesRunner((id, inp, gear, only, signal) => api.cubes(id, inp, gear, only, signal), setRun);
+  if (runner.current === null) runner.current = new CubesRunner((id, inp, gear, only, signal) => api.cubes(id, inp, gear, only, signal), setRun, (id, inp, gear, signal) => api.cubesPrepare(id, inp, gear, signal));
 
   // a class switch (or leaving the page) drops the old run
   useEffect(() => {

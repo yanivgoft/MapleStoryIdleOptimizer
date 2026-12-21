@@ -122,6 +122,17 @@ describe("Companions, Artifacts, Stat values, Equipment compare, Cubes, Profiles
     expectClean("loading", renderToString(<StatValuesView {...base} result={null} status={{ ...IDLE, loading: true }} />));
     expectClean("error", renderToString(<StatValuesView {...base} result={null} status={{ ...IDLE, error: "boom", fieldErrors: ["level: bad"] }} onRetry={noop} />));
     expectClean("unavailable", renderToString(<StatValuesView {...base} result={null} status={{ ...IDLE, unsupported: true }} />));
+    // streamed: setting up, rows arriving with the progress bar, a stream that stopped after some rows (2026-12-21)
+    const items = sens.result.stats!.rows.map((r) => ({ key: r.key, label: r.label, cost: 1 }));
+    const flight = {
+      classId: "fp_mage", key: "k", header: null,
+      plan: { parts: ["stats" as const], items: { stats: items }, total: items.length, cost: items.length },
+      rows: { stats: sens.result.stats!.rows.map((r, i) => (i < 5 ? r : undefined)) },
+    };
+    const progress = { stage: "calculating" as const, done: 5, total: items.length, fraction: 0.2, part: "stats" as const, label: "Crit Rate %" };
+    expectClean("setting up", renderToString(<StatValuesView {...base} result={null} status={{ ...IDLE, loading: true, progress: { ...progress, stage: "preparing" as const, done: 0, fraction: 0 } }} />));
+    expectClean("rows arriving", renderToString(<StatValuesView {...base} result={null} inFlight={flight} status={{ ...IDLE, loading: true, progress }} />));
+    expectClean("stopped", renderToString(<StatValuesView {...base} result={null} inFlight={flight} status={{ ...IDLE, error: "stat values took longer than 150 s; try again." }} onRetry={noop} />));
   });
   it("Equipment compare: editors, result, unavailable", () => {
     const state = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };

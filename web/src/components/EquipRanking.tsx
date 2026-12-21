@@ -20,6 +20,8 @@ interface Props {
   showNoEffect?: boolean;
   /** caption above the table */
   title?: string;
+  /** the rows are still arriving: the numbers are ranked among the rows that have arrived so far, so the # column counts positions so far */
+  provisional?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * marked (their gain is the value of keeping them: same % in both directions), no-DPS-effect artifacts and locked ones are greyed.  Self-contained (imports its own
  * stylesheet), so the Artifacts tab can reuse it as `<EquipRanking rows={sensitivity.artifacts.rows} />`.
  */
-export function EquipRanking({ rows, limit, showLocked = true, showNoEffect = true, title }: Props) {
+export function EquipRanking({ rows, limit, showLocked = true, showNoEffect = true, title, provisional = false }: Props) {
   const [sortBy, setSortBy] = useState<LuckSort>("mean");
   const luck = hasLuckSpread(rows);
   let entries = rankEquip(rows, { includeLocked: showLocked, includeNoEffect: showNoEffect, sortBy: luck ? sortBy : "mean" });
@@ -69,7 +71,7 @@ export function EquipRanking({ rows, limit, showLocked = true, showNoEffect = tr
             const frac = !dim && bestPp > 0 && pp > 0 ? pp / bestPp : 0;
             return (
               <tr key={row.key} className={`${dim ? "dim" : ""}${row.equipped ? " current" : ""}`} data-group={group}>
-                <td className="rank">{group === "ranked" ? (sortBy === "mean" || !luck ? row.rank_position : position.get(row.key)) : "–"}</td>
+                <td className="rank">{group === "ranked" ? (!provisional && (sortBy === "mean" || !luck) ? row.rank_position : position.get(row.key)) : "–"}</td>
                 <td>
                   <span className="label-main">{row.label}</span> <span className="chip">{row.rank}</span>
                   {row.equipped && <span className="chip ok">equipped</span>}

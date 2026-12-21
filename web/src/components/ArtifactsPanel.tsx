@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useDebounced } from "../hooks";
 import { useSensitivity } from "../lib/useSensitivity";
-import type { SensPart } from "../lib/sensitivity";
+import { arrived, type SensPart } from "../lib/sensitivity";
+import { SensProgress } from "./SensProgress";
 import { buildInputs } from "../lib/schemaForm";
 import { formatNumber } from "../lib/format";
 import { artifactStarsExtra, artifactsAvailable, breakdown, bucketTotals, currentSlots, dpsDelta, equippedKeys, withoutArtifacts } from "../lib/artifacts";
@@ -19,7 +20,8 @@ import type { RequestStatus } from "../lib/liveRequest";
 /** Artifact ranking of all 36 artifacts for the current inputs; only requested while the Artifacts tab is open and the class supports stat values. */
 export function RankingSection({ classId, inputs, supported, onOpenHelp }: { classId: string; inputs: Record<string, unknown> | null; supported: boolean; onOpenHelp?: () => void }) {
   const wanted = useMemo<SensPart[]>(() => ["artifacts"], []);
-  const { result, status, stale, pending, retry } = useSensitivity({ classId, inputs, active: supported, wanted });
+  const { result, inFlight, status, stale, pending, retry } = useSensitivity({ classId, inputs, active: supported, wanted });
+  const sofar = inFlight?.rows.artifacts && (!result?.artifacts || stale) ? arrived(inFlight.rows.artifacts) : [];       // rows that have arrived of the ranking being calculated
   return (
     <section className="card art-ranking" aria-label={ARTIFACT_RANKING_TITLE}>
       <h2>{ARTIFACT_RANKING_TITLE}</h2>
@@ -35,7 +37,10 @@ export function RankingSection({ classId, inputs, supported, onOpenHelp }: { cla
               </button>
             </div>
           )}
-          {result?.artifacts ? (
+          {status.loading && status.progress && <SensProgress progress={status.progress} what="artifact ranking" />}
+          {sofar.length > 0 ? (
+            <EquipRanking rows={sofar} title={ARTIFACT_RANKING_TITLE} provisional />
+          ) : result?.artifacts ? (
             <EquipRanking rows={result.artifacts.rows} title={ARTIFACT_RANKING_TITLE} />
           ) : (
             !status.error && <p className="empty">{status.loading || pending ? "Computing the ranking..." : "Loading the ranking..."}</p>

@@ -231,6 +231,9 @@ export const CONVENTIONS: HelpSection = {
         <li>
           Units differ between stats (+1 flat INT is not +1 percentage point): compare the % gained per step, or the units against what a unit costs you in game.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on your whole character instead.
         </li>
+        <li>
+          The table fills in while it is calculated: each row appears as soon as it is ready (the slowest ones, such as Attack Speed and the skill levels, come last) and the bar shows how far it is.  If the connection drops or the calculation takes too long, the rows that arrived stay and "Try again" asks for the rest.
+        </li>
       </ul>
     </>
   ),

@@ -8,12 +8,13 @@ import { SensitivityLoader, type Fetcher, type LoaderState } from "./sensitivity
 export type { SensStatus } from "./sensitivityLoader";
 export const SENS_DEBOUNCE_MS = 600; // one call costs ~0.5 s on the server
 
-const apiFetcher: Fetcher = (classId, inputs, parts, signal) => api.sensitivity(classId, inputs, parts, signal);
+const apiFetcher: Fetcher = (classId, inputs, parts, signal) => api.sensitivityStream(classId, inputs, parts, signal);
 
 /**
  * Stat values for the current inputs.  Requests only while `active` (the tab is visible), debounced by 600 ms, aborts the in-flight request when the inputs /
  * class / wanted parts change or the tab is left, and asks the server only for the `wanted` parts that are not loaded yet for these inputs (stats first, the
- * rest when asked; see `SensitivityLoader`).  The previous result stays available (`stale`) while a new one loads.
+ * rest when asked; see `SensitivityLoader`).  The previous result stays available (`stale`) while a new one loads.  The answer is a stream (rows as the server finishes
+ * them): `result` holds the COMPLETE parts, `inFlight` the rows of the parts still being calculated and `status.progress` how far the stream is.
  */
 export function useSensitivity(opts: { classId: string | null; inputs: Record<string, unknown> | null; active: boolean; wanted: SensPart[]; debounceMs?: number; fetcher?: Fetcher }) {
   const { classId, inputs, active, wanted, debounceMs = SENS_DEBOUNCE_MS, fetcher = apiFetcher } = opts;
@@ -26,19 +27,19 @@ export function useSensitivity(opts: { classId: string | null; inputs: Record<st
   const wantedKey = SENS_PARTS.filter((p) => wanted.includes(p)).join(",");
 
   useEffect(() => {
-    const l = loader.current!;
-    if (!active || !classId || !key) {
-      l.cancel();
-      return;
-    }
-    l.load(classId, key, wantedKey ? (wantedKey.split(",") as SensPart[]) : []);
-    return () => l.cancel();
+    // (no cleanup that cancels: a newer request supersedes an older one inside the loader, but a change of the wanted parts alone must not throw a running stream away)
+    loader.current!.sync(active, classId, key, wantedKey ? (wantedKey.split(",") as SensPart[]) : []);
   }, [active, classId, key, wantedKey, attempt]);
+  useEffect(() => {
+    const l = loader.current!;
+    return () => l.cancel();
+  }, []);
 
   const s = state ?? loader.current.state;
   const result = s.loaded && s.loaded.classId === classId ? s.loaded.result : null;
+  const inFlight = s.inFlight && s.inFlight.classId === classId ? s.inFlight : null;
   const stale = !!s.loaded && s.loaded.key !== inputsKey;
   const pending = inputsKey !== key; // typing: the request waits for the inputs to settle
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { result, status: { ...s.status, unsupported: classId !== null && s.unsupportedFor === classId }, stale, pending, retry };
+  return { result, inFlight, status: { ...s.status, unsupported: classId !== null && s.unsupportedFor === classId }, stale, pending, retry };
 }

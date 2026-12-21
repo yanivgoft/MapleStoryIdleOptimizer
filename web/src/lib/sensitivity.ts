@@ -2,6 +2,7 @@
 // Pure functions only (the hook lives in lib/useSensitivity.ts); everything here is covered by sensitivity.test.ts.
 import { formatNumber } from "./format";
 import { plainText } from "./plainText";
+import type { PlanItem, SensHeader, SensPlan } from "./sensitivityStream";
 
 // ---- types (mirror engine/sensitivity.py's JSON; see src/fixtures/fp_mage.sensitivity.json) ---------------------------------------------------
 export type SensPart = "stats" | "artifacts" | "companions" | "summon_time" | "cdr";
@@ -358,4 +359,73 @@ export function mergeResult(prev: SensitivityResult | null, next: SensitivityRes
 /** Request body of POST /sensitivity: the compute inputs + `which`. */
 export function sensitivityBody(inputs: Record<string, unknown>, which: SensPart[]): Record<string, unknown> {
   return { ...inputs, which };
+}
+
+// ---- streamed tables: what has arrived so far ------------------------------------------------------------------------------------------------
+/** The rows that have arrived of the parts still being calculated, by table position (`undefined` = not arrived yet). */
+export interface PartialRows {
+  stats?: (StatRow | undefined)[];
+  artifacts?: (ArtifactRow | undefined)[];
+  companions?: (CompanionRow | undefined)[];
+  summon_time?: (SummonRow | undefined)[];
+  cdr?: (CdrRow | undefined)[];
+}
+
+/** A stream in flight (or one that ended in an error): its plan, header and the rows that arrived. */
+export interface InFlight {
+  classId: string;
+  key: string; // JSON of the inputs it was started for
+  plan: SensPlan;
+  header: SensHeader | null; // null until the baseline is built
+  rows: PartialRows;
+}
+
+/** Progress of the stream in flight (counts are rows, `fraction` is the share of the estimated WORK done: a few rows cost much more than the others). */
+export interface SensProgress {
+  stage: "preparing" | "calculating"; // preparing = the baseline model is being built (no rows yet)
+  done: number;
+  total: number;
+  fraction: number; // 0..1
+  part: SensPart | null; // the part of the last finished row
+  label: string | null; // its label
+}
+
+/** A table row as shown while its part is still being calculated: arrived (`row`), an older value of the same row that is being recalculated (`stale`), or nothing yet. */
+export interface RowEntry<R> {
+  key: string | number;
+  label: string;
+  row: R | null;
+  stale: boolean;
+}
+
+/** The rows of a part in TABLE order from the plan: the arrived ones, else the previous (stale) value of the same key, else an empty entry. */
+export function rowEntries<R>(items: PlanItem[], fresh: (R | undefined)[] | undefined, old: R[] | undefined, keyOf: (r: R) => string | number): RowEntry<R>[] {
+  const oldBy = new Map((old ?? []).map((r) => [keyOf(r), r]));
+  return items.map((item, i) => {
+    const f = fresh?.[i];
+    if (f !== undefined) return { key: item.key, label: item.label, row: f, stale: false };
+    const o = oldBy.get(item.key);
+    return { key: item.key, label: item.label, row: o ?? null, stale: o !== undefined };
+  });
+}
+
+/** Rows that have arrived, in table order. */
+export function arrived<R>(rows: (R | undefined)[] | undefined): R[] {
+  return (rows ?? []).filter((r): r is R => r !== undefined);
+}
+
+/** The tables of the sections while their rows are still arriving (their summary fields are only known once the part is complete). */
+export function provisionalCompanions(rows: CompanionRow[], baseline_total: number): CompanionsPart {
+  return { baseline_total, chosen: "", chosen_level: 0, current_companion_dps: 0, rows, ranking: [] };
+}
+export function provisionalSummon(rows: SummonRow[]): SummonPart {
+  return { b0: 0, companion: "", companion_level: 0, boss_phase_content: rows.some((r) => r.avg_boss_dps_change !== null), rows };
+}
+export function provisionalCdr(rows: CdrRow[], baseline_total: number): CdrPart {
+  return { baseline_total, current_cdr: -1, rows, note: "" };
+}
+
+/** Worded progress of a stream: "12 of 29 rows". */
+export function progressText(p: Pick<SensProgress, "done" | "total">): string {
+  return `${p.done} of ${p.total} rows`;
 }

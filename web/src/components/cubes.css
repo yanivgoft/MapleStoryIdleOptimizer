@@ -21,8 +21,6 @@ input.numin[aria-invalid="true"] { border-color: var(--danger); }
 .cube-controls label.chk { display: flex; gap: 6px; align-items: center; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
-.progress { flex: 1; min-width: 160px; max-width: 360px; height: 10px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 5px; overflow: hidden; }
-.progress > span { display: block; height: 100%; background: var(--bar); transition: width 0.2s; }
 .explain { color: var(--ink2); font-size: 0.85rem; }
 .explain p { margin: 4px 0; }
 .verdict { display: inline-block; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 0.75rem; line-height: 1.5; background: transparent; border: 1px solid var(--line); color: var(--ink2); cursor: pointer; }

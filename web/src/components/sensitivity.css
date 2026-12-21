@@ -44,3 +44,5 @@
 .sens-stale { opacity: 0.55; transition: opacity 0.15s; }
 .sens-message { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--surface); color: var(--ink2); }
 .sens-message.error { border-color: var(--danger); color: var(--danger); }
+.sens-table tr.pending td { color: var(--muted); font-style: italic; }
+.sens-table tr.recalculating td { opacity: 0.55; }

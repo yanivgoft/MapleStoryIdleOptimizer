@@ -109,6 +109,27 @@ describe("Cubes tab", () => {
     expect(cubesView({ run: { ...doneRun, phase: "error", status: { ...IDLE_STATUS, error: "boom" } } })).toContain("(stopped)");
     expect(cubesView({ run: doneRun })).toContain("(done)");
   });
+  it("preparing the prices: a counted bar while the stat values are calculated, an indeterminate one while the pricing model is built, then the row bar", () => {
+    const running = { ...IDLE_RUN, phase: "running" as const, total: 32 };
+    const rows = cubesView({ run: { ...running, prepare: { stage: "rows", done: 12, total: 29, fraction: 0.4 } } });
+    expect(rows).toContain(">Cancel<");
+    expect(rows).toContain("Preparing prices: 12 of 29 rows");
+    expect(rows).toContain('aria-label="Cube price preparation progress"');
+    expect(rows).toContain('aria-valuenow="12"');
+    expect(rows).toContain('aria-valuemax="29"');
+    expect(rows).toContain('aria-valuetext="12 of 29 rows"');
+    expect(rows).toContain("width:40%");
+    expect(rows).not.toContain("0 / 32 rows");
+    for (const [stage, text] of [["pricing", "Preparing prices: building the price model..."], ["starting", "Preparing prices..."]] as const) {
+      const h = cubesView({ run: { ...running, prepare: { stage, done: 0, total: 0, fraction: 0 } } });
+      expect(h).toContain(text);
+      expect(h).toContain("progress indeterminate");
+      expect(h).not.toContain("aria-valuenow");
+    }
+    const next = cubesView({ run: { ...running, prepare: null } });
+    expect(next).toContain("0 / 32 rows");
+    expect(next).not.toContain("Preparing prices");
+  });
   it("ranked recommendations: every row, the columns, verdict chips with their reason, EV at the chosen milestone", () => {
     const html = cubesView({ run: doneRun, cubes: 200, countText: "200", onCsv: noop });
     expect((html.match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import "./sensitivity.css";
 import { api } from "../api";
-import type { SensitivityMeta, SensitivityResult, SensPart } from "../lib/sensitivity";
+import type { CdrRow, CompanionRow, InFlight, SensitivityMeta, SensitivityResult, SensPart, StatRow, SummonRow } from "../lib/sensitivity";
+import { arrived, provisionalCdr, provisionalCompanions, provisionalSummon, rowEntries } from "../lib/sensitivity";
 import { useSensitivity, type SensStatus } from "../lib/useSensitivity";
+import { SensProgress } from "./SensProgress";
 import { StatTable } from "./StatTable";
 import { ARTIFACT_RANKING_TITLE, EquipRanking } from "./EquipRanking";
 import { CdrTable, CompanionTable, SummonTable } from "./SensitivitySections";
@@ -25,6 +27,8 @@ const SECTIONS: SectionDef[] = [
 /** Presentational part of the tab: everything given, nothing fetched (used by the render tests). */
 export function StatValuesView(props: {
   result: SensitivityResult | null;
+  /** the rows of the parts still being calculated (a stream in flight, or one that stopped with an error): shown as they are */
+  inFlight?: InFlight | null;
   status: SensStatus;
   stale?: boolean;
   pending?: boolean;
@@ -35,7 +39,16 @@ export function StatValuesView(props: {
   /** opens the Help tab ("See Help" next to the not-available line) */
   onOpenHelp?: () => void;
 }) {
-  const { result, status, stale = false, pending = false, meta, open, onToggle, onRetry, onOpenHelp } = props;
+  const { result, inFlight = null, status, stale = false, pending = false, meta, open, onToggle, onRetry, onOpenHelp } = props;
+  const progress = status.progress ?? null;
+  const settled = !status.loading && !pending;      // nothing more is coming (finished or stopped): rows that did not arrive say so
+  const baselineTotal = inFlight?.header?.baseline_total ?? result?.baseline_total ?? 0;
+  const items = inFlight?.plan.items;
+  // a part is shown from its rows-so-far until it is complete for the CURRENT inputs
+  const current = (part: SensPart) => !!result?.[part] && !stale;
+  const statEntries = items?.stats && !current("stats") ? rowEntries<StatRow>(items.stats, inFlight?.rows.stats, stale ? result?.stats?.rows : undefined, (r) => r.key) : null;
+  const artifactRows = !current("artifacts") && inFlight?.rows.artifacts ? arrived(inFlight.rows.artifacts) : null;
+  const rowsSoFar = (part: SensPart): unknown[] | null => (inFlight?.rows[part] && !current(part) ? arrived(inFlight.rows[part] as unknown[]) : null);
 
   if (status.unsupported) {
     return <Unavailable onOpenHelp={onOpenHelp} text={UNSUPPORTED_TEXT} />;
@@ -61,12 +74,23 @@ export function StatValuesView(props: {
           )}
         </div>
       )}
-      {(status.loading || pending) && (
-        <div className="sens-loading" role="status">
-          <span className="spinner" aria-hidden="true" /> {pending && !status.loading ? "Waiting for the inputs to settle..." : "Computing stat values (about half a second)..."}
-        </div>
+      {status.loading && progress ? (
+        <SensProgress progress={progress} />
+      ) : (
+        (status.loading || pending) && (
+          <div className="sens-loading" role="status">
+            <span className="spinner" aria-hidden="true" /> {pending && !status.loading ? "Waiting for the inputs to settle..." : "Computing stat values..."}
+          </div>
+        )
       )}
-      {result?.stats ? (
+      {statEntries ? (
+        <>
+          <div className="sens-head">
+            <div className="note">{inFlight?.header?.content_type ?? result?.content_type}</div>
+          </div>
+          <StatTable entries={statEntries} settled={settled} meta={meta} />
+        </>
+      ) : result?.stats ? (
         <>
           <div className="sens-head">
             <div className="note">{result.content_type}</div>
@@ -85,28 +109,42 @@ export function StatValuesView(props: {
 
       <div className="card" style={{ marginTop: 16 }}>
         <h2>{ARTIFACT_RANKING_TITLE}</h2>
-        {result?.artifacts ? (
+        {artifactRows && artifactRows.length > 0 ? (
+          <>
+            <EquipRanking rows={artifactRows} title={ARTIFACT_RANKING_TITLE} provisional />
+            <p className="hint">
+              {settled ? `Ranked among the ${artifactRows.length} artifacts that were calculated.` : `Ranked among the ${artifactRows.length} of ${items?.artifacts?.length ?? artifactRows.length} artifacts calculated so far.`}
+            </p>
+          </>
+        ) : result?.artifacts ? (
           <EquipRanking rows={result.artifacts.rows} title={ARTIFACT_RANKING_TITLE} />
         ) : (
-          <p className="empty">{result?.stats ? "Loading the artifact ranking..." : "Waiting for the stat values..."}</p>
+          <p className="empty">{result?.stats || statEntries ? "Loading the artifact ranking..." : "Waiting for the stat values..."}</p>
         )}
       </div>
 
       {SECTIONS.map((s) => {
-        const data = result?.[s.part];
+        const sofar = rowsSoFar(s.part);       // (the rows so far of a part that is not complete yet for these inputs)
+        const data = sofar ? true : result?.[s.part];
         return (
           <details key={s.part} className="sens-section" open={open.includes(s.part)} onToggle={(e) => onToggle?.(s.part, (e.currentTarget as HTMLDetailsElement).open)}>
             <summary>{s.title}</summary>
             {s.hint && <p className="hint">{s.hint}</p>}
             {!data && <p className="empty">{status.loading ? "Loading..." : "Not loaded yet."}</p>}
-            {s.part === "companions" && result?.companions && <CompanionTable part={result.companions} />}
-            {s.part === "summon_time" && result?.summon_time && <SummonTable part={result.summon_time} />}
-            {s.part === "cdr" && result?.cdr && (
-              <>
-                <CdrTable part={result.cdr} />
-                {result.cdr.note && <p className="hint">{result.cdr.note}</p>}
-              </>
-            )}
+            {s.part === "companions" && (sofar ? <CompanionTable part={provisionalCompanions(sofar as CompanionRow[], baselineTotal)} /> : result?.companions && <CompanionTable part={result.companions} />)}
+            {s.part === "summon_time" && (sofar ? <SummonTable part={provisionalSummon(sofar as SummonRow[])} /> : result?.summon_time && <SummonTable part={result.summon_time} />)}
+            {s.part === "cdr" &&
+              (sofar ? (
+                <CdrTable part={provisionalCdr(sofar as CdrRow[], baselineTotal)} />
+              ) : (
+                result?.cdr && (
+                  <>
+                    <CdrTable part={result.cdr} />
+                    {result.cdr.note && <p className="hint">{result.cdr.note}</p>}
+                  </>
+                )
+              ))}
+            {sofar && <p className="hint">{settled ? "Only the rows that were calculated are shown." : "More rows are being calculated..."}</p>}
           </details>
         );
       })}
@@ -140,23 +178,18 @@ interface Props {
   onOpenHelp?: () => void;
 }
 
-/** The "Stat values" tab: loads stats first (the artifact ranking right after), the three sections only once expanded. */
+/** The "Stat values" tab: one stream for the stats and the artifact ranking (rows appear as they are calculated), the three sections only once expanded. */
 export function StatValues({ classId, inputs, active, supported, onOpenHelp }: Props) {
   const on = active && supported !== false;
   const [open, setOpen] = useState<SensPart[]>([]);
   const [meta, setMeta] = useState<SensitivityMeta | null>(null);
-  const [statsDone, setStatsDone] = useState(false);
 
-  const wanted = useMemo<SensPart[]>(() => ["stats", ...(statsDone ? (["artifacts"] as SensPart[]) : []), ...open], [statsDone, open]);
-  const { result, status, stale, pending, retry } = useSensitivity({ classId, inputs, active: on, wanted });
+  // stats and the artifact ranking come in ONE stream (the baseline is built once; the rows arrive as they are calculated), the sections only once expanded
+  const wanted = useMemo<SensPart[]>(() => ["stats", "artifacts", ...open], [open]);
+  const { result, inFlight, status, stale, pending, retry } = useSensitivity({ classId, inputs, active: on, wanted });
 
-  // the artifact ranking follows once the stats are in (stats first keeps the first paint at one cheap request)
-  useEffect(() => {
-    if (result?.stats) setStatsDone(true);
-  }, [result]);
   useEffect(() => {
     setOpen([]);
-    setStatsDone(false);
     setMeta(null);
   }, [classId]);
   // static labels / notes (cheap, once per class, only when the tab is first shown); the table works without them
@@ -169,5 +202,5 @@ export function StatValues({ classId, inputs, active, supported, onOpenHelp }: P
 
   const onToggle = (part: SensPart, isOpen: boolean) => setOpen((o) => (isOpen ? (o.includes(part) ? o : [...o, part]) : o.filter((p) => p !== part)));
   const shown = supported === false ? { ...status, unsupported: true } : status;
-  return <StatValuesView result={result} status={shown} stale={stale} pending={pending} meta={meta} open={open} onToggle={onToggle} onRetry={retry} onOpenHelp={onOpenHelp} />;
+  return <StatValuesView result={result} inFlight={inFlight} status={shown} stale={stale} pending={pending} meta={meta} open={open} onToggle={onToggle} onRetry={retry} onOpenHelp={onOpenHelp} />;
 }

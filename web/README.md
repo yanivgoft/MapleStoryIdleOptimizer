@@ -26,7 +26,8 @@ src/
   components/CompanionsPanel.tsx  the "Companions" tab (container + `CompanionsView`); EquippedArtifacts.tsx the "Equipped artifacts" section of the Inputs form (slot dropdowns per content type); companions.css
   lib/classes.ts             class picker logic: grouping by job family, stat identity label, per-class status line
   lib/sensitivity.ts         Stat values logic (types of POST .../sensitivity, ranking / sorting, formatting, equip ranking order, lazy-loading plan)
-  lib/sensitivityLoader.ts   request controller (React-free): missing parts only, aborts superseded requests, merges parts, 501 / 422 / other -> status
+  lib/sensitivityLoader.ts   request controller (React-free): missing parts only, aborts superseded requests, merges streamed rows / parts, 501 / 422 / other -> status (partial rows survive an error)
+  lib/sensitivityStream.ts   NDJSON reader + the stream's event types, mock-mode event source (see "Stat values tab")
   lib/useSensitivity.ts      hook around the loader: 600 ms debounce, only while `active`; also used by the Artifacts tab's equip ranking
   lib/cubes.ts               Cubes tab logic (pure): meta / gear / result types, editable gear state, request building (`gearPayload`, `rowsToCalculate`, chunking), ranking, the "worth rolling?" rule, CSV, explainer text
   lib/cubesRunner.ts         Calculate controller (React-free): rows chunk by chunk (6 rows / request), progressive merge, cancel, failures keep the rows received
@@ -158,8 +159,18 @@ Capability comes from the class's schema, never from a class list: `schema.artif
 
 `POST /api/classes/{id}/sensitivity` (see `api/README.md`) drives the tab; it requests only while the tab is visible (the component stays mounted, so tables survive a tab switch), 600 ms
 after the inputs stopped changing (a call costs ~0.5 s), and aborts the in-flight request when the inputs / class / requested parts change or the tab is left.  The previous tables stay
-on screen dimmed (with a spinner) while the new ones load; the first load shows a spinner + skeleton.  `which` is used lazily: `stats` first, then `artifacts` (right after the stats
-are in), and `companions` / `summon_time` / `cdr` only once their collapsible section is opened.  Only parts that are missing for the current inputs are asked for.
+on screen dimmed (with a spinner) while the new ones load; the first load shows a spinner + skeleton.  `which` is used lazily: `stats` and `artifacts` in ONE request (the character is built once),
+and `companions` / `summon_time` / `cdr` only once their collapsible section is opened.  Only parts that are missing for the current inputs are asked for.
+
+**Streamed (2026-12-21)**: the request is `api.sensitivityStream` (`POST .../sensitivity?stream=1`, NDJSON, `lib/sensitivityStream.ts`: `readNdjson` joins lines split across chunks / multi-byte characters, `toEvent` ignores
+event kinds it does not know; the format is in `api/README.md` "Streamed stat values").  A server that answers plain JSON (older deployment, any 4xx) is read as one `result` event, so the loader has one code path; mock mode plays
+the fixture row by row (`VITE_MOCK_STREAM_MS`, default 25 ms; tests 0).  `SensitivityLoader` keeps TWO things: `loaded` = COMPLETE parts (what every other consumer reads, unchanged) and `inFlight` = the rows that
+arrived of the parts still being calculated (+ the plan: every row's key / label in table order) and `status.progress` = `{stage: preparing | calculating, done, total, fraction, part, label}` (counts are rows, `fraction` is the
+estimated WORK done, so the bar does not stall on the heavy rows).  A part event moves its rows from `inFlight` into `loaded`; an error / cut connection keeps both (`Try again` asks for the missing parts and resumes with the
+rows it has); new inputs abort the stream and drop its rows (the previous COMPLETE table stays, dimmed, and its rows are replaced one by one as the new ones arrive: `data-state="stale"`); asking for another part while the same
+inputs are running does NOT abort the stream - it is requested after it ends.  The tab shows `components/SensProgress.tsx` (a `role="progressbar"` with the counts as `aria-valuenow` / `aria-valuemax` / `aria-valuetext`, the
+visible "Calculating stat values: 12 of 29 rows" hidden from assistive technology, ONE fixed live-region sentence so a screen reader is not read every row, no DPS figure), every stat of the table in game order (arrived rows,
+placeholders "calculating..." / "not calculated" after a stop; the relative bars wait for the full table) and the artifacts / sections rows so far (ranked among the arrived ones, noted).  `ProgressBar.tsx` is shared with the Cubes tab.
 
 * **Stat table** (the 27 stats): rank, stat (+ its semantic note, e.g. "adds the main stat's flat-Attack channel"), current value, new value with the step ("+1", "+1 pp", "+1 lvl", "x1.01", "+1 (DR 150)"),
   **Units per +1% DPS** (units of the stat that give +1% total DPS = 1 / (% gain of one step - 100); LOWER = fewer units needed = each unit is worth more; n/a = one step gives no gain),
@@ -174,8 +185,10 @@ are in), and `companions` / `summon_time` / `cdr` only once their collapsible se
 * **Collapsible sections**: Companion comparison (16 companions at the chosen level: gain / % / rank, chosen one marked), Companion summoning time potential, Cooldown decrease milestones.
 * **States**: 501 (or `status.stat_values` false) -> "Stat values are not available for this class yet." without calling the API; 422 -> the field messages; 429 / 504 / network -> message
   + "Try again".
-* **Mock mode** serves `<id>.sensitivity.json` / `<id>.sensitivity_meta.json` for every stat-values class (real engine output for the sample case, filtered by `which`; the numbers do not follow your edits);
+* **Mock mode** serves `<id>.sensitivity.json` / `<id>.sensitivity_meta.json` for every stat-values class (real engine output for the sample case, filtered by `which`, streamed row by row; the numbers do not follow your edits);
   the other classes answer the same 501 as the API.
+* **Cubes**: `CubesRunner` first runs `api.cubesPrepare` (`POST .../cubes/prepare`, the same events): "Preparing prices: 12 of 29 rows", then an indeterminate bar while the pricing model is built, then the usual "rows done / total"
+  chunks (`RunState.prepare`); a server without that route (404 / 405) is skipped, any other failure stops the run like a failed chunk.
 
 ## Cubes, Equipment compare and artifact potentials
 

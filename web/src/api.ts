@@ -1,5 +1,6 @@
 import type { ClassInfo, ClassSchema, ComputeResult, FieldError, Values } from "./types";
 import type { SensPart, SensitivityMeta, SensitivityResult } from "./lib/sensitivity";
+import { eventsOfPrepare, eventsOfResult, readNdjson, toEvent, type SensEvent } from "./lib/sensitivityStream";
 import type { CubeRow, CubesMeta, CubesResult, GearPayloadRow, RowRef } from "./lib/cubes";
 import { compareEquip, type EquipResult, type equipPayload } from "./lib/equipment";
 import { relevel } from "./lib/companions";
@@ -53,6 +54,14 @@ async function request<T>(path: string, init?: RequestInit, signal?: AbortSignal
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Mock mode serves the fixture one row at a time so the progress UI can be seen (dev:mock); `VITE_MOCK_STREAM_MS` changes it (tests: 0). */
+export const MOCK_STREAM_ROW_MS: number = Number(import.meta.env.VITE_MOCK_STREAM_MS ?? 25);
+
+/** Plain-language text of a stream that ended without its last event (the server went away, a proxy cut the connection). */
+export const STREAM_CUT_MESSAGE = "The connection to the calculator server was interrupted before the stat values finished.";
+
+const STREAM_TYPE = "application/x-ndjson";
 
 /** Mock base result: the plain fixture; with `inputs.artifacts` the artifacts fixture (`<id>.artifacts_case.json`, real engine output for 4 slots) when
  *  the very same slots are requested, else the plain fixture plus an artifacts block that only lists the equipped artifacts (numbers are not computed in mock mode). */
@@ -161,6 +170,52 @@ async function mockPotentials(id: string, inputs: Record<string, unknown>, state
   return { ...c.result, rows: computePotentials(meta.artifact_potentials, state, c.rate_by_stat, c.result.baseline_total, slots) };
 }
 
+/** POST `body` to `path` and read the answer as a stream of events: NDJSON lines as they arrive (an `error` event or a cut connection throws an ApiError AFTER the events that came
+ *  before it were yielded), or - when the server answers plain JSON (a 4xx, an older deployment) - a 4xx as an ApiError and a 200 as one `result` event. */
+async function* ndjsonEvents(path: string, body: unknown, signal?: AbortSignal): AsyncGenerator<SensEvent> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", Accept: `${STREAM_TYPE}, application/json;q=0.9` },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(0, UNREACHABLE_MESSAGE);
+  }
+  const streamed = res.ok && (res.headers.get("content-type") ?? "").includes(STREAM_TYPE) && res.body !== null;
+  if (!streamed) {
+    let json: unknown = null;
+    try {
+      json = await res.json();
+    } catch {
+      /* non-JSON error body */
+    }
+    if (!res.ok) {
+      const b = (json ?? {}) as { detail?: string; errors?: FieldError[] };
+      throw new ApiError(res.status, b.detail ?? `HTTP ${res.status}`, b.errors ?? []);
+    }
+    yield { event: "result", result: json as SensitivityResult };
+    return;
+  }
+  let finished = false;
+  try {
+    for await (const raw of readNdjson(res.body!)) {
+      const ev = toEvent(raw);
+      if (ev === null) continue;
+      if (ev.event === "error") throw new ApiError(ev.status, ev.detail);
+      if (ev.event === "done") finished = true;
+      yield ev;
+    }
+  } catch (e) {
+    if (e instanceof ApiError || (e as Error).name === "AbortError") throw e;
+    throw new ApiError(0, STREAM_CUT_MESSAGE);
+  }
+  if (!finished && !signal?.aborted) throw new ApiError(0, STREAM_CUT_MESSAGE);
+}
+
 export const api = {
   async classes(): Promise<ClassInfo[]> {
     if (MOCK) return (await fixture<{ classes: ClassInfo[] }>("classes")).classes;
@@ -191,6 +246,31 @@ export const api = {
     }
     const body = which ? { ...inputs, which } : inputs;
     return request<SensitivityResult>(`/api/classes/${encodeURIComponent(id)}/sensitivity`, { method: "POST", body: JSON.stringify(body) }, signal);
+  },
+  /**
+   * Stat values as a STREAM (POST .../sensitivity?stream=1, NDJSON): the events arrive while the server calculates (plan, baseline, rows, finished parts, done).  The iteration ends
+   * after `done`; an `error` event or a connection that dies before `done` makes it throw an ApiError (what was yielded before stays valid).  A server that does not stream
+   * (an older deployment, or any plain JSON answer) is served as one `result` event, so callers have a single code path.  Aborting the signal stops the download.
+   */
+  async *sensitivityStream(id: string, inputs: Record<string, unknown>, which: SensPart[] | undefined, signal?: AbortSignal): AsyncGenerator<SensEvent> {
+    if (MOCK) {
+      await wait(100);
+      if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+      const full = await mockSensitivity(id, which, inputs);
+      yield* eventsOfResult(full, which ?? ["stats", "artifacts", "companions", "summon_time", "cdr"], MOCK_STREAM_ROW_MS, signal);
+      return;
+    }
+    yield* ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/sensitivity?stream=1`, which ? { ...inputs, which } : inputs, signal);
+  },
+  /** The heavy first step of a cube Calculate as a stream (POST .../cubes/prepare): progress of the character's stat values, then a `stage` event while the pricing model is built;
+   *  the `cubes` requests after it are quick.  Same events and error behaviour as `sensitivityStream`; mock mode plays a short made-up progress. */
+  async *cubesPrepare(id: string, inputs: Record<string, unknown>, gear: GearPayloadRow[], signal?: AbortSignal): AsyncGenerator<SensEvent> {
+    if (MOCK) {
+      await mockCubesMeta(id); // the same 501 as the API for classes without cube data
+      yield* eventsOfPrepare(MOCK_STREAM_ROW_MS * 4, signal);
+      return;
+    }
+    yield* ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/cubes/prepare`, { ...inputs, gear }, signal);
   },
   /** Static tables of the cube tabs (GET .../cubes/meta): slots, rarities, stat options, pity caps, equipment stats, artifact-potential values.  501 = not modelled. */
   async cubesMeta(id: string, signal?: AbortSignal): Promise<CubesMeta> {
