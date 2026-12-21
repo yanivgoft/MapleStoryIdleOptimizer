@@ -162,3 +162,26 @@ ApplyDamage at 0xc8b2a60 subtracts positive damage. When a line empties, it coun
 The combat getter at 0xb944ae0 follows a separate path. Its implementation reads stat 5 at 0xb944b94 and current HP at 0xb944bbc, matching get_Hp at 0xb944ac8. It scales, divides, caps and converts to an integer at 0xb944ce8–0xb944d10. There is no line index or remaining line percentage in that calculation.
 
 Keep the World Boss stage 20 half-HP rule unchanged. A visible line crossing 50% does not establish a combat HP threshold crossing for conditional companion damage. Stage 20's infinite flag comes from the earlier dungeon data. Recheck that flag separately if updated data becomes available.
+
+### 1.20.0 resource comparison
+
+Compared the complete sets of named Unity TextAsset payloads from the two installed table bundles, including the index assets and every chunk. Equality here means identical bytes for both builds. A difference only identifies a resource to review, since a repack can move many unrelated rows.
+
+| Table | Identical assets / union | Finding |
+|---|---:|---|
+| StatType | 3 / 3 | The same 48 rows carry IsSupporterStat. The native predicate still reads the same flag. |
+| SupporterLevelStatFactor | 5 / 5 | Graph 12 is still 600, 640, 680, 720, 750, 780, 810, 840, 870, 900 per thousand. |
+| SupporterOption | 5 / 5 | Option definitions match. |
+| Supporter | 2 / 3 | The data chunk differs. Recheck which graph and skill IDs each companion uses. |
+| Skill | 4 / 46 | Only chunks 0 through 3 match. No blanket confirmation of skill coefficients. |
+| State | 0 / 11 | Durations, stacking and refresh semantics need row-level confirmation. |
+
+The eligible set from the matching StatType payload is listed below. Eligibility allows a stat to transfer when present. A separate multiplier or a condition can still affect its value.
+
+- Attack, Defence, MaxHp, MaxMp, CriticalChance, CriticalPower, AttackSpeed, Str, Dex, Int, Luk, MainStat, MainDamagePower
+- MpRegen, DebuffAvoidChance, DebuffHitChance, BreakPower, Toughness, RunSpeedMms, HpRegenRatio, MpRegenRatio
+- AttackPower, AttackPower2, BaseAttackPower, SkillPower, HpRecoverPower, MpRecoverPower, HealPower, PiercePower, HpRegen
+- AttackPowerToBoss, AttackPowerExcludeBoss, AttackPowerInCc, MpConsumeRatio, BaseAttackToughness, BaseAttackWeakness, SkillToughness, SkillWeakness
+- CoolTimeSpeed, CriticalResist, HitChance, AvoidChance, MinDamageRatio, MaxDamageRatio, FinalDamage, DebuffResist, DebuffResistIgnore, SupporterDamage
+
+This resolves the flag and graph-value uncertainties above. The level threshold, graph assignment and individual skills remain separate questions.
