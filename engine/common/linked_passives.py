@@ -37,12 +37,23 @@ def attacks(t):
     """One opportunity per direct attack event, excluding skill lines and DoT ticks."""
     from ..data.timeline_rules import SOURCES
     from .impact import landed_time
+    from ..data.timeline_rules import SYNC_QUEUE
     motion = getattr(t, "motion", None)
     attack_ids = {row["id"] for row in t.actions if row["attack"]}
-    return sorted(at for c in t.casts if c.skill in attack_ids
-                  for event in c.events
-                  if (at := landed_time(SOURCES.get(c.skill, "BASIC").split()[0], c.skill,
-                                        event, getattr(motion, "split", 0), t.duration, motion)) is not None)
+    times = []
+    for cast in t.casts:
+        if cast.skill not in attack_ids:
+            continue
+        key = SOURCES.get(cast.skill, "BASIC").split()[0]
+        for event in cast.events:
+            at = landed_time(key, cast.skill, event, getattr(motion, "split", 0), t.duration, motion)
+            if at is None:
+                continue
+            if cast.skill in SYNC_QUEUE:
+                at = t.queue_time(cast.skill, at)
+            if at < t.duration:
+                times.append(at)
+    return sorted(times)
 
 
 def proc_window(times, chance, cooldown, duration):
@@ -63,10 +74,13 @@ def proc_window(times, chance, cooldown, duration):
 def lord_of_darkness(host, spec, duration, rate, power, avg_rate, avg_power):
     t = clock(host)
     if t and (rate or power):
-        active = proc_window(attacks(t), spec["proc_chance"] / 100, round(spec["cooldown"] * 1000),
-                             round(duration * 1000))
+        from functools import lru_cache
+        @lru_cache(maxsize=2)
+        def active(motion):
+            return proc_window(attacks(t), spec["proc_chance"] / 100, round(spec["cooldown"] * 1000),
+                               round(duration * 1000))
         def critical(at, prob, cr, cd):
-            p = active(at)
+            p = active(getattr(t, "motion", None))(at)
             cr -= avg_rate
             cd -= avg_power
             return (1 - p) * prob(cr) * cd + p * prob(cr + rate) * (cd + power)
@@ -161,12 +175,16 @@ def advanced_combo(host, base, duration, cap):
     t = clock(host)
     if not t:
         return
-    times = attacks(t)
+    # Movement is attached after the initial build, during event scoring.
+    @lru_cache(maxsize=2)
+    def opportunities(motion):
+        return attacks(t)
 
     @lru_cache(maxsize=32)
-    def outcomes(at):
+    def outcomes(at, motion):
+        times = opportunities(motion)
         # 12030 rolls 400 per thousand. 13050 adds 100 before mastery 10275.
         weights = combo_distribution(times, at, round(duration * 1000), cap, .5)
         return [(100 - (100 - base) * (1 - count / 100), mass)
                 for count, mass in enumerate(weights) if mass]
-    penetration(host, lambda at, branch: outcomes(at))
+    penetration(host, lambda at, branch: outcomes(at, getattr(t, "motion", None)))

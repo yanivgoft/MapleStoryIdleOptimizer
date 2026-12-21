@@ -7,6 +7,14 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_queued_attacks_roll_only_on_contact(self):
+        from types import SimpleNamespace
+        from engine.common.linked_passives import attacks
+        t = SimpleNamespace(actions=[dict(id=14030, attack=True)], duration=1500,
+                            casts=[SimpleNamespace(skill=14030, events=(0, 500))],
+                            queue_time=lambda skill, at: at + 1000)
+        self.assertEqual(attacks(t), [1000])
+
     def test_attack_is_read_on_each_dot_tick(self):
         from engine.classes import fp_mage
         inputs = dict(fp_mage.defaults("World Boss"), timeline_hold=(), timeline_potion=None, _probe=True)
