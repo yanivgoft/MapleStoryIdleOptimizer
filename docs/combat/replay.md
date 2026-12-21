@@ -53,3 +53,28 @@ Chapter 31 has a 10% dispellable pool at 26 s then every 25 s. Chapter 44 has a 
 An optional `"range": {"separation_mm": 2000, "reach_mm": 1000, "closing_mm_s": 675}` reports a 1,482 ms horizontal estimate. It does not change DPS. Check facing, vertical overlap, platform and travel time independently. A nonclosing target outside reach returns null.
 
 Use `tests/golden/test_encounter_replay.py`, `test_music_box.py`, `test_lava.py` and `test_encounter_clocks.py` under the same directory. Regenerate the candidate CSV with `python3 data/porting/encounter_candidates.py PATH_TO_MISSING_DATA` using the recovery exports. Preserve the distinction between an explicit zero and an unknown measurement.
+
+## Checking companion rankings against a recorded fight
+
+Use the same character inputs, fight length, potion threshold, summon time,
+artifact set and attack holds for each companion in a matched comparison.
+Then vary the summon time across the observed cooldown transition and
+repeat with immediate skills and delayed burst. Test gear uncertainty
+separately. Changing a companion can change the player rotation, so compare
+total damage as well as companion damage.
+
+In the level 122 FP Mage World Boss replay, 16 level 2 companions were
+compared at 42.50, 42.64, 42.75, 42.85 and 43.01 s. The first time is the
+earlier baseline. The others sample the approximate recorded interval.
+The two scenarios used Old Music Box and Hexagon Necklace both at zero
+or both at five stars, with an 80% potion threshold. Delayed first-cast
+floors in milliseconds were:
+
+    9000 2400, 51030 3700, 52040 2500, 54050 26500, 52030 5000
+    53020 5500, 53030 7800, 54030 26500, 54040 8300, 54060 44200
+
+Bishop ranked first in all ten delayed cases. Wind Archer trailed by
+0.81–2.21% of the winning total. With immediate casts Bishop placed
+second or third, 0.65–1.24% behind first. The gear and holds are hypotheses.
+The clip only shows Bishop. These results measure sensitivity to rotation
+and cannot establish a universal ranking or validate absolute damage.
