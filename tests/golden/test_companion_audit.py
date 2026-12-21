@@ -260,10 +260,17 @@ class CompanionAudit(unittest.TestCase):
                 for at in (8, (b.starts[0] + b.duration) / 1000):
                     delta = int(at == 8) - b.uptime
                     def own(rows):
-                        return run(dict(h, linked_buffs=rows), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
+                        return run(dict(h, linked_buffs=rows, sharp_power=lambda _: 0.), "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
                     def expected(d):
                         return 1 + crit_probability(h["cr_total"] + d * b.crit_rate) * (h["cd_total"] + d * b.crit_damage) / 100
                     self.assertAlmostEqual(own(buffs) / own(baseline), expected(delta) / expected(0))
+
+    def test_sharp_eyes_pre_flat_power(self):
+        from engine.common.companion import LinkedBuff
+        from engine.common.linked_passives import sharp_eyes
+        h = dict(cd_total=220, linked_buffs={74030: LinkedBuff((1700, 21700), 17900, .5, 0, 0, 0, 0, 0, 40)})
+        sharp_eyes(h, 74030)
+        self.assertEqual([h["sharp_power"](t) for t in (1599, 1600, 1700, 19600, 21600)], [0, 40, 40, 0, 40])
 
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)

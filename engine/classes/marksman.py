@@ -502,6 +502,8 @@ class _Model(model_mod.ModelBase):
             # child follows 100 ms later and expires with the parent.
             comp_mod.linked_buff(comp_host, 84030, fight.eff_duration(se_dur1 if level >= se_dur_lvl else se_dur0) - .1,
                                  sharp_eyes_uptime, crit_damage=sharp_eyes_crit_damage_pct, delay_ms=700)
+            from ..common.linked_passives import sharp_eyes
+            sharp_eyes(comp_host, 84030)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = player_dps + self.companion_dps

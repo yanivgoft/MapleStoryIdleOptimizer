@@ -629,6 +629,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         rate_delta += buff.crit_rate * delta
         power_delta += buff.crit_damage * delta
 
+    if "sharp_power" in h:
+        power_delta += h["sharp_power"](round(s * 1000))
+
     def ratios(grp, branch):
         gr = groups_for(grp)
         fd = math.exp(stat_sum("fd", gr, ba=ba, atkc=atkc, fd_log=True))
