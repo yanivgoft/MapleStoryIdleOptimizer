@@ -248,3 +248,14 @@ The leader unit has already paid the defense multiplier. Divide that out, combin
 Other observed PiercePower sources on 74090, 123050, 134090 and 144090 are persistent OnStart operations. Adding these again could double count preset stats. The 153048 Fox condition remains tied to the existing class selection.
 
 The tests compare each active and expired window to an otherwise identical host with the crit adjustment disabled. Run tests/golden/test_companion_audit.py and tests/golden/test_bishop_support.py for the snapshot and support boundaries.
+
+## Companion removal and effects on the player
+
+The recovered 1.19.1 ARM64 client distinguishes effects by their originating skill.
+
+1. SupporterManager.Update calls DestroySpawnedSupporter at 0xbbc1094. Removal calls OperationController.OnDie at 0xbbc12c0 and BattleCreature.Expire at 0xbbc12d4.
+2. OnDie calls ClearAllAppliedOperation, clears reserved operations, then handles local operations on death. The first call is the important cross-creature cleanup.
+3. At 0xb2269e0 the controller passes 16 to GetSkillTriggerInfoList. SkillTriggerType 16 is OnStart. It reads SkillTriggerInfoList._infoDictionary at offset 0x40, skips the departing creature and dead recipients, then passes its creature number and each registered skill index to RemoveOperationsOfSkillAndFireCreature at 0xb226b44.
+4. The remover checks both FiredCreatureNo and SkillIndex, collects matching IDs and calls RemoveOperation at 0xb22b570. This is selective cleanup. Local RemainOnDie flags alone do not describe the lifetime of Friend effects.
+
+Bishop 806450 and 806480 are OnStart. Remove their max damage, crit power and haste at despawn. Skills 806420 and 806430 are active casts with watched 10-second and 15-second parents. Skill 806460 is OnTimer, with a five-second effect on the recovered friend. The working inference is that player effects already applied by these skills can finish naturally. No more attacks, casts or MP pulses occur after removal. Shield destruction, a failed watch condition or a dispel can still end a buff early. The cleanup path does not prove that no other path can remove an effect. The available recording covers the end of battle before the modeled despawn.
