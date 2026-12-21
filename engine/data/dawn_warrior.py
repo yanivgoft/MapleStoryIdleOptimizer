@@ -169,10 +169,10 @@ ROW_NOTES = {
     "COSMIC_MATTER": "Two hits on 1 target, then the explosion row (3 hits, 6 targets); shared cooldown 14 s.  Call of Cygnus Final Damage is a per-skill multiplier 1 + pct/100 "
                      "(Maple Hero convention) - assumed multiplicative with the Final Damage bucket.",
     "COSMIC_MATTER_BLAST": "See Cosmic Matter (same cast).",
-    "SOL_RUSH": "Normal Sol Rush takes the share of casts made while Equinox Cycle is NOT up (1 - Cycle uptime).  Cooldown 26 s, -30 % at Lv90 (cuts the base before Skill Cooldown "
-                "Decrease).  Call of Cygnus Final Damage 30 as for Cosmic Matter.",
-    "SOL_RUSH_ENHANCED": "FLAGGED: the Cycle-uptime share of Sol Rush casts are enhanced (430 x2, 8 targets); the stun lasts 1.5 s there (PLAYER_STUN uses the uptime mix).  The Cycle's "
-                         "Attack counts at full strength.",
+    "SOL_RUSH": "Outside Equinox Cycle, Sol Rush hits up to seven enemies twice and stuns for 1 second before resistance. "
+                "Both versions share a 26 second cooldown, reduced to 18.2 seconds at level 90 before gear reductions.",
+    "SOL_RUSH_ENHANCED": "Casting during Equinox Cycle replaces Sol Rush with two 430% hits on up to eight enemies. "
+                         "The base stun lasts 1.5 seconds. Average mode estimates the share of enhanced casts from Cycle uptime.",
     "TRUE_SIGHT": "780 x1 on 15 targets; Damage +100 % (Lv78), cooldown -25 % (Lv98).  Its 'target damage taken +x %' (10 x idx 21, 15 s) joins the monster-damage-taken bucket "
                   "of every row for its uptime (Hero's Scaring Sword convention).",
     "COSMIC_SHOWER": "280 per tick, 0.3 s (0.2 s from Lv104), 15 s, 1 random target.  FLAGGED: same-target decay -20 % per strike (floor x0.2).  Boss / PvP: always the same target, "

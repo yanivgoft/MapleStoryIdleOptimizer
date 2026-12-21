@@ -292,4 +292,30 @@ Each cast must start during Cycle and respect its hold, MP and cooldown.
 The cooldown falls from 11 to 7.7 seconds at 126 before gear reductions.
 The state check applies at cast start. A hit can land after Cycle expires.
 Remaining approximations include the exact timing of passive activation,
-the range of moving targets and the split between the two Sol Rush variants.
+the range of moving targets and dash displacement.
+
+### Sol Rush replacement and stun
+
+The extracted client registers ChangeSkill on begin (0xb235328) and removes
+it on end (0xb2353f0). UseSkillImmediately calls GetChangedSkillIndex at
+0xb470a04 before looking up the replacement. Operation 162020[2] watches
+the Cycle state from operation 1. Choose at activation even if the state
+expires before damage. Keep one scheduler slot and cooldown group 163030.
+
+| Active skill | Base damage | Target cap | Base stun |
+| --- | --- | --- | --- |
+| 163030 | 300% twice | 7 | 1 s |
+| 163031 | 430% twice | 8 | 1.5 s |
+
+Both have 55 base MP, a 100 ms hit and 600 ms animation before speed scaling.
+Masteries 160135 and 160185 affect both variants. The latter changes 26 s
+to 18.2 s at level 90. Call of Cygnus 164100[3,4] covers both forms.
+Stun operation 3 targets the parent damage operation. Apply the content
+factor once to its duration. At 40 Breakthrough resistance and zero ignore,
+the remaining 47% yields 470 or 705 ms. Normal packs get the full duration
+until the phase ends. Immune bosses retain their own KO schedule.
+
+The ledger uses a single cast group and separate damage rows. The normal
+and enhanced dash operations both move 2900 mm over 300 ms. The simulator
+does not replay that displacement or determine whether a moving target
+escaped the hit area. See test_travel.py for duration and resistance checks.

@@ -843,65 +843,65 @@
    "job": "dawn_warrior",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.1614,
+   "ratio": 1.1615,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 16.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +13.6%, LUNA_DIVIDE +4.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 16.2%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +13.6%, LUNA_DIVIDE +4.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.3024,
+   "ratio": 1.3109,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 30.2%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +13.1%, LUNA_DIVIDE +10.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 31.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +15.2%, LUNA_DIVIDE +11.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1501,
+   "ratio": 1.1544,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.0%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.4%, LUNA_DIVIDE +5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 15.4%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.4%, LUNA_DIVIDE +5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.2115,
+   "ratio": 1.2167,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 21.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.9%, LUNA_DIVIDE +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 21.7%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.9%, LUNA_DIVIDE +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.201,
+   "ratio": 1.2056,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 20.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +16.8%, COSMIC_BURST -5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 20.6%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +16.5%, COSMIC_BURST -5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.1352,
+   "ratio": 1.1314,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.5%; the rows that moved most (share of the Average Total DPS): COSMIC_SHOWER +12.9%, CELESTIAL_VISION +12.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 13.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +13.9%, COSMIC_SHOWER +12.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.2289,
+   "ratio": 1.2286,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 22.9%; the rows that moved most (share of the Average Total DPS): IMPALING_RAYS +9.3%, CELESTIAL_VISION +9.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 22.9%; the rows that moved most (share of the Average Total DPS): IMPALING_RAYS +9.3%, CELESTIAL_VISION +9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.1175,
+   "ratio": 1.1142,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.7%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +9.0%, LUNA_DIVIDE +3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 11.4%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +9.0%, LUNA_DIVIDE +3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "night_walker",

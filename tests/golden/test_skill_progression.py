@@ -15,7 +15,7 @@ from engine.data import bishop
 
 class Progression(unittest.TestCase):
     def test_production_fourth_job_transition(self):
-        # Production defaults at ead6337, Dawn Warrior at 8dad579. The slower paired level sweep is
+        # Production defaults at ead6337, Dawn Warrior at 1b96951. The slower paired level sweep is
         # check_production_levels.py. Workbook fixtures use legacy mechanics.
         from importlib import import_module
         from engine import CLASSES
@@ -33,7 +33,7 @@ class Progression(unittest.TestCase):
             "corsair": 147250.88153519714,
             "night_lord": 329598.32057319244,
             "shadower": 418707.3762882371,
-            "dawn_warrior": 182261.18712330476,
+            "dawn_warrior": 183097.1363083402,
             "night_walker": 188057.49056809078,
             "wind_archer": 130350.89000237072,
         }
