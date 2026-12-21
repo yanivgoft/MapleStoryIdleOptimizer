@@ -172,3 +172,18 @@ def bat_contacts(model, t, split, end):
                 hits.append((hit, mass))
         result[branch] = sorted(hits)
     return result
+
+
+def judgments(t, end):
+    """24070 counts activated basics, not lines. 24071 reserves 200 ms."""
+    starts, hits = [], []
+    for cast in [c for c in t.casts if c.basic][9::10]:
+        start = cast.start + 500
+        if start >= end:
+            break
+        starts.append(start)
+        speed = t.snapshot(start)[0]
+        fire = start + round(1000 - 400 * speed / 150)
+        if fire + 200 < end and not fire < getattr(t.motion, "split", 0) <= fire + 200:
+            hits.append(fire + 200)
+    return starts, hits

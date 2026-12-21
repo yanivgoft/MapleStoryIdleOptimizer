@@ -206,6 +206,10 @@ def project(model, inputs):
     unmapped = []
     delayed = []
     procs = {}
+    if hasattr(model, "judgment_clock"):
+        from .passive import judgments
+        judgment_rate, blast_bucket = model.judgment_clock
+        grants, detonations = judgments(t, end)
     if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
         from .venom import venom_hits
         venom_boss, venom_normal = venom_hits(model, t, ticks, split, end)
@@ -242,6 +246,12 @@ def project(model, inputs):
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
+        elif key == "DIVINE_JUDGMENT" and hasattr(model, "judgment_clock"):
+            samples.extend((at, impact_weight(at)) for at in detonations if at >= split)
+            normals = [impact_weight(at) for at in detonations if not split or at < split]
+            procs[key] = dict(boss=len(samples), normal=len(normals))
+            boss = sum(w for _, w in samples) * 1000 / (judgment_rate * max(1, base - split))
+            normal = sum(normals) * 1000 / (judgment_rate * max(1, split or base))
         elif key in ("VENOM", "TOXIC_VENOM", "MARK_OF_ASSASSIN") and model.unlocked(key):
             if key == "MARK_OF_ASSASSIN":
                 rate = model.assassin_rate
@@ -333,7 +343,11 @@ def project(model, inputs):
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)
                 if at is not None and at < end:
-                    samples.append((at, impact_weight(at)))
+                    value = impact_weight(at)
+                    if key == "BLAST" and hasattr(model, "judgment_clock"):
+                        active = any(start <= at < start + 5000 for start in grants)
+                        value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
+                    samples.append((at, value))
                     if at != event:
                         delayed.append((key, event, at))
             # The ledger contains the aggregate for one cast, including channels.

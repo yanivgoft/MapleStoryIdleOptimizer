@@ -9,6 +9,12 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_judgment_counts_only_basic_starts(self):
+        from engine.common.passive import judgments
+        t = SimpleNamespace(casts=[SimpleNamespace(start=1000 * i, basic=i > 0) for i in range(21)],
+                            snapshot=lambda at: (0,), motion=None)
+        self.assertEqual(judgments(t, 21700), ([10500, 20500], [11700]))
+
     def test_marks_are_consumed_once_and_do_not_transfer(self):
         from engine.common.venom import marked_contacts
         attacks = [(1900, 3), (2000, 1), (2100, 1), (2200, 3), (4200, 4)]

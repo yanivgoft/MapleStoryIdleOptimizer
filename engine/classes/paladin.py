@@ -526,6 +526,11 @@ class _Model(model_mod.ModelBase):
             blast_per_second if unlocked("DIVINE_JUDGMENT") else 0,
             self.pvp_len if self.monster_type == "pvp" else fight_duration)
         basic_bucket = 100 + self.basic_attack_damage + self.art_basic_attack_damage
+        if unlocked("DIVINE_JUDGMENT") and self.content.timeline:
+            # Give the ledger a nonzero unit even if the evenly spaced
+            # estimate missed a whole cycle. Event scoring supplies the count.
+            judgment_rate = judgment_rate or 1 / fight_duration
+            self.judgment_clock = judgment_rate, basic_bucket
         blast_hit *= 1 + 30 * self.judgment_uptime / basic_bucket
 
         # ---- Blast (basic attack) DPS ----
