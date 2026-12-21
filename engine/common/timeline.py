@@ -1,5 +1,6 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
+from ..data import companion_rules as ally, timeline_rules as player
 import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -296,17 +297,12 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
-        if row["id"] == 74020 and level >= 134:
-            # Mastery 70285 replaces Hurricane with 74021. Keep the shared
-            # source and cooldown key so existing holds continue to work.
-            alt = next(a for a in PLAYERS[job] if a["id"] == 74021)
+        mastery = player.MASTERY_ANIMATION.get(row["id"])
+        if mastery and level >= mastery[0]:
+            alt = next(a for a in PLAYERS[job] if a["id"] == mastery[1])
             row = dict(row, duration=alt["duration"], events=alt["events"])
-        if row["id"] in (72020, 82020):
-            # Covering Fire 100[2] dashes. Only the three [1:3] ticks hit.
-            row = dict(row, events=[600, 700, 800])
-        if row["id"] == 64010:
-            # Only tick 500[1] deals damage. The other seven drive effects.
-            row = dict(row, events=[500])
+        if row["id"] in player.DAMAGE_EVENTS:
+            row = dict(row, events=player.DAMAGE_EVENTS[row["id"]])
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
@@ -554,28 +550,16 @@ class Timeline:
 def ally_rotation(choice, level, speed, duration):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
-    if choice == "Shadower":
-        # 810440 chains into 810441 or 810442. Both have the same 700 ms
-        # animation and 400 ms hit. Only 810442 can stun.
-        kit = [dict(a, duration=1400, events=[400, 1100]) if a["id"] == 810440 else a for a in kit]
-    if choice == "Dark Knight":
-        speed = 100 * (actions_per_second(speed, 25) - 1)  # 803450, self
-    if choice == "Bishop":
-        # Big Bang 806410 selects operation 1 only at 500[1]. Earlier
-        # ticks play effects. Preserve the raw animation table for inspection.
-        kit = [dict(a, events=[500]) if a["id"] == 806410 else a for a in kit]
-        if level >= 3:
-            # 806480 applies to self as well as friend after 100 ms, before
-            # the first action. Same full-HP assumption as the stat ledger.
-            speed = 100 * (actions_per_second(speed, 20) - 1)
-    if choice == "Corsair":
-        speed = 100 * (actions_per_second(speed, 10) - 1)  # 812450 self
-    haste = (0, 15000, 15) if choice == "Buccaneer" else None  # 811400
+    kit = [dict(a, **ally.ALLY_EVENTS.get(a["id"], {})) for a in kit]
+    unlock, bonus = ally.SELF_HASTE.get(choice, (0, 0))
+    if bonus and level >= unlock:
+        speed = 100 * (actions_per_second(speed, bonus) - 1)
+    haste = ally.INITIAL_HASTE.get(choice)
     casts = rotate(kit, duration, speed, start=300, initial_speed=haste)
-    if choice == "Shadower":
+    if choice == ally.DISPELLER:
         # 810410 GetDamageR.DelayMs starts after the speed-scaled tick.
         return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
-                     if c.skill == 810410 else c for c in casts)
+                     if c.skill == ally.DELAYED_BASIC else c for c in casts)
     return tuple(replace(c, events=tuple(hit for at in c.events
                                          if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
                  if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
@@ -596,19 +580,19 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = c.skill % 100 // 10 - 1
             offsets[slot].append(c.events[0] / 1000)
             ticks[slot].extend(t / 1000 for t in c.events)
-            if c.skill == 810440:
+            if c.skill == ally.FINISHER:
                 finishers.extend(t / 1000 for t in c.events[1:])
-            if c.skill in (807420, 808420):
+            if c.skill in ally.DASH_ARROWS:
                 # Dash at 100, stat at 300, damage at 600/700/800.
                 debuffs.extend(t / 1000 for t in c.events[1:2])
                 arrows.extend(t / 1000 for t in c.events[2:])
     result = []
     for row in rows:
-        if choice == "Bishop" and getattr(timeline, "bishop", None) and row["id"] == "p2":
+        if choice == ally.HEALER and getattr(timeline, "bishop", None) and row["id"] == "p2":
             # 806460 targets one friend. Its parent operation supplies the
             # target for the FD buff. No second self operation as in 806480.
             continue
-        if choice == "Paladin" and row["id"] == "p3":
+        if (choice, row["id"]) == ally.SHIELD_WATCH:
             # 802470 watches the five-second shield. Assume it is not broken early.
             row = dict(row, dur=5, impacts=[t / 1000 for t in range(10000, ms(duration * 1000), 10000)])
         key = root(row)
@@ -617,27 +601,27 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             slot = int(key[1])
         if slot is not None and (row["kind"] == "basic" or row["cd"] < 1e9):
             row = dict(row, impacts=offsets[slot])
-            if choice == "Shadower" and key == "a3":
+            if (choice, key) == ally.FINISHER_ROW:
                 if row["id"] == "a3_fin":
                     row = dict(row, impacts=finishers, stun=1, stun_p=.3)
                 else:
                     row = dict(row, stun=0)
-            if choice == "Buccaneer" and row["id"] == "a2_b":
+            if (choice, row["id"]) == ally.FOLLOW_ROW:
                 result.append(dict(row, lines=3))
                 row = dict(row, id="octopunch_follow", lines=2, impacts=[t + .2 for t in offsets[slot]], atk=0)
-            if choice == "FP Mage" and key == "a2":
+            if (choice, key) == ally.REPEAT_ROW:
                 # 805430 repeats operation 1 three times, with three lines each.
                 row = dict(row, impacts=[t + 1 for t in ticks[slot]], atk=1)
-            if choice in ("Bow Master", "Marksman") and key == "a1":
+            if (choice, key) in ally.DASH_ROWS:
                 row = (dict(row, impacts=arrows, lines=1, atk=1) if row["kind"] == "hit"
                        else dict(row, impacts=debuffs))
-            if (choice, key) in (("Bow Master", "a3"), ("Wind Archer", "song")) and row["kind"] == "hit":
+            if (choice, key) in ally.CHANNEL_ROWS and row["kind"] == "hit":
                 row = dict(row, impacts=ticks[slot], lines=1, atk=1, activation_times=offsets[slot])
-            if choice == "Wind Archer" and key == "pinpoint":
+            if (choice, key) == ally.DOUBLE_ROW:
                 if row["kind"] == "hit":
                     result.append(scheduled(dict(row, pct=1550, lines=1, atk=1), getattr(timeline, "motion", None), summon))
                     row = dict(row, id="pinpoint_second", pct=3450, lines=1, atk=1, action=0)
-        if choice == "Bishop" and len(getattr(timeline, "bishop", None) or ()) > 3 and key in ("a1", "p4_cd"):
+        if choice == ally.HEALER and len(getattr(timeline, "bishop", None) or ()) > 3 and key in ("a1", "p4_cd"):
             row = dict(row, hp_trace=timeline.bishop[3])
         result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result

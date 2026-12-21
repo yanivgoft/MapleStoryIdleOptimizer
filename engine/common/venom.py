@@ -1,4 +1,6 @@
 """Per-target nonrefreshable Venom and attacks against poisoned targets."""
+from ..data import timeline_rules as rules
+
 from collections import defaultdict
 
 from .impact import landed_time
@@ -46,7 +48,7 @@ def venom_hits(model, t, ticks, split, end):
     chance = next(p for level, p in rules["chance"] if model.level >= level)
     attacks = [(at, model.skills["DARK_FLARE"]["targets"]) for at in ticks["DARK_FLARE"]]
     for c in t.casts:
-        if not c.basic and c.skill not in (92020, 93020, 94020, 94030, 103020, 104020, 104030):
+        if not c.basic and c.skill not in rules.VENOM_TRIGGERS:
             continue
         key = SOURCES.get(c.skill, "basic").split()[0]
         n = model.venom_basic_targets if c.basic else model.skills[key]["targets"]

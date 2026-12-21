@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from .impact import haze_contact
+from ..data import timeline_rules as rules
 from ..data import fp_mage as D
 
 
@@ -50,7 +51,7 @@ def persistent_hits(model, actions, events, split, end):
                 reserve = eruption["reserve_ms"]
                 if fire + reserve < end and not fire < split <= fire + reserve:
                     result[eruption["row"]].append(fire + reserve)
-            if key == "ARROW_PLATTER":
+            if key == rules.TURRET:
                 # 73041 queues 100 ms/m at the projectile. Approximate its
                 # distance with the player's gap until we know turret position.
                 motion = model.content.timeline.motion
@@ -59,9 +60,9 @@ def persistent_hits(model, actions, events, split, end):
                     if hit < end and not fire < split <= hit:
                         result[key].append(hit)
                 continue
-            delay = {"IFRIT": D.IFRIT_TICK_DELAY_MS, "BAHAMUT": 1500, "PHOENIX": 500}.get(key, 0)
+            delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
-                if key == "SUDDEN_RAID_DOT" and start < split <= hit:
+                if key == rules.TARGET_BOUND_DOT and start < split <= hit:
                     continue
                 if delay and hit - delay < split <= hit:
                     continue

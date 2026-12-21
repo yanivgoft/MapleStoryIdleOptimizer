@@ -9,6 +9,7 @@ import status_timeline as stl  # noqa: E402
 from ..data import artifacts_extra as AX  # noqa: E402
 from . import content as content_mod
 from .factors import legacy_clamp_enabled
+from ..data.companion_rules import DISPELLER, DISPEL_PROC, HEALER
 from ..data.timeline_rules import MAELSTROM  # noqa: E402
 from .damage import defense_reduction, crit_probability  # noqa: E402
 
@@ -73,7 +74,7 @@ def duration_host(host):
 def run(host, choice, lvl, inc, pin=None):
     """``companion_python_model.run`` (full 3-candidate search) or, with ``pin=(summon time s, boss-phase extension E)``, the pinned single
     candidate of a Sensitivity block."""
-    host = dict(host, defense_ratio=defense_ratio, crit_probability=crit_probability)
+    host = dict(host, healer=choice == HEALER, defense_ratio=defense_ratio, crit_probability=crit_probability)
     if host.get("leader_level") and not legacy_clamp_enabled():
         host["linked_attack"] = linked_attack(host["leader_level"], lvl)
     timeline = host.get("timeline")
@@ -88,13 +89,13 @@ def run(host, choice, lvl, inc, pin=None):
         if host["content"] == "World Boss" and choice in EVENT_PROCS:
             host["world_procs"] = lambda s, d, rows, proc: world_procs(timeline, choice, lvl, s, d, rows, proc)
         from .timeline import schedule_rows
-        if choice == "Shadower" and host.get("dispel_gain"):
+        if choice == DISPELLER and host.get("dispel_gain"):
             gain = host["dispel_gain"]()
             host["shadower_gain"] = {}
 
         def scheduled(rows, s, d):
             result = schedule_rows(timeline, rows, choice, lvl, s, d, cpm.ck.cast_root)
-            if choice == "Shadower" and host.get("golem_cases"):
+            if choice == DISPELLER and host.get("golem_cases"):
                 from .world_boss import shadower_rolls
                 origin = round(s * 1000)
                 attacks = sorted(origin + round(t * 1000) for r in result
@@ -106,7 +107,7 @@ def run(host, choice, lvl, inc, pin=None):
                     gains[s] = gains.get(s, 0.) + mass * gain(at, first, last, removed, entry)
                 callback = removal if "shadower_gain" in host else None
                 for at, probability in shadower_rolls(host["golem_cases"], origin, attacks, callback):
-                    result.append(dict(source, id="810470", g_br="boss", pct=5000 * probability, lines=3,
+                    result.append(dict(source, id=DISPEL_PROC, g_br="boss", pct=5000 * probability, lines=3,
                                        impacts=[(at - origin) / 1000]))
             return result
         host["schedule_rows"] = scheduled

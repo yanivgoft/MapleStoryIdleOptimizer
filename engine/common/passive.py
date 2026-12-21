@@ -1,4 +1,6 @@
 """Expected successful activations on a discrete attack timeline."""
+from ..data import timeline_rules as rules
+
 from collections import deque
 
 from .damage import q_roll
@@ -25,7 +27,7 @@ def meteor(model, actions, events, split, base, end, weight, boss_samples=None, 
                         ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
-                        "METEOR_PROC", 54031, boss_samples=boss_samples, arrivals=arrivals,
+                        "METEOR_PROC", rules.METEOR_PROC, boss_samples=boss_samples, arrivals=arrivals,
                         motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 
@@ -81,7 +83,7 @@ def trifling_hits(t, split, end, cooldown):
         release = cast.start + 500
         if release >= end:
             break
-        at = landed_time("TRIFLING_WIND", 142051, release, split, end, t.motion)
+        at = landed_time("TRIFLING_WIND", rules.TRIFLING_WIND, release, split, end, t.motion)
         if at is not None:
             yield at
 
@@ -110,7 +112,7 @@ def storm_bringer(model, t, split, base, end, weight, samples):
         if not c.basic and key not in targets:
             continue
         for event in c.events:
-            for source in ((key, "PINPOINT_PIERCE_ARROW2") if c.skill == 143020 else (key,)):
+            for source in ((key, "PINPOINT_PIERCE_ARROW2") if c.skill == rules.PINPOINT else (key,)):
                 at = landed_time(source, c.skill, event, split, end, t.motion)
                 if at is not None:
                     attacks.append((at, basic if c.basic else targets[key]))
@@ -121,7 +123,7 @@ def storm_bringer(model, t, split, base, end, weight, samples):
                     for at, n in attacks]
         rolls = storm_hits(starts, attempts, model.DATA.STORM_BRINGER_RULES, cooldown)
         hits = sorted((hit, p) for at, p in rolls
-                      if (hit := landed_time("STORM_BRINGER", 144041, at, split, end, t.motion)) is not None
+                      if (hit := landed_time("STORM_BRINGER", rules.STORM_BRINGER, at, split, end, t.motion)) is not None
                       and (not split or (hit >= split) == (branch == "boss")))
         counts[branch] = sum(p for _, p in hits)
         weighted = [(at, p * weight(at)) for at, p in hits]
@@ -142,12 +144,12 @@ def bat_contacts(model, t, split, end):
     """Time the first bat contact. The ledger includes subsequent bounces."""
     from .impact import cosmic_contact
     chance, basic_targets, cooldown = model.bat_roll
-    sources = {132020: ("SHADOW_SPARK", "SHADOW_SPARK_EXPLOSION"),
-               134040: ("SHADOW_STITCH",)}
+    sources = {rules.SPARK: ("SHADOW_SPARK", "SHADOW_SPARK_EXPLOSION"),
+               rules.STITCH: ("SHADOW_STITCH",)}
     attacks, omen = [], []
     for c in t.casts:
         for event in c.events:
-            if c.skill == 134020 and model.omen_clock:
+            if c.skill == rules.OMEN and model.omen_clock:
                 interval, burst = model.omen_clock
                 omen.extend(range(event + interval, event + 5001, interval))
                 omen.extend(event + i * 100 for i in range(burst))

@@ -1,4 +1,6 @@
 """Bishop 63050 grants 63051 and can launch a separate 63052 volley."""
+from ..data import timeline_rules as rules
+
 from collections import defaultdict
 
 from .damage import q_roll
@@ -54,12 +56,12 @@ def rolls(attacks, rules, split):
 def feather(model, t, ticks, split, base, end, weight, samples):
     contacts = [(at, "BAHAMUT") for at in ticks["BAHAMUT"]]
     for c in t.casts:
-        key = "BIG_BANG" if c.basic else {64020: "ANGEL_RAY", 64030: "GENESIS"}.get(c.skill)
+        key = "BIG_BANG" if c.basic else rules.FEATHER_TRIGGERS.get(c.skill)
         if not key:
             continue
         for event in c.events:
             at = landed_time(key, c.skill, event, split, end, t.motion)
-            if at is not None and c.skill == 64030:
+            if at is not None and c.skill == rules.GENESIS:
                 at = t.queue_time(c.skill, at)
             if at is not None and at < end:
                 contacts.append((at, key))
@@ -75,7 +77,7 @@ def feather(model, t, ticks, split, base, end, weight, samples):
         for release, p, volley in rolls(attacks, model.feather_rules, split):
             if release >= end:
                 continue
-            hit = landed_time("TRIUMPH_FEATHER", 63052 if volley else 63051,
+            hit = landed_time("TRIUMPH_FEATHER", rules.FEATHER_VOLLEY if volley else rules.FEATHER_SINGLE,
                               release, split, end, t.motion)
             if hit is None or (split and (hit < split) != normal):
                 continue

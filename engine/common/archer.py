@@ -1,4 +1,6 @@
 """Bowmaster direct hits, timed quiver shots and their passive children."""
+from ..data import timeline_rules as rules
+
 from collections import defaultdict
 
 from .damage import q_roll
@@ -23,7 +25,7 @@ def bow_hits(model, t, ticks, split, end):
     rows = defaultdict(list)
     attacks = [(at, model.skills["PHOENIX"]["targets"]) for at in ticks["PHOENIX"]]
     for c in t.casts:
-        key = "ARROW_STREAM" if c.basic else {72020: "COVERING_FIRE", 74020: "HURRICANE"}.get(c.skill)
+        key = "ARROW_STREAM" if c.basic else rules.ARROW_TRIGGERS.get(c.skill)
         if key:
             for event in c.events:
                 at = landed_time(key, c.skill, event, split, end, t.motion)

@@ -1,4 +1,6 @@
 """Nominal action locks, damaging contacts and player debuffs, in battle ms."""
+from ..data import timeline_rules as rules
+
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
@@ -53,7 +55,7 @@ def contacts(key, end):
     events = defaultdict(set)
     # Keep the scripted chains on their own clocks. A filler cannot begin
     # if it would run through the next reserved cast.
-    reserved = {9100840, 9102020, 9100110, 9107150, 9108740}
+    reserved = rules.RESERVED_BOSS_SKILLS
     while ready and clock < end:
         clock = max(clock, min(ready))
         next_script = min((ready[i] for i, a in enumerate(actions) if a[0] in reserved), default=end + 100000)

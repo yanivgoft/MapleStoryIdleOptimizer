@@ -1,4 +1,6 @@
 """Shared-skill rows can have separate event clocks after the animation fires."""
+from ..data import timeline_rules as rules
+
 from ..data.timeline_rules import BOSS_FOLLOWUP_MS
 
 # Skill 54040 creates projectile 54041. Its sole fire of 54042 is at +1900 ms.
@@ -13,7 +15,7 @@ def impact_time(key, skill, event):
 # need a separate clock. Only the second hit of each split pair is queued.
 DELAY_MS.update({
     **{("MAGIC_CRASH", skill): 900 for skill in (14040, 24040, 34040)},
-    ("SHADOW_SPARK_EXPLOSION", 132020): 400,
+    (rules.SPARK_EXPLOSION, 132020): 400,
     ("BOLT_SURPLUS", 84050): 100,
     ("ANGEL_RAY_BOSS_PROC", 64020): 200,
     ("DIVINE_MARK_DETONATION", 24020): 700,
@@ -40,20 +42,13 @@ TARGET_BOUND = {34020, 124020, 143020, 44031, 54031, 114031, 124031}
 
 # GetDamageR.DistanceDelayMs per metre. Night Walker 132010–134010
 # dispatch through stationary, zero-tick children 132011–134011.
-PER_METRE = {
-    13020: 80, 41010: 50, 44010: 100, 51010: 50, 61010: 50, 63051: 150, 63052: 150, 64020: 100,
-    71010: 100, 72020: 100, 74020: 60, 74021: 60, 81010: 100, 82010: 70,
-    82020: 100, 83010: 60, 84010: 50, 84020: 50, 84021: 50, 92010: 50,
-    93020: 130, 94020: 130, 121010: 80, 122020: 80, 122040: 80, 124040: 60,
-    132010: 50, 132020: 60, 133010: 45, 134010: 40, 142010: 80, 142020: 70, 142051: 150, 142052: 150,
-    143020: 70, 144020: 60, 144041: 90, 151010: 70, 152010: 70, 153010: 70, 154010: 70,
-}
+from ..data.timeline_rules import PER_METRE
 
 
 def landed_time(key, skill, event, split, end, motion=None):
     at = impact_time(key, skill, event)
-    reserved = motion is not None and skill in PER_METRE and key != "SHADOW_SPARK_EXPLOSION"
-    if skill == 162030 and motion is not None:
+    reserved = motion is not None and skill in PER_METRE and key != rules.SPARK_EXPLOSION
+    if skill == rules.COSMIC_PROJECTILE and motion is not None:
         at = cosmic_contact(motion, event)
     if reserved:
         at += int(motion.distance(event) * PER_METRE[skill] / 1000)
@@ -83,7 +78,7 @@ def haze_contact(motion, event, end):
 
 def cosmic_contact(motion, event, reach=4500):
     """First millisecond a 12 mm/ms homing projectile can reach its target."""
-    # 162030 follows SkillTarget. A later spawn cannot steal a live target.
+    # rules.COSMIC_PROJECTILE follows SkillTarget. A later spawn cannot steal a live target.
     # Search each continuous segment separately because the boss gap can jump.
     split = getattr(motion, "split", 0)
     lo, hi = event, event + (reach + 11) // 12
