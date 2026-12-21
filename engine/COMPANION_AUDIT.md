@@ -10,7 +10,7 @@ The audited ARM64 build gets the leader at 0xbbc2154. The filter at 0xbbc2374 us
 | Main stat and stat damage | Str, Dex, Int, Luk, MainStat and MainDamagePower eligible | Class hit unit already includes stat damage. No second main stat multiplier. |
 | Damage and amplification | AttackPower and AttackPower2 eligible | Hit unit includes both. Hexagon Necklace adjusts the average to the summon stack count. |
 | Basic and skill damage | BaseAttackPower and SkillPower eligible | Basic hit unit includes basic damage. Skill rows replace that bucket via the skill/basic ratio. |
-| Critical rate and power | CriticalChance and CriticalPower eligible | Expected hit in the unit. Companion bonuses use a ratio against the player's chance and power. Temporary crit windows still use aggregate values. |
+| Critical rate and power | CriticalChance and CriticalPower eligible | Expected hit in the unit. Companion bonuses use a ratio against the player's chance and power. Seven leaders sample timed crit bonuses at summon as detailed below. Other temporary crit bonuses remain averaged. |
 | Min/max multiplier | MinDamageRatio and MaxDamageRatio eligible | Expected hit plus max damage ratio adjustment. |
 | Final damage | FinalDamage eligible | Unit plus snapshot correction and companion passive factors. Class-specific skill-only effects in the unit still need individual validation. Shadow Partner is explicitly removed for Night Lord and Shadower. |
 | Boss and normal damage | AttackPowerToBoss and AttackPowerExcludeBoss eligible | Branch multiplier applied after the common unit. |
@@ -205,3 +205,18 @@ A fixed World Boss replay used the previous level 122 Fire/Poison approximation,
 | 4 | 5.021481 | 0.263936 |
 
 At level 2, 14 of 16 MP pulses qualified. The first qualifying pulse was at 44 seconds. Total improvement was 0.838195 AB, of which 0.657514 AB came from the player's net gain. Do not assign the entire level 3 increase to haste since crit, companion damage and MP timing also change.
+
+### Timed critical stats inherited from the leader
+
+For a known cast, subtract the averaged contribution already in the hit unit and add the active contribution before the critical chance cap and per-thousand rounding. Apply the ratio of the resulting expected hit to the original expected hit only to companion damage. The player rotation keeps its own inputs.
+
+| Leader | Source | Modeled timing |
+|---|---|---|
+| Dawn Warrior | Soul Elemental 161020 through 163061 | Critical chance and power during the parent window |
+| Blaze Wizard | Flame Elemental 151020 through 154031 | Critical power during the parent window |
+| Bowmaster, Marksman, Wind Archer | Sharp Eyes 74030, 84030, 144030 | Self state at +600 ms, flat critical power child at +700 ms until parent expiry |
+| Night Lord, Shadower | Dark Sight 91030, 101030 through 91031, 101031 | Critical chance beginning at +100 ms |
+
+These times use the previously decoded operations and the class model's effective duration. The Sharp Eyes child timing assumes parent-relative delay. The model samples only the existing flat bonus. The separate percentage operation and condition polling need validation. Dark Knight's random proc, Hero's conditional Enrage, Bowmaster's concentration stacks and Shadower's Smokescreen field remain estimates. Do not equate entering a projectile field with the cast start.
+
+The tests compare each active and expired window to an otherwise identical host with the crit adjustment disabled. Run tests/golden/test_companion_audit.py and tests/golden/test_bishop_support.py for the snapshot and support boundaries.
