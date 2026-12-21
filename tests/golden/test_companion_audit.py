@@ -217,6 +217,25 @@ class CompanionAudit(unittest.TestCase):
         self.assertAlmostEqual(snap(500), 1.24 * 1.1 / 1.05)
         self.assertAlmostEqual(snap(1500), 1 / 1.05)
 
+    def test_attack_transfer_once_across_the_roster(self):
+        from importlib import import_module
+        from engine import CLASSES
+        from engine.common.companion import COMPANIONS_ORDER, run
+        for job in CLASSES:
+            cls = import_module("engine.classes." + job)
+            model = cls.model(dict(cls.defaults("World Boss"), level=100, timeline_hold=(), timeline_potion=None,
+                                   companion_choice="Bishop", companion_level=2, timeline_summon=8, _no_sweet_spot=True))
+            host = model.comp_host
+            self.assertEqual(host["leader_level"], 100)
+            # Change only graph 12's level input, keeping every stat and cast fixed.
+            for name in COMPANIONS_ORDER:
+                with self.subTest(job=job, companion=name):
+                    def own(level):
+                        return run(dict(host, leader_level=level), name, 2, 0, pin=(8, 0))["own_boss_dps"]
+                    full = own(100)
+                    self.assertGreater(full, 0)
+                    self.assertAlmostEqual(own(50) / full, .5)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)
