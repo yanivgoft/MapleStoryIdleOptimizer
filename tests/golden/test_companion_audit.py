@@ -266,6 +266,10 @@ class CompanionAudit(unittest.TestCase):
                     self.assertAlmostEqual(own(buffs) / own(baseline), expected(delta) / expected(0))
 
     def test_linked_attack(self):
+        graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)
+        for level, ratio in enumerate(graph, 1):
+            for leader in (1, 50, 99, 100, 200):
+                self.assertEqual(linked_attack(leader, level), (ratio * min(leader, 100) // 100) / 1000)
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)
         self.assertEqual(linked_attack(100, 10), .9)
