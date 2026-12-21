@@ -62,7 +62,8 @@ BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-mod
 MUSIC_BUILDS = 72  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
 SUPPORT_BUILDS = 12
-MAX_EVALUATIONS = 2 + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
+MUSIC_CONTACT_BUILDS = 4
+MAX_EVALUATIONS = MUSIC_CONTACT_BUILDS + 2 + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -723,7 +724,8 @@ def _choose(build, inputs, trace=None):
             return build(dict(inputs, timeline_hold=candidate, _probe=True))
 
         entries, base = music_placement.improve(trial, ref, state, trace)
-        entries = music_placement.summon(trial, ref, _prune(base, entries), base, trace)
+        entries, base = music_placement.contacts(trial, ref, _prune(base, entries), base, trace)
+        entries = music_placement.summon(trial, ref, entries, base, trace)
     else:
         entries = _prune(base, entries)
     if (inputs.get("content_type") == "World Boss" and base.companion_result

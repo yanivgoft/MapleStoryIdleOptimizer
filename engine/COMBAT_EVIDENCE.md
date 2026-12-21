@@ -214,7 +214,7 @@ The Flame Haze regression in test_companion_audit.py isolates an Attack window o
   3300 ms relative to cast start. Projectile patterns retain first-tick
   contact estimates. Initial cooldown midpoint, dodging and positioning
   still need gameplay observations.
-* Voluntary contacts optimize active time. The summon search evaluates
+* Voluntary contacts initially optimize active time. Timeline then tests up to four skips for damage (see docs/combat/encounters.md). The summon search evaluates
   full builds and reserves two of twelve candidates for +1 and +2 seconds
   from the current winner if the box is active. This can displace late
   candidates. It respects manual pins and does not guarantee a global

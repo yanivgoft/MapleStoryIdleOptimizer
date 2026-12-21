@@ -100,12 +100,14 @@ class ModelBase:
         if not legacy_clamp_enabled():
             from .boss_schedule import encounter, plan
             auto_box = "old_music_box" in eq and not isinstance(trace, Applications)
+            avoid = tuple(e[2] for e in self.raw_inputs.get("timeline_hold") or ()
+                          if isinstance(e, (list, tuple)) and len(e) == 3 and e[0] == "music_avoid")
             self.boss_plan = plan(encounter(self.content), round(ctx.fight_duration * 1000),
-                                  ctx.bdi if auto_box else None)
+                                  ctx.bdi if auto_box else None, avoid)
             if auto_box and self.boss_plan is not None:
                 spread = {"World Boss": 1450, "Weapon Dungeon": 1500}.get(self.content_type, 0)
                 trace = Applications(tuple((at, 1.) for at in self.boss_plan.triggers), spread)
-                self.notes.append("Old Music Box uses estimated debuff contacts. Avoidable hits are taken only to extend buff uptime.")
+                self.notes.append("Old Music Box uses estimated debuff contacts. Optional hits use estimated buff coverage and may be skipped for better damage.")
         pre = Pre(eq, ctx, trace if isinstance(trace, Applications) else None)
         if self.content.timeline:
             self.content.timeline.music_box = pre.music_box

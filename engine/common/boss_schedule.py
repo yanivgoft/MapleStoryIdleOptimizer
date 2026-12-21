@@ -71,12 +71,14 @@ def contacts(key, end):
                  for (at, skill, optional), values in sorted(events.items()))
 
 
-def choose(events, end, duration):
+def choose(events, end, duration, avoid=()):
     """Maximize buff time, then minimize voluntary hits. Mandatory contacts
     trigger whenever ready. Only one simultaneous optional contact is needed.
     """
     candidates = {}
     for c in events:
+        if c.optional and c.at in avoid:
+            continue
         if c.states and c.at + QUEUE < end:
             prev = candidates.get(c.at)
             if prev is None or (c.optional, c.damage) < (prev.optional, prev.damage):
@@ -105,10 +107,10 @@ def choose(events, end, duration):
 
 
 @lru_cache(maxsize=512)
-def plan(key, end, bdi=None):
+def plan(key, end, bdi=None, avoid=()):
     if key not in PATTERNS:
         return None
     events = contacts(key, end)
     if bdi is None:
         return Plan(events, (), frozenset())
-    return choose(events, end, round(DURATION * (1 + bdi / 100)))
+    return choose(events, end, round(DURATION * (1 + bdi / 100)), avoid)

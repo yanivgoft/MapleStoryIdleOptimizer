@@ -170,3 +170,27 @@ def summon(run, ref, entries, base, trace):
         if score > best * (1 + P.MIN_GAIN):
             best, winner, best_at = score, candidate, at
     return winner
+
+
+def contacts(run, ref, entries, base, trace):
+    """Compare the uptime plan with skipping one voluntary trigger at a time."""
+    from .music_box import Applications
+    if not base.boss_plan or isinstance(base.raw_inputs.get("_music_box_trace"), Applications):
+        return entries, base
+    best = P.objective(base, ref)
+    tried = set()
+    for _ in range(P.MUSIC_CONTACT_BUILDS):
+        options = sorted({at for at, _ in base.boss_plan.take} - tried)
+        if not options:
+            break
+        at = options[0]
+        tried.add(at)
+        candidate = entries + (("music_avoid", 0, at),)
+        model = run(candidate)
+        score = P.objective(model, ref)
+        if trace is not None:
+            trace.append((("Old Music Box avoid", at), 0., score / best - 1,
+                          model.total_dps / base.total_dps - 1))
+        if score > best * (1 + P.MIN_GAIN):
+            best, entries, base = score, candidate, model
+    return entries, base

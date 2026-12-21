@@ -10,6 +10,25 @@ from engine.classes import fp_mage
 
 
 class MusicBoxTests(unittest.TestCase):
+    def test_chapter_32_skip_for_damage(self):
+        from engine.classes import hero
+        inputs = dict(hero.defaults("Chapter Boss"), chapter_stage="32", level=200,
+                      artifacts=[dict(key="old_music_box", star=0)])
+        best = hero.model(inputs)
+        holds = tuple(e for e in best.raw_inputs["timeline_hold"] if e[0] != "music_avoid")
+        original = hero.model(dict(inputs, timeline_hold=holds))
+        self.assertGreater(best.total_dps, original.total_dps)
+        self.assertEqual(original.boss_plan.triggers, (7500, 29600, 51200))
+        self.assertEqual(best.boss_plan.triggers, (7500, 33300, 57500))
+
+    def test_avoid_replans_optional_only(self):
+        from engine.common.boss_schedule import Contact, choose
+        events = tuple(Contact(at, 1, at != 35000, True, ("Stun",))
+                       for at in (1000, 12000, 35000))
+        plan = choose(events, 60000, 25000, (1000, 35000))
+        self.assertEqual(plan.triggers, (12000, 35000))
+        self.assertEqual([c["action"] for c in plan.report()], ["avoid", "take", "expected"])
+
     def test_reserved_stun_follows_damage(self):
         from engine.data.boss_cadence import PATTERNS
         pattern = next(p for actions in PATTERNS.values() for skill, *_, p in actions if skill == 9106820)

@@ -40,7 +40,7 @@ The scheduler reserves the major Weapon, World, Enhancement and shield casts. Ot
 | Dodge | Treat local areas, ground checks, directed projectiles and warnings as avoidable. Movement costs no attack time. |
 | Take hit | Accept a dodgeable debuff when doing so improves Music Box uptime. |
 
-The optimizer compares taking and skipping each optional contact, accounting for later guaranteed triggers, cooldown, refresh overlap and the end of the fight. Equal uptime favors fewer voluntary hits. It optimizes buff time. It does not model survival, the damage lost to an uncleansed stun, or deliberate hits purely to trigger Shadow Shifter. See [Music Box replay](replay.md) for measured applications.
+The optimizer compares taking and skipping each optional contact, accounting for later guaranteed triggers, cooldown, refresh overlap and the end of the fight. Equal uptime favors fewer voluntary hits. In Timeline mode the rotation search then tests up to four alternatives. Each removes a voluntary trigger, recomputes later contacts and scores the full build using the chosen damage objective. The best improvement is retained before summon refinement. Mandatory contacts and explicit replay traces stay fixed. This bounded search can miss combinations of skips. It does not model survival, the damage lost to an uncleansed stun, or deliberate hits purely to trigger Shadow Shifter. See [Music Box replay](replay.md) for measured applications.
 
 ## Diagnose a control effect
 
