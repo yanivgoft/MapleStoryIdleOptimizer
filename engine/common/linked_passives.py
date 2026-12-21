@@ -20,3 +20,13 @@ def sharp_eyes(host, skill):
                 break
         return 0.
     host["sharp_power"] = bonus
+
+
+def enrage(host, duration, uptime, final, power):
+    """14050 fires once, then its sticky child 14051 supplies the recurring timer."""
+    from .companion import LinkedBuff
+    t = clock(host)
+    if t and (final or power):
+        host.setdefault("linked_buffs", {})[14050] = LinkedBuff(
+            tuple(range(300, t.duration, 12000)), round(duration * 1000), uptime,
+            0., 0., 0., final, crit_damage=power)

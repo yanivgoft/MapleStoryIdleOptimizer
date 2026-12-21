@@ -435,6 +435,10 @@ class _Model(model_mod.ModelBase):
                 norm_pct=self.normal_damage + self.art_normal_damage + self.monster_dmg_bonus,
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
+            from ..common.linked_passives import enrage
+            enrage(comp_host, fight.eff_duration(efd["duration"]),
+                   fight.buff_uptime(efd["cooldown"], efd["duration"], False),
+                   enrage_fd_pct, enrage_critdmg_pct)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

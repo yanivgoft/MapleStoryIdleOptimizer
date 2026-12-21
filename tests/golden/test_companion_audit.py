@@ -272,6 +272,20 @@ class CompanionAudit(unittest.TestCase):
         sharp_eyes(h, 74030)
         self.assertEqual([h["sharp_power"](t) for t in (1599, 1600, 1700, 19600, 21600)], [0, 40, 40, 0, 40])
 
+    def test_enrage_timer(self):
+        from engine.classes import hero
+        for level in (114, 115):
+            m = hero.model(dict(hero.defaults("World Boss"), level=level, companion_choice="Bishop",
+                               companion_level=2, timeline_summon=8, timeline_hold=(), timeline_potion=None,
+                               buff_duration_increase_pct=0, _no_sweet_spot=True))
+            b = m.comp_host.get("linked_buffs", {}).get(14050)
+            if level < 115:
+                self.assertIsNone(b)
+            else:
+                self.assertGreater(min(b.final, b.crit_damage), 0)
+                self.assertEqual([b.active(t) for t in (299, 300, 7299, 7300, 12299, 12300)],
+                                 [False, True, True, False, False, True])
+
     def test_linked_attack(self):
         graph = (600, 640, 680, 720, 750, 780, 810, 840, 870, 900)
         for level, ratio in enumerate(graph, 1):
