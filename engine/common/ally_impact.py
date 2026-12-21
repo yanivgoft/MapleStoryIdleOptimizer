@@ -41,10 +41,18 @@ def scheduled(row, motion, summon):
         # 809430 has one damage operation and three trailing visuals.
         row = dict(row, atk=1)
         distance = 130
-    if distance and motion:
-        return dict(row, impacts=sorted(
-            t + int(motion.distance(round((summon + t) * 1000)) * distance / 1000) / 1000
-            for t in row["impacts"]))
+    # 814430 operation 2 and its child Weakness share the original target.
+    queue = 600 if key in ("pinpoint_second", "pinpoint_debuff") else 0
+    if distance and (motion or queue):
+        impacts = []
+        for t in row["impacts"]:
+            release = round((summon + t) * 1000)
+            delay = queue + (int(motion.distance(release) * distance / 1000) if motion else 0)
+            if release < getattr(motion, "split", 0) <= release + delay:
+                continue
+            impacts.append(t + delay / 1000)
+        return dict(row, impacts=sorted(impacts),
+                    activation_times=row.get("activation_times", row["impacts"]))
     fixed = {("Dark Knight", "a3"): .9, ("Night Walker", "a1_2"): .4,
              ("Buccaneer", "p5"): .9, ("Buccaneer", "p5_mark"): .9,
              ("Corsair", "a2"): .5, ("Corsair", "a3"): 3.5, ("Corsair", "a3_dot"): 4.2, ("IL Mage", "a2"): .1, ("IL Mage", "a3_taken"): .5, ("Bow Master", "a2"): .5}.get(pair)

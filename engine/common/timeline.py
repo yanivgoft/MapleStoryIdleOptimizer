@@ -602,11 +602,9 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             if (choice, key) in (("Bow Master", "a3"), ("Wind Archer", "song")) and row["kind"] == "hit":
                 row = dict(row, impacts=ticks[slot], lines=1, atk=1, activation_times=offsets[slot])
             if choice == "Wind Archer" and key == "pinpoint":
-                second = [t + .6 for t in offsets[slot]]
                 if row["kind"] == "hit":
                     result.append(scheduled(dict(row, pct=1550, lines=1, atk=1), getattr(timeline, "motion", None), summon))
                     row = dict(row, id="pinpoint_second", pct=3450, lines=1, atk=1, action=0)
-                row = dict(row, impacts=second)
         result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 

@@ -9,6 +9,17 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_pinpoint_reserves_at_release(self):
+        from engine.common.ally_impact import scheduled
+        from engine.common.movement import Motion
+        motion = Motion(4000, 20000, 2000, 1000)
+        for key in ("pinpoint_second", "pinpoint_debuff"):
+            row = dict(comp="Wind Archer", id=key, impacts=[0, .26, .5, 1])
+            result = scheduled(row, motion, 19)
+            self.assertEqual(result["impacts"], [.74, 1.67])
+            self.assertEqual(result["activation_times"], row["impacts"])
+            self.assertEqual(scheduled(row, None, 19)["impacts"][0], .6)
+
     def test_coverage(self):
         self.assertEqual(CENTERS.keys(), RUSHES.keys())
         self.assertTrue(RUSHES.keys() <= RUSH.keys())
