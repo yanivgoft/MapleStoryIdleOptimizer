@@ -8,6 +8,21 @@ from engine.common.factors import legacy_clamp
 
 
 class ReplayTest(unittest.TestCase):
+    def test_bishop_recipient_hp(self):
+        from engine.common.timeline import bishop_haste
+        self.assertEqual(bishop_haste((1000, 2000, 3, ((0, 100), (1150, 72), (1750, 29)))),
+                         [(1100, 1300, 20), (1300, 1900, 14), (1900, 2000, 4)])
+        with legacy_clamp(False):
+            case = dict(job="fp_mage", inputs=dict(content_type="World Boss", level=150,
+                        companion_choice="Bishop", companion_level=3, timeline_summon=30, timeline_hold=()))
+            self.assertAlmostEqual(replay(dict(case, player_hp_pct=[[0, 100]]))["difference"], 0, delta=1)
+            self.assertLess(replay(dict(case, player_hp_pct=[[0, 29]]))["difference"], 0)
+            case["inputs"]["companion_level"] = 2
+            self.assertLess(replay(dict(case, player_hp_pct=[[0, 29]]))["difference"], 0)
+            self.assertEqual(replay(dict(case, player_hp_pct=[[0, 30]]))["difference"], 0)
+            with self.assertRaises(ValueError):
+                replay(dict(case, player_hp_pct=[[0, 30], [0, 20]]))
+
     def test_stationary_and_moving(self):
         self.assertEqual(reach_delay_ms(2000, 1000, 675), 1482)
         self.assertEqual(reach_delay_ms(1000, 1500, 0), 0)

@@ -37,6 +37,15 @@ def replay(recording):
         raise ValueError("Use a finite Timeline encounter")
     changes = {}
     result = {"baseline_dps": base.result()["total_dps"]}
+    if "player_hp_pct" in recording:
+        if base.content_type != "World Boss" or base.companion_choice != "Bishop" or not base.content.timeline.bishop:
+            raise ValueError("Player HP replay requires an active Bishop companion in World Boss")
+        hp = tuple(map(tuple, recording["player_hp_pct"]))
+        if (not hp or hp[0][0] != 0 or any(type(at) is not int or not 0 <= pct <= 100
+                                          or at >= base.content.timeline.duration for at, pct in hp)
+                or any(a[0] >= b[0] for a, b in zip(hp, hp[1:]))):
+            raise ValueError("Supply increasing battle milliseconds from zero and HP percentages from 0 to 100")
+        changes["_bishop_hp"] = hp
     if "applications" in recording:
         if "old_music_box" not in base.art_effects.equipped:
             raise ValueError("Equip Old Music Box before replaying applications")

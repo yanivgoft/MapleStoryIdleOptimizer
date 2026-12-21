@@ -454,7 +454,18 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                 # A cast must land before departure. Only the recipient
                 # window can run past W, never the companion rotation.
                 stop = min(remaining if r.get("timed_friend") else W, start + r["dur"])
-                intervals.append((start, stop))
+                if r.get("hp_trace"):
+                    from engine.common.timeline import hp_steps
+                    heal = r["id"] == "a1"
+                    steps = hp_steps(r["hp_trace"], round((s + start) * 1000),
+                                     round((s + stop) * 1000), 100 if heal else 200)
+                    for a, b, hp in steps:
+                        value = r["val"] * (int(hp >= 30) if heal else (hp // 10) / 10)
+                        lo, hi = a / 1000 - s, b / 1000 - s
+                        intervals.append((lo, hi, value))
+                        boundaries.update((lo, hi))
+                    continue
+                intervals.append((start, stop, r["val"]))
                 boundaries.update((start, stop))
             spans[r["id"]] = intervals
     moment = None
@@ -467,7 +478,7 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         if k == "stat":
             N = casts(r)
             if moment is not None and r["id"] in spans:
-                return r["val"] if any(a <= moment < b for a, b in spans[r["id"]]) else 0.
+                return next((value for a, b, value in spans[r["id"]] if a <= moment < b), 0.)
             up = _uptime(r, N, W)
             return r["val"] * up
         if k == "stack":

@@ -38,6 +38,23 @@ class Cast:
     amped: bool = False          # cast while Element Amplification was active (MP at / above its threshold): the cost already includes its increase
 
 
+def hp_steps(trace, start, stop, interval):
+    """Hold the last observed HP until the next check on this operation's clock."""
+    changes = {start: 100}
+    for at, pct in trace:
+        tick = start + max(0, (at - start + interval - 1) // interval) * interval
+        if tick < stop:
+            changes[tick] = pct
+    edges = sorted(changes) + [stop]
+    return [(a, b, changes[a]) for a, b in zip(edges, edges[1:]) if a < b]
+
+
+def bishop_haste(bishop):
+    start, stop, _ = bishop[:3]
+    trace = bishop[3] if len(bishop) > 3 else ()
+    return [(a, b, 2 * (hp // 10)) for a, b, hp in hp_steps(trace, start + 100, stop, 200)]
+
+
 def speed_at(base, windows, time):
     for start, end, bonus in windows:
         if start <= time < end:
@@ -86,7 +103,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     if bishop and pulse >= bishop[1]:
         pulse = end + 1
     if bishop and bishop[2] >= 3:
-        windows[806480] = (bishop[0] + 100, bishop[1], 20)
+        for index, span in enumerate(bishop_haste(bishop)):
+            windows[806480, index] = span
     while True:
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
@@ -430,6 +448,8 @@ class Timeline:
             self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
                                 if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
         self.bishop = inputs.get("_bishop")
+        if self.bishop and inputs.get("_bishop_hp"):
+            self.bishop = (*self.bishop[:3], inputs["_bishop_hp"])
         self.support_start = inputs.get("_support_start")
         self.support_skill, self.haste = inputs.get("_support_haste", (None, ()))
         self.icy = bool(self.capacity and "icy_soul_rock" in slots)
@@ -482,7 +502,7 @@ class Timeline:
             # Same state refreshes. active() yields it once during overlaps.
             self.effects["FinalDamage", 806460] = [(t, t + 5000, 8) for t in self.boosts]
         if self.bishop and self.bishop[2] >= 3:
-            self.effects["AttackSpeed", 806480] = [(self.bishop[0] + 100, self.bishop[1], 20)]
+            self.effects["AttackSpeed", 806480] = bishop_haste(self.bishop)
         self.speed_changes = sorted({time for (stat, _), spans in self.effects.items()
                                      if stat == "AttackSpeed" for start, end, _ in spans for time in (start, end)})
         for (stat, skill), spans in self.effects.items():
@@ -611,6 +631,8 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
                 if row["kind"] == "hit":
                     result.append(scheduled(dict(row, pct=1550, lines=1, atk=1), getattr(timeline, "motion", None), summon))
                     row = dict(row, id="pinpoint_second", pct=3450, lines=1, atk=1, action=0)
+        if choice == "Bishop" and len(getattr(timeline, "bishop", None) or ()) > 3 and key in ("a1", "p4_cd"):
+            row = dict(row, hp_trace=timeline.bishop[3])
         result.append(scheduled(row, getattr(timeline, "motion", None), summon))
     return result
 

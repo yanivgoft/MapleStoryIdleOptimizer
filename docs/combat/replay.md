@@ -78,3 +78,17 @@ Bishop ranked first in all ten delayed cases. Wind Archer trailed by
 second or third, 0.65–1.24% behind first. The gear and holds are hypotheses.
 The clip only shows Bishop. These results measure sensitivity to rotation
 and cannot establish a universal ranking or validate absolute damage.
+
+## Player HP with Bishop support
+
+In a World Boss recording with Bishop summoned, add a top-level field
+`"player_hp_pct": [[0, 100], [42000, 72], [46200, 29], [48000, 35]]`.
+This synthetic example uses battle milliseconds and the player's HP percent.
+Begin at zero. Each reading holds until the next observed change. Omission
+keeps the full-health assumption. Do not use the boss score bar.
+
+806420 checks the 30% threshold every 100 ms while Heal is active. At
+companion level 3 or higher, 806480 starts 100 ms after summon and uses
+200 ms samples for attack speed and critical damage. The replay assumes
+whole 10% HP steps. Only recipient effects change. The companion's own HP
+and the player's class-specific HP passives are independent of this trace.
