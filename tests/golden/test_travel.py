@@ -13,6 +13,20 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_rush_locks_variant_before_the_hit(self):
+        from engine.common.timeline import player_actions, rotate, timed_stuns
+        from engine.classes import dawn_warrior
+        inputs = dict(dawn_warrior.defaults("World Boss"), level=200, skill_cooldown_decrease=0)
+        actions = [a for a in player_actions("dawn_warrior", inputs) if a["id"] in (162020, 163030)]
+        # Cycle begins at 400 + 300 and expires at 700 + 19500.
+        # The impact is 100 ms after the activation, past expiry in both cases.
+        for start, duration in ((20199, 1.5), (20200, 1.0)):
+            casts = rotate(actions, 21000, 0, holds={163030: (start,)})
+            clock = SimpleNamespace(actions=actions, casts=casts, stuns={"SOLRUSH": "SOL_RUSH"})
+            stun, = timed_stuns(clock, [dict(id="SOLRUSH", typ="cast", dur=1.25)])
+            self.assertEqual(stun["t0"], (start + 100) / 1000)
+            self.assertEqual(stun["dur"], duration)
+
     def test_rush_stun_uses_the_hit_variant_before_resistance(self):
         from engine.classes import dawn_warrior
         for bonus, ignore, duration in ((0, 0, 470), (60, 0, 705), (0, 40, 1000), (60, 40, 1500)):
