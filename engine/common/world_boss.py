@@ -9,7 +9,11 @@ COOLDOWN = 35000
 WEAKNESS = 5000
 
 
-def schedules(hits, end, early=8000, late=10900):
+FIRST_CAST = (8000, 10900)
+CAST_CENTER = sum(FIRST_CAST) // 2
+
+
+def schedules(hits, end, early=FIRST_CAST[0], late=FIRST_CAST[1]):
     """Partition possible starts where the first eligible attack changes.
 
     Each range shares one dispel time. Keep the start range so the natural
@@ -106,7 +110,7 @@ class Golem:
             n = hi - lo + 1
             if not self.box:
                 return n
-            live = self.box.live_shifts(at, lo - 9450, hi - 9450)
+            live = self.box.live_shifts(at, lo - CAST_CENTER, hi - CAST_CENTER)
             return (n * base_attack + live * self.box.bonus) / average
 
         def active_mass(lo, hi, offset):

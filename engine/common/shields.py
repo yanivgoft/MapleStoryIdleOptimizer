@@ -71,6 +71,8 @@ def estimate(model, inputs):
             or "timeline_shield" in inputs or hasattr(ct.timeline, "shield_durations")
             or not {"flaming_lava", "peach_tree"}.intersection(model.art_effects.equipped)):
         return
+    # Chapter Boss finales have no normal phase. The dry rotation assumes
+    # all pre-dispel damage hits the shield from battle time zero.
     # Pin the already selected potion and hold plan. timeline_shield also stops recursion.
     probe = type(model)(dict(inputs, timeline_shield=0, _probe=True, typed_includes_artifacts=False))
     end = ct.timeline.duration

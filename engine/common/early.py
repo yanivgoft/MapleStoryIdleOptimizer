@@ -22,11 +22,16 @@ DAMAGE = {1: {12: 15, 19: 20, 26: 20},
 BOSS = {1: {}, 2: {47: 15}, 3: {71: 10, 84: 10}}
 
 
+def unlocked_basic(job, level):
+    from .timeline import PLAYERS
+    return max((a for a in reversed(PLAYERS.get(job, ())) if a["basic"] and a["unlock"] <= level),
+               key=lambda a: a["unlock"], default=None)
+
+
 def resolve(job, level, levels):
     if level >= 100 or factors.legacy_clamp_enabled():
         return None
-    from .timeline import PLAYERS
-    cast = next((a for a in reversed(PLAYERS[job]) if a["basic"] and a["unlock"] <= level), None)
+    cast = unlocked_basic(job, level)
     if not cast:
         return None
     # GetDamageR on NN1010 / NN2010 / NN3010 (Night Walker projectile children).

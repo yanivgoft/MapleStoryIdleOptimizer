@@ -4,14 +4,14 @@ from .factors import legacy_clamp_enabled
 
 def apply(content, job, level, inp):
     from ..data.stage_geometry import REACH, CAPS, STAGES, RUSHES
-    from .timeline import PLAYERS
+    from .early import unlocked_basic
     manual = inp.raw("max_enemies_hit")
     if manual is None:
         # Keep caller-owned inputs unchanged, including sensitivity and replay builds.
         inp.d = dict(inp.d, max_enemies_hit=999)
     if legacy_clamp_enabled():
         return
-    basic = next((a["id"] for a in reversed(PLAYERS[job]) if a["basic"] and a["unlock"] <= level), None)
+    basic = (unlocked_basic(job, level) or {}).get("id")
     if basic not in REACH:
         return
     mode = content.content_type
