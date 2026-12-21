@@ -263,7 +263,7 @@ Remaining averaged World Boss rows at level 200 include Hero combo-gated
 14020, Dark Knight Beholder and revenge, Shadower Meso and Blood Money,
 Buccaneer Assault Mode and serpent chains, Night Walker marks and double,
 Blaze Wizard lion/fox variants and Dawn Warrior Sol Rush variants.
-114080 is tied to Octopunch activation and 114090 requires Assault Mode.
+The next Buccaneer gap is Assault Mode and its conditional 114090 projectile.
 Keep unknown player HP separate from the infinite boss score meter.
 
 ### Dawn Warrior timing audit
@@ -334,3 +334,29 @@ reach (3500 or 4000 mm at the levels where Rush is available). It lacks
 the player's platform, facing and exact position. Subtracting 2900 mm
 would assume unobstructed motion and miss overshoots. Keep displacement
 out of damage and stun timing until those inputs can be reconstructed.
+
+### Buccaneer Sea Serpent’s Rage and Serpent Mark
+
+Passive 114080 unlocks at 117. OnActiveSkill checks 114020 with a 1000/1000
+chance. UseSkillImmediately dispatches triggers before AddSkillOperationToQueue
+(0xb470f70, 0xb470fb4, 0xb470ff8). The model starts the passive at activation.
+Operation 1 queues 400 ms without the speed-sync flag, then reserves damage
+for 500 ms. A funded Octopunch creates one two-line hit with an eight-target
+cap. The two additional boss-only Octopunch lines do not launch it again.
+A target removed between release and contact loses the reserved hit.
+
+Operation 2 targets operation 1's victims. State.json marks SerpentMark as
+Debuff with one stack and Override. CalculateFinalDurationMs calls
+CalcDurationWithStat at 0xb231514. That helper checks Buff at 0xb6ea20c
+and Debuff at 0xb6ea26c, then evaluates the stat gap at 0xb6ea2a0.
+Use five seconds before resistance. Breakthrough uses the modeled boss
+gap, giving 2350 ms at zero ignore. The pack loses the mark on phase change.
+The workbook retains historical buff-duration scaling for comparisons.
+
+For timed player hits, replace the mean in the existing monster damage
+bucket with the active value. Assume the applying hit precedes its mark.
+Companion and averaged rows use mean coverage. Individual pack deaths and
+hit ordering within one frame remain uncertain. Raging Serpent Assault
+still uses average Assault Mode uptime. Projectile 114090 has a 500 ms
+creation delay, a five-second lifetime and one-second ticks of 114091.
+Its trigger requires both a Rage attack and active Assault Mode.

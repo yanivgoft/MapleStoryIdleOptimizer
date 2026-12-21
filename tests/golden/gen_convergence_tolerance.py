@@ -35,7 +35,7 @@ TIMING_NOTES = {
     "bishop": "Big Bang has one damaging tick and Feather arrivals use per-target cooldowns.",
     "dark_knight": "Whole casts and buff startup affect the time left for basic attacks.",
     "marksman": "Bolt Surplus arrows share a cooldown and arrive after a queue.",
-    "buccaneer": "Whole casts change the number of attacks covered by timed buffs.",
+    "buccaneer": "Sea Serpent’s Rage arrives 900 ms after Octopunch activation and applies a target debuff.",
     "corsair": "Timed casts and delayed hits can miss the end of the fight.",
     "night_lord": "Mark consumption and Venom depend on eligible attacks per target.",
     "shadower": "Venom depends on eligible hits and Shadow Shifter follows incoming attacks.",

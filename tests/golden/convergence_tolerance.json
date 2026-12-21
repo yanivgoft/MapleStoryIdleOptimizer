@@ -587,65 +587,65 @@
    "job": "buccaneer",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9648,
+   "ratio": 0.9563,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Whole casts change the number of attacks covered by timed buffs."
+   "reason": "within 5 %: the two models agree Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.094,
+   "ratio": 1.0604,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.4%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +9.0%, HOOK_BOMBER +0.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts change the number of attacks covered by timed buffs."
+   "reason": "timed ABOVE Average by 6.0%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +12.0%, SEA_SERPENTS_RAGE -2.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.9775,
+   "ratio": 0.9968,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Whole casts change the number of attacks covered by timed buffs."
+   "reason": "within 5 %: the two models agree Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9135,
+   "ratio": 0.908,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 8.7%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE -6.8%, OCTOPUNCH -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts change the number of attacks covered by timed buffs."
+   "reason": "timed BELOW Average by 9.2%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE -5.7%, HOOK_BOMBER -2.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.9551,
+   "ratio": 0.965,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Whole casts change the number of attacks covered by timed buffs."
+   "reason": "within 5 %: the two models agree Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9211,
+   "ratio": 0.8948,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 7.9%; the rows that moved most (share of the Average Total DPS): HOOK_BOMBER -4.9%, OCTOPUNCH -2.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts change the number of attacks covered by timed buffs."
+   "reason": "timed BELOW Average by 10.5%; the rows that moved most (share of the Average Total DPS): HOOK_BOMBER -4.7%, OCTOPUNCH -3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.9543,
+   "ratio": 0.9535,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Whole casts change the number of attacks covered by timed buffs."
+   "reason": "within 5 %: the two models agree Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.91,
+   "ratio": 0.9,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 9.0%; the rows that moved most (share of the Average Total DPS): HOOK_BOMBER -6.2%, NAUTILUS_STRIKE -3.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts change the number of attacks covered by timed buffs."
+   "reason": "timed BELOW Average by 10.0%; the rows that moved most (share of the Average Total DPS): HOOK_BOMBER -5.7%, NAUTILUS_STRIKE -2.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "corsair",
@@ -2318,8 +2318,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1103,
-   "timed": 19.275,
+   "ratio": 1.107,
+   "timed": 19.218,
    "averaged": 17.36,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2330,8 +2330,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1545,
-   "timed": 4.715,
+   "ratio": 1.1611,
+   "timed": 4.742,
    "averaged": 4.085,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2342,8 +2342,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1246,
-   "timed": 10.613,
+   "ratio": 1.1127,
+   "timed": 10.501,
    "averaged": 9.437,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2354,8 +2354,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0397,
-   "timed": 11.137,
+   "ratio": 1.0457,
+   "timed": 11.202,
    "averaged": 10.712,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2366,8 +2366,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.2999,
-   "timed": 27.779,
+   "ratio": 1.3045,
+   "timed": 27.878,
    "averaged": 21.37,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2378,8 +2378,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0321,
-   "timed": 10.426,
+   "ratio": 1.0231,
+   "timed": 10.336,
    "averaged": 10.102,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2390,8 +2390,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.2971,
-   "timed": 26.213,
+   "ratio": 1.2562,
+   "timed": 25.387,
    "averaged": 20.209,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2402,8 +2402,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0472,
-   "timed": 6.174,
+   "ratio": 1.0379,
+   "timed": 6.12,
    "averaged": 5.896,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2414,8 +2414,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0482,
-   "timed": 6.911,
+   "ratio": 1.0631,
+   "timed": 7.009,
    "averaged": 6.593,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2426,8 +2426,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0778,
-   "timed": 5.668,
+   "ratio": 1.0678,
+   "timed": 5.615,
    "averaged": 5.258,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2438,8 +2438,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1459,
-   "timed": 17.837,
+   "ratio": 1.2026,
+   "timed": 18.72,
    "averaged": 15.566,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2450,8 +2450,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.081,
-   "timed": 20.553,
+   "ratio": 1.0879,
+   "timed": 20.685,
    "averaged": 19.013,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
