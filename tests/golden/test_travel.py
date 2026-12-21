@@ -9,6 +9,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_bolt_surplus_cooldown_and_queue(self):
+        from engine.common.passive import final_attack, targeted_passive
+        spec = targeted_passive("BOLT_SURPLUS", 84050, {"SNIPE": 1}, 1, .15, .1, 1, 1)
+        samples = []
+        final_attack({"SNIPE": {"id": 84020}}, {84020: [0, 50, 100, 200]}, 0, 300, 300,
+                     lambda at: 1, boss_samples=samples, **spec)
+        self.assertEqual([at for at, _ in samples], [100, 150, 200])
+        self.assertAlmostEqual(samples[1][1], .15 * .85)
+        self.assertAlmostEqual(samples[2][1], .15 * (1 - .15 * .85))
+
     def test_feather_refresh_gap(self):
         from engine.common.feather import rolls
         attacks = [(0, 1), (18000, 1), (18100, 2), (18300, 3), (18400, 3)]

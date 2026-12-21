@@ -470,6 +470,13 @@ class _Model(model_mod.ModelBase):
             bolt_surplus_pct = coeff_pct(bs["base"], bs["fidx"], True, bs["step"]) * (1 + gated(bs["gated"]) / 100)
             bolt_surplus_hd = self.hit_damage(bolt_surplus_pct, False)
             rate_bs = bs["chance"] * bolt_surplus_trigger_rate * bolt_surplus_hits
+            # 84050 rolls on the two arrow skills with a shared 100 ms ICD.
+            from ..common.passive import targeted_passive
+            targets = {"EMPOWERED_PIERCING_ARROW": epa_targets, "SNIPE": 1}
+            rate = bs["chance"] * bolt_surplus_trigger_rate
+            self.timed_passives = {"BOLT_SURPLUS": targeted_passive(
+                "BOLT_SURPLUS", 84050, targets, self.fight.max_enemies_hit,
+                bs["chance"], .1, rate, rate)}
             bolt_surplus_dps = self.branch_blend("BOLT_SURPLUS", rate_bs, rate_bs, bolt_surplus_hd, 0, 0, bolt_surplus_targets)
         else:
             bolt_surplus_dps = 0.0
