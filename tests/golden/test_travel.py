@@ -9,6 +9,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_feather_masteries(self):
+        from engine.classes import bishop
+        from engine.common.factors import legacy_clamp
+        with legacy_clamp(False):
+            for level in (63, 77, 78, 93, 94, 104):
+                m = bishop.model(dict(bishop.defaults("World Boss"), level=level, timeline_hold=()))
+                first, second, _, _, volley = m.feather_rules
+                self.assertEqual((first, second, volley), (.15, .45 if level >= 78 else .35, level >= 94))
+                self.assertEqual(m.triumph_feather["hits"], 3 if level >= 104 else 2)
+
     def test_bishop_child_contacts(self):
         from engine.classes import bishop
         m = bishop.model(dict(bishop.defaults("World Boss"), level=150, timeline_hold=(), _probe=True))

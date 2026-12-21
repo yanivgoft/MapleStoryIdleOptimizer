@@ -465,15 +465,16 @@ class _Model(model_mod.ModelBase):
             tf = D.TRIUMPH_FEATHER
             tf_mastery = gated(tf["mastery"])
             tf_hd = self.hit_damage(self.coeff_pct(tf["base"], tf["fidx"], True, tf["job_step"]), False, dict(mastery=tf_mastery), "TRIUMPH_FEATHER")
-            p1 = self.tier(tf["p1"])
+            from ..common.factors import legacy_clamp_enabled
+            legacy = legacy_clamp_enabled()
+            p1 = self.tier(tf["p1"]) if legacy else 15
             d1 = fight.eff_duration(tf["d1"])       # the angel-power window is a timed effect: Buff Duration Increase applies (precedent: Hero / Night Lord proc windows)
             tf_cd = eff_cooldown(tf["cooldown"], True)
-            p2 = tf["p2"]
-            icd2 = self.tier(tf["icd2"])        # the feathers' 1 s activation limit; removed from Lv94 (mastery "Harnessing")
+            p2 = tf["p2"] + (10 if not legacy and level >= 78 else 0)
+            icd2 = self.tier(tf["icd2"]) if legacy else 1
+            self.feather_rules = (p1 / 100, p2 / 100, round(tf_cd * 1000), round(d1 * 1000), level >= 94)
 
-            # Both stages roll "When attacking, X% chance" once per ATTACK per ENEMY HIT: an action that hits N enemies triggers a stage with
-            # q = 1-(1-c)^N.  Action stream = Big Bang (6+bti targets) + every action-slot cast; only Angel Ray / Genesis casts hit a known enemy count,
-            # every other cast (buffs, Bahamut's summon cast) is a single roll.  Rates are per branch (boss/PvP: N=1; normal: N=min(targets, cap)).
+            # Legacy spreadsheet fixtures also count non-damaging action slots.
             def tf_hit_rate(k):
                 if not (SKILLS[k]["costs_action"] and unlocked(k)):
                     return 0.0
@@ -482,13 +483,15 @@ class _Model(model_mod.ModelBase):
             def tf_x(chance, normal_branch, linear=False):
                 def q(targets):
                     n = fight.cap_targets(targets) if (normal_branch and monster_type != "pvp") else 1
-                    # with an activation limit only "at least one of the N rolls succeeds" matters; without one (stage 2 from Lv94) every successful roll activates the feathers:
-                    # N x chance (the rule of the other no-limit procs, Toxic Venom / Bolt Surplus)
                     return n * chance if linear else dmg.q_roll(chance, n)
                 hit_rates = {k: tf_hit_rate(k) for k in ("ANGEL_RAY", "GENESIS")}
                 x = big_bang_per_second * q(self.basic_targets(6) + self.basic_attack_target_increase)
-                x += (cast_rate - sum(hit_rates.values())) * chance
-                x += sum(rt * q(self.normal_targets[k]) for k, rt in hit_rates.items())
+                if legacy:
+                    x += (cast_rate - sum(hit_rates.values())) * chance
+                else:
+                    hit_rates["ANGEL_RAY"] *= 3
+                    hit_rates["BAHAMUT"] = tf_hit_rate("BAHAMUT") * 7
+                x += sum(rt * q(self.normal_targets.get(k, 1)) for k, rt in hit_rates.items())
                 return x
 
             def tf_branch_rate(normal_branch):
@@ -499,6 +502,15 @@ class _Model(model_mod.ModelBase):
                     on = (x1 * d1) / (1 + x1 * tf_cd)
                 else:
                     on = (x1 * tf_cd + 1 - math.exp(-x1 * (d1 - tf_cd))) / (1 + x1 * tf_cd)
+                if not legacy:
+                    # 63051 locks each struck target independently. Approximate
+                    # an even distribution in Average. 63052 fires once per grant.
+                    n = max(1, self.enemies_hit("BIG_BANG")) if normal_branch else 1
+                    rate = tf_x(p2 / 100, normal_branch, linear=True)
+                    direct = on * rate / (1 + rate / n)
+                    volley = x1 / (1 + x1 * tf_cd) if level >= 94 else 0
+                    width = max(1, self.enemies_hit("TRIUMPH_FEATHER")) if normal_branch else 1
+                    return direct / width + volley
                 return on * x2 / (1 + icd2 * x2)
 
             tf_targets = self.tier(tf["targets"])
