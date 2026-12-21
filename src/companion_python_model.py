@@ -621,6 +621,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
     def groups_for(grp):
         return (grp, "b")
 
+    basic_delta = skill_delta = 0.
+    for buff in h.get("linked_buffs", {}).values():
+        delta = buff.active(round(s * 1000)) - buff.uptime
+        basic_delta += buff.basic * delta
+        skill_delta += buff.skill_damage * delta
+
     def ratios(grp, branch):
         gr = groups_for(grp)
         fd = math.exp(stat_sum("fd", gr, ba=ba, atkc=atkc, fd_log=True))
@@ -654,6 +660,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         sdR = (1 + (h["sd"] + stat_sum("skill_dmg", gr, ba=ba, atkc=atkc)) / 100) / (1 + h["sd"] / 100)
         bdR = (1 + (h["bad"] + stat_sum("bad", gr, ba=ba, atkc=atkc)) / 100) / (1 + h["bad"] / 100)
         asd = stat_sum("as", gr, ba=ba, atkc=atkc)
+        if grp == "c":
+            sdR += skill_delta / (100 + h["sd"])
+            bdR += basic_delta / (100 + h["bad"])
         return dict(fdR=fdR, atk=atk, crR=crR, mxR=mxR, dfR=dfR, tkR=tkR, pcR=pcR, sdR=sdR, bdR=bdR, asd=asd)
 
     out = {}

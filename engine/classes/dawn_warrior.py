@@ -507,6 +507,7 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.ec_ba_avg          # Equinox Mastery's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket
+            comp_mod.linked_buff(comp_host, 162020, eff_duration(ec_dur), ec_up, basic=self.ec_ba_full)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

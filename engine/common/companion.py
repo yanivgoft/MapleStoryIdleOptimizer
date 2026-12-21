@@ -1,6 +1,7 @@
 """Companion plumbing shared by every class: the neutral 'stub' host used to probe a companion's stun windows, and the choice/level
 normalisation.  The companion's own rules and kits stay in ``src/companion_python_model.py`` / ``src/companion_kits.py`` (single
 source of truth, imported through the ``engine._src`` shim)."""
+from dataclasses import dataclass
 from .. import _src  # noqa: F401  (puts src/ on sys.path)
 import companion_kits as ck  # noqa: E402
 import companion_python_model as cpm  # noqa: E402
@@ -14,6 +15,28 @@ from .damage import defense_reduction, crit_probability  # noqa: E402
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
 EARLIEST_SUMMON = 6.0         # a companion can be summoned 6 s into a fight at the earliest (user, 2026-12-14; the workbooks assumed 7 s)
+
+
+@dataclass(frozen=True)
+class LinkedBuff:
+    starts: tuple
+    duration: int
+    uptime: float
+    basic: float
+    skill_damage: float
+
+    def active(self, at):
+        return any(start <= at < start + self.duration for start in self.starts)
+
+
+def linked_buff(host, skill, duration, uptime, *, basic=0., skill_damage=0.):
+    """Replace the leader unit's average contribution at each candidate summon."""
+    timeline = host.get("timeline")
+    if not timeline or legacy_clamp_enabled():
+        return
+    starts = tuple(c.events[0] for c in timeline.casts if c.skill == skill and c.events)
+    host.setdefault("linked_buffs", {})[skill] = LinkedBuff(
+        starts, round(duration * 1000), uptime, basic, skill_damage)
 
 
 def linked_attack(player_level, companion_level):

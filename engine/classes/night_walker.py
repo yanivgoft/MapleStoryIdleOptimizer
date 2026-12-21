@@ -562,6 +562,7 @@ class _Model(model_mod.ModelBase):
                 cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate, cd_total=self.crit_damage + self.crit_damage_bonus,
                 def_pen=self.def_pen_eff, taken_bucket=self.art_joint_damage, pst=pst)
             comp_host["bad"] = comp_host["bad"] + self.sd_ba_avg          # Shadow Double's Basic Attack Damage (time-averaged) belongs to the basic-attack bucket the unit carries
+            comp_mod.linked_buff(comp_host, 133020, eff_duration(sd_dur), sd_up, basic=self.sd_ba_full)
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = self.player_dps + self.companion_dps

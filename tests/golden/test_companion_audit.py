@@ -182,6 +182,29 @@ class CompanionAudit(unittest.TestCase):
         self.assertEqual(half_hp_clock(20, damage, 75000)(6, 30, 1e18), 75)
         self.assertLess(half_hp_clock(19, damage, 75000)(6, 30, 1e18), 1)
 
+    def test_linked_source_buckets_follow_casts(self):
+        from engine.classes import night_walker, dawn_warrior, blaze_wizard
+        from engine.common.companion import run
+        for job, skill, duration in ((night_walker, 133020, 19500), (dawn_warrior, 162020, 19500),
+                                     (blaze_wizard, 151020, 18000)):
+            with self.subTest(job=job.CLASS_ID):
+                m = job.model(dict(job.defaults("World Boss"), level=200, timeline_hold=(), timeline_potion=80,
+                                   companion_choice="Bishop", companion_level=2, timeline_summon=8, _no_sweet_spot=True))
+                host = m.comp_host
+                buff = host["linked_buffs"][skill]
+                self.assertGreater(buff.basic, 0)
+                self.assertEqual(buff.skill_damage, 15 if skill == 151020 else 0)
+                end = buff.starts[0] + duration
+                self.assertTrue(buff.active(end - 1))
+                self.assertFalse(buff.active(end))
+                self.assertTrue(buff.active(buff.starts[1]))
+                for at in (8, 25):
+                    def own(h):
+                        return run(h, "Bishop", 2, 0, pin=(at, 0))["own_boss_dps"]
+                    avg = own(dict(host, linked_buffs={}))
+                    self.assertGreater(avg, 0)
+                    self.assertEqual(own(host) > avg, at == 8)
+
     def test_linked_attack(self):
         self.assertEqual(linked_attack(50, 1), .3)
         self.assertEqual(linked_attack(99, 2), .633)
