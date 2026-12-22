@@ -44,6 +44,7 @@ class Field(unittest.TestCase):
         f = Motion(3000, 4000, 0, 0, waves=((0,1000,1000),),
                    bounds=(-1000,2000), pack_stops=((100,600,1),)).populate([(0,1000,3,0)])
         self.assertEqual(len(f.slots), 3)
+        self.assertEqual(len(f.tracks), 1)
         self.assertTrue(f.closest(2499))
         self.assertIsNone(f.closest(2500))
 

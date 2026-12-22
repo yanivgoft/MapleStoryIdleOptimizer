@@ -1,5 +1,6 @@
 """Estimated horizontal target distance at release, independent of cast clocks."""
 from dataclasses import dataclass, replace
+from functools import cached_property
 from ..data.dashes import DASHES
 from ..data.lanes import INDEX, LAYOUTS
 
@@ -78,10 +79,29 @@ class Motion:
             return False
         return not (target.speed and self.bounds and self.position(target, at) <= self.bounds[0])
 
+    @cached_property
+    def tracks(self):
+        # Colocated slots have identical geometry until one dies. Preserve
+        # the first identity, splitting tracks again on a recorded removal.
+        unique = {}
+        for t in self.slots:
+            unique.setdefault((t.born, t.x, t.speed, t.removed), t)
+        return tuple(unique.values())
+
     def closest(self, at, origin=None):
+        if self.split and at >= self.split:
+            return None
         x = self.player(at) if origin is None else origin
-        return min((t for t in self.slots if self.live(t, at)),
-                   key=lambda t: abs(self.position(t, at)-x), default=None)
+        result, distance = None, float("inf")
+        for t in self.tracks:
+            if at < t.born or (t.removed is not None and at >= t.removed):
+                continue
+            pos = self.position(t, at)
+            if t.speed and self.bounds and pos <= self.bounds[0]:
+                continue
+            if abs(pos-x) < distance:
+                result, distance = t, abs(pos-x)
+        return result
 
     def overlaps(self, at, center, front, back=None, facing=1):
         """Horizontal contact at a fixed world position, allowing new arrivals."""
@@ -89,12 +109,11 @@ class Motion:
         def inside(x):
             return -back <= (x-center)*facing <= front
         if self.tracks_pack(at):
-            return any(self.live(t, at) and inside(self.position(t, at)) for t in self.slots)
+            return any(self.live(t, at) and inside(self.position(t, at)) for t in self.tracks)
         return inside(self.target(at))
 
     def tracks_pack(self, at):
         return bool(self.slots) and (self.farming or at < self.split)
-
 
     def player(self, at):
         for start, duration, x, delta in reversed(self.moves):
