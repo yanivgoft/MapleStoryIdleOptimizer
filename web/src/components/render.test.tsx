@@ -50,7 +50,7 @@ describe("render smoke (server-side), FP-Mage", () => {
     expect(html).not.toMatch(/<small[^>]*>[^<]*\(0 - 100\)/);
     expect(html).not.toContain("Range 0");
     expect(html).toMatch(/id="f-level"[^>]*min="1"[^>]*max="300"/);
-    expect(form("fp_mage", "Chapter Hunt")).toContain("999 = no limit");           // special value: visible line
+    expect(form("fp_mage", "Chapter Hunt")).not.toContain("999 = no limit");
     expect(form("fp_mage", "Chapter Hunt")).toContain("Like 28-9");                // format: visible line
   });
   it("no help line under any field of any class except the few unguessable ones (printed per class)", () => {
@@ -86,7 +86,7 @@ describe("render smoke, every class", () => {
       const html = form(id, ct);
       for (const f of c.schema.fields) {
         if (f.computed) continue;
-        if (f.hidden) { expect(html, `${id}/${ct}/${f.key}`).not.toContain(`for="f-${f.key}"`); continue; }     // hidden fields (the rotation model) are never shown
+        if (f.hidden || ["first_down", "exp_extensions", "incoming_hit_rate", "max_enemies_hit"].includes(f.key)) { expect(html, `${id}/${ct}/${f.key}`).not.toContain(`for="f-${f.key}"`); continue; }     // hidden fields (the rotation model) are never shown
         const applicable = f.applicable === null || f.applicable.includes(ct);
         if (applicable && f.key !== "content_type" && f.key !== "companion_level") expect(html, `${id}/${ct}/${f.key}`).toContain(`for="f-${f.key}"`);
         if (f.key === "companion_level") expect(html, `${id}/${ct}/${f.key}`).not.toContain('for="f-companion_level"'); // read-only line: the level lives on the Companions tab
@@ -103,7 +103,7 @@ describe("render smoke, every class", () => {
     const main = c.schema.stat_identity.main;
     expect(html).toContain(`Flat ${main}`);
     expect(html).toContain(`${main} %`);
-    if (id === "night_lord" || id === "shadower") expect(html).toContain("Incoming Hit Rate");
+    expect(html).not.toContain("Incoming Hit Rate");
     if (id === "bishop" || id === "dark_knight") expect(html).toContain("Defense %");
     expect(html).toContain("Defense");
   });

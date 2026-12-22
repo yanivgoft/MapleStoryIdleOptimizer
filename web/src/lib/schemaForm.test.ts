@@ -8,6 +8,7 @@ import {
   splitErrors, switchContentType, unitSuffix, visibleGroups,
 } from "./schemaForm";
 
+const automatic = ["first_down", "exp_extensions", "incoming_hit_rate", "max_enemies_hit"];
 const fp = fixtureFor("fp_mage");
 const schema = fp.schema;
 const defaults = fp.defaults;
@@ -33,7 +34,7 @@ describe("grouping and applicability", () => {
     expect(wb).not.toContain("boss_normal_weight_choice");
     const bt = visibleGroups(groupFields(schema), "Breakthrough").flatMap((g) => g.fields.map((f) => f.key));
     expect(bt).toContain("boss_normal_weight_choice");
-    expect(bt).toContain("max_enemies_hit");
+    expect(bt).not.toContain("max_enemies_hit");
   });
 });
 
@@ -210,7 +211,7 @@ describe.each(ALL.map((c) => [c.info.id, c] as const))("every class: %s", (_id, 
   it("form groups cover every editable field exactly once, sections in the fixed order", () => {
     const groups = groupFields(sch);
     const keys = groups.flatMap((g) => g.fields.map((f) => f.key));
-    expect(keys.sort()).toEqual(sch.fields.filter((f) => !f.computed && !f.hidden).map((f) => f.key).sort());
+    expect(keys.sort()).toEqual(sch.fields.filter((f) => !f.computed && !f.hidden && !automatic.includes(f.key)).map((f) => f.key).sort());
     const rank = (n: string) => GROUP_ORDER.indexOf(n);
     const known = groups.map((g) => rank(g.name)).filter((r) => r >= 0);
     expect(known).toEqual([...known].sort((a, b) => a - b));
@@ -231,13 +232,13 @@ describe.each(ALL.map((c) => [c.info.id, c] as const))("every class: %s", (_id, 
       expect(keys).toEqual(Object.keys(c.defaults[ct]).sort());
     }
   });
-  it("sample inputs load into the form state and come back out unchanged", () => {
+  it("sample inputs round-trip except for automatic encounter estimates", () => {
     const ct = String(c.sampleInputs.content_type);
     const s = initialState(sch, c.sampleInputs, ct);
     const out = buildInputs(sch, s);
     for (const [k, v] of Object.entries(c.sampleInputs)) {
       const f = sch.fields.find((x) => x.key === k)!;
-      expect(out[k], k).toEqual(isApplicable(f, ct) ? v : null);
+      expect(out[k], k).toEqual(automatic.includes(k) ? c.defaults[ct][k] : isApplicable(f, ct) ? v : null);
     }
   });
   it("only level and companion level are shared across content types", () => {
@@ -445,4 +446,18 @@ describe("legacy rotation mode names", () => {
       expect(state.perContent[ct].timeline_mode).toBe("Timeline");
     }
   });
+});
+
+it("uses encounter defaults even for old manual overrides", () => {
+  const { schema, defaults } = fixtureFor("night_lord");
+  for (const [ct, key, expected] of [
+    ["World Boss", "first_down", 24], ["Enhancement Dungeon", "first_down", 21],
+    ["EXP Dungeon", "exp_extensions", "5"], ["World Boss", "incoming_hit_rate", null],
+    ["Breakthrough", "max_enemies_hit", null],
+  ] as const) {
+    const state = initialState(schema, defaults[ct], ct);
+    state.perContent[ct][key] = 2;
+    expect(buildInputs(schema, state)[key]).toBe(expected);
+    expect(state.perContent[ct][key]).toBe(2);
+  }
 });

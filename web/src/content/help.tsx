@@ -247,10 +247,10 @@ export const CONVENTIONS: HelpSection = {
 export const LIMITATIONS: ReactNode[] = [
   <>
     <strong>MP and cast timing.</strong> Your DPS and equipment comparisons use individual casts (a timeline) in every fixed-length fight.
-    Older profiles may have saved 999 enemies or 1 incoming hit per second. Clear those fields to use automatic estimates. Keep the values if you chose them yourself.
+    The calculator estimates enemies in range and incoming hits. It assumes the first knockdown starts 24 seconds into World Boss and 21 seconds into Enhancement Dungeon. World Boss repeats it 35 seconds later if time allows.
     Enter your Total MP, the MP % of your equipment and your MP recovery per second. Total MP is required: until you type yours a typical placeholder is used and the result says so. Icy Soul Rock's crit damage bonuses follow your simulated MP. You start full and an MP potion (full restore, 12 s cooldown) is used
     at the best moment. The MP sweet spot under the Total DPS is the Total MP after which more MP adds no DPS.
-    Scored rotation shows the times used in your result as a COUNTDOWN, like the timer in the game (in EXP Dungeon each selected time extension adds 4 s to 22 s, up to 42 s with all five kills). It also says which skills can stay on full auto and which have to be set to manual: a skill whose cast the plan holds later, or puts in a set order, is cast by hand; the rest fire as soon as they are ready. The companion always casts by itself.
+    Scored rotation shows the times used in your result as a COUNTDOWN, like the timer in the game (EXP Dungeon assumes all five bonus kills for a total of 42 seconds). It also says which skills can stay on full auto and which have to be set to manual: a skill whose cast the plan holds later, or puts in a set order, is cast by hand; the rest fire as soon as they are ready. The companion always casts by itself.
     Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt averages a long steady state of the same rotation.
   </>,
   <>

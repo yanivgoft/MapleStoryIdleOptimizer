@@ -6,6 +6,10 @@ import { clampToMax } from "./clampOnLoad";
 
 export { getCompanionChoice } from "./companions";
 
+// Older profiles and workbook imports can still carry manual estimates.
+// Always send the content default so a hidden override cannot change DPS.
+const AUTOMATIC = new Set(["first_down", "exp_extensions", "incoming_hit_rate", "max_enemies_hit"]);
+
 export interface FieldGroup {
   name: string;
   fields: Field[];
@@ -31,7 +35,7 @@ export function groupOf(field: Field): string {
 export function groupFields(schema: ClassSchema): FieldGroup[] {
   const groups: FieldGroup[] = [];
   for (const f of schema.fields) {
-    if (f.computed || f.hidden) continue;
+    if (f.computed || f.hidden || AUTOMATIC.has(f.key)) continue;
     const name = groupOf(f);
     let g = groups.find((x) => x.name === name);
     if (!g) groups.push((g = { name, fields: [] }));
@@ -185,7 +189,8 @@ export function buildInputs(schema: ClassSchema, state: FormState): Record<strin
   const out: Record<string, unknown> = {};
   for (const f of schema.fields) {
     if (f.computed) continue;
-    out[f.key] = isApplicable(f, state.contentType) ? getValue(state, f) : null;
+    out[f.key] = AUTOMATIC.has(f.key) ? defaultFor(f, state.contentType)
+      : isApplicable(f, state.contentType) ? getValue(state, f) : null;
   }
   out.content_type = state.contentType;
   // the chosen companion's level comes from the Companions tab's table (the schema's `companion_level` is filled from it; a companion that is not owned is "None")
