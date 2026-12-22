@@ -1,0 +1,38 @@
+"""Compare the saved FP Mage setup with one extra basic target. Output CSV."""
+import argparse
+import csv
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from engine.classes import fp_mage
+from engine.data.rush_hp import STAGES
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stages", nargs="*", help="chapter-part, default all recovered stages")
+    parser.add_argument("--plan", action="store_true", help="allow placement and potion search")
+    args = parser.parse_args()
+    preset = json.loads((ROOT / "tests/golden/fp_mage_owner_world_boss_inputs.json").read_text())
+    for key in ("timeline_hold", "timeline_potion", "timeline_summon", "max_enemies_hit"):
+        preset.pop(key, None)
+    if not args.plan:
+        preset.update(timeline_hold=(), timeline_potion=None, timeline_summon=6)
+    writer = csv.writer(sys.stdout)
+    labels = ["Killed", "Escaped", "Basic contacts", "HP removed percent"]
+    writer.writerow(["Stage", *labels, *(k + " +1" for k in labels)])
+
+    def values(row):
+        return row["killed"], row["escaped"], row["basic_hits"], round(row["removed_fraction"] * 100, 4)
+
+    for stage in args.stages or [f"{c}-{p}" for c, p in STAGES]:
+        data = dict(preset, content_type="Breakthrough", chapter_stage=stage, _no_sweet_spot=True)
+        replay = fp_mage.compute(data)["timeline"]["rush_replay"]
+        writer.writerow(["Stage " + stage, *values(replay), *values(replay["plus_one"])])
+
+
+if __name__ == "__main__":
+    main()

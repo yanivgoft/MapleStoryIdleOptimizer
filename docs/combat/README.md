@@ -8,6 +8,7 @@ Start with the symptom. Each guide links to the implementation, evidence or test
 | How do I compare a recorded debuff or shield break? | [Encounter replay](replay.md) |
 | Why did a single hit change? | [Damage, defence and crits](damage.md) |
 | How do I change a skill or check level scaling? | [Class models and growth](classes.md) |
+| How many monsters does one extra basic target help defeat? | [Breakthrough replay](breakthrough.md) |
 | When does the boss arrive or become vulnerable? | [Encounter phases, stuns and KO](encounters.md) |
 | Why was a skill skipped or delayed? | [Cast order, cooldowns and MP](rotation.md) |
 | Can FP Mage and Blaze Wizard land four stuns? | [Companion summons](companions.md) |
