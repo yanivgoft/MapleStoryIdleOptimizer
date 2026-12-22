@@ -1,5 +1,5 @@
 // Types mirroring the engine's JSON (see src/fixtures/*.json, dumped from engine/classes/fp_mage.py).
-import type { CubesState } from "./lib/cubes";
+import type { CubeTrack, CubesState } from "./lib/cubes";
 import type { EquipState } from "./lib/equipment";
 import type { PotentialsState } from "./lib/artifactPotentials";
 import type { CompanionsState } from "./lib/companions";
@@ -190,6 +190,7 @@ export interface FormState {
   companions?: CompanionsState;
   // cube tabs (saved with the profile; absent in profiles saved before they existed)
   cubes?: CubesState; // PotentialCubes sheet: rarity / pity / 3 lines per (slot, potential type)
+  cubeTrack?: CubeTrack; // Cubes tab: which roll track(s) Calculate covers ("Potential" when absent; an unknown value is repaired on load, lib/profiles.ts)
   equipment?: EquipState; // Equipment Compare: current vs new equip
   /** LEGACY (profiles saved before the Artifacts table): per-artifact potential lines; migrated into `artifacts` by normalizeState and dropped */
   potentials?: PotentialsState;

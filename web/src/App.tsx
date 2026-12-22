@@ -20,7 +20,7 @@ import { CompanionsPanel } from "./components/CompanionsPanel";
 import { HelpPanel } from "./components/HelpPanel";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { useCubesMeta } from "./lib/useLive";
-import { linesTotal } from "./lib/cubes";
+import { linesTotal, normalizeCubeTrack } from "./lib/cubes";
 import { CLOUD_ENABLED } from "./lib/cloud/config";
 import { noteLastProfile } from "./lib/cloud/bridge";
 import { COMPANION_SECTION_ID, EQUIPPED_SECTION_ID, artifactStarsExtra, artifactsAvailable } from "./lib/artifacts";
@@ -405,6 +405,8 @@ export default function App() {
               metaStatus={cubesMetaStatus}
               state={state.cubes}
               onState={(cubes) => setState((s) => (s ? { ...s, cubes } : s))}
+              track={normalizeCubeTrack(state.cubeTrack)}
+              onTrack={(cubeTrack) => setState((s) => (s ? { ...s, cubeTrack } : s))}
             />
           )}
         </Panel>

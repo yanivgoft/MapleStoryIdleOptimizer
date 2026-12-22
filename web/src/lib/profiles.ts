@@ -1,5 +1,5 @@
 import type { FormState, Profile } from "../types";
-import { normalizeCubesState } from "./cubes";
+import { normalizeCubeTrack, normalizeCubesState } from "./cubes";
 import { normalizeEquip } from "./equipment";
 import { normalizePotentials } from "./artifactPotentials";
 import { normalizeCompanions } from "./companions";
@@ -61,7 +61,7 @@ export function isProfile(x: unknown): x is Profile {
  *  equipped slots `[{key, star}]` + a separate `potentials` state, saved before the table).  Here the state is only made well-formed; the OLD shape is kept
  *  as it is (a cleaned list) and migrated, with the engine's schema at hand, by `normalizeState` (lib/schemaForm.ts -> `normalizeArtifacts`). */
 export function withArtifacts(p: Profile): Profile {
-  const st = p.state as { artifacts?: unknown; cubes?: unknown; equipment?: unknown; potentials?: unknown; companions?: unknown; equippedArtifacts?: unknown };
+  const st = p.state as { artifacts?: unknown; cubes?: unknown; cubeTrack?: unknown; equipment?: unknown; potentials?: unknown; companions?: unknown; equippedArtifacts?: unknown };
   const raw = st.artifacts;
   let artifacts: unknown;
   if (Array.isArray(raw)) {
@@ -72,7 +72,7 @@ export function withArtifacts(p: Profile): Profile {
     artifacts = Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([k, v]) => /^[a-z0-9_]+$/.test(k) && !!v && typeof v === "object" && !Array.isArray(v)));
   } else artifacts = {};
   // cube tabs' data is optional too (profiles saved before they existed); present ones are made well-formed
-  const extra: Pick<FormState, "cubes" | "equipment" | "potentials" | "companions" | "equippedArtifacts"> = {};
+  const extra: Pick<FormState, "cubes" | "cubeTrack" | "equipment" | "potentials" | "companions" | "equippedArtifacts"> = {};
   // equipped artifacts per content type: kept when well-formed; anything else is dropped so that normalizeState migrates from the old global flags
   if (isObj(st.equippedArtifacts)) {
     extra.equippedArtifacts = Object.fromEntries(
@@ -82,6 +82,7 @@ export function withArtifacts(p: Profile): Profile {
   // Companions tab data; profiles saved before it have none (normalizeState then migrates the old shared companion level)
   if (st.companions !== undefined) extra.companions = normalizeCompanions(st.companions);
   if (st.cubes !== undefined) extra.cubes = normalizeCubesState(st.cubes);
+  if (st.cubeTrack !== undefined) extra.cubeTrack = normalizeCubeTrack(st.cubeTrack);          // the track the Cubes tab calculates; anything unknown is the default
   if (st.equipment !== undefined) extra.equipment = normalizeEquip(st.equipment);
   // legacy: the old Artifact-potentials state only matters as long as the artifacts are still the old slots list (normalizeState migrates and drops it)
   if (st.potentials !== undefined && Array.isArray(raw)) extra.potentials = normalizePotentials(st.potentials);
