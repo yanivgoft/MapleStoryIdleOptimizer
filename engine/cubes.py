@@ -39,6 +39,9 @@ import bisect
 import itertools
 import json
 import math
+import threading
+from array import array
+from collections import OrderedDict
 from pathlib import Path
 
 from . import line_pricing as LP
@@ -52,6 +55,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CUBE_DATA_JSON = REPO_ROOT / "data" / "cube_potential_data.json"
 
 MAX_CUBES = 1000
+CORE_CACHE_MAX = 256           # roll distributions (G values + probabilities) kept per pricing, least recently used first
 CUBE_MILESTONES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500, 1000]
 RARITY_ORDER = ["normal", "rare", "epic", "unique", "legendary", "mystic"]
 POTENTIAL_TYPES = ("Potential", "Bonus Potential")
@@ -387,6 +391,8 @@ class Pricing:
         self.exact = dict(exact or {})
         self.line_curves = None if line_curves is None else dict(line_curves)
         self.runner = runner
+        self.shared_lock = threading.Lock()
+        self.shared = {}                 # lines mode: the G distributions (``CubeModel._lines_core``) and counters shared by every ``CubeModel`` built on this pricing (the web's chunked requests, both tracks)
         self.cdr_points = None
         if cdr_table:
             pts = {float(x): float(t) for x, t in cdr_table}
@@ -433,6 +439,10 @@ class CubeModel:
         self.notes = set()
         self._dist_cache = {}
         self._prep_cache = {}
+        # the G distributions of lines mode (``_lines_core``) depend on the pricing only: shared by every model of it (the web's next 3-row chunk, the other track).  Compact (two ``array('d')``
+        # per entry, ~24 KB) and bounded (``CORE_CACHE_MAX``): the derived tables (scaled values, tails) are cheap and stay per model.
+        self._core_cache = self.pricing.shared.setdefault("core", OrderedDict()) if self.lines_mode else OrderedDict()
+        self.stats = self.pricing.shared.setdefault("counters", {"enumerations": 0, "core_hits": 0, "core_misses": 0}) if self.lines_mode else {"enumerations": 0, "core_hits": 0, "core_misses": 0}
 
     # ---- pricing of lines -------------------------------------------------------------------------------------------------
     def dps_per_unit(self, stat):
@@ -680,8 +690,45 @@ class CubeModel:
 
     def _lines_distribution(self, rarity, slot, bases):
         """``roll_distribution`` of lines mode: one roll's value = scale x (G - 1) over the full line1 x line2 x line3 enumeration.  Lines on distinct stat groups multiply their
-        precomputed single-line factors; lines sharing a group (same stat, or the min / max pair) go through ``lines_factor``."""
+        precomputed single-line factors; lines sharing a group (same stat, or the min / max pair) go through ``lines_factor``.  The enumeration is of G alone (``_lines_core``, memoised
+        per roll pool and per base state of the stats in it - the DPS scale does not enter): rows of one rarity whose slots roll the same lines and whose base states coincide share it."""
         scale = bases.get("_scale", self.pricing.baseline_dps)
+        fvalues, probs = self._lines_core(rarity, slot, bases)
+        values, weights = [], []
+        for f, p in zip(fvalues, probs):
+            v = scale * (f - 1.0)
+            if values and v == values[-1]:
+                weights[-1] += p
+            else:
+                values.append(v)
+                weights.append(p)
+        cdf = list(itertools.accumulate(weights))
+        cdf[-1] = 1.0
+        return values, cdf
+
+    def _core_key(self, pools, slot, bases):
+        """(pool signature, the bases of exactly the stat groups the pool can roll)."""
+        relevant = set()
+        for pool in pools:
+            for s, v, _p in pool:
+                if s and s != NONE_STAT and v:
+                    spec = self._lc.get(s)
+                    relevant.add(spec[0].cid if spec is not None else ("lin", s))
+        sub = {k: v for k, v in bases.items() if k != "_scale" and k in relevant}
+        return (tuple(tuple(p) for p in pools), SLOT_SPECIAL_BLOCKS.get(SLOT_SPECIFIC_KEY.get(slot, slot), (None,))[0], self._bases_key(sub))
+
+    def _lines_core(self, rarity, slot, bases):
+        """(G values ascending, their probabilities) of one roll at (rarity, slot) over the base state ``bases`` (``_scale`` ignored)."""
+        pools = self._line_pools(rarity, slot)
+        key = self._core_key(pools, slot, bases)
+        with self.pricing.shared_lock:
+            hit = self._core_cache.get(key)
+            if hit is not None:
+                self.stats["core_hits"] += 1
+                self._core_cache.move_to_end(key)
+                return hit
+        self.stats["core_misses"] += 1
+        self.stats["enumerations"] += 1
 
         def prep(pool):
             out = []
@@ -692,9 +739,9 @@ class CubeModel:
                 spec = self._lc.get(s)
                 out.append((spec[0].cid if spec is not None else ("lin", s), self.lines_factor([(s, v)], bases), p, s, v))
             return out
-        p1, p2, p3 = (prep(p) for p in self._line_pools(rarity, slot))
+        p1, p2, p3 = (prep(p) for p in pools)
         special = SLOT_SPECIAL_BLOCKS.get(SLOT_SPECIFIC_KEY.get(slot, slot), (None,))[0]
-        gen = lambda pairs, bases: self.lines_factor(pairs, bases, special or "")
+        gen = lambda pairs: self.lines_factor(pairs, bases, special or "")
         combos = {}
         get = combos.get
         for g1, t1, w1, s1, v1 in p1:
@@ -706,13 +753,15 @@ class CubeModel:
                     if d12 and (g3 is None or ((g1 is None or g1 != g3) and (g2 is None or g2 != g3))):
                         f = t12 * t3
                     else:
-                        f = gen([(s1, v1), (s2, v2), (s3, v3)], bases)
-                    v = scale * (f - 1.0)
-                    combos[v] = get(v, 0.0) + w12 * w3
-        values = sorted(combos)
-        cdf = list(itertools.accumulate(combos[v] for v in values))
-        cdf[-1] = 1.0
-        return values, cdf
+                        f = gen([(s1, v1), (s2, v2), (s3, v3)])
+                    combos[f] = get(f, 0.0) + w12 * w3
+        fvalues = sorted(combos)
+        out = (array("d", fvalues), array("d", [combos[f] for f in fvalues]))
+        with self.pricing.shared_lock:
+            self._core_cache[key] = out
+            while len(self._core_cache) > CORE_CACHE_MAX:
+                self._core_cache.popitem(last=False)
+        return out
 
     # ---- tier tables ----------------------------------------------------------------------------------------------------
     def _tail_tables(self, rarity, slot, cdr_baseline, companion_base, exact_bases=None):

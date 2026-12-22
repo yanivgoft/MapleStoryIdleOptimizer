@@ -43,9 +43,9 @@ class Spec:
 
 SPECS = {
     "attack_speed": Spec(TREND, below=24, above=36, step=3, fixed_potion=True),
-    "skill_lvl_all": Spec(RECORDS, below=12, above=36, step=12, negative_ok=True),
-    "skill_cooldown_decrease": Spec(RECORDS, below=6, above=6, step=1.5),
-    "buff_duration_increase_pct": Spec(RECORDS, below=20, above=40, step=10),
+    "skill_lvl_all": Spec(RECORDS, below=12, above=24, step=12, negative_ok=True),
+    "skill_cooldown_decrease": Spec(RECORDS, below=6, above=4.5, step=1.5),
+    "buff_duration_increase_pct": Spec(RECORDS, below=20, above=30, step=10),
     "mp_pct_equips": Spec(RECORDS, below=30, above=30, step=15),
     "companion_summon_time_increase_pct": Spec(RECORDS, below=12, above=40, step=4),
 }
