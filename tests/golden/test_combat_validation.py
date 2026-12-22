@@ -70,5 +70,18 @@ class Validation(unittest.TestCase):
         self.assertIsNone(r["IGNITE"]["recorded_pct"])
 
 
+    def test_artifact_windows(self):
+        record = dict(job="fp_mage", inputs=dict(content_type="World Boss", level=122, world_boss_stage=20,
+                      companion_choice="Bishop", companion_level=2, timeline_hold=[], timeline_summon=42.5,
+                      timeline_potion=80, total_mp=18602, buff_duration_increase_pct=23.5,
+                      artifacts=[dict(key=k,star=0) for k in ("old_music_box","peach_tree")]),
+                      observations={"peach":[[0,74999]]})
+        a = cv.validate(record)["artifacts"]
+        self.assertEqual(a["music_box"]["duration_ms"],30875)
+        self.assertEqual(a["peach"]["targets"],["DefenceUp"])
+        self.assertAlmostEqual(a["peach"]["observed"][0]["expected_count"],1)
+        self.assertAlmostEqual(a["peach"]["extra_ms"],5000)
+
+
 if __name__ == "__main__":
     unittest.main()

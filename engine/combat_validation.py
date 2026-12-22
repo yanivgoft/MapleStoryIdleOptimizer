@@ -159,3 +159,50 @@ def meter_report(model, readings, unit):
         hi = projected + (own/unit if at > start else 0)
         result.append(dict(seconds=at, recorded=value, low=lo, high=hi))
     return result
+
+
+def artifact_report(model, observations):
+    """Compare music activation timing, retaining probabilities for Peach."""
+    info = model.event_info
+    out = {}
+    if "music_box" in info:
+        music = model.art_pre.music_box
+        starts = [s if isinstance(s, int) else s[0] for s in music.starts]
+        out["music_box"] = dict(info["music_box"], nominal_ms=starts, spread_ms=music.spread,
+                                visible=match_windows(starts, observations.get("music_box", [])))
+    if "peach" in info:
+        trace = info["peach"]
+        dispels = trace["dispels"]
+        intervals = observations.get("peach", [])
+        match_windows([], intervals)
+        out["peach"] = dict(targets=trace["targets"], extra_ms=trace["extra_ms"],
+                            dispels=dispels, observed=[dict(window_ms=[a,b], expected_count=sum(
+                                p for at,p in dispels if a <= at <= b)) for a,b in intervals])
+    return out
+
+
+def validate(record):
+    job = record["job"]
+    if job not in CLASSES:
+        raise ValueError("Unknown class")
+    module = import_module("engine.classes." + job)
+    preset = record["inputs"]
+    model = module.model(dict(module.defaults(preset["content_type"]), **preset))
+    if not model.content.timeline or model.content_type != "World Boss":
+        raise ValueError("Use timed World Boss")
+    obs = record.get("observations", {})
+    result = dict(casts=cast_report(model, obs.get("casts", {})), control=control_report(model, obs),
+                  mana=mana_report(model, obs), damage=damage_report(model, obs.get("shares")),
+                  artifacts=artifact_report(model, obs))
+    if "meter" in obs:
+        result["meter"] = meter_report(model, obs["meter"], obs["meter_unit"])
+    if "comparison_level" in record:
+        result["ranking"] = world_ranking(job, preset, record["comparison_level"], record.get("independent", False))
+    return result
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    json.dump(validate(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    print()
