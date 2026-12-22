@@ -318,7 +318,8 @@ class MusicBoxTests(unittest.TestCase):
             baseline = fp_mage.model(inputs)
             self.assertAlmostEqual(baseline.art_pre.omb, 25 * 14900 / 22000)
             self.assertEqual(fp_mage.model(dict(inputs, _music_box_trace=Applications(()))).art_pre.omb, 0)
-            run = fp_mage.model(dict(inputs, _music_box_trace=Applications(((6000, 1),))))
+            # (the plan of the estimated contacts stays: a separate search under the recorded trace may land in another local optimum, and "an earlier trigger is never worth less" is a statement about one plan)
+            run = fp_mage.model(dict(inputs, _music_box_trace=Applications(((6000, 1),)), timeline_hold=baseline.raw_inputs["timeline_hold"]))
             pre = run.art_pre
             self.assertAlmostEqual(pre.omb, 25 * 15800 / 22000)
             self.assertGreater(run.result()["total_dps"], baseline.result()["total_dps"])

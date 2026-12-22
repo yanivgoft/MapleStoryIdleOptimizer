@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
+PLACEMENT_VARIANT = factor_mode.pin_variant("v0")       # this script tests the per-skill scheduler as a component of the V0 search (the climbs + the scheduler); the pipeline has its own: test_pipeline.py
 from engine.classes import fp_mage  # noqa: E402
 from engine.common import placement, schedule, timeline as T  # noqa: E402
 from engine.common.placement import objective, branch_totals  # noqa: E402

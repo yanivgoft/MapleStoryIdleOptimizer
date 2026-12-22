@@ -13,6 +13,7 @@ sys.path.insert(0, str(HERE))
 import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
+PLACEMENT_VARIANT = factor_mode.pin_variant("v0")       # the opt-in search-based REFERENCE of the Attack Speed curve is read on the V0 plans (the production search of 2026-12-22 moves its six searches around: KNOWN_GAPS "Placement pipeline")
 from engine import line_pricing as LP, smoothing as SM  # noqa: E402
 import attack_speed_reference as REF  # noqa: E402
 

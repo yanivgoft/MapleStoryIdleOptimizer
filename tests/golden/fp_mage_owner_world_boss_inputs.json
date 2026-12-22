@@ -1,0 +1,64 @@
+{
+ "artifacts": [
+  {
+   "key": "hexagon_necklace",
+   "star": 5
+  },
+  {
+   "key": "reindeer_spear",
+   "star": 1
+  },
+  {
+   "key": "book_of_ancient",
+   "star": 1
+  },
+  {
+   "key": "ring_of_cycles",
+   "star": 1
+  },
+  {
+   "key": "old_music_box",
+   "star": 1
+  }
+ ],
+ "attack_pct": 35606.5,
+ "attack_speed": 57.6,
+ "basic_attack_damage": 38,
+ "basic_attack_target_increase": 6,
+ "boss_damage": 379.6,
+ "buff_duration_increase_pct": 23.2,
+ "companion_choice": "Wind Archer",
+ "companion_level": 5,
+ "companion_summon_time_increase_pct": 12,
+ "content_type": "World Boss",
+ "crit_damage": 405.2,
+ "crit_rate": 209.9,
+ "damage": 942.5,
+ "damage_amp": 108.4,
+ "def_pen": 76.4,
+ "defense": 54763,
+ "final_damage": 156.2,
+ "first_down": 24,
+ "flat_attack": 1433369,
+ "flat_int": 82262,
+ "int_pct": 328,
+ "level": 122,
+ "luk": 896,
+ "max_damage": 329.6,
+ "min_damage": 255.4,
+ "mp_pct_equips": 39.9,
+ "mp_regen": 5,
+ "normal_damage": 134.4,
+ "skill_cooldown_decrease": 0,
+ "skill_damage": 127.2,
+ "skill_lvl_1st": 0,
+ "skill_lvl_2nd": 70,
+ "skill_lvl_3rd": 47,
+ "skill_lvl_4th": 153,
+ "skill_lvl_all": 55,
+ "status_effect_damage": 96.9,
+ "timeline_mode": "Timeline",
+ "total_mp": 18602,
+ "typed_includes_artifacts": true,
+ "world_boss_stage": 20
+}

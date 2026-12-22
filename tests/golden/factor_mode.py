@@ -34,3 +34,11 @@ def legacy_scoped(fn):
         with factors.legacy_clamp(True):
             return fn(*a, **kw)
     return wrapper
+
+
+def pin_variant(name):
+    """Switch this process to the placement search variant ``name`` (``engine.common.placement.VARIANTS``: "v0" = the climbs + the per-skill scheduler, the search before the pipeline of 2026-12-22); returns
+    the name (for ``PLACEMENT_VARIANT = pin_variant(...)``: a module that tests the V0 components themselves).  The production variant is the default and needs no pin."""
+    from engine.common import placement
+    placement._apply(name)
+    return name

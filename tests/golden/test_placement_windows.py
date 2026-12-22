@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
+PLACEMENT_VARIANT = factor_mode.pin_variant("v0")       # the climbs and the stun / buff / order candidates of the V0 search; the pipeline of 2026-12-22 (the production search) is tested in test_pipeline.py
 from engine.classes import bishop, bowmaster, corsair, fp_mage, hero, ice_lightning_mage, night_lord, paladin, shadower  # noqa: E402
 from engine.common import placement, timeline as T  # noqa: E402
 from engine.common.placement import objective, branch_totals  # noqa: E402
@@ -188,8 +189,12 @@ def test_buffs_wait_only_where_a_value_window_exists_and_never_in_a_duel():
     buffs = lambda module, entries, t: {e[0] for e in entries if e[0] != T.ORDER and T.EFFECTS.get(e[0], {}).keys() - {"Weakness"}}
     for module, content, comp in ((fp_mage, "Chapter Boss", True), (fp_mage, "EXP Dungeon", False), (hero, "Weapon Dungeon", False), (fp_mage, "PvP", True)):
         inp = case(module, content, comp)
-        held = placement.choose_hold(module.model, inp)
+        # the V0 search (the climbs: a buff is a candidate only against a knockdown / stun window) ...
+        with placement.variant("v0"):
+            held = placement.choose_hold(module.model, inp)
         assert not buffs(module, held, None), (content, held)                      # (no knockdown / stun window in these contents, no waiting in a duel)
+    # ... the pipeline also places a buff so that its window covers the hits already placed (2026-12-22), but never in a duel
+    assert not buffs(fp_mage, placement.choose_hold(fp_mage.model, case(fp_mage, "PvP", True)), None)
     assert all(e[0] == T.ORDER for e in placement.choose_hold(fp_mage.model, case(fp_mage, "PvP", True)))   # PvP: only the cast order
 
 

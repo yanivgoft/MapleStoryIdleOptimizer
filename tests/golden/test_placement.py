@@ -24,7 +24,8 @@ def breakthrough(module, **over):
 
 def test_a_hold_delays_a_cast_to_where_it_is_worth_more_and_never_hurts_the_score():
     base = breakthrough(hero, boss_normal_weight_choice="More Boss")
-    held = choose_hold(hero.model, base)
+    entries = choose_hold(hero.model, base)
+    held = tuple(e for e in entries if e[0] != "order")                       # (the cast-order entry of the production search is not a hold)
     assert held and all(len(e) == 4 and e[2] > 0 for e in held)               # (skill id, cast number, earliest start ms, reason)
     free = hero.model(dict(base, timeline_hold=()))
     forced = hero.model(dict(base, timeline_hold=(12020,)))                    # a forced hold: the first Flash Slash waits for the boss
@@ -32,7 +33,7 @@ def test_a_hold_delays_a_cast_to_where_it_is_worth_more_and_never_hurts_the_scor
     assert boss == 20000
     assert min(c.start for c in forced.content.timeline.casts if c.skill == 12020) >= boss
     assert min(c.start for c in free.content.timeline.casts if c.skill == 12020) < boss
-    pinned = hero.model(dict(base, timeline_hold=held))
+    pinned = hero.model(dict(base, timeline_hold=entries))
     delayed = 0
     for skill, number, floor, _ in held:
         plain = [c.start for c in free.content.timeline.casts if c.skill == skill][number]
