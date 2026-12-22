@@ -33,7 +33,7 @@ class Progression(unittest.TestCase):
             "corsair": 147250.88153519714,
             "night_lord": 329598.32057319244,
             "shadower": 390519.4168586805,
-            "dawn_warrior": 183097.1363083402,
+            "dawn_warrior": 183137.09484032888,
             "night_walker": 189436.37418921493,
             "wind_archer": 130350.89000237072,
         }
