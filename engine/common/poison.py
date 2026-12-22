@@ -24,8 +24,22 @@ def distribution(events, end, tol=1e-13):
     for at, seed in (*events, (end, None)):
         updated = {}
         uget = updated.get
-        for (n, expiry, tick, seeded), p in states.items():
+        fresh = at + LIFE
+        for key, p in states.items():
             if p < tol:
+                continue
+            n, expiry, tick, seeded = key
+            # The next tick for a live stack lies in the next TICK ms.
+            # If it has not fired, no earlier tick can advance onto it.
+            # A refresh in this frame can collide only at expiry == fresh.
+            if tick > at and at < expiry < fresh:
+                if seed is not None and not seed:
+                    h = p / 2
+                    updated[key] = h
+                    k = (n + 1 if n < 5 else 5, fresh, tick, False)
+                    updated[k] = uget(k, 0.) + h
+                else:
+                    updated[key] = p
                 continue
             if n:
                 lim = expiry if expiry < at else at

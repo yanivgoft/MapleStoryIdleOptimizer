@@ -54,6 +54,13 @@ class PoisonTests(unittest.TestCase):
         self.assertEqual(list(toxin_attempts(phase, [19000, 21000], [18000])),
                          [(19000, 1.), (21000, .75)])
 
+    def test_refreshes_keep_the_original_tick_phase(self):
+        stacks, damage = distribution(((0, True), (250, False), (250, False),
+                                       (500, None), (999, True), (1000, False)), 1001)
+        self.assertEqual(stacks[4], (0, 0, 0, .25, .5, .25))
+        self.assertEqual(dict(damage), {(1000, 3, True): .25, (1000, 4, False): .5,
+                                        (1000, 5, False): .25})
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
