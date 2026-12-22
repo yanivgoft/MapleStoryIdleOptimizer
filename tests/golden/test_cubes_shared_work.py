@@ -163,6 +163,18 @@ def test_duplicate_decisions_reuse_both_chains_without_sharing_output_lists():
     assert rows[0]["prob_any"] is not rows[1]["prob_any"]
 
 
+def test_short_cube_horizons_match_long_trace_at_pity_edges():
+    m = cubes.CubeModel(_pricing(), backend="python")
+    for track in cubes.POTENTIAL_TYPES:
+        for tier in ("normal", "legendary", "mystic"):
+            n = max(1, m.rates[track][tier]["max"])
+            for pity in (0, n // 2, n - 1):
+                args = (tier, pity, "head", 0., track)
+                full = m.optimal_stopping_trace(*args, max_cubes=n + 3)
+                for count in (1, 2, max(1, n - pity - 1), n - pity, n + 1):
+                    assert m.optimal_stopping_trace(*args, max_cubes=count) == full[:count + 1]
+
+
 def main():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

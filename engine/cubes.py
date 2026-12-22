@@ -867,13 +867,26 @@ class CubeModel:
                 j = br(Vn, c)
                 e_up = c + (TEn[j] - c * TPn[j])
                 keep, up = 1 - rate, rate * e_up
-                out = []
+                # With k rolls left, at most max_cubes-k rolls have built
+                # pity. Higher tiers start at zero after promotion. Keep
+                # bucket zero for the previous tier's upgrade calculation.
+                limit = min(n, max_cubes - k + (start_bucket if ti == 0 else 0) + 1)
+                # All buckets too far from a forced upgrade share the
+                # same continuation. Compute that prefix just once.
+                common = min(limit, n - k)
+                if common > 0:
+                    c = wp[1]
+                    j = br(V, c)
+                    out = [keep * (c + (TE[j] - c * TP[j])) + up] * common
+                else:
+                    out = []
                 ap = out.append
-                for i in range(n - 1):              # the last bucket is the forced upgrade: W = e_up exactly
+                for i in range(len(out), min(limit, n - 1)):
                     c = wp[i + 1]
                     j = br(V, c)
                     ap(keep * (c + (TE[j] - c * TP[j])) + up)
-                ap(e_up)
+                if limit == n:
+                    ap(e_up)
                 W_cur.append(out)
             W_prev = W_cur
             v = W_prev[0][start_bucket]
