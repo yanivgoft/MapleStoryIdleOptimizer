@@ -139,6 +139,22 @@ class TravelTests(unittest.TestCase):
                     for a, b in zip(t.casts, t.casts[1:]):
                         self.assertGreaterEqual(b.start, a.release)
 
+    def test_faster_replay_waits_for_slash_inside_cycle(self):
+        from engine.classes import dawn_warrior as dw
+        from engine.common.equinox import project
+        from engine.common.placement import replay_exact
+        inputs = dict(dw.defaults("World Boss"), level=126, timeline_hold=(),
+                      timeline_potion=None, total_mp=1000000, attack_speed=40)
+        base = dw.model(inputs)
+        fast = dw.model(dict(inputs, attack_speed=48, timeline_hold=replay_exact(base)))
+        t = fast.content.timeline
+        windows, _ = project(t, 126, 0, t.duration)
+        expected = [c.start for c in base.content.timeline.casts if c.skill == 164030]
+        self.assertTrue(expected)
+        self.assertEqual([c.start for c in t.casts if c.skill == 164030], expected)
+        for at in expected:
+            self.assertTrue(any(a <= at < b for a, b in windows))
+
     def test_luna_uses_funded_arrivals(self):
         from engine.classes import dawn_warrior
         from engine.common.equinox import project
