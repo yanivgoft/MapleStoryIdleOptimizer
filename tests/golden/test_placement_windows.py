@@ -174,7 +174,7 @@ def test_enhancement_dungeon_delays_the_burst_and_the_buffs_but_not_the_dots():
         lo, hi = model.event_info["down_windows"][0]
         # Bahamut is periodic. Its summon no longer stands in for a burst.
         if module is bishop:
-            assert "Bahamute" not in notes
+            assert "Bahamut" not in notes
         assert burst in notes and lo * 1000 <= notes[burst]["impact_ms"] < hi * 1000 and "knockdown window" in notes[burst]["reason"], (module.CLASS_ID, notes.get(burst))
         buffs = [n for n in notes.values() if "covers the knockdown window" in n["reason"]]
         assert buffs and all(n["start_ms"] > n["natural_ms"] for n in buffs), (module.CLASS_ID, notes)               # (a buff cast later so that its window still covers the knockdown)

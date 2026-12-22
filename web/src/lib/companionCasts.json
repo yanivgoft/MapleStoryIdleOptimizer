@@ -30,7 +30,7 @@
     {"id": 805440, "name": "Ifrit", "events": [600], "duration": 1200, "cd": 30000, "unlock": 4}
   ],
   "Bishop": [
-    {"id": 806410, "name": "Bigbang", "events": [100, 250, 400, 500, 550, 700, 850, 1000], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 806410, "name": "Big Bang", "events": [100, 250, 400, 500, 550, 700, 850, 1000], "duration": 1000, "cd": 0, "unlock": 1},
     {"id": 806420, "name": "Heal", "events": [500], "duration": 600, "cd": 15000, "unlock": 1},
     {"id": 806430, "name": "Holy Magic Shell", "events": [700], "duration": 1000, "cd": 27000, "unlock": 1},
     {"id": 806440, "name": "Genesis", "events": [0], "duration": 1400, "cd": 11000, "unlock": 4}
