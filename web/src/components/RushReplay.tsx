@@ -1,0 +1,39 @@
+import type { ComputeResult } from "../types";
+
+type Replay = NonNullable<NonNullable<ComputeResult["timeline"]>["rush_replay"]>;
+const percent = (x: number) => (100 * x).toFixed(2) + "%";
+
+export function RushReplay({ data, left }: { data: Replay; left: (ms: number) => number }) {
+  const next = data.plus_one;
+  const last = Math.max(-1, ...data.deaths_ms.map(ms => ms ?? -1));
+  return <details>
+    <summary>Breakthrough · {data.killed} of {data.spawned} normal monsters defeated in the first 20 s (estimate)</summary>
+    <p>At boss spawn ({left(19000)} s left), {data.killed_at_spawn} defeated.
+      {data.killed === data.spawned && last >= 0 && <> All cleared with {left(last)} s left.</>}</p>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Basic target comparison">
+      <table><thead><tr><th>After 20 s</th><th>Current</th><th>+1 basic target</th></tr></thead>
+        <tbody>
+          <tr><th>Basic attack contacts</th><td>{data.basic_hits}</td><td>{next.basic_hits}</td></tr>
+          <tr><th>HP removed</th><td>{percent(data.removed_fraction)}</td><td>{percent(next.removed_fraction)}</td></tr>
+          <tr><th>Defeated</th><td>{data.killed}</td><td>{next.killed}</td></tr>
+          <tr><th>Reached the exit</th><td>{data.escaped}</td><td>{next.escaped}</td></tr>
+          <tr><th>Still moving</th><td>{data.spawned - data.killed - data.escaped}</td>
+            <td>{data.spawned - next.killed - next.escaped}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The comparison replays the same casts and expected proc damage with one more target per basic attack. Damage beyond remaining HP is excluded.</p>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Normal damage by skill">
+      <table><thead><tr><th>Skill</th><th>Targets per impact</th><th>Pack HP removed</th><th>Overkill</th></tr></thead>
+        <tbody>{[...data.rows].sort((a, b) => b.hp_fraction - a.hp_fraction).map(row =>
+          <tr key={row.key}><th>{row.name}{!row.area_known && " *"}</th>
+            <td>{row.mean_targets.toFixed(2)}</td><td>{percent(row.hp_fraction)}</td>
+            <td>{row.raw_damage > 0 ? percent(Math.max(0, 1 - row.useful_damage / row.raw_damage)) : "—"}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p>Assumes instant repositioning to hit the leading monster and nearby enemies until boss spawn.
+      Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
+    <p>This estimate is separate from Total DPS and stat pricing. It excludes untimed damage and companion effects without a hit schedule.
+      {data.omitted.length > 0 && <> Omitted player rows include {data.omitted.join(", ")}.</>}</p>
+  </details>;
+}

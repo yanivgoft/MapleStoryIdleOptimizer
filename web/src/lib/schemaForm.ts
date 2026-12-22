@@ -279,12 +279,11 @@ export function unitSuffix(field: Field): string {
 /**
  * The few fields that keep a line under the input because their FORMAT or special value cannot be guessed (user rule: no help under plain stats,
  * skill levels or anything a player already knows). Everything else shows no text at all; the full schema help lives in Help only.
- * - Chapter-Stage: the "28-9" format.  - Max Enemies In Range: 999 = no limit.  - Fixed Fight Duration: 0 = no time limit.
+ * - Chapter-Stage: the "28-9" format.  - Fixed Fight Duration: 0 = no time limit.
  * - Content Type: its single line (kept).  - Defense % when its help warns that the STR/INT it converts is added for you (a double-count trap with Flat STR).
  */
 const INLINE_HELP: Record<string, string> = {
   chapter_stage: "Like 28-9; a plain number for bosses and dungeons.",
-  max_enemies_hit: "Blank estimates from stage and range. 999 = no limit.",
   fight_duration: "0 = no time limit.",
 };
 export function inlineHelpText(field: Pick<Field, "key" | "help">): string | null {

@@ -195,3 +195,18 @@ test("what following the plan buys: both branches in a blended fight, one number
   expect(html("blended", {boss_pct: null, normal_pct: null})).not.toContain("Compared with casting everything on cooldown");
   expect(html("blended")).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);
 });
+
+test("wave comparison counts useful damage and uses countdown times", () => {
+  const timeline = {
+    end_ms: 32000, boss_ms: 20000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+    stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+    rush_replay: {spawned: 2, killed: 2, killed_at_spawn: 1, escaped: 0, basic_hits: 3,
+      removed_fraction: 1, deaths_ms: [8000, 19500], omitted: [],
+      plus_one: {killed: 2, escaped: 0, basic_hits: 4, removed_fraction: 1},
+      rows: [{key: "basic", name: "Flame Sweep", mean_targets: 1.5, hp_fraction: 1,
+        useful_damage: 75, raw_damage: 100, area_known: true}]},
+  };
+  const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={32} timeline={timeline} />);
+  for (const text of ["2 of 2", "13 s left", "12.5 s left", "+1 basic target", "1.50", "25.00%"])
+    expect(html).toContain(text);
+});

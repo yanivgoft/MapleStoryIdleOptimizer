@@ -1,3 +1,4 @@
+import { RushReplay } from "./RushReplay";
 import { WorldPeachPanel } from "./WorldPeachPanel";
 import { allies, kits } from "../lib/skillNames";
 import { type DpsView } from "../lib/dpsView";
@@ -52,6 +53,7 @@ export function CastPlanner(props: Props) {
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
+      {t.rush_replay && <RushReplay data={t.rush_replay} left={left} />}
       {t.bishop && <details>
         <summary>Bishop support · {t.bishop.boosts_ms.length} of {t.bishop.pulses} MP pulses granted Final Damage</summary>
         {t.bishop.haste_ms && <p>Player attack speed buff (+20% at full HP) from {left(t.bishop.haste_ms[0])} to {left(t.bishop.haste_ms[1])} s left. Cast times include this bonus.</p>}
