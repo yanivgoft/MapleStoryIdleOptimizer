@@ -1,5 +1,7 @@
 """Estimated horizontal target distance at release, independent of cast clocks."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from ..data.dashes import DASHES
+from ..data.lanes import INDEX, LAYOUTS
 
 from .factors import legacy_clamp_enabled
 from ..data.movement import CENTERS, GAPS, RUSH, WAVES
@@ -33,29 +35,59 @@ class Motion:
     stops: tuple = ()
     pack_stops: tuple = ()
 
-    def wave_distance(self, wave, at):
+    bounds: tuple = ()
+    moves: tuple = ()
+
+    def player(self, at):
+        for start, duration, x, delta in reversed(self.moves):
+            if start <= at:
+                return x + delta * min(1, (at-start)/duration)
+        return 0
+
+    def with_casts(self, casts):
+        field = self
+        if not self.bounds:
+            return self
+        left, right = self.bounds
+        for cast in casts:
+            if cast.skill not in DASHES or not cast.events:
+                continue
+            at = cast.events[0]
+            length, duration = DASHES[cast.skill]
+            x = field.player(at)
+            facing = 1 if field.target(at) >= x else -1
+            dest = min(right, max(left, x + facing * length))
+            field = replace(field, moves=field.moves + ((at, duration, x, dest-x),))
+        return field
+
+    def wave_position(self, wave, at):
         if wave is None:
             return self.reach
         spawn, initial, speed = wave
         elapsed = at - spawn
         for a, b, probability in self.pack_stops:
             elapsed -= max(0, min(at, b) - max(a, spawn)) * probability
-        return min(self.reach, abs(initial - speed * elapsed / 1000))
+        return initial - speed * elapsed / 1000
+
+    def wave_distance(self, wave, at):
+        return min(self.reach, abs(self.wave_position(wave, at) - self.player(at)))
 
     def selected_wave(self, at):
         return min((w for w in self.waves if w[0] <= at),
                    key=lambda w: self.wave_distance(w, at), default=None)
 
-    def distance(self, at):
+    def target(self, at):
         if at >= self.split:
             elapsed = max(0, at - 19000)
             for a, b, probability in self.stops:
                 elapsed -= max(0, min(at, b) - a) * probability
-            gap = abs(self.boss - self.speed * elapsed / 1000)
+            return self.boss - self.speed * elapsed / 1000
         elif self.waves:
-            return self.wave_distance(self.selected_wave(at), at)
-        else:
-            gap = self.normal
+            return self.wave_position(self.selected_wave(at), at)
+        return self.normal
+
+    def distance(self, at):
+        gap = abs(self.target(at) - self.player(at))
         # Assume auto movement keeps the selected target within basic range.
         return min(self.reach, gap)
 
@@ -71,8 +103,9 @@ def estimate(content, actions, split, stuns, pack_stuns):
         key = ch, stage
         if key not in RUSHES:
             return None
+        bounds = LAYOUTS[INDEX[ch, stage, 1]][0] if (ch, stage, 1) in INDEX else None
         return Motion(reach, split, reach, CENTERS[key], RUSHES[key][2], WAVES[RUSH[key]],
-                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)))
+                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)), bounds or ())
     if mode in DUNGEONS:
         ch = DUNGEONS[mode]
     elif mode == "Chapter Boss":
@@ -83,4 +116,9 @@ def estimate(content, actions, split, stuns, pack_stuns):
     boss = GAPS.get((ch, stage, 1))
     if normal is None and boss is None:
         return None
-    return Motion(reach, split, normal or 0, boss if boss is not None else normal)
+    layout = INDEX.get((ch, stage, 0))
+    bounds, signed, camps = LAYOUTS[layout] if layout is not None else (None, None, ())
+    if camps:
+        normal = min((c[1] for c in camps), key=abs)
+    return Motion(reach, split, normal or 0, signed if signed is not None else normal or boss or 0,
+                  bounds=bounds or ())

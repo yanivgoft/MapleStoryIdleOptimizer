@@ -78,6 +78,8 @@ def project(model, inputs):
     horn = HornFlute(model, cr, end) if model.art_effects.horn_full else None
     candle = Candle(model) if "candle" in model.art_effects.equipped else None
     t.motion = estimate(model.content, t.actions, split, stuns, pack_stuns)
+    if t.motion:
+        t.motion = t.motion.with_casts(t.casts)
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
