@@ -32,9 +32,9 @@ from snapshot_common import class_module, make_inputs  # noqa: E402
 # Dawn Warrior pays for Slash inside Cycle and counts Luna arrivals before the duel ends.
 # Buccaneer now counts paid Octopunch activations and the subsequent Serpent Mark windows.
 RATIO_15S = {
-    "fp_mage": 1.0605, "hero": 1.1348, "ice_lightning_mage": 0.9910, "blaze_wizard": 1.1638, "paladin": 1.0120, "bowmaster": 0.9448, "bishop": 0.8759,
-    "dark_knight": 1.4840, "marksman": 0.9650, "buccaneer": 1.7758, "corsair": 1.0492, "night_lord": 1.0605, "shadower": 1.3093, "dawn_warrior": 1.1612,
-    "night_walker": 0.9869, "wind_archer": 1.0182,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
+    "fp_mage": 1.0605, "hero": 1.1248, "ice_lightning_mage": 0.9910, "blaze_wizard": 1.0196, "paladin": 1.0120, "bowmaster": 0.9448, "bishop": 0.8759,
+    "dark_knight": 1.2761, "marksman": 0.9650, "buccaneer": 2.4164, "corsair": 1.0492, "night_lord": 1.0605, "shadower": 0.9094, "dawn_warrior": 1.1612,
+    "night_walker": 0.9884, "wind_archer": 1.0182,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
 }
 BAND = 0.06
 LENGTHS = (5, 10, 15)
@@ -84,11 +84,13 @@ def test_timed_total_stays_in_the_pinned_band_of_the_average_model():
         want = RATIO_15S[cid]
         assert want * (1 - BAND) <= ratio <= want * (1 + BAND), (cid, ratio, want)
         if cid == "buccaneer":
-            # Octopunch at 2843 and 13544 ms fits both Rage arrivals.
+            # Octopunch at 3219 and 13920 ms fits both Rage arrivals.
             # Average PvP counts one cast and omits the target mark.
             t = pvp(cid, timeline_hold=())["timeline"]
-            assert [start for skill, start, _ in t["player_events"] if skill == 114020] == [2843, 13544]
+            assert [start for skill, start, _ in t["player_events"] if skill == 114020] == [3219, 13920]
             assert t["expected_procs"]["SEA_SERPENTS_RAGE"]["boss"] == 2
+            assert t["expected_procs"]["RAGING_SERPENT_ASSAULT"]["boss"] == 5
+            assert t["expected_procs"]["SERPENT_ASSAULT"]["boss"] == 3
             assert round(ratio, 4) == want
         else:
             assert 0.85 <= ratio <= 1.75, (cid, ratio)

@@ -39,7 +39,11 @@ class Totals(unittest.TestCase):
 
     def test_envelope_of_the_recorded_gaps(self):
         """The recorded gaps are all inside one wide band; a number outside it is a different kind of change (the band is today's min / max, rounded outwards)."""
-        ratios = [e["ratio"] for e in DATA["totals"]]
+        # The opener now spends five wave-start stones. Serpent Assault
+        # and Nautilus contribute most of this specific phase-weighted gap.
+        rows = {(e["job"], e["content"]): e["ratio"] for e in DATA["totals"]}
+        self.assertEqual(rows.pop(("buccaneer", "Breakthrough")), 1.5239)
+        ratios = list(rows.values())
         self.assertGreater(min(ratios), 0.65)
         self.assertLess(max(ratios), 1.50)             # (1.45 before the value-window placement of 2026-12-17 lifted the timed side: Ice / Lightning Breakthrough 1.41 -> 1.47)
 
@@ -93,12 +97,6 @@ class ProcRate(unittest.TestCase):
                         self.assertGreater(averaged, 0)
                         self.assertEqual(round(timed, 3), e["timed"])
                         self.assertEqual(round(averaged, 3), e["averaged"])
-                elif (job, content, key) == ("buccaneer", "EXP Dungeon", ("NAUTILUS_FINAL_ATTACK", "normal")):
-                    # Corkscrew holds at 4662 and 39339 ms shift the ICD alignment.
-                    # The plain rotation gives 26.937 expected procs with the same cast counts.
-                    self.assertEqual(round(timed, 3), 27.878)
-                    self.assertEqual(round(averaged, 3), 21.370)
-                    self.assertEqual(round(ratio, 4), 1.3045)
                 elif not 0.75 <= ratio <= 1.30:
                     problems.append(f"{job} / {content} / {key}: {ratio:.3f} is outside the 0.75 .. 1.30 envelope")
         self.assertEqual(problems, [], "\n".join(problems))

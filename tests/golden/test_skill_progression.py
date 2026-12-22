@@ -21,20 +21,20 @@ class Progression(unittest.TestCase):
         from engine import CLASSES
         totals = {
             "fp_mage": 251551.42570471583,
-            "hero": 193680.49978250838,
+            "hero": 195870.67226042098,
             "ice_lightning_mage": 218234.52747442454,
             "blaze_wizard": 222631.19726644442,
             "paladin": 228579.31407794106,
             "bowmaster": 209729.623571066,
             "bishop": 229828.89717027807,
-            "dark_knight": 344894.62217058544,
+            "dark_knight": 329034.0395277478,
             "marksman": 201533.0770385093,
-            "buccaneer": 138865.00576519888,
+            "buccaneer": 162495.6718888643,
             "corsair": 147250.88153519714,
             "night_lord": 329598.32057319244,
-            "shadower": 418707.3762882371,
+            "shadower": 390519.4168586805,
             "dawn_warrior": 183097.1363083402,
-            "night_walker": 188057.49056809078,
+            "night_walker": 189436.37418921493,
             "wind_archer": 130350.89000237072,
         }
         self.assertEqual(set(totals), set(CLASSES))

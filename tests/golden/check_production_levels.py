@@ -26,6 +26,7 @@ def sweep():
 # Measured transitions, not a claim that the game loses the same DPS.
 # Allow at most 0.01 percentage point drift and flag stale exceptions.
 EXPECTED = {
+    ("buccaneer", "World Boss", 94): (-1.714, "15 s mode delays rebuilding. Two windows replace three, with nine Bursts instead of ten."),
     ("fp_mage", "Chapter Boss", 21): (-1.686, "Magic Guard fits a fourth cast, moving burst windows."),
     ("fp_mage", "World Boss", 15): (-3.072, "Three Magic Guard casts displace two basic attacks."),
     ("fp_mage", "Chapter Boss", 100): (-1.731, "Basic 54010 replaces 53010 at the same 65 casts."),
