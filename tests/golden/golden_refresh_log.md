@@ -619,3 +619,5 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-22 | night_walker | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
 | 2026-12-22 | blaze_wizard | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
 | 2026-12-22 | dawn_warrior | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
+| 2026-12-22 | blaze_wizard | snapshot | 290f493 | 1 | 1 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Combine nominal Old Music Box contacts and World Boss buff timing with combat followup |
+| 2026-12-22 | dawn_warrior | snapshot | 290f493 | 1 | 1 | 0.000e+00 | engine-native snapshot: pins the engine, no independent source; Combine nominal Old Music Box contacts and World Boss buff timing with combat followup |
