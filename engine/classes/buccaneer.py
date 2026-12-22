@@ -278,6 +278,25 @@ class _Model(model_mod.ModelBase):
         serpent_scale_pct = coeff_pct(sc["base"], sc["fidx"], True, sc["step"]) if unlocked("SERPENT_SCALE_FD") else 0.0
         # +25% FD while in Assault Mode (uptime u) + average 2 held scales x 2% = 4% while rebuilding (1-u)
         self.serpent_scale_avg = serpent_scale_avg = (serpent_scale_pct * uptime + sc["held_scales_pct"] * (1 - uptime)) if unlocked("SERPENT_SCALE_FD") else 0.0
+        if ct.timeline and level >= 35:
+            from ..rotations.buccaneer import replay, samples
+            from bisect import bisect_right
+            state = replay(ct.timeline, level)
+            stop = round(fight_duration * 1000)
+            self.uptime = sum(max(0, min(b, stop) - a) for a, b in state.windows) / stop
+            def scale(at):
+                if state.active(at):
+                    return serpent_scale_pct
+                return 2 * state.stack_times[bisect_right(state.stack_times, (at, 6)) - 1][1]
+            edges = sorted({0, stop} | {x for pair in state.windows for x in pair if x < stop}
+                           | {x for x, _ in state.stack_times if x < stop})
+            self.serpent_scale_avg = serpent_scale_avg = sum((b-a) * scale(a) for a,b in zip(edges, edges[1:])) / stop
+            self.timed_factor = lambda at: (100 + scale(at)) / (100 + serpent_scale_avg)
+            # Ledger rates normalize per-activation units. Timed counts replace them below.
+            rates = {"SEA_SERPENT_BURST": ((1 - uptime) if unlocked("SERPENT_ASSAULT") else 1.) / serpent_T}
+            if unlocked("SERPENT_ASSAULT"):
+                rates["SERPENT_ASSAULT"] = uptime / serpent_T
+            self.trigger_samples = lambda clock, split, end: samples(state, rates, level, clock, split, end)
         cb, tl = D.CROSSBONES, D.TIME_LEAP
         self.crossbones_full = crossbones_full = coeff_pct(cb["base"], cb["fidx"], True, cb["step"]) if unlocked("CROSSBONES_FD") else 0.0
         self.time_leap_full = time_leap_full = (coeff_pct(tl["base"], tl["fidx"], True, tl["step"]) + gated(tl["gated"])) if unlocked("TIME_LEAP_FD") else 0.0
@@ -484,6 +503,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key == "RAGING_SERPENT_ASSAULT" and self.content.timeline:
+                rates[key] = rate * proc_prob / s["hits"]
             if key == "SEA_SERPENTS_RAGE" and self.content.timeline:
                 from ..common.passive import rage_hits
                 self.timed_attack_rows = {key: (rate / s["hits"], rage_hits)}

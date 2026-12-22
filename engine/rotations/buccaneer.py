@@ -49,3 +49,22 @@ def replay(clock, level):
     for cast in clock.casts:
         state.observe(cast)
     return state
+
+
+def samples(state, rates, level, clock, split, end):
+    from . import both
+    from ..common.passive import rage_hits
+    rows = {}
+    for key, hits, delay in (("SEA_SERPENT_BURST", state.bursts, 400),
+                              ("SERPENT_ASSAULT", state.assaults, 0)):
+        if key in rates:
+            rows[key] = both(rates[key], ((at, 1.) for at in hits if not at - delay < split <= at))
+    key = "RAGING_SERPENT_ASSAULT"
+    if key in rates:
+        _, rage = rage_hits(clock, level, split, end)
+        # One projectile slot. A new creation supersedes its predecessor.
+        starts = [hit + 500 for hit in rage if state.active(hit)]
+        ticks = [a + tick for a, b in zip(starts, starts[1:] + [end])
+                 for tick in range(1000, 5001, 1000) if a + tick < b]
+        rows[key] = both(rates[key], ((at, 1.) for at in ticks))
+    return rows

@@ -120,6 +120,7 @@ def project(model, inputs):
         return 1.0 if 100 * mp >= amp_rule[0] * t.capacity else 1 / (1 + amp_rule[2] / 100)
 
     timed_taken = getattr(model, "timed_taken", None)
+    timed_factor = getattr(model, "timed_factor", None)
 
     def impact_weight(at, *, drain=False):
         effects = [(k, v) for k, _, v in t.active(at)]
@@ -131,6 +132,8 @@ def project(model, inputs):
         if reset:
             effects.append(("Weakness", reset.value(at)))
         weight = modifier(effects) / norm
+        if timed_factor:
+            weight *= timed_factor(at)
         if amp_rule:
             weight *= amp_factor(at)
         if timers:
@@ -240,6 +243,7 @@ def project(model, inputs):
     probe_rows = {}
     impact_samples = {}
     passives = getattr(model, "timed_passives", {})
+    projected = model.trigger_samples(t, split, end) if hasattr(model, "trigger_samples") else {}
     key = candle_bucket = None
     for key in model.DATA.DPS_ROW_ORDER:
         candle_bucket = candle.boss_bucket(model, key) if candle else None
@@ -247,7 +251,23 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
-        if key in getattr(model, "timed_attack_rows", {}):
+        if key in projected:
+            # Weights count activations or probability mass. The existing
+            # ledger already prices the lines and target caps of each activation.
+            rates_by_branch, hits = projected[key]
+            scales, masses = [], []
+            for index, duration in enumerate((base - split, split or base)):
+                branch = [(at, mass) for at, mass in hits[index] if at < end and
+                          (at >= split if index == 0 else not split or at < split)]
+                weighted = [(at, mass * impact_weight(at)) for at, mass in branch]
+                if index == 0:
+                    samples.extend(weighted)
+                masses.append(sum(mass for _, mass in branch))
+                expected = rates_by_branch[index] * max(1, duration) / 1000
+                scales.append(sum(v for _, v in weighted) / expected if expected else 0.)
+            boss, normal = scales
+            procs[key] = dict(boss=masses[0], normal=masses[1])
+        elif key in getattr(model, "timed_attack_rows", {}):
             rate, project_hits = model.timed_attack_rows[key]
             _, arrivals = project_hits(t, model.level, split, end)
             samples.extend((at, impact_weight(at)) for at in arrivals)

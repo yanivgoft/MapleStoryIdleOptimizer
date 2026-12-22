@@ -17,6 +17,17 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_mode_boundaries(self):
+        from engine.rotations.buccaneer import Serpent
+        from types import SimpleNamespace
+        s = Serpent(118, 0)
+        for at in (0, 500, 15000, 15500):
+            s.observe(SimpleNamespace(skill=113030 if not at else 114020,
+                                      events=(at,), basic=bool(at)))
+        self.assertEqual(s.assaults, [1000])
+        self.assertEqual(s.bursts, [15400])
+        self.assertEqual(s.stones, 2)
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)
