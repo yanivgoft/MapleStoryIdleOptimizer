@@ -86,7 +86,7 @@ def test_the_estimate_short_list_of_the_expensive_class_finds_the_full_search_wi
             assert chosen == best[1], (content, over, chosen, best)
     assert potion.ESTIMATES > seen                                                                          # the short list was used (and Hero never uses it: no POTION_ESTIMATE_TOL)
     before = potion.ESTIMATES
-    potion.choose_potion(hero.model, dict(inputs(hero, total_mp=6000, mp_regen=20), timeline_hold=(), skill_lvl_4th=77))
+    potion.choose_potion(hero.model, dict(inputs(hero, total_mp=5000, mp_regen=20), timeline_hold=(), skill_lvl_4th=77))
     assert potion.ESTIMATES == before
 
 
@@ -150,7 +150,10 @@ def test_the_optimised_poison_dp_is_bit_identical_and_the_strip_cache_is_not_mut
 
 
 def test_the_choice_is_deterministic_and_memoised():
-    base = inputs(hero, total_mp=6000, mp_regen=20)
+    base = inputs(hero, total_mp=5000, mp_regen=20)
+    # Combo gating leaves only one rotation at 6000 MP. Keep the
+    # memoisation test on a profile with competing potion choices.
+    assert len(set(dict(potion.signature(hero.model, base)).values())) > 1
     first = potion.choose_potion(hero.model, base)
     builds = potion.BUILDS
     assert potion.choose_potion(hero.model, dict(base)) == first and potion.BUILDS == builds           # memoised per (class, inputs)
@@ -170,7 +173,7 @@ def test_identical_rotations_are_built_once():
 
 
 def test_the_local_search_never_ends_below_its_start_and_the_signature_ignores_damage():
-    base = dict(inputs(hero, total_mp=6000, mp_regen=20), timeline_hold=())
+    base = dict(inputs(hero, total_mp=5000, mp_regen=20), timeline_hold=())
     full = potion.choose_potion(hero.model, base)
     for near in (10, 50, 100):
         chosen = potion.choose_potion(hero.model, base, near=near)
@@ -185,7 +188,7 @@ def test_the_local_search_never_ends_below_its_start_and_the_signature_ignores_d
 
 
 def test_sensitivity_blocks_reuse_the_baseline_choice_unless_the_rotation_changes():
-    base_inputs = inputs(hero, total_mp=6000, mp_regen=20)
+    base_inputs = inputs(hero, total_mp=5000, mp_regen=20)
     base = sensitivity._Base(base_inputs, class_module=hero)
     chosen = base.inputs["timeline_potion"]
     assert chosen == potion.choose_potion(hero.model, dict(base_inputs, timeline_hold=base.inputs["timeline_hold"]))
@@ -201,7 +204,7 @@ def test_sensitivity_blocks_reuse_the_baseline_choice_unless_the_rotation_change
 
 
 def test_the_rotation_artifacts_choose_again_and_the_others_do_not():
-    base = sensitivity._Base(inputs(hero, total_mp=6000, mp_regen=20), class_module=hero)
+    base = sensitivity._Base(inputs(hero, total_mp=5000, mp_regen=20), class_module=hero)
     for art, again in (("icy_soul_rock", True), ("star_rock", False), ("candle", False)):
         builds = potion.BUILDS
         sensitivity.artifact_row(base, art)
