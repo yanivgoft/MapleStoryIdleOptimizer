@@ -42,10 +42,10 @@
     {"id": 807440, "name": "Hurricane", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 23000, "unlock": 4}
   ],
   "Marksman": [
-    {"id": 808410, "name": "Enhance Piercing", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 808420, "name": "Skill 808420", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
-    {"id": 808430, "name": "Skill 808430", "events": [600], "duration": 1000, "cd": 16000, "unlock": 1},
-    {"id": 808440, "name": "Enhance Sniping", "events": [500], "duration": 1000, "cd": 12000, "unlock": 4}
+    {"id": 808410, "name": "Empowered Piercing Arrow", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 808420, "name": "Covering Fire", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
+    {"id": 808430, "name": "Bolt Burst", "events": [600], "duration": 1000, "cd": 16000, "unlock": 1},
+    {"id": 808440, "name": "Snipe", "events": [500], "duration": 1000, "cd": 12000, "unlock": 4}
   ],
   "Night Lord": [
     {"id": 809410, "name": "Show Down Challenge", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
