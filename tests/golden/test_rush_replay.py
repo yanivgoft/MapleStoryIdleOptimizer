@@ -13,6 +13,14 @@ from types import SimpleNamespace
 
 
 class RushReplay(unittest.TestCase):
+    def test_late_basics_use_damage_areas(self):
+        from engine.data.rush_hp import AREAS
+        from engine.common.timeline import PLAYERS
+        for job, kit in PLAYERS.items():
+            self.assertIn([a["id"] for a in kit if a["basic"]][-1], AREAS, job)
+        self.assertEqual(AREAS[134010], (5200, 100))
+        self.assertEqual(AREAS[44010], (5000, 1000))
+
     def test_waves(self):
         self.assertEqual(len(STAGES), 418)
         for ch, part in STAGES:
