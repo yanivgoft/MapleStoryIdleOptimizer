@@ -165,7 +165,7 @@ def test_the_old_39_2_trade_of_stuns_is_a_weighting_effect():
 def test_enhancement_dungeon_delays_the_burst_and_the_buffs_but_not_the_dots():
     """Enhancement Dungeon (boss down 21-25 s, damage x2.x): the burst skill waits for the window, a self-buff waits so that it is still up during it (it is only cast later when its
     window then covers the knockdown), and - FP Mage - Poison Mist / Flame Haze stay early (their delayed explosions land in the window by themselves)."""
-    for module, burst in ((fp_mage, "Meteor"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Angel Ray")):
+    for module, burst in ((fp_mage, "Meteor Shower"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Angel Ray")):
         inp = case(module, "Enhancement Dungeon")
         held = placement.choose_hold(module.model, inp)
         model = module.model(dict(inp, timeline_hold=held))
@@ -198,10 +198,10 @@ def test_pvp_never_waits_but_orders_the_casts():
     FP Mage example - buffs, Poison Mist, Flame Haze, Poison Breath, Meteor - lets the Haze orb explode inside the Breath stun and scores above the table order."""
     inp = case(fp_mage, "PvP", True, pvp_fight_length=15)
     plain = fp_mage.model(dict(inp, timeline_hold=()))
-    ids = {"Breath": 52030, "Mist": 53020, "Region": 53030, "Meteor": 54030, "Haze": 54040, "Efreet": 54060}
-    table_order = tuple(ids[x] for x in ("Breath", "Mist", "Region", "Meteor", "Haze", "Efreet"))
+    ids = {"Breath": 52030, "Mist": 53020, "Region": 53030, "Meteor Shower": 54030, "Haze": 54040, "Efreet": 54060}
+    table_order = tuple(ids[x] for x in ("Breath", "Mist", "Region", "Meteor Shower", "Haze", "Efreet"))
     assert tuple(a["id"] for a in T.movable(plain.content.timeline.actions)) == table_order
-    owner = tuple(ids[x] for x in ("Mist", "Haze", "Breath", "Meteor", "Region", "Efreet"))
+    owner = tuple(ids[x] for x in ("Mist", "Haze", "Breath", "Meteor Shower", "Region", "Efreet"))
     mine = fp_mage.model(dict(inp, timeline_hold=placement.with_order((), owner), _probe=True))
     assert mine.total_dps > plain.total_dps
     breath = next(e for e in mine.companion_result["pack_stun_events"] if e[0] == "Player")

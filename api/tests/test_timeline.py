@@ -23,7 +23,7 @@ def test_timeline_and_saved_profile():
     # puts two later hits inside the boss phase alongside both Blaze Wizard stuns.
     assert trace["end_ms"] == 42140
     assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38587, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Poison Mist", "Poison Mist", "Creeping Toxin", "Meteor"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Poison Mist", "Poison Mist", "Creeping Toxin", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={

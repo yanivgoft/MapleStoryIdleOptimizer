@@ -26,8 +26,8 @@
   "FP Mage": [
     {"id": 805410, "name": "Flame Sweep", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
     {"id": 805420, "name": "Poison Mist", "events": [600], "duration": 1000, "cd": 15000, "unlock": 1},
-    {"id": 805430, "name": "Meteor", "events": [300, 400, 500], "duration": 1300, "cd": 17000, "unlock": 1},
-    {"id": 805440, "name": "Efreet", "events": [600], "duration": 1200, "cd": 30000, "unlock": 4}
+    {"id": 805430, "name": "Meteor Shower", "events": [300, 400, 500], "duration": 1300, "cd": 17000, "unlock": 1},
+    {"id": 805440, "name": "Ifrit", "events": [600], "duration": 1200, "cd": 30000, "unlock": 4}
   ],
   "Bishop": [
     {"id": 806410, "name": "Bigbang", "events": [100, 250, 400, 500, 550, 700, 850, 1000], "duration": 1000, "cd": 0, "unlock": 1},

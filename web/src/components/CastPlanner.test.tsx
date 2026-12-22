@@ -41,12 +41,12 @@ test("held casts are listed with their reason and no DPS figure", () => {
   const timeline = {
     end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
     stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
-    placement: [{skill: 54030, name: "Meteor", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack",
-      note: "Meteor (cast 1) is held until 14.8 s (plain rotation: 3.5 s): Infinity stack"}],
+    placement: [{skill: 54030, name: "Meteor Shower", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack",
+      note: "Meteor Shower (cast 1) is held until 14.8 s (plain rotation: 3.5 s): Infinity stack"}],
   };
   const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={timeline} />);
   expect(html).toContain("Held casts");
-  expect(html).toContain("Meteor (cast 1) at 25.217 s left instead of 36.534 s left: Infinity stack");
+  expect(html).toContain("Meteor Shower (cast 1) at 25.217 s left instead of 36.534 s left: Infinity stack");
   expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);       // (no absolute DPS figure: only the word)
 });
 
@@ -77,7 +77,7 @@ test("times count down like the in-game timer, and the EXP Dungeon says it inclu
   expect(html).toContain("Companion at 17 s left");              // 23 s after the start
   expect(html).toContain("2.115 s after resistance");             // a LENGTH stays a length
   expect(html).toContain("29 s left (+500)");                     // the potion at 11 s
-  expect(html).toContain("<td>36.5</td>");                        // Meteor activated 3.5 s after the start
+  expect(html).toContain("<td>36.5</td>");                        // Meteor Shower activated 3.5 s after the start
   expect(html).toContain("includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)");
   const other = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{content_type: "Chapter Boss"}} duration={40} timeline={timeline} />);
   expect(other).not.toContain("seconds gained from killing");
@@ -87,14 +87,14 @@ test("auto or manual: held casts and a set order are manual, everything else the
   const events = [[52030, 1000, [1500]], [54030, 4000, [5000]], [53020, 6000, [6500]], [54010, 100, [600]]] as [number, number, number[]][];
   const timeline = {
     end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [], stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: events,
-    placement: [{skill: 54030, name: "Meteor", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack", note: ""}],
+    placement: [{skill: 54030, name: "Meteor Shower", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack", note: ""}],
   };
   const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={timeline} />);
   expect(html).toContain("Auto or manual");
-  expect(html).toContain("Meteor · cast 1 at 25.217 s left");
+  expect(html).toContain("Meteor Shower · cast 1 at 25.217 s left");
   expect(html).toMatch(/Can stay on full auto: [^<]*Poison Breath/);
   expect(html).toMatch(/Can stay on full auto: [^<]*Poison Mist/);
-  expect(html).not.toMatch(/Can stay on full auto: [^<]*Meteor/);
+  expect(html).not.toMatch(/Can stay on full auto: [^<]*Meteor Shower/);
   expect(html).not.toMatch(/Can stay on full auto: [^<]*(Energy Bolt|Flame Orb)/);             // the basic attack is not a skill to set
   const duel = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={15} timeline={{...timeline, placement: undefined, cast_order: [{skill: 53020, name: "Poison Mist", first_ms: 1300}]}} />);
   expect(duel).toContain("Poison Mist · number 1 in the order above");
