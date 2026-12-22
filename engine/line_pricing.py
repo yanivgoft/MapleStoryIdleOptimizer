@@ -113,12 +113,16 @@ class LineRunner:
         if spec is None or (key in SM.MP_KEYS and not _num(self.base.inputs.get("total_mp")) > 0):
             return None
         m = self.base.model
-        if not (getattr(m.content, "timeline", None) or getattr(m, "status_on", False)):
+        if spec.method == SM.STEP:
+            if not getattr(m.content, "timeline", None):
+                return None                                       # no cast timeline = no placement to optimise: the curve is exact (Chapter Hunt, Average mode)
+        elif not (getattr(m.content, "timeline", None) or getattr(m, "status_on", False)):
             return None                                           # a closed-form fight (Chapter Hunt, Average mode) has no cast alignment: its curves are exact and monotone as they are
         sm = self._smoothers.get(key)
         if sm is None:
+            plans = _PlanOps(self, key) if spec.method == SM.STEP else None
             sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
-                                    floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0)
+                                                        floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
         return sm
 
     def _knot_run(self, key, x, spec):
@@ -157,9 +161,9 @@ class LineRunner:
         new = (1 - w) * b + w * n
         return (float(t * (new / old) if old else t), float(b), float(n))
 
-    def _run(self, items, rechoose=None):
+    def _apply(self, items):
+        """``(overrides, block-only terms)`` of changing the typed totals ``items`` one after the other (each stat hook sees the previous ones applied)."""
         from . import sensitivity as S
-        self.evaluations += 1
         base = self.base
         view = _View(base)
         sens, overrides = {}, {}
@@ -171,13 +175,56 @@ class LineRunner:
             view.inputs[k] = new
             if k not in ("mp_flat", "mp_pct_equips"):               # the MP stats reach the model only through ``mp_extra`` (the typed MP % is just the split of Total MP)
                 overrides[k] = new
-        return base.block(overrides or None, sens, rechoose=rechoose)
+        return overrides, sens
+
+    def _run(self, items, rechoose=None):
+        self.evaluations += 1
+        overrides, sens = self._apply(items)
+        return self.base.block(overrides or None, sens, rechoose=rechoose)
 
     def ratio(self, state, reference):
         """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""
         (_t1, b1, n1), (_t0, b0, n0) = state, reference
         w = self.base.w
         return (1 - w) * (b1 / b0 if b0 else 1.0) + w * (n1 / n0 if n0 else 1.0)
+
+
+class _PlanOps:
+    """What ``smoothing.StatSmoother`` needs of the model to find the OPTIMUM at a total of one stat (Attack Speed): the placement plan (hold + potion) a player would find there, played with
+    the block-only terms of that stat.  Every call is one stat changed to the total ``x`` and nothing else (the same ``_apply`` as ``LineRunner._run``)."""
+
+    def __init__(self, runner, key):
+        self.runner, self.key = runner, key
+
+    def _at(self, x):
+        return self.runner._apply([(self.key, float(x))])
+
+    def baseline_plan(self):
+        return self.runner.base.baseline_plan()
+
+    def exact_replay(self):
+        """The baseline's rotation replayed exactly (strict floors: ``placement.replay_exact``) with the baseline's potion: the floor candidate of every point."""
+        from .common.placement import replay_exact
+        base = self.runner.base
+        return tuple(replay_exact(base.model)), base.baseline_plan()[1]
+
+    def search(self, x):
+        """The plan of the normal placement search at ``x`` (one full search: seconds on the heaviest class)."""
+        return self.runner.base.search_plan(*self._at(x), light=True)
+
+    def climb(self, x, plan):
+        """``plan`` (searched elsewhere) climbed from at ``x`` (a warm start: never below ``plan`` there by the placement objective)."""
+        return self.runner.base.climb_plan(plan, *self._at(x))
+
+    def play(self, x, plan):
+        """``(total, boss, normal)`` at ``x`` played with ``plan``."""
+        self.runner.evaluations += 1
+        return self.runner.base.play_plan(plan, *self._at(x))
+
+    def plain(self, x):
+        """``(boss, normal)`` of the plain rotation at ``x`` (the reference of the objective there)."""
+        self.runner.evaluations += 1
+        return self.runner.base.plain_branches(*self._at(x))
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------

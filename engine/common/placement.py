@@ -35,7 +35,7 @@ The search only ever accepts improvements of the objective: the result is never 
 from bisect import bisect_right
 
 from .memokey import builder_id, inputs_json
-from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, hold_floors, rotate_with_potion, order_of, apply_order, movable
+from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
 
@@ -90,6 +90,42 @@ def choose_hold(build, inputs):
             _CACHE.pop(next(iter(_CACHE)))
         _CACHE[key] = _choose(build, inputs)
     return _CACHE[key]
+
+
+_CLIMBS = {}
+
+
+def climb_from(build, inputs, entries):
+    """A WARM START of the search (2026-12-22, the Attack Speed curve of ``engine/smoothing.py``): the plan ``entries`` - cast floors of a plan found for ANOTHER setting of the same character, e.g. another
+    attack speed - is evaluated as a plan of its own at THESE ``inputs`` and climbed from (``SEED_BUILDS`` full-model evaluations, then the per-skill scheduler, then ``_prune``); the result is never
+    below ``entries`` itself by the objective, whatever the plain search of ``choose_hold`` would have found here.  ``()`` when the content has no placement.  Memoised per (class, inputs, entries) like the
+    plain search (``inputs`` carry the potion moment: ``timeline_potion``)."""
+    if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
+        return ()
+    entries = tuple(tuple(e) if e and e[0] != ORDER else (ORDER, tuple(e[1])) for e in entries)
+    key = (builder_id(build), inputs_json(inputs), entries)
+    if key in _CLIMBS:
+        return _CLIMBS[key]
+    memo = {}
+
+    def run(candidate):
+        if candidate not in memo:
+            memo[candidate] = build(dict(inputs, timeline_hold=candidate, _probe=True))
+        return memo[candidate]
+    plain = run(())
+    out = entries
+    if plain.content.timeline is not None and getattr(plain, "probe", None):
+        ref = branch_totals(plain)
+        seeded = run(entries)
+        state = _climb(run, ref, (entries, seeded, objective(seeded, ref), set(), {}), MAX_PASSES, SEED_BUILDS)
+        if SCHEDULER and inputs.get("content_type") not in NO_WAITING:
+            from . import schedule
+            state = schedule.improve(run, ref, state)
+        out = tuple(_prune(state[1], state[0]))
+    if len(_CLIMBS) >= _CACHE_SIZE:
+        _CLIMBS.pop(next(iter(_CLIMBS)))
+    _CLIMBS[key] = out
+    return out
 
 
 def placeable(timeline):
@@ -713,7 +749,7 @@ def _choose(build, inputs, trace=None):
         state = schedule.improve(run, ref, state, trace)
     entries, base, best = state[:3]
     box = base.art_pre.music_box
-    if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus:
+    if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus and not inputs.get("_no_music"):
         from . import music_placement
 
         def trial(candidate):
@@ -741,6 +777,26 @@ def plan_tags(model):
     return [tuple(e) if e[0] != ORDER else (ORDER, tuple(e[1]))
             for e in getattr(model, "raw_inputs", {}).get("timeline_hold") or ()
             if e[0] in (ORDER, "music_summon", "music_avoid")]
+
+
+def replay_exact(model):
+    """The EXACT REPLAY of an evaluated model's rotation at another speed: a strict floor (``timeline.Strict``: waited for, never filled by a basic attack that would overrun it) on every non-basic cast at
+    its start, ``(skill id, cast number in its cooldown group, start ms, "replay exact")``, plus the plan's priority / avoidance tags.  A caster that is faster than the plan's own can always do what the
+    slower one does, so by this plan the faster caster is never below the slower one (basic attacks fill the gaps faster; the skills hit at the same times) - the floor candidate of every
+    search that compares two speeds.  ``()`` without a timeline."""
+    t = model.content.timeline
+    if t is None:
+        return ()
+    group_of = {a["id"]: a.get("group", a["id"]) for a in t.actions}
+    seen, out = {}, plan_tags(model)
+    for c in sorted(t.casts, key=lambda c: c.start):
+        if c.basic or c.skill not in group_of:
+            continue
+        g = group_of[c.skill]
+        n = seen.get(g, 0)
+        seen[g] = n + 1
+        out.append((c.skill, n, int(c.start), STRICT_REASON))
+    return tuple(out)
 
 
 def seed_from(model):

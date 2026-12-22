@@ -2,47 +2,55 @@
 
 The whole class model is a chaotic function of some stats: the cast timeline re-aligns itself with every change (whole casts, stun / knockdown windows, the held plan, the potion
 moment, the companion's summon), so DPS(total) of Attack Speed, Skill Cooldown Decrease, Buff Duration, Max MP %, skill levels and Companion Summoning Time zig-zags by a few %
-(Attack Speed: +- 3 %, and in Breakthrough the boss branch drops 25 - 40 % at about a third of the totals because a held cast lands one frame outside a stun window; a faster caster
-read -2.9 % in the owner's profile).  A line is worth the DIFFERENCE of two points of that curve, so one bad point made a line of 7 % read negative and the gap between "worn" and
-"rolled" lines inconsistent.
+(and in Breakthrough the boss branch drops 25 - 40 % at about a third of the totals because a held cast lands one frame outside a stun window).  A line is worth the DIFFERENCE of two
+points of that curve, so one bad point made a line of 7 % read negative and the gap between "worn" and "rolled" lines inconsistent.
 
-``StatSmoother`` replaces the raw model runs of those stats by a smooth, monotone curve built ONCE from a few model runs (``knots``) and shared by every consumer (cube lines, Equipment
-compare, the Stat values Attack Speed row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch (boss-only / normal-only DPS, blended by the time weight afterwards like
-every Sensitivity gain, CLAUDE.md bug 9):
+``StatSmoother`` replaces the raw model runs of those stats by a smooth, monotone curve built ONCE and shared by every consumer (cube lines, Equipment compare, the Stat values Attack Speed
+row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch (boss-only / normal-only DPS, blended by the time weight afterwards like every Sensitivity gain, CLAUDE.md bug 9):
 
-* ``TREND`` (Attack Speed): the response is a smooth trend (about +0.2 - 0.3 % per point) under noise larger than the effect of a single line, so a power law
-  ``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k`` is fitted by least squares to ``ln`` of the knots that are not failed plans (``_trend_exponent``: a failure is an isolated DOWNWARD
-  outlier, never an upward one), ``k >= 0``.  One number per branch; monotone, smooth, ratios compose multiplicatively (the DR-combined totals of several lines).
+* ``STEP`` (Attack Speed, in a fight with a cast timeline): more attack speed can never lose under OPTIMAL play, so the curve is the growth of the OPTIMUM: the model played with the best placement
+  plan (hold + potion) FOUND AT each total.  Knot runs with the baseline's plan (the first version of this module, a robust fit through 21 knots) were wrong for it: the plan tuned for the typed speed is
+  not re-optimised at another one - a faster caster that is a few ms early at a cast floor fills the gap with a whole basic attack and every later cast, the boss's first stun with them, moves half a second -
+  so about half the Breakthrough boss knots lost 25 - 40 % and the fit read 12 line points per +1 % where the timeline-off model says 7.  The optimum at a total ``x`` is the best of several starts, chosen
+  by the placement objective OF THAT ``x`` (``(1-w) boss/boss_plain + w normal/normal_plain``, reference = the plain rotation at the same ``x``): the baseline's plan, its EXACT REPLAY (strict floors, see
+  ``timeline.Strict``: the floor candidate, a faster caster does what the slower one does), and the plans of the normal placement search at a grid of totals (``Spec.extra``: typed -6 .. +30 effective points in
+  steps of 6; light searches, without the Old Music Box refinement) all PLAYED at ``x`` - one search alone is unreliable (13 - 22 % below a nearby speed's plan at 5 of 12 speeds on the owner profile), a
+  warm start (``placement.climb_from``, ``Spec.climb``) is available but off: it climbs the placement objective, which trades the pack for the boss.  The SAME starts and effort at every total.  The
+  optimum is measured at the typed total and at ``Spec.points`` (typed +6 .. +30 effective points); the placement trades the boss against the pack, so only the time-weighted blend of the two branches
+  is a growth and both branches carry ONE exponent: the least-squares slope ``k >= 0`` of ``ln optimum`` on ``ln((100 + x) / (100 + typed))`` over those totals, where the optimum is the running maximum
+  (an optimum below the best found at a lower total is a failed search, never an answer - ``info["rows"][i]["failed"]``); ``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k``.  A two-point step
+  (+20 / +30 line points) was tried first and measured too fragile (Breakthrough 7.5 .. 99, Enhancement Dungeon 21.7 line points per +1 % depending on one plan's luck); the slope over six totals is within
+  +-35 % of the timeline-off value on every timed content.  The curve is a function of the EFFECTIVE Attack Speed (the total after diminishing returns): a line of ``a`` points added at ``t`` moves it by
+  ``a (1 - t/150)`` (a 7 line at 68: +3.83), removing a worn one by ``t - remove(t, a)`` (63.99: -4.01); ``LineRunner`` / ``CubeModel`` / ``equipment_exact`` / the Stat values row only ever hand it totals.
 * ``RECORDS`` (Cooldown Decrease, Buff Duration, Max MP %, Companion Summoning Time, skill levels): a player with more of the stat can always play the plan of a player with less (hold
   casts back, spend less MP), so the response is the running maximum of the knots (the envelope: a search failure can only be a dip) interpolated linearly between the knots; flat past the
-  last knot and below the first.  Skill levels keep the raw curve when its trend is negative (an MP-starved rotation: every level raises every MP cost, ``negative_ok``).
+  last knot and below the first.  Skill levels keep the raw curve when its trend is negative (an MP-starved rotation: every level raises every MP cost, ``negative_ok``).  Every knot is one model
+  run of the ONE changed stat with the Sensitivity block-only terms (``LineRunner``), the potion chosen again; knots are computed on demand (a curve only needs the knots below the queried total).
 
-Every knot is one model run of the ONE changed stat with the Sensitivity block-only terms (``LineRunner``); Attack Speed knots keep the baseline potion (``fixed_potion``: measured
-equal to the re-chosen one within noise, 5 - 10x cheaper), the others choose it again like every probe of a rotation-changing stat.  Knots are computed on demand (a ``RECORDS`` curve only
-needs the knots below the queried total) and stored in a process-wide memo keyed by (class, character, stat), so the Stat values stream, the cube pricing and Equipment compare of one
-character share them.  No randomness: the same character gives the same curve whatever the request order.
+Everything the smoother computes is stored in a process-wide memo keyed by (class, character, stat), so the Stat values stream, the cube pricing and Equipment compare of one character
+share it.  No randomness: the same character gives the same curve whatever the request order.
 """
 import math
 from collections import OrderedDict
 
-TREND, RECORDS = "trend", "records"
+STEP, RECORDS = "step", "records"
 ENABLED = True                 # False = one raw model run per total everywhere (tests that compare the pricing with plain model runs; measurements)
-LOCAL_MAX_HALF = 2             # TREND: a knot is compared with the best of its +- LOCAL_MAX_HALF neighbours (an isolated downward failure is flagged)
-TREND_FAIL = 0.08              # TREND: a knot this far (ratio points) below its neighbours' best / the fitted line is a failed plan and is left out of the fit
-TREND_PASSES = 3
 
 
 class Spec:
-    """One stat's smoothing rule: the method, the window of knots around the typed total (``below`` / ``above`` in the stat's own units, ``step`` apart, the grid anchored at the typed total
-    and floored at 0), whether the knots keep the baseline potion, and whether a negative trend is real (skill levels of an MP-starved rotation)."""
+    """One stat's smoothing rule.  ``RECORDS``: the window of knots around the typed total (``below`` / ``above`` in the stat's own units, ``step`` apart, the grid anchored at the typed total and
+    floored at 0), whether the knots keep the baseline potion, and whether a negative trend is real (skill levels of an MP-starved rotation).  ``STEP``: ``points`` = the totals (effective points
+    above the typed one) whose OPTIMUM is measured, ``extra`` = the totals (effective points from the typed one, 0 = the baseline's own search) whose placement search is one start of every optimum,
+    ``climb`` = a warm start (``placement.climb_from``) from the best start at every point."""
 
-    def __init__(self, method, below, above, step, fixed_potion=False, negative_ok=False):
+    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False):
         self.method, self.below, self.above, self.step = method, float(below), float(above), float(step)
         self.fixed_potion, self.negative_ok = fixed_potion, negative_ok
+        self.points, self.extra, self.climb = tuple(float(p) for p in points), tuple(float(e) for e in extra), climb
 
 
 SPECS = {
-    "attack_speed": Spec(TREND, below=24, above=36, step=3, fixed_potion=True),
+    "attack_speed": Spec(STEP, points=(6, 12, 18, 24, 30), extra=(-6, 6, 12, 18, 24, 30)),
     "skill_lvl_all": Spec(RECORDS, below=12, above=24, step=12, negative_ok=True),
     "skill_cooldown_decrease": Spec(RECORDS, below=6, above=4.5, step=1.5),
     "buff_duration_increase_pct": Spec(RECORDS, below=20, above=30, step=10),
@@ -75,47 +83,21 @@ def _ratio(v, anchor):
     return v / anchor if anchor else 1.0
 
 
-def _line(ls, ys, keep):
-    """Least-squares line y = a + b l through the points ``keep``."""
-    n = len(keep)
-    ml, my = sum(ls[i] for i in keep) / n, sum(ys[i] for i in keep) / n
-    sxx = sum((ls[i] - ml) ** 2 for i in keep)
-    b = sum((ls[i] - ml) * (ys[i] - my) for i in keep) / sxx if sxx > 0 else 0.0
-    return my - b * ml, b
-
-
-def _trend_exponent(ls, ratios):
-    """The exponent k >= 0 of ``ratio = exp(k l)`` (l = ln((100 + x) / (100 + typed)) of the knots): a least-squares line through ``ln ratio``, fitted to the knots that are NOT failures.  A failed plan is
-    an isolated DOWNWARD outlier (a held cast one frame outside a stun window: -25 - 40 % of the boss branch), so a knot is flagged when it is more than ``TREND_FAIL`` below the best of its
-    +-``LOCAL_MAX_HALF`` neighbours, and the fit is repeated while knots more than ``TREND_FAIL`` below the fitted line are dropped (checked on synthetic series with 0 - 40 % failures: no
-    bias without failures, within +- 5 % with them; the plain least-squares line is off by +25 % at 40 % failures and its spread is twice as large)."""
-    n = len(ls)
-    logs = [math.log(v) if v > 0 else 0.0 for v in ratios]
-    half = LOCAL_MAX_HALF
-    keep = [i for i in range(n) if ratios[i] >= max(ratios[max(0, i - half):i + half + 1]) - TREND_FAIL]
-    for _ in range(TREND_PASSES):
-        a, b = _line(ls, logs, keep)
-        new = [i for i in range(n) if ratios[i] >= math.exp(a + max(b, 0.0) * ls[i]) - TREND_FAIL]
-        if len(new) < 4 or new == keep:
-            break
-        keep = new
-    if len(keep) < 4:
-        keep = list(range(n))
-    return max(0.0, _line(ls, logs, keep)[1])
-
-
 class StatSmoother:
     """The smoothed curve of one stat of one character.  ``run(x)`` = the raw model run (``(total, boss, normal)``) with the stat at the total ``x`` and nothing else changed, ``anchor()`` =
-    the run at the typed totals, ``w`` = the normal branch's time weight, ``store`` = the knot memo.  ``ratios(x)`` = ``(S_boss(x) / S_boss(typed), S_normal(x) / S_normal(typed))``;
-    ``growth(x0, x1)`` = the blended relative growth from ``x0`` to ``x1`` (bug 9); ``triple(x)`` = the anchor's (total, boss, normal) scaled to the total ``x``."""
+    the run at the typed totals, ``w`` = the normal branch's time weight, ``store`` = the memo.  ``plans`` (``STEP`` stats): the placement operations of ``line_pricing._PlanOps`` (baseline plan,
+    search, climb, play, plain rotation).  ``ratios(x)`` = ``(S_boss(x) / S_boss(typed), S_normal(x) / S_normal(typed))``; ``growth(x0, x1)`` = the blended relative growth from ``x0`` to ``x1``
+    (bug 9); ``triple(x)`` = the anchor's (total, boss, normal) scaled to the total ``x``."""
 
-    def __init__(self, key, spec, typed, w, run, anchor, store, floor=0.0):
+    def __init__(self, key, spec, typed, w, run, anchor, store, floor=0.0, plans=None):
         self.key, self.spec, self.typed, self.w = key, spec, float(typed), float(w)
         self.floor = float(floor)                           # the lowest total the stat can take (0; Max MP %: minus the potential lines' MP %, which are part of Total MP but not of the typed value)
-        self._run, self._anchor, self._store = run, anchor, store
-        self.xs = self._grid()
+        self._run, self._anchor, self._store, self._plans = run, anchor, store, plans
+        self.xs = self._grid() if spec.method == RECORDS else [round(float(typed), 6)]
         self._fit_cache = {}
         self.knot_runs = 0                                  # model runs THIS smoother made (the memo may have had the rest)
+        self.searches = 0                                   # placement searches / climbs THIS smoother ran (a memo hit is not one)
+        self.info = None                                    # STEP: what the estimator chose (tests / reports)
 
     # ---- knots ---------------------------------------------------------------------------------------------------------------
     def _grid(self):
@@ -145,12 +127,87 @@ class StatSmoother:
         return out
 
     # ---- the curves ----------------------------------------------------------------------------------------------------------------
-    def _trend_k(self):
+    # ---- STEP: the growth of the optimum ----------------------------------------------------------------------------------------
+    def targets(self):
+        """The totals whose optimum is measured besides the typed one: ``spec.points`` effective points above it."""
+        return [self.typed + p for p in self.spec.points]
+
+    def _memo(self, key, fn):
+        hit = self._store.get(key)
+        if hit is None:
+            hit = self._store[key] = fn()
+        return hit
+
+    def _search(self, x):
+        def run():
+            self.searches += 1
+            return self._plans.search(x)
+        return self._memo(("search", round(x, 6)), run)
+
+    def _climb(self, x, plan):
+        def run():
+            self.searches += 1
+            return self._plans.climb(x, plan)
+        return self._memo(("climb", round(x, 6), plan), run)
+
+    def _play(self, x, plan):
+        def run():
+            self.knot_runs += 1
+            return tuple(float(v) for v in self._plans.play(x, plan))
+        return self._memo(("play", round(x, 6), plan), run)
+
+    def _plain(self, x):
+        def run():
+            self.knot_runs += 1
+            return tuple(float(v) for v in self._plans.plain(x))
+        return self._memo(("plain", round(x, 6)), run)
+
+    def optimum(self, x, pool):
+        """``(boss, normal, plan, score)`` of the best placement plan at the total ``x``: every plan of ``pool`` played there, then the warm start from the best of them (``spec.climb``), the winner by the
+        placement objective of ``x`` - ``(1 - w) boss / boss_plain + w normal / normal_plain``, the reference being the plain rotation at the same ``x``.  The first of equal scores wins."""
+        pb, pn = self._plain(x)
+        w = self.w
+
+        def score(b, n):
+            return (1 - w) * (b / pb if pb else 1.0) + w * (n / pn if pn else 1.0)
+        best = None
+        for plan in pool:
+            _t, b, n = self._play(x, plan)
+            sc = score(b, n)
+            if best is None or sc > best[3] + 1e-12:
+                best = (b, n, plan, sc)
+        if self.spec.climb and best is not None:
+            plan = self._climb(x, best[2])
+            if plan != best[2]:
+                _t, b, n = self._play(x, plan)
+                sc = score(b, n)
+                if sc > best[3] + 1e-12:
+                    best = (b, n, plan, sc)
+        return best
+
+    def _step_k(self):
         hit = self._fit_cache.get("k")
         if hit is None:
-            series = self._series(len(self.xs) - 1)
-            ls = [math.log((100.0 + x) / (100.0 + self.typed)) for x in self.xs]
-            hit = self._fit_cache["k"] = tuple(_trend_exponent(ls, [v[br] for v in series]) for br in (0, 1))
+            x0, targets = self.typed, self.targets()
+            starts = [self._plans.baseline_plan(), self._plans.exact_replay()] + [self._search(x0 + e) for e in self.spec.extra]
+            pool = list(dict.fromkeys(starts))                  # (equal plans once; the first of equal scores wins: the baseline's own plan first)
+            opt0 = self.optimum(x0, pool)
+            rows, running = [], 1.0
+            for t in targets:
+                opt = self.optimum(t, pool)
+                # the placement trades the boss against the pack (the plan that wins at one speed gives pack for boss at another), so only the time-weighted blend of the two branches is a growth
+                boss, normal = (opt[0] / opt0[0] if opt0[0] > 0 else 1.0), (opt[1] / opt0[1] if opt0[1] > 0 else 1.0)
+                growth = (1 - self.w) * boss + self.w * normal
+                running = max(running, growth)                  # more attack speed never loses under optimal play: a dip below the best found at a lower total is a failed search, not the answer
+                rows.append(dict(total=t, plan=opt[2], boss=boss, normal=normal, growth=growth, optimum=running, failed=growth < running - 1e-12))
+            # least-squares slope of ln(optimum) on ln((100 + x) / (100 + typed)) over the typed total (1 by definition) and the targets: the anchor's own luck is one point of seven, not the baseline of all
+            xs = [0.0] + [math.log((100.0 + r["total"]) / (100.0 + x0)) for r in rows]
+            ys = [0.0] + [math.log(r["optimum"]) if r["optimum"] > 0 else 0.0 for r in rows]
+            mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+            sxx = sum((x - mx) ** 2 for x in xs)
+            k = max(0.0, sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx) if sxx > 0 else 0.0
+            hit = self._fit_cache["k"] = (k, k)                 # both branches carry the blended exponent
+            self.info = dict(anchor=opt0, rows=rows, pool=pool, k=k)
         return hit
 
     def _records(self, upto):
@@ -182,11 +239,11 @@ class StatSmoother:
     def ratios(self, x):
         """``(boss ratio, normal ratio)`` of the smoothed response at the total ``x`` over the typed total's."""
         x = float(x)
-        if self.spec.method == TREND:
+        if self.spec.method == STEP:
             if abs(x - self.typed) < 1e-9:
                 return 1.0, 1.0
             f = math.log((100.0 + max(x, 0.0)) / (100.0 + max(self.typed, 0.0)))
-            kb, kn = self._trend_k()
+            kb, kn = self._step_k()
             return math.exp(kb * f), math.exp(kn * f)
         xs = self.xs
         if x <= xs[0]:

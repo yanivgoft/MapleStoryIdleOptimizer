@@ -141,13 +141,18 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
+            waits = False
             if group in holds:
                 floors = holds[group]
                 done = made.get(group, 0)
                 if done < len(floors) and floors[done] > at:
                     at = floors[done]
+                    waits = isinstance(floors[done], Strict)
             if time < at:
                 wake = min(wake, at)
+                if waits and at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0):
+                    time = wake                  # a replayed cast time: wait for it instead of starting a basic attack that would run past it
+                    break
                 continue
             cost = row.get("cost", 0)
             amped = bool(amp and capacity and 100 * mp >= amp[0] * capacity)
@@ -336,11 +341,21 @@ def apply_order(actions, order):
     return tuple(next(slots) if any(a is r for r in rows) else a for a in actions)
 
 
+class Strict(int):
+    """A hold floor that is WAITED for: the rotation idles up to a basic attack's length before it rather than start a basic attack that would run past the floor.  The floors of an EXACT REPLAY (every
+    non-basic cast of another plan at its start, ``placement.replay_exact``) are strict: a caster that is faster than the plan's own can always do what the slower one does - cast at the same
+    times - but the greedy rotation fills a gap of a few ms with a whole basic attack (Breakthrough, attack speed 71: the opening skill released 5 ms before its floor, a 549 ms basic attack
+    took the gap and every later cast, the boss's first stun with them, moved half a second: -39 % of the boss branch)."""
+
+
+STRICT_REASON = "replay exact"
+
+
 def hold_floors(actions, entries, boss_ms=0):
     """``{cooldown group: (earliest start of its 1st, 2nd, ... cast)}`` from the internal input ``timeline_hold`` (engine/common/placement.py): a tuple of ``(skill id, cast number, earliest
     start ms[, reason])`` entries; a bare skill id (the first, boss-arrival-only placement) means 'the first cast waits for the boss'.  A missing cast number has no floor."""
     group_of = {a["id"]: a.get("group", a["id"]) for a in actions}
-    floors = {}
+    floors, strict = {}, set()
     for entry in entries or ():
         if isinstance(entry, (tuple, list)) and entry and entry[0] == ORDER:
             continue
@@ -348,8 +363,13 @@ def hold_floors(actions, entries, boss_ms=0):
         if skill not in group_of or not at:
             continue
         row = floors.setdefault(group_of[skill], {})
+        if int(at) >= row.get(number, 0):
+            if isinstance(entry, (tuple, list)) and len(entry) > 3 and entry[3] == STRICT_REASON:
+                strict.add((group_of[skill], number))
+            else:
+                strict.discard((group_of[skill], number))
         row[number] = max(row.get(number, 0), int(at))
-    return {group: tuple(row.get(i, 0) for i in range(max(row) + 1)) for group, row in floors.items()}
+    return {group: tuple(Strict(row.get(i, 0)) if (group, i) in strict else row.get(i, 0) for i in range(max(row) + 1)) for group, row in floors.items()}
 
 
 class Timeline:

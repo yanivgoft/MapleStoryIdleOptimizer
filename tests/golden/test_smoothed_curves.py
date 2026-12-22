@@ -52,24 +52,111 @@ def test_combination_kinds_are_exact_inverses_and_pin_the_diminishing_returns():
 
 
 # ---- the fit ---------------------------------------------------------------------------------------------------------------------------------------------------------
-def _synthetic_ratios(k, typed, xs, rnd, noise, p_fail, depth):
-    return [math.exp(k * math.log((100 + x) / (100 + typed))) * (1 + rnd.gauss(0, noise)) - (depth if rnd.random() < p_fail else 0.0) for x in xs]
+class FakePlans:
+    """A synthetic placement landscape for the STEP estimator (no model): the true optimum grows as ``(100 + x) ^ k_true`` on both branches, a plan found by the search at speed ``g`` plays it perfectly
+    within ``reach`` points of ``g`` and loses 30 % of the boss branch elsewhere (a held cast outside a stun window), the exact replay plays it at ``replay`` of the optimum everywhere (a floor).
+    ``dead`` = totals where EVERY plan fails (a search failure no start can fix).  ``counts`` tells how many searches / plays were made."""
+
+    def __init__(self, x0, k_true=0.45, reach=3.0, replay=0.97, dead=(), plans=None):
+        self.x0, self.k, self.reach, self.replay, self.dead = x0, k_true, reach, replay, tuple(dead)
+        self.table = plans or {}
+        self.counts = {"search": 0, "play": 0, "plain": 0}
+
+    def true(self, x):
+        return (100.0 + x) ** self.k
+
+    def baseline_plan(self):
+        return (("base", self.x0),), 40
+
+    def exact_replay(self):
+        return (("exact", 0),), 40
+
+    def search(self, x):
+        self.counts["search"] += 1
+        return (("srch", round(x, 6)),), 40
+
+    def climb(self, x, plan):
+        return plan
+
+    def play(self, x, plan):
+        self.counts["play"] += 1
+        kind, g = plan[0][0]
+        if plan in self.table:
+            b, n = self.table[plan]
+            return (0.0, b * self.true(x), n * self.true(x))
+        if kind == "exact":
+            f = self.replay
+        elif any(abs(x - d) < 1e-6 for d in self.dead):
+            f = 0.7
+        else:
+            f = 1.0 if abs(x - g) <= self.reach + 1e-9 else 0.7
+        return (0.0, f * self.true(x), self.true(x) * (1.0 if kind != "exact" else self.replay))
+
+    def plain(self, x):
+        self.counts["plain"] += 1
+        return (0.6 * self.true(x), 0.9 * self.true(x))
 
 
-def test_trend_exponent_recovers_a_known_response_under_failed_plans():
-    typed, xs = 68.0, [68.0 + d for d in range(-24, 37, 3)]
-    ls = [math.log((100 + x) / (100 + typed)) for x in xs]
-    for p_fail, depth, tol in ((0.0, 0.0, 0.10), (0.15, 0.06, 0.15), (0.4, 0.30, 0.50)):
-        errs = []
-        for seed in range(60):
-            rnd = random.Random(seed)
-            k = _trend_k = 0.45
-            ys = _synthetic_ratios(k, typed, xs, rnd, 0.012, p_fail, depth)
-            errs.append(SM._trend_exponent(ls, ys) / k - 1)
-        mean = sum(errs) / len(errs)
-        assert abs(mean) < 0.12, (p_fail, mean)                                # no systematic bias (the plain least-squares line is +25 % at 40 % failures)
-        assert (sum((e - mean) ** 2 for e in errs) / len(errs)) ** 0.5 < tol, (p_fail, errs)
-    assert SM._trend_exponent(ls, [1.0 - 0.01 * i for i in range(len(xs))]) == 0.0      # a falling series never gives a negative exponent
+def _step(x0=68.0, w=0.4, plans=None, spec=None, store=None, **fake):
+    plans = plans or FakePlans(x0, **fake)
+    spec = spec or SM.SPECS["attack_speed"]
+    anchor = lambda: (1.0, plans.true(x0), plans.true(x0))
+    sm = SM.StatSmoother("attack_speed", spec, x0, w, lambda x: (1.0, 1.0, 1.0), anchor, {} if store is None else store, plans=plans)
+    return sm, plans
+
+
+def test_the_step_estimator_recovers_the_growth_of_the_optimum_where_baseline_knot_runs_cannot():
+    for k_true in (0.2, 0.45, 0.8):
+        sm, plans = _step(k_true=k_true)
+        kb, kn = sm._step_k()
+        assert abs(kb / k_true - 1) < 0.05 and kb == kn, (k_true, kb)             # a grid of searches (+ the exact replay) always has an aligned plan: the slope is the true one
+        assert [r["failed"] for r in sm.info["rows"]] == [False] * len(sm.spec.points)
+        assert plans.counts["search"] == len(sm.spec.extra)
+    # the old fit played the BASELINE's plan at the other speeds: misaligned there (-30 % boss), a curve through those knots reads a fraction of the true slope
+    only_base = SM.Spec(SM.STEP, points=SM.SPECS["attack_speed"].points, extra=())
+    plans = FakePlans(68.0, replay=0.0)                                              # (no exact replay either: the baseline plan alone)
+    sm, _ = _step(spec=only_base, plans=plans)
+    assert sm._step_k()[0] < 0.1                                                      # baseline only: lower totals than the anchor's optimum -> clamped to 0, never negative
+    close(sm.growth(68.0, 80.0), 1.0)
+
+
+def test_a_failed_search_is_repaired_by_the_invariant_and_reported():
+    sm, plans = _step(k_true=0.45, dead=(68.0 + 12, 68.0 + 24))
+    kb, _ = sm._step_k()
+    rows = sm.info["rows"]
+    failed = [r["total"] for r in rows if r["failed"]]
+    assert failed == [80.0, 92.0], failed                                             # the optimum there is below what a lower total reached: not an answer
+    assert all(r["optimum"] >= 1.0 for r in rows)
+    opt = [r["optimum"] for r in rows]
+    assert all(b >= a for a, b in zip(opt, opt[1:]))                                  # records: never decreasing
+    assert 0.8 * 0.45 < kb < 1.1 * 0.45
+
+
+def test_the_winner_is_chosen_by_the_blended_objective_not_per_branch():
+    x0, w = 68.0, 0.4
+    A, B = ((("pa", 0),), 40), ((("pb", 0),), 40)                                      # A: boss rich, pack poor; B: the opposite
+    plans = FakePlans(x0, plans={A: (1.0, 0.5), B: (0.5, 1.0)})
+    sm, _ = _step(x0=x0, w=w, plans=plans)
+    best = sm.optimum(x0, [A, B])
+    assert best[2] == A and best[0] / plans.true(x0) == 1.0 and best[1] / plans.true(x0) == 0.5   # (0.6 x 1 + 0.4 x 0.5 = 0.8 > 0.7), and the pack stays A's 0.5: no per-branch cherry picking
+    sm, plans = _step(x0=x0, w=0.0, plans=FakePlans(x0, plans={A: (1.0, 0.5), B: (0.5, 1.0)}))
+    assert sm.optimum(x0, [A, B])[2] == A
+    sm, plans = _step(x0=x0, w=1.0, plans=FakePlans(x0, plans={A: (1.0, 0.5), B: (0.5, 1.0)}))
+    assert sm.optimum(x0, [A, B])[2] == B                                              # pure pack content: the pack decides
+
+
+def test_the_step_estimate_is_shared_and_deterministic():
+    store = {}
+    a, pa = _step(store=store)
+    ka = a._step_k()
+    counts = dict(pa.counts)
+    b, pb = _step(store=store, plans=pa)                                                # a second smoother of the same character: the memo has every search and play
+    assert b._step_k() == ka and pa.counts == counts
+    assert (a.searches, a.knot_runs) != (0, 0) and (b.searches, b.knot_runs) == (0, 0)
+    c, _ = _step()
+    assert c._step_k() == ka                                                            # no randomness: a fresh store gives the same number
+    d, _ = _step(spec=SM.Spec(SM.STEP, points=SM.SPECS["attack_speed"].points, extra=tuple(reversed(SM.SPECS["attack_speed"].extra))))
+    assert abs(d._step_k()[0] - ka[0]) < 1e-12                                          # the order of the starts does not matter (equal scores: the baseline's plan first)
 
 
 def _smoother(values, typed, spec, w=0.0):
@@ -124,7 +211,7 @@ def test_the_attack_speed_curve_is_monotone_deterministic_and_never_prices_a_fas
     inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
     runner = base.line_runner()
     sm = runner.smoother("attack_speed")
-    assert sm is not None and sm.spec.method == SM.TREND
+    assert sm is not None and sm.spec.method == SM.STEP
     typed = sm.typed
     grid = [max(0.0, typed - 30 + 1.25 * i) for i in range(0, 70)]
     g = [sm.growth(typed, x) for x in grid]
@@ -141,7 +228,9 @@ def test_the_attack_speed_curve_is_monotone_deterministic_and_never_prices_a_fas
     SM.clear_store()
     again = sensitivity._Base(dict(inp), class_module=fp_mage).line_runner().smoother("attack_speed")
     assert [again.growth(typed, x) for x in grid] == g                          # deterministic: a second build from scratch gives the same bits
-    assert first and again.knot_runs > 0
+    assert first and again.knot_runs > 0 and again.searches == len(again.spec.extra)      # (a cleared store asks again; the placement searches themselves are memoised in the process)
+    info = again.info
+    assert all(r["optimum"] >= 1.0 for r in info["rows"]) and info["k"] > 0
 
 
 def test_stat_values_cube_lines_and_equipment_compare_read_the_same_attack_speed_curve():
@@ -170,12 +259,94 @@ def test_stat_values_cube_lines_and_equipment_compare_read_the_same_attack_speed
     sm2 = pricing.runner.smoother("attack_speed")
     close(g_as, sm2.growth(LP.remove("dr150", cur, 7.0), cur))
     assert g_as >= 1.0
-    assert pricing.runner.smoother("attack_speed").knot_runs == 0 or True       # (the other base may have been first; what matters is the equality below)
     close(sm.growth(0.0, 50.0), sm2.growth(0.0, 50.0))                          # one function, whoever built it
+    assert (sm2.searches, sm2.knot_runs) == (0, 0)                              # ... built ONCE: the cube pricing's base found every search and play in the shared memo
     # (3) Equipment compare: an item whose only line is the 7 points of Attack Speed against the empty slot
     out = LP.equipment_exact(fp_mage, inp, {"attack": 0, "lines": [("Attack Speed %", 7.0)]}, {}, equipment.STAT_TO_SWEEP_KEY, runner=LP.LineRunner(base))
     close(out["current"]["pct"], 100 * (1 - sm.growth(cur, LP.remove("dr150", cur, 7.0))), 1e-9)     # what removing the item takes off (the empty slot's growth over today, branches blended)
     assert out["current"]["pct"] >= 0
+
+
+def test_a_replayed_cast_time_is_waited_for_instead_of_filled_with_a_basic_attack():
+    """Breakthrough, attack speed 71: the opening skill released 5 ms before its replay floor, a 549 ms basic attack took the gap and every later cast - the boss's first stun with them - moved half a second
+    (-39 % of the boss branch).  A strict floor (``timeline.Strict``, the reason ``replay exact``) idles up to a basic attack's length instead; a plain floor keeps the old behaviour."""
+    from engine.common import timeline as T
+    basic = dict(id=1, cd=0, duration=550, events=[0], attack=True, basic=True)
+    skill = dict(id=2, cd=10000, duration=300, events=[0], attack=True, basic=False)
+    plain = T.rotate([skill, basic], 5000, 0, holds={2: (1000,)})
+    strict = T.rotate([skill, basic], 5000, 0, holds={2: (T.Strict(1000),)})
+    start = lambda casts: next(c.start for c in casts if c.skill == 2)
+    assert start(plain) == 1100 and start(strict) == 1000                          # (basic attacks 0-550, 550-1100 / 0-550, idle to 1000)
+    assert [c.start for c in strict if c.skill == 1][:1] == [0]                    # a gap longer than one basic attack is still filled
+    floors = T.hold_floors([skill, basic], [(2, 0, 1000, T.STRICT_REASON), (2, 1, 3000, "boss arrival")])
+    assert isinstance(floors[2][0], T.Strict) and not isinstance(floors[2][1], T.Strict)
+    assert T.hold_floors([skill, basic], [(2, 0, 1000, "replay")])[2] == (1000,) and not isinstance(T.hold_floors([skill, basic], [(2, 0, 1000, "replay")])[2][0], T.Strict)
+
+
+def test_the_exact_replay_of_the_baseline_does_not_lose_the_opening_the_start_replay_loses():
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    from engine.common.placement import replay_exact
+    hold, pot = base.baseline_plan()
+    runner = base.line_runner()
+    exact, by_start = replay_exact(base.model), sensitivity._replay_hold(base)
+    assert all(e[3] == "replay exact" for e in exact if isinstance(e[0], int)) and len(exact) >= len(hold)
+    # the speeds just above the typed one, where a faster caster is a few ms early at a floor: the start replay loses 2 - 5 % of the boss branch on this character (39 % on the owner's Breakthrough
+    # profile at 71), the exact replay never loses
+    ratios = []
+    for x in (69.0, 70.0, 71.0, 72.0):
+        overrides, sens = runner._apply([("attack_speed", x)])
+        _t, bs, _n = base.block(dict(overrides, timeline_hold=by_start, timeline_potion=pot), sens, rechoose=False)
+        _t, be, ne = base.block(dict(overrides, timeline_hold=exact, timeline_potion=pot), sens, rechoose=False)
+        ratios.append((bs / base.boss_only, be / base.boss_only, ne / base.normal_only))
+    assert min(r[0] for r in ratios) < 0.97, ratios
+    assert all(r[1] > 0.99 and r[2] > 0.97 for r in ratios), ratios
+
+
+def test_a_warm_start_is_never_below_the_plan_it_starts_from_and_a_light_search_returns_a_plan():
+    """``placement.climb_from``: a plan found for another speed, evaluated at this one and climbed from - never below it by the placement objective.  ``search_plan(light=True)`` (no Old Music Box refinement)
+    is the plan of the normal search without that step."""
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    runner = base.line_runner()
+    overrides, sens = runner._apply([("attack_speed", 74.0)])
+    own = base.search_plan(overrides, sens, light=True)
+    assert isinstance(own[0], tuple) and own[0], own
+    climbed = base.climb_plan(base.baseline_plan(), overrides, sens)                    # the typed speed's plan, started from at 74
+    pb, pn = base.plain_branches(overrides, sens)
+    w = base.w
+
+    def score(plan):
+        _t, b, n = base.play_plan(plan, overrides, sens)
+        return (1 - w) * b / pb + w * n / pn
+    assert score(climbed) >= score(base.baseline_plan()) - 1e-12
+    assert score(own) > 0 and base.climb_plan(base.baseline_plan(), overrides, sens) == climbed      # deterministic (memoised)
+
+
+def test_the_curve_is_linear_in_effective_attack_speed_and_a_line_moves_it_by_diminishing_returns():
+    """Owner convention: a line of ``a`` points ADDED at ``t`` moves the effective total by ``a (1 - t / 150)`` (a 7 line at 68: +3.83), REMOVING a worn one by ``t - remove(t, a)`` (68 -> 63.99: -4.01)."""
+    close(LP.compose("dr150", 68.0, 7.0), 68.0 + 7.0 * (1 - 68.0 / 150))
+    close(LP.compose("dr150", 68.0, 7.0) - 68.0, 3.8266666666666667, 1e-12)
+    close(68.0 - LP.remove("dr150", 68.0, 7.0), 4.013986013986014, 1e-12)
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    sm = base.line_runner().smoother("attack_speed")
+    k = sm._step_k()[0]
+    typed = sm.typed
+    close(sm.growth(typed, LP.compose("dr150", typed, 7.0)), ((100 + typed + 3.8266666666666667) / (100 + typed)) ** k, 1e-12)
+    close(sm.growth(LP.remove("dr150", typed, 7.0), typed), ((100 + typed) / (100 + typed - 4.013986013986014)) ** k, 1e-12)
+    # the Stat values unit: "+1 line point combined by DR per +1 % DPS" = 1 / (the % DPS of one line point's effective step)
+    row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
+    eff = 1 * (1 - typed / 150)
+    assert row["units_per_1pct"] > 0 and abs(row["units_per_1pct"] * (row["pct_gain"] - 100) - 1) < 1e-9
+    pct_per_eff = ((100 + typed + 8 * eff) / (100 + typed)) ** k - 1
+    assert 0.5 * pct_per_eff / 8 < (row["pct_gain"] - 100) / 100 < 2 * pct_per_eff / 8 + 1e-9
+
+
+def test_the_timed_estimate_agrees_with_the_timeline_off_model_within_thirty_percent():
+    """The timeline-off (Average) model has no placement to chaos: its closed-form slope is the sanity check of the timed estimate (never its source).  Owner profile: Breakthrough 7.5 / 7.08."""
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
+    avg = sensitivity._Base(dict(inp, timeline_mode="Average"), class_module=fp_mage)
+    avg_row = sensitivity.stat_row(avg, "attack_speed", "Attack Speed", "dr150")
+    assert 0.7 < row["units_per_1pct"] / avg_row["units_per_1pct"] < 1.3, (row["units_per_1pct"], avg_row["units_per_1pct"])
 
 
 def test_every_noisy_stat_curve_is_non_decreasing_where_it_must_be():

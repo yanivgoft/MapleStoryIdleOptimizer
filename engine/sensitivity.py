@@ -273,11 +273,8 @@ class _Base:
         return resolve_stars(self.inputs)
 
     # ---- block evaluation ----
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
-        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
-        moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
-        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
-        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``)."""
+    def _block_inputs(self, overrides=None, sens=None):
+        """The model inputs of one block: the main inputs with ``overrides`` and the block-only terms ``sens`` (``_sens``)."""
         d = dict(self.inputs)
         if overrides:
             d.update(overrides)
@@ -295,6 +292,68 @@ class _Base:
             if self.spec.passive_deltas_in_model:      # the class module adds ``own passive value - the main model's`` itself (Paladin, see SensSpec)
                 s["passive_ref"] = self.model.passive_values
             d["_sens"] = s
+        return d
+
+    # ---- placement plans of a changed block (the optimum a player would find there; ``engine/smoothing.py`` Attack Speed) ----
+    def plan_inputs(self, overrides=None, sens=None):
+        """The block's inputs WITHOUT the baseline's plan (``timeline_hold`` / ``timeline_potion``): what a placement search at the changed inputs starts from."""
+        d = self._block_inputs(overrides, sens)
+        d.pop("timeline_hold", None)
+        d.pop("timeline_potion", None)
+        return d
+
+    def baseline_plan(self):
+        """``(timeline_hold, timeline_potion)`` the baseline plays."""
+        return tuple(self.inputs.get("timeline_hold") or ()), self.inputs.get("timeline_potion")
+
+    def search_plan(self, overrides=None, sens=None, light=False):
+        """The plan the placement search finds at the changed inputs (potion for the plain rotation first, then the hold, then the potion for the held rotation - ``_choose_plan``'s order);
+        memoised by the searches themselves (``engine/common/placement.py`` / ``potion.py``).  ``light`` = without the Old Music Box refinement (``_no_music``: 40 - 50 % of a search on a character that
+        wears it; the plan is one more candidate, the baseline's refined rotation stays in the pool)."""
+        from .common.potion import choose_potion, choose_after_hold
+        from .common.placement import choose_hold
+        d = self.plan_inputs(overrides, sens)
+        if light:
+            d["_no_music"] = True
+        d["timeline_potion"] = choose_potion(self.module.model, d)
+        hold = tuple(choose_hold(self.module.model, d))
+        if hold:
+            d["timeline_hold"] = hold
+            d["timeline_potion"] = choose_after_hold(self.module.model, d)
+        return hold, d.get("timeline_potion")
+
+    def climb_plan(self, plan, overrides=None, sens=None):
+        """``plan`` (found for another setting) played at the changed inputs and climbed from (``placement.climb_from``: never below it by the placement objective), with the potion chosen again for the climbed rotation."""
+        from .common.potion import choose_potion, choose_after_hold
+        from .common.placement import climb_from
+        hold0, pot0 = plan
+        d = self.plan_inputs(overrides, sens)
+        d["timeline_potion"] = pot0
+        hold = tuple(climb_from(self.module.model, d, hold0))
+        if hold == tuple(hold0):
+            return hold, pot0
+        d["timeline_hold"] = hold
+        return hold, choose_after_hold(self.module.model, d)
+
+    def play_plan(self, plan, overrides=None, sens=None):
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with ``plan`` (hold + potion, nothing chosen again)."""
+        hold, pot = plan
+        return self.block(dict(overrides or {}, timeline_hold=hold, timeline_potion=pot), sens, rechoose=False)
+
+    def plain_branches(self, overrides=None, sens=None):
+        """``(boss-only, normal-only)`` DPS of the PLAIN rotation (no placement) at the changed inputs, with the potion the plain rotation chooses: the reference of the placement objective there."""
+        from .common.potion import choose_potion
+        d = self.plan_inputs(overrides, sens)
+        pot = choose_potion(self.module.model, d)
+        _t, b, n = self.block(dict(overrides or {}, timeline_hold=(), timeline_potion=pot), sens, rechoose=False)
+        return b, n
+
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
+        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
+        moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
+        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
+        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``)."""
+        d = self._block_inputs(overrides, sens)
         if rechoose is None:
             rechoose = bool((overrides and any(k in RECHOOSE_KEYS for k in overrides)) or (sens and "mp_extra" in sens))
         if rechoose and _num(d.get("total_mp")) > 0:
@@ -1035,7 +1094,7 @@ COST_BUFF_DURATION = 6.0      # (re-chooses too, but most contents keep the base
 COST_LEVEL_MP = 20.0          # skill level rows with a Total MP: three probes, each re-choosing the potion
 COST_MP_FLAT = 30.0           # Max MP (flat): four probes (their memoised choices make Max MP % cheaper)
 COST_MP_PCT = 3.0
-COST_ATTACK_SPEED = 60.0      # Attack Speed in a timed fight: the smoothed curve's ~20 knot runs with the baseline potion (2 - 3 s on the owner profile; shared with the cube lines / Equipment compare)
+COST_ATTACK_SPEED = 400.0     # Attack Speed in a timed fight: the optimum at six totals (smoothing.STEP: six light placement searches + their plays), 4 - 33 s on the owner profile (FP Mage 20 - 33 s); shared with the cube lines / Equipment compare
 COST_ARTIFACT = 1.0           # an equip toggle
 COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the block chooses the potion again
 COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)
