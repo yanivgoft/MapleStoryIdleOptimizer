@@ -276,6 +276,11 @@ class ModelBase:
     def result(self):
         D = self.DATA
         total = self.total_dps
+        if hasattr(self, "pack_samples") and "rush_replay" not in self.event_info:
+            from .rush_replay import report
+            replay = report(self)
+            if replay:
+                self.event_info["rush_replay"] = replay
         rows = []
         for key in D.DPS_ROW_ORDER:
             if self.content.timeline:

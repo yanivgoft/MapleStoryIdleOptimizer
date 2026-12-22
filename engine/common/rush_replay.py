@@ -1,0 +1,134 @@
+"""Breakthrough normal waves. Battle milliseconds and horizontal millimetres."""
+from collections import defaultdict
+from dataclasses import dataclass
+
+from ..data.rush_hp import STAGES, PATTERNS, AREAS
+from ..data.dashes import AREAS as FIELDS
+
+SPAWN = 19000
+END = 20000
+
+
+@dataclass(frozen=True)
+class Attack:
+    at: int
+    key: str
+    damage: float
+    cap: int
+    area: tuple | None
+
+
+def population(motion, stage):
+    pattern, *values = STAGES[stage]
+    hp = []
+    for target in motion.slots:
+        hp.append(values[int(PATTERNS[pattern][target.born // 1000])])
+    return hp
+
+
+def positions(motion, times):
+    """Share tracks between counterfactuals. A faster wave can pass a slower one."""
+    tracks = {}
+    for at in sorted(set(times) | {SPAWN, END}):
+        live = []
+        for target in motion.slots:
+            if target.born > at:
+                continue
+            x = motion.position(target, at)
+            live.append((x, target.slot))
+        tracks[at] = sorted(live)
+    return tracks
+
+
+def simulate(hp, tracks, wall, attacks, basic, extra=0):
+    remaining = list(hp)
+    deaths = [None] * len(hp)
+    escaped = set()
+    totals = defaultdict(lambda: [0, 0, 0., 0.])
+    origin = 0
+    at_spawn = None
+    by_time = defaultdict(list)
+    for hit in attacks:
+        by_time[hit.at].append(hit)
+    for at, positions_at in tracks.items():
+        for x, i in positions_at:
+            if x <= wall and remaining[i] > 0:
+                escaped.add(i)
+        if at == SPAWN:
+            at_spawn = sum(v == 0 for v in remaining)
+        for hit in by_time[at]:
+            cap = hit.cap + (extra if hit.key == basic else 0)
+            row = totals[hit.key]
+            row[0] += 1
+            live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            if not live or cap <= 0:
+                continue
+            if at < SPAWN:
+                # Face the incoming waves. A two-sided area can move into
+                # the pack while keeping the foremost enemy on its rear edge.
+                origin = live[0][0]
+                if hit.area:
+                    front, rear = hit.area
+                    if rear and front == rear:
+                        origin += min(rear, live[-1][0] - origin)
+            if hit.area:
+                front, rear = hit.area
+                live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front]
+            for _, i in live[:cap]:
+                useful = min(remaining[i], hit.damage)
+                row[1] += 1
+                row[2] += useful
+                row[3] += hit.damage
+                remaining[i] -= useful
+                if not remaining[i]:
+                    deaths[i] = at
+    return dict(killed=sum(v == 0 for v in remaining), escaped=len(escaped),
+                killed_at_spawn=at_spawn, removed_fraction=1 - sum(remaining) / sum(hp),
+                deaths_ms=deaths, rows=dict(totals))
+
+
+def report(model):
+    stage = model.content.chapter, model.content.stage
+    motion = model.content.timeline.motion
+    if stage not in STAGES or not motion or not motion.bounds or len(motion.slots) != 57:
+        return None
+    hp = population(motion, stage)
+    basic = model.DATA.DPS_ROW_ORDER[0]
+    attacks, missing, fallback = [], [], []
+    for key, (_, normal) in model.event_rows.items():
+        if normal <= 0:
+            continue
+        skill, hits = model.pack_samples.get(key, (None, ()))
+        weight = sum(w for at, w in hits)
+        cap = model.row_targets.get(key, 0)
+        priced = model.fight.cap_targets(cap)
+        if not weight or not priced:
+            missing.append(key)
+            continue
+        # Reverse the ledger's target multiplication and phase averaging.
+        # Preserve the impact weights, including partial proc probability.
+        unit = normal * motion.split / (1000 * priced * weight)
+        area = AREAS.get(skill)
+        if key in getattr(model, "periodic_counts", {}):
+            area = FIELDS.get(skill, ())[:2] or None
+        if not area:
+            fallback.append(key)
+        for at, w in hits:
+            if 0 <= at < END and w > 0:
+                attacks.append(Attack(at, key, unit * w, int(cap), area))
+    tracks = positions(motion, (h.at for h in attacks))
+    def run(extra):
+        return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra)
+    current, plus = run(0), run(1)
+    def contacts(result):
+        return result["rows"].get(basic, [0, 0])[1]
+    rows = []
+    for key, (events, hits, useful, raw) in current.pop("rows").items():
+        name = model.early_basic.name if key == basic and model.early_basic else model.DATA.SKILL_NAMES[key]
+        rows.append(dict(key=key, name=name, events=events, hits=hits, mean_targets=hits / events,
+                         useful_damage=useful, raw_damage=raw, hp_fraction=useful / sum(hp),
+                         area_known=key not in fallback))
+    return dict(**current, spawned=len(hp), rows=rows, omitted=missing,
+                basic_hits=next((r["hits"] for r in rows if r["key"] == basic), 0),
+                plus_one=dict(killed=plus["killed"], escaped=plus["escaped"], basic_hits=contacts(plus),
+                              removed_fraction=plus["removed_fraction"]))
