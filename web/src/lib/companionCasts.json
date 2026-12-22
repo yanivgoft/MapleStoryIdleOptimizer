@@ -36,10 +36,10 @@
     {"id": 806440, "name": "Genesis", "events": [0], "duration": 1400, "cd": 11000, "unlock": 4}
   ],
   "Bow Master": [
-    {"id": 807410, "name": "Uncountable Arrow", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 807420, "name": "Skill 807420", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
-    {"id": 807430, "name": "Skill 807430", "events": [600], "duration": 1000, "cd": 30000, "unlock": 1},
-    {"id": 807440, "name": "Storm Arrow", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 23000, "unlock": 4}
+    {"id": 807410, "name": "Arrow Stream", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 807420, "name": "Covering Fire", "events": [100, 300, 600, 700, 800], "duration": 1000, "cd": 13000, "unlock": 1},
+    {"id": 807430, "name": "Phoenix", "events": [600], "duration": 1000, "cd": 30000, "unlock": 1},
+    {"id": 807440, "name": "Hurricane", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 23000, "unlock": 4}
   ],
   "Marksman": [
     {"id": 808410, "name": "Enhance Piercing", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},

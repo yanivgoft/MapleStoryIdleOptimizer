@@ -103,15 +103,15 @@
   ],
   "bowmaster": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
-    {"id": 71010, "name": "Skill 71010", "events": [500], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 71010, "group": 71010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 72010, "name": "Skill 72010", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 72010, "group": 72010, "unlock": 30, "basic": true, "optional": true},
+    {"id": 71010, "name": "Arrow Blow", "events": [500], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 71010, "group": 71010, "unlock": 1, "basic": true, "optional": true},
+    {"id": 72010, "name": "Wind Arrow", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 72010, "group": 72010, "unlock": 30, "basic": true, "optional": true},
     {"id": 72020, "name": "Covering Fire", "events": [100, 600, 700, 800], "duration": 1000, "cd": 19000, "mp": 50, "fixed": false, "job": 2, "levelId": 72020, "group": 72020, "unlock": 35, "basic": false, "optional": false},
-    {"id": 73010, "name": "Wind Arrow2", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 73010, "group": 73010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 73010, "name": "Wind Arrow II", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 73010, "group": 73010, "unlock": 60, "basic": true, "optional": true},
     {"id": 73030, "name": "Phoenix", "events": [600], "duration": 1000, "cd": 60000, "mp": 90, "fixed": false, "job": 3, "levelId": 73030, "group": 73030, "unlock": 69, "basic": false, "optional": false},
     {"id": 73040, "name": "Arrow Platter", "events": [600], "duration": 1000, "cd": 40000, "mp": 80, "fixed": false, "job": 3, "levelId": 73040, "group": 73040, "unlock": 63, "basic": false, "optional": false},
-    {"id": 74010, "name": "Uncountable Arrow", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 74010, "group": 74010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 74020, "name": "Storm Arrow", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 74020, "group": 74020, "unlock": 103, "basic": false, "optional": false},
-    {"id": 74021, "name": "Storm Arrow2", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 6000, 6200, 6400, 6600, 6800, 7000, 7200, 7400], "duration": 8000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 74020, "group": 74020, "unlock": 103, "basic": false, "optional": true},
+    {"id": 74010, "name": "Arrow Stream", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 74010, "group": 74010, "unlock": 100, "basic": true, "optional": true},
+    {"id": 74020, "name": "Hurricane", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400], "duration": 5000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 74020, "group": 74020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 74021, "name": "Hurricane", "events": [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 6000, 6200, 6400, 6600, 6800, 7000, 7200, 7400], "duration": 8000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 74020, "group": 74020, "unlock": 103, "basic": false, "optional": true},
     {"id": 74030, "name": "Sharp Eyes", "events": [0], "duration": 600, "cd": 35000, "mp": 120, "fixed": false, "job": 4, "levelId": 74030, "group": 74030, "unlock": 115, "basic": false, "optional": false}
   ],
   "marksman": [
