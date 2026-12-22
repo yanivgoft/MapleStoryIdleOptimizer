@@ -4,6 +4,7 @@ Start with the symptom. Each guide links to the implementation, evidence or test
 
 | Question | Guide |
 | --- | --- |
+| Does a World Boss replay match the meter and companion table? | [Recording validation](validation.md) |
 | How do I compare a recorded debuff or shield break? | [Encounter replay](replay.md) |
 | Why did a single hit change? | [Damage, defence and crits](damage.md) |
 | How do I change a skill or check level scaling? | [Class models and growth](classes.md) |
