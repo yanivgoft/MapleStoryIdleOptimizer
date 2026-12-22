@@ -63,6 +63,18 @@ Each rising window is one sharp moment at its nominal time (owner, 2026-12-22): 
 2. Check later activations and overlaps with Hexagon Necklace stacks, knockdowns and Peach’s extra Weakness. Recompute the rotation because moving an attack can change when Peach dispels. For nearby Peach outcomes, the likeliest timing in each five-second cluster supplies a candidate. The score retains the distribution.
 3. With the best attack schedule, compare companion summons at activation and overlapping effect times. Keep the six-second minimum and honor explicit summon pins. A stronger snapshot can still lose if waiting costs too much companion damage.
 
-The search is bounded to 72 additional attack rotations and 12 summon choices. It evaluates attacks and then summons sequentially, so it can miss combinations that require changing both at once. It assumes the current boss contact plan, including the deliberate hits taken as soon as the box is ready. Manual play, missed contacts and different MP budgets can change the best timing.
+Production can carry two candidates into these passes, one from the original
+search and one from the attack-first pipeline. Each can spend up to 24
+evaluations on Music Box attack placement and 12 on summon choices. On World
+Boss, support alignment can try 15 player holds and eight more summon times
+per candidate. After the final ordering and polish, up to six additional
+summon times test one to three seconds before each knockdown, including
+summons too late to use the full duration. This last comparison keeps the
+player holds. The companion always runs on auto. A manual summon pin prevents
+the search from moving it.
+
+These bounds limit the search cost. Other combinations of holds and summons
+can still win. See the [benchmark and summon audit](../../tests/benchmark_windows.md)
+for the profile, assumptions and replay instructions.
 
 Run `.venv/bin/python tests/golden/test_music_box.py` for focused checks and `.venv/bin/python tests/golden/check_music_box_plans.py` for comparisons against the ordinary planner with the same artifacts equipped.

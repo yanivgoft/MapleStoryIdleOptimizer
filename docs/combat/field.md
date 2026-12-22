@@ -77,13 +77,18 @@ The existing maximum-target estimate still prices aggregate damage.
 
 * Reserved attacks check the original spawn at impact. A replacement cannot
   receive an old reservation. Arrow Platter stays at its placement point
-  with a 7000 mm horizontal limit and 100 ms per metre reservation.
+  with a 7000 mm horizontal limit and 100 ms per metre reservation, even
+  without a dash. See projectile 73040 and damage operation 73041.
+  Divine Judgment 24071 reserves one enemy for 200 ms. Its damage can
+  fail if the target dies, while the earlier grant still applies.
 * Cosmic Matter and Shadow Bat have SkillTarget and RetargetOnDead.
   The client checks death at 0xba9f49c and queries closest targets at
   0xba9f4d0 and 0xba9f520. The model keeps the launch origin independent of
   later player movement, advances 12 mm/ms and can reverse on loss. No
   available replacement ends the modeled flight. Only first bat contact
-  is timed. Further bounces remain aggregated.
+  is timed. Further bounces remain aggregated. On maps without slot data,
+  a phase change can still force a turn. Travel uses the projectile's
+  position at handoff. Contact exactly at expiry is excluded.
 * In Breakthrough, Flame Haze checks travel every 100 ms. The stationary
   burst checks a separate rectangle. Mist and Ignite check each tick for
   any live center, allowing another enemy to enter. Ignite uses the selected
