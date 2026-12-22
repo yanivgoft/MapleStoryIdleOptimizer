@@ -26,7 +26,7 @@ def samples(clock, rates, skills):
                 continue
             s = skills[key]
             for event in c.events:
-                at = clock.queue_time(c.skill, event)
+                at = event if "icd" in s else clock.queue_time(c.skill, event)
                 if "icd" in s:
                     offsets = range(round(1000*s["icd"]), round(1000*s["window"])+1, round(1000*s["icd"]))
                 elif key.endswith("_STRIKES"):
