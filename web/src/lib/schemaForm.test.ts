@@ -461,3 +461,14 @@ it("uses encounter defaults even for old manual overrides", () => {
     expect(state.perContent[ct][key]).toBe(2);
   }
 });
+
+it("keeps hidden damage and defense stats for other content", () => {
+  let state = initialState(schema, defaults["World Boss"], "World Boss");
+  state = setValue(state, field("normal_damage"), 70);
+  state = setValue(state, field("defense"), 8400);
+  groupFields(schema);
+  const next = switchContentType(state, schema, "Breakthrough");
+  expect(buildInputs(schema, next).normal_damage).toBe(70);
+  expect(field("defense").applicable).toBeNull();
+  expect(state.perContent["World Boss"].defense).toBe(8400);
+});

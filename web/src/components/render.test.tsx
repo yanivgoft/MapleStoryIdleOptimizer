@@ -87,7 +87,12 @@ describe("render smoke, every class", () => {
       for (const f of c.schema.fields) {
         if (f.computed) continue;
         if (f.hidden || ["first_down", "exp_extensions", "incoming_hit_rate", "max_enemies_hit"].includes(f.key)) { expect(html, `${id}/${ct}/${f.key}`).not.toContain(`for="f-${f.key}"`); continue; }     // hidden fields (the rotation model) are never shown
-        const applicable = f.applicable === null || f.applicable.includes(ct);
+        const mixed = ct === "Breakthrough" || ct === "Hero Dungeon";
+        const normal = ["Chapter Hunt", "EXP Dungeon", "Equipment Dungeon"].includes(ct);
+        const applicable = f.key === "defense" ? ct === "PvP" || id === "dark_knight" || id === "bishop"
+          : f.key === "boss_damage" ? !normal && ct !== "PvP"
+          : ["normal_damage", "basic_attack_target_increase"].includes(f.key) ? normal || mixed
+          : f.applicable === null || f.applicable.includes(ct);
         if (applicable && f.key !== "content_type" && f.key !== "companion_level") expect(html, `${id}/${ct}/${f.key}`).toContain(`for="f-${f.key}"`);
         if (f.key === "companion_level") expect(html, `${id}/${ct}/${f.key}`).not.toContain('for="f-companion_level"'); // read-only line: the level lives on the Companions tab
         else if (!applicable) expect(html, `${id}/${ct}/${f.key}`).not.toContain(`for="f-${f.key}"`);
@@ -105,7 +110,7 @@ describe("render smoke, every class", () => {
     expect(html).toContain(`${main} %`);
     expect(html).not.toContain("Incoming Hit Rate");
     if (id === "bishop" || id === "dark_knight") expect(html).toContain("Defense %");
-    expect(html).toContain("Defense");
+    expect(html.includes('for="f-defense"')).toBe(id === "bishop" || id === "dark_knight");
   });
   it.each(ALL.map((c) => [c.info.id, c] as const))("%s: results", (_id, c) => {
     const html = strip(renderToString(<Results result={c.result} busy={false} stale={false} />));

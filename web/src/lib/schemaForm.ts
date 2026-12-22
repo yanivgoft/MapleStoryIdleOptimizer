@@ -34,12 +34,22 @@ export function groupOf(field: Field): string {
 /** Editable (non-computed, non-hidden) fields grouped (sections in GROUP_ORDER, fields in schema order); computed fields are ``computedFields``. */
 export function groupFields(schema: ClassSchema): FieldGroup[] {
   const groups: FieldGroup[] = [];
+  const convertsDefense = schema.fields.some(f => f.key === "defense_pct");
+  const mixed = ["Breakthrough", "Hero Dungeon"];
+  const normal = [...mixed, "Chapter Hunt", "EXP Dungeon", "Equipment Dungeon"];
+  const boss = [...mixed, "Chapter Boss", "World Boss", "Weapon Dungeon", "Enhancement Dungeon"];
   for (const f of schema.fields) {
     if (f.computed || f.hidden || AUTOMATIC.has(f.key)) continue;
     const name = groupOf(f);
     let g = groups.find((x) => x.name === name);
     if (!g) groups.push((g = { name, fields: [] }));
-    g.fields.push(f);
+    // Limit only the display copy. Profiles, imports and switching
+    // encounters still carry the original preset values.
+    const contexts = f.key === "defense" && !convertsDefense ? ["PvP"]
+      : f.key === "boss_damage" ? boss
+      : f.key === "normal_damage" || f.key === "basic_attack_target_increase" ? normal
+      : null;
+    g.fields.push(contexts ? { ...f, applicable: contexts.filter(ct => isApplicable(f, ct)) } : f);
   }
   const companion = groups.find((g) => g.name === COMPANION_GROUP);
   if (companion) {
