@@ -1,5 +1,5 @@
 """Offline comparisons for recorded runs. No web inputs or fitted multipliers."""
-from collections import Counter
+from collections import defaultdict
 from importlib import import_module
 
 from . import CLASSES
@@ -39,3 +39,39 @@ def world_ranking(job, preset, level, independent=False):
                          summon_s=cr["s"], total_dps=model.total_dps))
     rows.sort(key=lambda row: -row["total_dps"])
     return rows
+
+
+def cast_report(model, observed):
+    """Compare visible activation windows, keeping obscured portions unscored.
+
+    Observations use skill IDs and inclusive [earliest, latest] battle ms.
+    A complete count is only available when explicitly supplied.
+    """
+    info = model.event_info
+    starts = defaultdict(list)
+    for skill, start, _ in info["player_events"]:
+        starts[skill].append(start)
+    names = {a["id"]: a["name"] for a in model.content.timeline.actions}
+    rows = []
+    for skill in sorted(set(starts) | {int(k) for k in observed}):
+        evidence = observed.get(str(skill), {})
+        actual = evidence.get("count")
+        sim = starts[skill]
+        windows = evidence.get("windows", [])
+        matched = match_windows(sim, windows)
+        rows.append(dict(skill=skill, name=names.get(skill), starts_ms=sim, predicted=len(sim),
+                         observed=actual, difference=None if actual is None else len(sim)-actual,
+                         visible=matched))
+    return rows
+
+
+def match_windows(times, windows):
+    """Match ordered, disjoint observations once. Unobserved casts incur no penalty."""
+    result = []
+    end = -1
+    for lo, hi in windows:
+        if not end < lo <= hi:
+            raise ValueError("Use ordered, disjoint, nonnegative millisecond windows")
+        end = hi
+        result.append(dict(window_ms=[lo, hi], matched_ms=next((t for t in times if lo <= t <= hi), None)))
+    return result
