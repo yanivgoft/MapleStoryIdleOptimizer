@@ -167,8 +167,8 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13, *, start=0, sto
     return iter(_toxin_cached(tuple(sorted(schedule)), tol))
 
 
-# Adjacent planner candidates often share the opening. Keep only the last
-# cache miss per worker. States are replaced (never mutated) at each event.
+# Adjacent planner candidates often share the opening. Keep three recent schedules
+# per worker so alternating boss and pack phases can reuse their own prefixes. States are replaced (never mutated) at each event.
 _previous = local()
 _CHECKPOINT = 192
 _MAX_CHECKPOINTS = 10
@@ -180,18 +180,21 @@ def _toxin_cached(schedule, tol):
     hits = []
     states = {(0, 0): 1.}
     checkpoints = []
-    prior = getattr(_previous, "toxin", None)
-    if prior and prior[0] == tol:
-        _, events, snapshots, previous_hits = prior
-        for i, snapshot in enumerate(snapshots):
+    recent = getattr(_previous, "toxin", None) or ()
+    for threshold, events, snapshots, previous_hits in recent:
+        if threshold != tol or len(snapshots) <= len(checkpoints):
+            continue
+        for i in range(len(snapshots)):
             start = i * _CHECKPOINT
             stop = start + _CHECKPOINT
             if events[start:stop] != schedule[start:stop]:
                 break
-            checkpoints.append(snapshot)
-        if checkpoints:
+        else:
+            i = len(snapshots)
+        if i > len(checkpoints):
+            checkpoints = snapshots[:i]
             states, count = checkpoints[-1]
-            hits.extend(previous_hits[:count])
+            hits = list(previous_hits[:count])
     offset = len(checkpoints) * _CHECKPOINT
     for index, (at, apply, value) in enumerate(schedule[offset:], offset + 1):
         updated = {}
@@ -260,7 +263,7 @@ def _toxin_cached(schedule, tol):
             checkpoints.append((states, len(hits)))
     result = tuple(hits)
     if checkpoints:
-        _previous.toxin = (tol, schedule, checkpoints, result)
+        _previous.toxin = ((tol, schedule, checkpoints, result), *recent[:2])
     return result
 
 

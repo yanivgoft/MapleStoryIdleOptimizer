@@ -97,6 +97,19 @@ class PoisonTests(unittest.TestCase):
                 _previous.drain = None
                 self.assertEqual(resumed, run(changed, end, tol))
 
+    def test_toxin_alternating_phases_keep_longest_prefix(self):
+        from engine.common.poison import _toxin_cached, _previous, _CHECKPOINT
+        run = _toxin_cached.__wrapped__
+        phase = tuple((i * 100, 1, False) for i in range(2 * _CHECKPOINT))
+        other = phase[:_CHECKPOINT] + ((20000, 0, .7),)
+        changed = phase + ((38400, 0, .5),)
+        _previous.toxin = None
+        expected = run(changed, 1e-13)
+        run(phase, 1e-13)
+        run(other, 1e-13)
+        self.assertEqual(run(changed, 1e-13), expected)
+        self.assertLessEqual(len(_previous.toxin), 3)
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
