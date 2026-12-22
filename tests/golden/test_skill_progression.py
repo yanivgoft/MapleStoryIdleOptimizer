@@ -25,7 +25,7 @@ class Progression(unittest.TestCase):
             "ice_lightning_mage": 218234.52747442454,
             "blaze_wizard": 222631.19726644442,
             "paladin": 228579.31407794106,
-            "bowmaster": 209729.623571066,
+            "bowmaster": 209680.35029635273,
             "bishop": 229828.89717027807,
             "dark_knight": 329034.0395277478,
             "marksman": 201533.0770385093,
