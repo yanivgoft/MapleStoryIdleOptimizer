@@ -130,27 +130,31 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
         if apply:
             fresh = at + LIFE
             if not seed:
-                for (expiry, ready), p in states.items():
+                for key, p in states.items():
                     if p < tol:
                         continue
-                    if expiry <= at:
-                        expiry = 0
-                    if ready <= at:
-                        ready = 0
+                    expiry, ready = key
                     h = p / 2
-                    k = (expiry, ready)
-                    updated[k] = uget(k, 0.) + h
+                    # A failed roll keeps a live locked pair unique, unless
+                    # another application already refreshed it this frame.
+                    if ready > at and at < expiry < fresh:
+                        updated[key] = h
+                    else:
+                        if ready <= at:
+                            ready = 0
+                        k = (expiry if expiry > at else 0, ready)
+                        updated[k] = uget(k, 0.) + h
                     k = (fresh, ready)
                     updated[k] = uget(k, 0.) + h
             else:
-                for (expiry, ready), p in states.items():
+                for key, p in states.items():
                     if p < tol:
                         continue
-                    if expiry <= at:
-                        expiry = 0
-                    if ready <= at:
-                        ready = 0
-                    k = (expiry or fresh, ready)
+                    expiry, ready = key
+                    if ready > at and at < expiry < fresh:
+                        updated[key] = p
+                        continue
+                    k = (expiry if expiry > at else fresh, ready if ready > at else 0)
                     updated[k] = uget(k, 0.) + p
         else:
             c = contact[at]

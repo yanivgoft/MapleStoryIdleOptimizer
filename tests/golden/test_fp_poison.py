@@ -46,6 +46,14 @@ class PoisonTests(unittest.TestCase):
                                    {19000: [.5], 19500: [.5]}))
         self.assertEqual(hits, [(19000, .5), (19500, .5), (21000, .25), (21500, .25)])
 
+    def test_simultaneous_refreshes_merge_locked_branches(self):
+        from engine.common.poison import toxin_attempts
+        # With a lock in progress, both rolls at 19.5s can create the
+        # same expiry. Only the quarter failing both expires at 20s.
+        phase = [(0, True), (19500, False), (19500, False), (19500, True)]
+        self.assertEqual(list(toxin_attempts(phase, [19000, 21000], [18000])),
+                         [(19000, 1.), (21000, .75)])
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
