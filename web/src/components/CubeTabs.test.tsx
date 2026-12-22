@@ -91,9 +91,14 @@ describe("Cubes tab", () => {
     expect(html).toContain("Potential and Bonus Potential are separate roll tracks");
     expect(html).toContain("Normal 30 / 42");
     expect(html).toContain("Ring of Cycles");
-    expect(html).toContain("Calculate (2 rows)");
+    const configured = (type: string) => Object.keys(state).filter((k) => k.endsWith(`|${type}`)).length;
+    const nWord = (n: number) => `Calculate (${n} ${n === 1 ? "row" : "rows"})`;
+    expect(html).toContain(nWord(configured(meta.potential_types[0])));                                  // the default track is the first one: only its configured rows
+    expect(cubesView({ track: "both" })).toContain(nWord(Object.keys(state).length));
+    expect(cubesView({ track: meta.potential_types[1] as "Bonus Potential" })).toContain(nWord(configured(meta.potential_types[1])));
     expect(html).not.toContain("Recommendations");
-    expect(cubesView({ includeBlank: true })).toContain(`Calculate (${meta.slots.length * meta.potential_types.length} rows)`);
+    expect(cubesView({ includeBlank: true })).toContain(nWord(meta.slots.length));
+    expect(cubesView({ includeBlank: true, track: "both" })).toContain(nWord(meta.slots.length * meta.potential_types.length));
     expect(cubesView({ state: {} })).toContain("Fill in at least one row");
     expect(cubesView({ state: {} })).toMatch(/<button[^>]*disabled[^>]*>Calculate \(0 rows\)/);
   });
@@ -133,7 +138,7 @@ describe("Cubes tab", () => {
   it("ranked recommendations: every row, the columns, verdict chips with their reason, EV at the chosen milestone", () => {
     const html = cubesView({ run: doneRun, cubes: 200, countText: "200", onCsv: noop });
     expect((html.match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
-    for (const h of ["Worth now (% of Total DPS)", "Cubes until rolling pays off", "Cubes for 50% chance of an upgrade", "Cubes for 75% chance of an upgrade", "Average gain after 200 cubes", "Worth rolling?"]) expect(html).toContain(h);
+    for (const h of ["Worth now (gain over the same gear without these lines)", "Loss if removed (% of Total DPS)", "Cubes until rolling pays off", "Cubes for 50% chance of an upgrade", "Cubes for 75% chance of an upgrade", "Average gain after 200 cubes", "Worth rolling?"]) expect(html).toContain(h);
     for (const old of ["Cubes to positive EV: ", "N for 50%: ", "N for 75%: ", "EV @ 200 cubes: "]) expect(html).toContain(`title="${old}`); // the old wording stays in the tooltips
     expect(html).toMatch(/data-verdict="(yes|maybe|marginal|no)"/);
     expect(html).toMatch(/<button type="button" class="verdict (yes|maybe|marginal|no)"/);

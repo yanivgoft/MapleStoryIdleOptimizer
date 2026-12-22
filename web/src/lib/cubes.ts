@@ -88,7 +88,8 @@ export interface CubeRow {
   rarity: string;
   pity: number;
   lines: [string, number][];
-  current_value: number; // DPS
+  current_value: number; // DPS (not shown: the only absolute figure of the app is the Calculator's Total DPS)
+  /** "Worth now": what the row's lines ADD on top of the same gear without them, in % of that gear's DPS (a 5% Final Damage line reads 5%, two of them 10.25%).  The EV fields below are in % of TODAY's Total DPS. */
   current_value_pct: number;
   smallest_n: number | null; // first cube count with positive EV, null = never within max_cubes
   n_for_50pct: number | null; // cubes for a 50% / 75% chance that at least one reroll beats the current value
@@ -97,6 +98,10 @@ export interface CubeRow {
   milestone_ev_pct: Record<string, number>; // EV as % of the current Total DPS
   /** EV as % of the current Total DPS after n cubes for EVERY n = 0..max_cubes (index n = n cubes, ~6 significant digits); absent in old cached rows / mock fixtures */
   ev_pct_by_cubes?: number[];
+  /** What taking out ALL the row's lines takes off TODAY's Total DPS, in % of the current Total DPS ("Loss if removed"; a 5% Final Damage line = 4.76%).  Absent in old cached rows / mock fixtures. */
+  row_loss_pct?: number;
+  /** The same for one held line while the others stay (3 entries, null for an empty line); absent in old cached rows / mock fixtures. */
+  line_loss_pct?: (number | null)[];
 }
 export interface CubesResult {
   class_id: string;
@@ -118,6 +123,24 @@ export interface GearPayloadRow {
 export interface RowRef {
   slot: string;
   potential_type: string;
+}
+
+// ---- the track(s) a Calculate run covers ---------------------------------------------------------------------------------------------------------------
+/** Which roll track(s) the Calculate button works on: one of the two potential types, or both. */
+export type CubeTrack = (typeof POTENTIAL_TYPES)[number] | "both";
+export const DEFAULT_CUBE_TRACK: CubeTrack = "Potential";
+export const CUBE_TRACKS: { id: CubeTrack; label: string }[] = [
+  { id: "Potential", label: "Potential" },
+  { id: "Bonus Potential", label: "Bonus Potential" },
+  { id: "both", label: "Both" },
+];
+/** A stored / imported choice made well-formed: anything that is not one of the three options is the default ("Potential"). */
+export function normalizeCubeTrack(raw: unknown): CubeTrack {
+  return CUBE_TRACKS.some((t) => t.id === raw) ? (raw as CubeTrack) : DEFAULT_CUBE_TRACK;
+}
+/** The potential types (of `types`, the meta's) a track covers: "both" = all of them. */
+export function typesOfTrack(track: CubeTrack, types: readonly string[]): string[] {
+  return track === "both" ? [...types] : types.filter((t) => t === track);
 }
 
 // ---- state ----------------------------------------------------------------------------------------------------------------------------------------
@@ -267,11 +290,12 @@ export function rarityLabel(meta: CubesMeta | null, rarity: string): string {
 }
 
 // ---- request building ---------------------------------------------------------------------------------------------------------------------------
-/** Rows to calculate: the configured ones (or, with `includeBlank`, every slot x 2 types), in sheet order. */
-export function rowsToCalculate(meta: CubesMeta, state: CubesState | undefined, includeBlank: boolean): RowRef[] {
+/** Rows to calculate: the configured ones (or, with `includeBlank`, every slot x the track's types), in sheet order.  `track` (default "both") keeps only that roll track's rows. */
+export function rowsToCalculate(meta: CubesMeta, state: CubesState | undefined, includeBlank: boolean, track: CubeTrack = "both"): RowRef[] {
   const out: RowRef[] = [];
+  const types = typesOfTrack(track, meta.potential_types);
   for (const s of meta.slots) {
-    for (const t of meta.potential_types) {
+    for (const t of types) {
       if (includeBlank || isConfigured(getRow(state, s.key, t))) out.push({ slot: s.key, potential_type: t });
     }
   }
@@ -460,6 +484,22 @@ export function formatEvPct(p: number): string {
   return `${p > 0 ? "+" : ""}${txt}%`;
 }
 
+/** "Loss if removed" text: an unsigned percentage ("4.76%"), "-" when the row has none (old cached rows). */
+export function formatLossPct(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return "–";
+  if (p === 0) return "0%";
+  const abs = Math.abs(p);
+  return `${abs >= 10 ? p.toFixed(1) : abs >= 1 ? p.toFixed(2) : abs >= 0.01 ? p.toFixed(3) : p.toExponential(1)}%`;
+}
+
+/** The hover text of a row's "Loss if removed": each held line's own loss, in % of today's Total DPS only ("Damage % 12: 1.20%"); empty when the row carries no per-line numbers. */
+export function lineLossText(row: CubeRow): string {
+  const losses = row.line_loss_pct;
+  if (!losses) return "";
+  const parts = row.lines.flatMap(([s, v], i) => (s === NONE_STAT || losses[i] === null || losses[i] === undefined ? [] : [`${s} ${v}: ${formatLossPct(losses[i])}`]));
+  return parts.length ? `Taking out one line at a time loses ${parts.join(" | ")} of today's DPS.` : "";
+}
+
 /** Lines of a result row as "Damage % 12 | Critical Rate % 3" ("(none)" lines dropped). */
 export function linesText(row: CubeRow): string {
   const parts = row.lines.filter(([s]) => s !== NONE_STAT).map(([s, v]) => `${s} ${v}`);
@@ -482,6 +522,11 @@ export function pityCapsText(meta: CubesMeta | null): string {
     })
     .join(", ");
 }
+
+/** The two numbers of a result row, as the table's tooltips and the Help text say them (one place, so they cannot drift apart). */
+export const WORTH_NOW_TEXT = "Current value: what these lines add on top of the same gear without them (a 5% Final Damage line reads 5%).";
+export const LOSS_IF_REMOVED_TEXT = "Loss if removed: what you lose of today's DPS if these lines were taken out (a 5% Final Damage line = 4.76% of today's DPS).";
+export const NOT_RECALCULATED_TEXT = "Calculated earlier for the same inputs; press Calculate with this track to refresh.";
 
 export function potentialExplainer(meta: CubesMeta | null): string[] {
   return [

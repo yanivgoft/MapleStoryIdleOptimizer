@@ -57,3 +57,14 @@ button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
 .cube-results td { padding: 4px 6px; vertical-align: middle; }
 .cube-results th.num { max-width: 8.5em; }
 .cube-results tr.group-row th { white-space: nowrap; padding: 4px 6px; }
+
+/* the track to calculate (Potential / Bonus Potential / Both): a small segmented radio group next to Calculate */
+.track-choice { display: inline-flex; border: 1px solid var(--control-border, var(--line)); border-radius: 8px; overflow: hidden; }
+.track-choice label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 0.85rem; cursor: pointer; border-left: 1px solid var(--control-border, var(--line)); }
+.track-choice label:first-child { border-left: 0; }
+.track-choice label.on { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+.track-choice input { margin: 0; }
+.track-choice label:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* a row of an earlier run for the same inputs that the latest Calculate did not refresh */
+.cube-results tr.not-recalculated td { opacity: 0.6; }
+.cube-results .not-recalculated-note { display: block; font-style: italic; }

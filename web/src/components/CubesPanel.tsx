@@ -4,18 +4,25 @@ import "./cubes.css";
 import { api } from "../api";
 import {
   CUBE_SORTS,
+  CUBE_TRACKS,
+  DEFAULT_CUBE_TRACK,
+  LOSS_IF_REMOVED_TEXT,
   NONE_STAT,
+  NOT_RECALCULATED_TEXT,
+  WORTH_NOW_TEXT,
   cubesCsv,
   effectiveCubeCount,
   evPctAt,
   formatCubes,
   formatEvPct,
+  formatLossPct,
   formatUntilPositive,
   gearKey,
   gearPayload,
   getRow,
   initialCubeCount,
   isConfigured,
+  lineLossText,
   lineWithStat,
   parseCubeCount,
   pityCap,
@@ -35,6 +42,7 @@ import {
   worthRolling,
   type CubeRow,
   type CubeSort,
+  type CubeTrack,
   type CubesMeta,
   type CubesState,
   type GearLine,
@@ -258,12 +266,16 @@ export function CubeResults({
   meta,
   cubes,
   sort,
+  kept,
 }: {
   rows: CubeRow[];
   meta: CubesMeta | null;
   cubes: number;
   sort: CubeSort;
+  /** `rowKey`s of rows that the latest Calculate did not refresh (an earlier run for the same inputs): shown dimmed, marked "not recalculated" */
+  kept?: readonly string[];
 }) {
+  const keptSet = useMemo(() => new Set(kept ?? []), [kept]);
   const groups = useMemo(() => groupByPotentialType(rankRows(rows, sort, cubes, meta)), [rows, sort, cubes, meta]);
   const [openWhy, setOpenWhy] = useState<string | null>(null);
   if (!rows.length) return null;
@@ -274,8 +286,11 @@ export function CubeResults({
           <tr>
             <th scope="col">#</th>
             <th scope="col">Slot</th>
-            <th scope="col" className="num" title="Now: what the lines you entered are worth now, in % of Total DPS">
-              Worth now (% of Total DPS)
+            <th scope="col" className="num" title={WORTH_NOW_TEXT}>
+              Worth now (gain over the same gear without these lines)
+            </th>
+            <th scope="col" className="num" title={LOSS_IF_REMOVED_TEXT}>
+              Loss if removed (% of Total DPS)
             </th>
             <th scope="col" className="num" title="Cubes to positive EV: the smallest number of cubes after which the average gain (keeping the best result so far) is positive">
               Cubes until rolling pays off
@@ -297,7 +312,7 @@ export function CubeResults({
         {groups.map((g) => (
           <tbody key={g.type} data-potential-type={g.type}>
             <tr className="group-row">
-              <th colSpan={8} scope="colgroup">
+              <th colSpan={9} scope="colgroup">
                 {g.type}{" "}
                 <span className="sub">
                   {g.rows.length} {g.rows.length === 1 ? "slot" : "slots"}
@@ -309,14 +324,19 @@ export function CubeResults({
               const rk = `${r.slot}|${r.potential_type}`;
               const open = openWhy === rk;
               const whyId = `cube-why-${g.type === "Potential" ? "p" : "b"}-${r.slot}`;
+              const stale = keptSet.has(rk);
               return (
-                <tr key={rk} data-row={rk} data-verdict={w.verdict}>
+                <tr key={rk} data-row={rk} data-verdict={w.verdict} className={stale ? "not-recalculated" : undefined} data-recalculated={stale ? "false" : "true"} title={stale ? NOT_RECALCULATED_TEXT : undefined}>
                   <td className="rank">{i + 1}</td>
                   <td>
                     <span className="label-main">{slotLabel(meta, r.slot)}</span>
                     <span className="sub">{r.potential_type}</span>
+                    {stale && <span className="sub not-recalculated-note">not recalculated</span>}
                   </td>
                   <td className="num">{formatEvPct(r.current_value_pct)}</td>
+                  <td className="num" title={lineLossText(r) || undefined}>
+                    {formatLossPct(r.row_loss_pct)}
+                  </td>
                   <td className="num">{formatUntilPositive(r.smallest_n)}</td>
                   <td className="num">{formatCubes(r.n_for_50pct, meta?.max_cubes)}</td>
                   <td className="num">{formatCubes(r.n_for_75pct, meta?.max_cubes)}</td>
@@ -362,6 +382,9 @@ interface ViewProps {
   onSort: (s: CubeSort) => void;
   includeBlank: boolean;
   onIncludeBlank: (b: boolean) => void;
+  /** which roll track(s) Calculate works on (default "Potential") and its setter (absent = the radio group is shown but changes nothing) */
+  track?: CubeTrack;
+  onTrack?: (t: CubeTrack) => void;
   outdated: boolean;
   onCalculate: () => void;
   onCancel: () => void;
@@ -395,11 +418,27 @@ export function CubeCountInput({ text, onText, max }: { text: string; onText: (t
   );
 }
 
+/** "Track to calculate": Potential, Bonus Potential or Both (a radio group; choosing recalculates nothing, it only decides which rows the next Calculate covers). */
+export function TrackChoice({ track, onTrack }: { track: CubeTrack; onTrack: (t: CubeTrack) => void }) {
+  return (
+    <div className="track-choice" role="radiogroup" aria-label="Track to calculate">
+      {CUBE_TRACKS.map((t) => (
+        <label key={t.id} className={track === t.id ? "on" : undefined}>
+          <input type="radio" name="cube-track" value={t.id} checked={track === t.id} onChange={() => onTrack(t.id)} />
+          {t.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** Presentational part of the tab: everything given, nothing fetched (render tests). */
 export function CubesView(p: ViewProps) {
   const { meta, run, cubes, sort } = p;
+  const track = p.track ?? DEFAULT_CUBE_TRACK;
   const running = run.phase === "running";
-  const nRows = meta ? rowsToCalculate(meta, p.state, p.includeBlank).length : 0;
+  const nRows = meta ? rowsToCalculate(meta, p.state, p.includeBlank, track).length : 0;
+  const nAny = meta ? rowsToCalculate(meta, p.state, p.includeBlank).length : 0;
   return (
     <div className="cubes-tab">
       <section className="card" aria-label="Cubes">
@@ -435,6 +474,7 @@ export function CubesView(p: ViewProps) {
               </select>
             </div>
             <div className="cube-controls">
+              <TrackChoice track={track} onTrack={p.onTrack ?? (() => undefined)} />
               {running ? (
                 <button type="button" onClick={p.onCancel}>
                   Cancel
@@ -471,7 +511,8 @@ export function CubesView(p: ViewProps) {
                   </>
                 )
               )}
-              {nRows === 0 && <span className="note">Fill in at least one row, or tick the box above.</span>}
+              {nRows === 0 && nAny === 0 && <span className="note">Fill in at least one row, or tick the box above.</span>}
+              {nRows === 0 && nAny > 0 && <span className="note">No rows to calculate on this track: pick the other track, fill in a row of this one, or tick the box above.</span>}
             </div>
           </section>
 
@@ -493,7 +534,7 @@ export function CubesView(p: ViewProps) {
                   </button>
                 </p>
               )}
-              <CubeResults rows={run.rows} meta={meta} cubes={cubes} sort={sort} />
+              <CubeResults rows={run.rows} meta={meta} cubes={cubes} sort={sort} kept={run.kept} />
               {run.notes.length > 0 && (
                 <ul className="note">
                   {run.notes.map((n) => (
@@ -524,7 +565,14 @@ export function CubesAbout({ meta }: { meta: CubesMeta }) {
         <p key={t}>{t}</p>
       ))}
       <p>
-        <strong>How to read the table.</strong> &quot;Worth now&quot; is what the lines you entered add to your Total DPS today. &quot;Average gain&quot; is the
+        <strong>Track to calculate.</strong> Pick Potential (the default), Bonus Potential or Both next to the Calculate button: only that track&apos;s rows are calculated, which
+        is faster. Rows of the other track that you calculated earlier for the same inputs and lines stay in the table, dimmed and marked &quot;not recalculated&quot;, until you
+        calculate them again; change an input or a line and they are dropped.
+      </p>
+      <p>
+        <strong>How to read the table.</strong> &quot;Worth now&quot; is what the lines you entered add on top of the same gear without them (a 5% Final Damage line reads 5%, two of
+        them 10.25%). &quot;Loss if removed&quot; is what you would lose of your Total DPS today if those lines were taken out (a 5% Final Damage line = 4.76% of today&apos;s
+        DPS; hover it to see each line on its own). &quot;Average gain&quot; is the
         average DPS gained by spending your cubes, as a % of Total DPS: you keep the best result so far and stop at the best moment, and a cube always re-rolls all
         3 lines. &quot;Cubes until rolling pays off&quot; is the first cube count with a positive average gain. &quot;Cubes for 50% / 75% chance of an upgrade&quot;
         is how many cubes it takes for at least one reroll to have beaten your current lines with that probability.
@@ -566,13 +614,19 @@ interface Props {
   metaStatus: RequestStatus;
   state: CubesState | undefined;
   onState: (s: CubesState) => void;
+  /** the roll track(s) Calculate covers, saved with the profile (App.tsx: `FormState.cubeTrack`); absent = the panel keeps its own choice (default "Potential") */
+  track?: CubeTrack;
+  onTrack?: (t: CubeTrack) => void;
   /** opens the Help tab (the "See Help" link of the "not available" line); App.tsx passes it, absent = no link */
   onOpenHelp?: () => void;
 }
 
-/** The "Cubes" tab: gear editor, the cube count, Calculate (chunked, cancellable), ranked recommendations. */
-export function CubesPanel({ classId, inputs, supported, meta, metaStatus, state, onState, onOpenHelp }: Props) {
+/** The "Cubes" tab: gear editor, the cube count, the track to calculate, Calculate (chunked, cancellable), ranked recommendations. */
+export function CubesPanel({ classId, inputs, supported, meta, metaStatus, state, onState, track: trackProp, onTrack, onOpenHelp }: Props) {
   const [run, setRun] = useState<RunState>(IDLE_RUN);
+  const [ownTrack, setOwnTrack] = useState<CubeTrack>(DEFAULT_CUBE_TRACK);
+  const track = trackProp ?? ownTrack;
+  const setTrack = (t: CubeTrack) => (onTrack ?? setOwnTrack)(t);
   const [count, setCount] = useState(initialCubeCount);
   const [sort, setSort] = useState<CubeSort>("ev");
   const [includeBlank, setIncludeBlank] = useState(false);
@@ -592,7 +646,7 @@ export function CubesPanel({ classId, inputs, supported, meta, metaStatus, state
   if (supported === false) return <Unavailable onOpenHelp={onOpenHelp} text={CUBES_UNSUPPORTED_TEXT} />;
   const calculate = () => {
     if (!meta || !inputs || !classId) return;
-    const rows = rowsToCalculate(meta, state, includeBlank);
+    const rows = rowsToCalculate(meta, state, includeBlank, track);
     if (!rows.length) return;
     void runner.current!.run(classId, inputs, gearPayload(meta, state), rows, currentKey);
   };
@@ -620,6 +674,8 @@ export function CubesPanel({ classId, inputs, supported, meta, metaStatus, state
       onSort={setSort}
       includeBlank={includeBlank}
       onIncludeBlank={setIncludeBlank}
+      track={track}
+      onTrack={setTrack}
       outdated={run.phase !== "idle" && run.phase !== "running" && run.key !== currentKey}
       onCalculate={calculate}
       onCancel={() => runner.current!.cancel()}

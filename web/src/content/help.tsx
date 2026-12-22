@@ -86,7 +86,11 @@ export const HOW_TO_USE: HelpSection = {
           <strong>Cubes</strong> - enter the potential and bonus-potential lines of your equipment slots, Necklace 2 included (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
           worth rolling.  The numbers on your Calculator tab already contain the lines you wear, so a worn line is priced by what you would lose without it and a roll by what you would gain
           by swapping it in for the worn lines, both worked out on your whole character (a Critical Rate line past 100%, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun
-          and the like are worth what they really do).  Enter the lines you wear so they can be taken out.
+          and the like are worth what they really do).  Enter the lines you wear so they can be taken out.  Two numbers describe the lines you wear: <strong>Worth now</strong> is what they add on top of the same gear
+          without them (a 5% Final Damage line reads 5%, two of them 10.25%), <strong>Loss if removed</strong> is what you would lose of today&apos;s Total DPS if they were taken out (a 5% Final Damage line = 4.76% of
+          today&apos;s DPS; hover it for each line on its own).  The cubes CSV&apos;s <code>CurrentValue%</code> column is the Worth now number.  Choose the <strong>track to calculate</strong> next to the Calculate button -
+          Potential (the default), Bonus Potential or Both: only that track is calculated, which is faster; rows of the other track that you calculated earlier for the same inputs stay in the table, dimmed and
+          marked &quot;not recalculated&quot;.
         </li>
         <li>
           <strong>Equipment compare</strong> - type the lines of the equip you wear and the one you could swap to; shows which is better and by how much.  The stats on your Calculator tab
