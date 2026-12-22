@@ -46,3 +46,9 @@
 .sens-message.error { border-color: var(--danger); color: var(--danger); }
 .sens-table tr.pending td { color: var(--muted); font-style: italic; }
 .sens-table tr.recalculating td { opacity: 0.55; }
+
+/* Keep the two stat columns together on wide screens. */
+@media (min-width: 768px) {
+  .sens-table.stat-table { width: auto; }
+  .stat-table :is(th, td).num { padding-left: 24px; text-align: left; }
+}
