@@ -7,7 +7,9 @@ from . import sensitivity
 
 
 def world_ranking(job, preset, level, independent=False):
-    """Compare the app table to full builds, separating attribution from rank."""
+    """Compare fixed player plans or replan player actions per companion.
+
+    Companion skill execution stays automatic in both modes."""
     if job not in CLASSES or preset.get("content_type") != "World Boss" or level < 1:
         raise ValueError("Use a World Boss preset and a positive companion level")
     module = import_module("engine.classes." + job)
