@@ -44,6 +44,9 @@ def gear(slot, lines, ptype="Potential", rarity="legendary"):
     return {"slot": slot, "potential_type": ptype, "rarity": rarity, "lines": [{"stat": s, "value": v} for s, v in lines]}
 
 
+pytestmark = pytest.mark.usefixtures("raw_model_runs")          # every test here compares the pricing with plain model runs
+
+
 def test_crit_rate_with_ring_of_cycles_the_worn_line_is_worth_its_removal():
     c = client()
     body = dict(BASE, gear=[gear("gloves", [("Critical Rate %", 15)])], only=["gloves"])

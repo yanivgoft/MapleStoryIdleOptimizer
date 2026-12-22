@@ -85,26 +85,81 @@ class LineRunner:
     """The class model at changed typed totals: ``run({sweep key: typed total})`` -> ``(Total, boss-only, normal-only)`` DPS, memoised per set of totals (``evaluations``
     counts the model runs).  ``base`` = ``sensitivity._Base`` built from the (artifact-stripped) typed inputs.  Every key is applied with the Sensitivity block-only terms of the
     Stat values table (``_stat_sens``), so a Critical Rate total carries Book of Ancient's dependent Crit Damage, a main-stat total the flat-Attack channel, ...; ``weighted``
-    blends two runs by the time weight like every Sensitivity gain (CLAUDE.md bug 9)."""
+    blends two runs by the time weight like every Sensitivity gain (CLAUDE.md bug 9).
 
-    def __init__(self, base):
+    The stats of ``smoothing.SPECS`` (Attack Speed, Skill Cooldown Decrease, Buff Duration, Max MP %, All Skill Level, Companion Summoning Time) are NOT read off one model run per total
+    (a timed rotation re-aligns with every change, so DPS(total) zig-zags): they come from a smoothed, monotone curve built once from a few knot runs (``smoother``; shared by every
+    consumer of the character through ``smoothing.store_for``).  The model runs for the OTHER changed stats of the same call, and each smoothed stat scales the boss / normal branches by its own
+    ratio (independent factors, like several stats on one cube row).  ``smooth=False`` = one raw model run per total (the 2026-12-17 behaviour; tests / measurements)."""
+
+    def __init__(self, base, smooth=True):
         self.base = base
+        self.smooth = smooth
         self._cache = {}
-        self.evaluations = 0
+        self._smoothers = {}
+        self._anchor_value = None
+        self.evaluations = 0                                    # model runs made through this runner (knots included)
 
     def typed(self, key):
         return _num(self.base.inputs.get(key))
 
+    # ---- the smoothed stats ----------------------------------------------------------------------------------------------------------
+    def smoother(self, key):
+        """The ``smoothing.StatSmoother`` of ``key`` (None: no smoothing for that stat / switched off / the stat does not exist, e.g. Max MP % without a Total MP)."""
+        from . import smoothing as SM
+        if not self.smooth or not SM.ENABLED:
+            return None
+        spec = SM.SPECS.get(key)
+        if spec is None or (key in SM.MP_KEYS and not _num(self.base.inputs.get("total_mp")) > 0):
+            return None
+        m = self.base.model
+        if not (getattr(m.content, "timeline", None) or getattr(m, "status_on", False)):
+            return None                                           # a closed-form fight (Chapter Hunt, Average mode) has no cast alignment: its curves are exact and monotone as they are
+        sm = self._smoothers.get(key)
+        if sm is None:
+            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
+                                    floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0)
+        return sm
+
+    def _knot_run(self, key, x, spec):
+        return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None)
+
+    def _anchor(self):
+        """The typed totals' own run (the reference every smoothed ratio is taken against)."""
+        if self._anchor_value is None:
+            self._anchor_value = tuple(float(v) for v in self._run([]))
+        return self._anchor_value
+
+    # ---- one set of totals -------------------------------------------------------------------------------------------------------------
     def run(self, totals):
         key = tuple(sorted((k, round(float(v), 6)) for k, v in totals.items()))       # (the cache key only: the model runs at the exact totals)
         hit = self._cache.get(key)
         if hit is None:
-            self.evaluations += 1
-            hit = self._cache[key] = tuple(float(x) for x in self._run(sorted((k, float(v)) for k, v in totals.items())))
+            hit = self._cache[key] = self._compute(sorted((k, float(v)) for k, v in totals.items()))
         return hit
 
-    def _run(self, items):
+    def _compute(self, items):
+        smooth, rest = [], []
+        for k, v in items:
+            sm = self.smoother(k)
+            if sm is not None and abs(v - self.typed(k)) > 1e-9:
+                smooth.append((sm, v))
+            else:
+                rest.append((k, v))
+        if not smooth:
+            return tuple(float(x) for x in self._run(rest))
+        t, b, n = self._anchor() if not rest else self._run(rest)
+        w = self.base.w
+        old = (1 - w) * b + w * n
+        for sm, v in smooth:
+            rb, rn = sm.ratios(v)
+            b, n = b * rb, n * rn
+        new = (1 - w) * b + w * n
+        return (float(t * (new / old) if old else t), float(b), float(n))
+
+    def _run(self, items, rechoose=None):
         from . import sensitivity as S
+        self.evaluations += 1
         base = self.base
         view = _View(base)
         sens, overrides = {}, {}
@@ -116,7 +171,7 @@ class LineRunner:
             view.inputs[k] = new
             if k not in ("mp_flat", "mp_pct_equips"):               # the MP stats reach the model only through ``mp_extra`` (the typed MP % is just the split of Total MP)
                 overrides[k] = new
-        return base.block(overrides or None, sens)
+        return base.block(overrides or None, sens, rechoose=rechoose)
 
     def ratio(self, state, reference):
         """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""

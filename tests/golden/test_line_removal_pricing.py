@@ -53,10 +53,11 @@ def weight(module, inp):
     return sensitivity._Base(dict(inp), class_module=module).w
 
 
-def lines_model(module, inp, gear):
-    """(pricing, CubeModel, normalised rows) of a gear sheet priced in lines mode."""
+def lines_model(module, inp, gear, smooth=False):
+    """(pricing, CubeModel, normalised rows) of a gear sheet priced in lines mode.  ``smooth=False`` (the default of these tests): one raw model run per total, so every price can be compared
+    with a plain recomputation; the smoothed stats (``engine/smoothing.py``) are pinned in ``test_smoothed_curves.py``."""
     sens = sensitivity.run(module, dict(inp), which=["stats"])
-    pricing = cubes.pricing_from_sensitivity(sens, dict(inp), module)
+    pricing = cubes.pricing_from_sensitivity(sens, dict(inp), module, smooth=smooth)
     assert pricing.line_curves is not None
     return pricing, cubes.CubeModel(pricing), [cubes._normalise_row(r) for r in gear]
 
@@ -159,7 +160,8 @@ def test_b_cooldown_decrease_lines_cubes_and_equipment():
     for cand in (0.5, 1.0, 2.0, 3.0):
         close(replace([(cubes.CDR_STAT, cand)]), T * (total_of(fp_mage, inp, skill_cooldown_decrease=1.5 + cand, damage=inp["damage"] - 12.0) / f1 - 1))
     # Equipment compare: a hat with 1.5 s of Cooldown Decrease against one with 0.5 s (both whole-item model runs)
-    out = LP.equipment_exact(fp_mage, inp, {"attack": 0, "lines": [(cubes.CDR_STAT, 1.5)]}, {"attack": 0, "lines": [(cubes.CDR_STAT, 0.5)]}, equipment.STAT_TO_SWEEP_KEY)
+    out = LP.equipment_exact(fp_mage, inp, {"attack": 0, "lines": [(cubes.CDR_STAT, 1.5)]}, {"attack": 0, "lines": [(cubes.CDR_STAT, 0.5)]}, equipment.STAT_TO_SWEEP_KEY,
+                             runner=LP.LineRunner(sensitivity._Base(dict(inp), class_module=fp_mage), smooth=False))
     close(out["delta_pct"], 100 * (total_of(fp_mage, inp, skill_cooldown_decrease=2.0) / f1 - 1))
     close(out["current"]["pct"], 100 * (1 - total_of(fp_mage, inp, skill_cooldown_decrease=1.5) / f1))
 
@@ -314,7 +316,7 @@ def test_equipment_compare_is_the_model_with_the_current_item_replaced():
                  comp=True, companion_summon_time_increase_pct=12, flat_attack=300000)
     cur = {"attack": 5000.0, "lines": [("Critical Rate %", 15.0), ("Min Damage %", 15.0), ("Damage %", 20.0), ("Companion Summoning Time Increase %", 12.0), ("Defense Penetration %", 20.0)]}
     new = {"attack": 6000.0, "lines": [("Critical Rate %", 3.0), ("Final Damage %", 6.0), ("Max Damage %", 10.0), ("Skill Cooldown Decrease (seconds)", 1.0), ("Attack Speed %", 8.0)]}
-    out = LP.equipment_exact(fp_mage, inp, cur, new, equipment.STAT_TO_SWEEP_KEY)
+    out = LP.equipment_exact(fp_mage, inp, cur, new, equipment.STAT_TO_SWEEP_KEY, runner=LP.LineRunner(sensitivity._Base(dict(inp), class_module=fp_mage), smooth=False))      # (raw runs: compared with plain computes)
     f1 = total_of(fp_mage, inp)
     swapped = dict(flat_attack=300000 - 5000 + 6000, crit_rate=202 - 15 + 3, min_damage=314 - 15, damage=inp["damage"] - 20, companion_summon_time_increase_pct=0,
                    def_pen=(1 - (1 - 50 / 100) / (1 - 20 / 100)) * 100, final_damage=((1 + inp["final_damage"] / 100) * 1.06 - 1) * 100, max_damage=312 + 10,

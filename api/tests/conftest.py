@@ -25,3 +25,12 @@ def _legacy_clamp_for_workbook_goldens(request):
         return
     with factors.legacy_clamp(True):
         yield
+
+
+@pytest.fixture
+def raw_model_runs(monkeypatch):
+    """One raw model run per total (``engine.smoothing.ENABLED`` off): for the tests that compare the cube / equipment pricing with plain model runs (the removal / replacement structure is
+    exact on the model; the smoothed curves of the noisy stats are pinned in ``tests/golden/test_smoothed_curves.py`` and ``test_smoothed_pricing_api.py``)."""
+    from engine import smoothing
+    monkeypatch.setattr(smoothing, "ENABLED", False)
+    yield

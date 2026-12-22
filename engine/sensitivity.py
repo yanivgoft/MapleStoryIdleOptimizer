@@ -305,6 +305,15 @@ class _Base:
         res = m.result()
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
+    def line_runner(self):
+        """This character's ``line_pricing.LineRunner`` (created on first use): the model at changed typed totals, with the smoothed curves of the noisy stats (``engine/smoothing.py``)
+        every consumer of the character shares - the Attack Speed row below, the cube lines, Equipment compare."""
+        runner = getattr(self, "_line_runner", None)
+        if runner is None:
+            from .line_pricing import LineRunner
+            runner = self._line_runner = LineRunner(self)
+        return runner
+
     def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
         """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
         return self.block(overrides, sens, rebuild, full_search, rechoose, local)
@@ -493,6 +502,18 @@ def _replanned_average(base, key, cur_typed, step, probes):
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
+def _smoothed_average(base, key, cur, step, probes):
+    """Per-unit gain of Attack Speed in a timed fight from the SMOOTHED response (``engine/smoothing.py``: the same curve the cube lines and Equipment compare read), averaged over the
+    probes (units added, as the old best-of-replan probes were).  ``cur`` is the stripped base's total, ``step`` one unit combined by diminishing returns.  Returns (ratio, gain, pct, new
+    total, new boss, new normal) like ``_level_average``.  When the stat has no curve (the class cannot smooth it) the old replanned probes are used."""
+    smoother = base.line_runner().smoother(key)
+    if smoother is None:
+        return _replanned_average(base, key, _num(base.typed_inputs.get(key)), step, probes)
+    per_unit = [(smoother.growth(cur, cur + amount * step) - 1) / amount for amount in probes]
+    mean = 1 + sum(per_unit) / len(per_unit)
+    return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
+
+
 def stat_entries(spec, has_mp):
     """The ``(key, label, kind)`` of the stat table in table order: the class's sweep, then the engine-only MP rows when a Total MP is entered."""
     return tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ())
@@ -524,7 +545,7 @@ def stat_row(base, key, label, kind):
     elif has_mp and key in LEVEL_KEYS:
         ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)           # (the single +1 step is not needed: the probes replace it)
     elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
-        ratio, gain, pct, total, boss, normal = _replanned_average(base, key, _num(base.typed_inputs.get(key)), new - cur, ATTACK_SPEED_PROBES)
+        ratio, gain, pct, total, boss, normal = _smoothed_average(base, key, cur, new - cur, ATTACK_SPEED_PROBES)
     else:
         sens = _stat_sens(base, key, cur, new)
         total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
@@ -1014,7 +1035,7 @@ COST_BUFF_DURATION = 6.0      # (re-chooses too, but most contents keep the base
 COST_LEVEL_MP = 20.0          # skill level rows with a Total MP: three probes, each re-choosing the potion
 COST_MP_FLAT = 30.0           # Max MP (flat): four probes (their memoised choices make Max MP % cheaper)
 COST_MP_PCT = 3.0
-COST_ATTACK_SPEED = 250.0     # Attack Speed in a timed fight: two probes x two full model builds (own placement search + the replayed schedule), 9 - 16 s on the owner profile
+COST_ATTACK_SPEED = 60.0      # Attack Speed in a timed fight: the smoothed curve's ~20 knot runs with the baseline potion (2 - 3 s on the owner profile; shared with the cube lines / Equipment compare)
 COST_ARTIFACT = 1.0           # an equip toggle
 COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the block chooses the potion again
 COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)

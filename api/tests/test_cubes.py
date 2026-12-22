@@ -295,6 +295,7 @@ def _exact_factor(body, key, total_with, total_without):
     return (1 - base.w) * b1 / b0 + base.w * n1 / n0
 
 
+@pytest.mark.usefixtures("raw_model_runs")
 def test_held_summoning_time_line_is_priced_from_b0_and_carries_its_removal_loss():
     """The user's case: Breakthrough, Blaze Wizard, typed Summoning Time 10 INCLUDING a held boots line of 10.  The held line is worth the exact f(10) / f(0) of the
     real model (b0 = 0), its removal loss is reported (positive DPS), and the same typed total with NO lines on the gear is priced as 10 from other sources."""
@@ -340,6 +341,7 @@ def test_held_lines_above_the_typed_total_are_noted_and_clamped():
     assert not [n for n in ok["notes"] if "exceed" in n]
 
 
+@pytest.mark.usefixtures("raw_model_runs")
 def test_cooldown_and_buff_rows_are_exact_and_row_cache_follows_the_base():
     """A hat / belt row is priced on the real model (typed total off the table grid); editing the hat does not invalidate the other rows' cached results unless the held
     lines overtake the typed total (then every row's base changes, so every row is recomputed)."""

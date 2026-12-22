@@ -62,7 +62,7 @@ def test_the_mp_stat_rows_average_the_gain_per_unit_over_several_probe_sizes():
 def test_a_max_mp_line_is_priced_on_the_real_model():
     base = inputs(hero, total_mp=5000, mp_regen=30, mp_pct_equips=40, mp_pct_potentials=10)
     sens = sensitivity.run(hero, dict(base), which=["stats"])
-    pricing = cubes.pricing_from_sensitivity(sens, dict(base), hero)
+    pricing = cubes.pricing_from_sensitivity(sens, dict(base), hero, smooth=False)       # (raw model runs: the smoothed Max MP % curve is pinned in test_smoothed_curves.py)
     curve = pricing.exact["Max MP %"]
     base_mp = 5000 / 1.5
     assert curve.typed == 50.0

@@ -1065,7 +1065,7 @@ def sweep_rates(sens_result):
 
 
 def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, level=None, crit_rate_total=None, ring_of_cycles_equipped=None,
-                             book_of_ancient_equipped=None, companion=None, cdr_exact="auto", stat_to_key=None, sub_stat_pct_lines=None, exact_stats="auto"):
+                             book_of_ancient_equipped=None, companion=None, cdr_exact="auto", stat_to_key=None, sub_stat_pct_lines=None, exact_stats="auto", smooth=True):
     """Pricing for ``recommend`` from ``engine.sensitivity.run(class_module, inputs, which=["stats", "cdr", ...])``'s result.  ``inputs`` (the compute input dict)
     supplies what the sensitivity result does not carry: the character level, the live crit-rate total (Inputs + artifact bucket), whether Ring of Cycles /
     Book of Ancient is equipped, the companion host (the chosen companion's model) and the exact-CDR fallback; each can be given explicitly instead.  Needs the
@@ -1121,7 +1121,7 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     cdr_table = [(r["cdr"], r["total_dps"]) for r in cdr["rows"]] if cdr else None
     cdr_current = cdr["current_cdr"] if cdr else 0.0
     if lines_mode and spec is not None:
-        return _lines_pricing(sens_result, dict(inputs, timeline_hold=plan), class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current)
+        return _lines_pricing(sens_result, dict(inputs, timeline_hold=plan), class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current, smooth)
     runner = _block_runner(inputs, class_module) if inputs is not None else None
     if cdr_exact == "auto":
         cdr_exact = (lambda cdr: runner("skill_cooldown_decrease", cdr)[0]) if runner is not None else None
@@ -1142,13 +1142,13 @@ MAIN_PCT_PER_LEVELS = "Main Stat % per 4 Levels"
 HELD_CHECK_KEYS = (set(LINE_MODEL_KEYS) - {"def_pen", "attack_speed"}) | {"mp_pct_equips", "int_pct", "str_pct", "dex_pct", "luk_pct", "flat_int", "flat_str", "flat_dex", "flat_luk"}
 
 
-def _lines_pricing(sens_result, inputs, class_module, spec, mapping, table, baseline, level, comp_present, cdr_table, cdr_current):
+def _lines_pricing(sens_result, inputs, class_module, spec, mapping, table, baseline, level, comp_present, cdr_table, cdr_current, smooth=True):
     """Lines-mode ``Pricing`` (see ``pricing_from_sensitivity``): the curves of every non-linear stat of the class, all sharing ONE ``LineRunner`` (one memo of model runs)."""
     from . import sensitivity
     mapping = dict(mapping)
     mapping.setdefault(COMPANION_STAT, "companion_summon_time_increase_pct")
     base = sensitivity._Base(inputs, class_module=class_module)
-    runner = LP.LineRunner(base)
+    runner = base.line_runner() if smooth else LP.LineRunner(base, smooth=False)
     w = base.w
     kinds = {k: LP.kind_of(t) for k, _l, t in spec.stat_list}
     ms = spec.mainstat
