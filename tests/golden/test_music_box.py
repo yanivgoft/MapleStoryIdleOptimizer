@@ -257,6 +257,25 @@ class MusicBoxTests(unittest.TestCase):
         self.assertEqual(manual.companion_result["s"], 28)
         self.assertFalse(any(e[0] == MUSIC_SUMMON for e in manual.raw_inputs["timeline_hold"]))
 
+    def test_support_can_start_before_knockdown(self):
+        from engine.classes import night_lord
+        from engine.common import placement as p
+        from engine.common.timeline import MUSIC_SUMMON
+        d = dict(night_lord.defaults("World Boss"), level=200, damage=300, attack_speed=57.3,
+                 companion_choice="Bishop", companion_level=4, timeline_potion=None,
+                 artifacts=[dict(key=k, star=s) for k, s in
+                            (("old_music_box", 1), ("peach_tree", 1), ("hexagon_necklace", 5))])
+        trace = []
+        plan = p._choose(night_lord.model, d, trace)
+        probes = [row for row in trace if row[0][0] == "support summon"]
+        self.assertLessEqual(len(probes), p.SUMMON_RECHECKS)
+        self.assertEqual(sum(e[0] == MUSIC_SUMMON for e in plan), 1)
+        chosen = night_lord.model(dict(d, timeline_hold=plan))
+        attacks = tuple(e for e in plan if e[0] != MUSIC_SUMMON)
+        at_down = night_lord.model(dict(d, timeline_hold=attacks, timeline_summon=24))
+        self.assertLess(chosen.companion_result["s"], 24)
+        self.assertGreater(chosen.total_dps, at_down.total_dps)
+
     def test_no_avoidance_or_spread_remnants(self):
         """Owner 2026-12-22: contacts are nominal and a voluntary hit is never skipped; nothing of the removed machinery is left."""
         from pathlib import Path

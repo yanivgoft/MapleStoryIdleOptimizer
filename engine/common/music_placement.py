@@ -207,3 +207,32 @@ def summon(run, ref, entries, base, trace):
         if score > best * (1 + P.MIN_GAIN):
             best, winner, best_at = score, candidate, at
     return winner
+
+
+def refine_summon(run, ref, entries, trace):
+    """Recheck the snapshot after player holds change the support rotation."""
+    from .companion import EARLIEST_SUMMON
+    from .timeline import MUSIC_SUMMON
+    base = run(entries)
+    clock = base.content.timeline
+    if clock.manual_summon:
+        return entries
+    best, winner = P.objective(base, ref), entries
+    current = round(base.companion_result["s"] * 1000)
+    latest = clock.duration - round(base.companion_result["W"] * 1000)
+    # An earlier summon may fit extra support pulses before a knockdown
+    # or a late burst. Keep the actual player holds and replay full auto.
+    starts = [round(a * 1000) for a, _ in base.event_info["down_windows"] if a * 1000 <= latest]
+    moments = [latest - step * 1000 for step in range(1, 7)]
+    moments.extend(at - lead for at in starts for lead in (1000, 2000))
+    attacks = tuple(e for e in entries if e[0] != MUSIC_SUMMON)
+    valid = [at for at in dict.fromkeys(moments) if at >= EARLIEST_SUMMON * 1000 and at != current]
+    for at in valid[:P.SUMMON_RECHECKS]:
+        candidate = attacks + ((MUSIC_SUMMON, 0, at),)
+        trial = run(candidate)
+        score = P.objective(trial, ref)
+        if trace is not None:
+            trace.append((("support summon", at), 0., score / best - 1, trial.total_dps / base.total_dps - 1))
+        if score > best * (1 + P.MIN_GAIN):
+            best, winner = score, candidate
+    return winner

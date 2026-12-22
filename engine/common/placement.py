@@ -73,12 +73,13 @@ BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-mod
 
 MUSIC_BUILDS = 24  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
-SUPPORT_BUILDS = 15
+SUPPORT_BUILDS = 15  # three alignments for five attacks, including the first Bishop pulse
+SUMMON_RECHECKS = 8
 POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
 FINAL_POLISH_BUILDS = 6
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
 PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
-MAX_EVALUATIONS = 2 + 2 * (SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
+MAX_EVALUATIONS = 2 + 2 * (SUMMON_RECHECKS + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -784,7 +785,8 @@ def _finish(build, inputs, run, memo, ref, state, trace):
     (entries, model, objective, ...) of the plan found so far; returns the final entries."""
     entries, base = state[0], state[1]
     box = base.art_pre.music_box
-    if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus and not inputs.get("_no_music"):
+    music = inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus and not inputs.get("_no_music")
+    if music:
         from . import music_placement
 
         def trial(candidate):
@@ -802,6 +804,8 @@ def _finish(build, inputs, run, memo, ref, state, trace):
     if (inputs.get("content_type") == "World Boss" and base.companion_result
             and base.companion_choice != "None" and base.companion_level >= 1):
         entries = support_pass(run, ref, entries, trace)
+        if music:
+            entries = music_placement.refine_summon(run, ref, entries, trace)
     return tuple(entries)
 
 
