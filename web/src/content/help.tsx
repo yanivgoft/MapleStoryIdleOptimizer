@@ -80,7 +80,7 @@ export const HOW_TO_USE: HelpSection = {
           name or show only unlocked / equipped artifacts.  Below it: what the equipped artifacts do in the calculation and the artifact ranking (% DPS gain if equipped).  "Not unlocked" counts as star 0 once the artifact is equipped.
         </li>
         <li>
-          <strong>Stat values</strong> - what one more step of each stat is worth for your current build (% gained per step and "units per +1% DPS").
+          <strong>Stat values</strong> - how much of each stat you need for 1% more Total DPS.
         </li>
         <li>
           <strong>Cubes</strong> - enter the potential and bonus-potential lines of your equipment slots, Necklace 2 included (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
@@ -233,7 +233,7 @@ export const CONVENTIONS: HelpSection = {
           <strong>Units per +1% DPS: lower is better.</strong>  It is how many units of that stat give +1% Total DPS, so a smaller number means each unit is worth more.  "n/a" means one step gives no gain at all.
         </li>
         <li>
-          Units differ between stats (+1 flat INT is not +1 percentage point): compare the % gained per step, or the units against what a unit costs you in game.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on your whole character instead.
+          Units differ between stats (+1 flat INT is not +1 percentage point): multiply the units shown by their in-game cost per unit to compare upgrades.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on your whole character instead.
         </li>
         <li>
           The table fills in while it is calculated: each row appears as soon as it is ready (the slowest ones, such as Attack Speed and the skill levels, come last) and the bar shows how far it is.  If the connection drops or the calculation takes too long, the rows that arrived stay and "Try again" asks for the rest.

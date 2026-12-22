@@ -151,11 +151,7 @@ export function StatValuesView(props: {
 
       <AboutTab>
         <ul>
-          <li>Each stat is raised by one step on its own (the Step column) and the table shows the % of Total DPS it adds.</li>
-          <li>
-            &quot;Units per +1% DPS&quot; is how many units of a stat give +1% Total DPS: lower means each unit is worth more, n/a means one step gives no gain. Units differ between stats, so compare the % gained per
-            step, or the units against what a unit costs you in game.
-          </li>
+          <li>Units per +1% DPS estimates how much of a stat you need for 1% more Total DPS at your current build. Multiply by the cost per unit to compare upgrades. An n/a means the tested increase gave no gain.</li>
           <li>Some stats also move the artifacts or masteries that depend on them (for example Crit Rate with Book of Ancient), and that is included.</li>
           <li>
             Where a content type has both bosses and normal monsters, the two are blended by the time weight of that content{result ? ` (${Math.round(result.normal_weight * 100)}% normal monsters here)` : ""}.

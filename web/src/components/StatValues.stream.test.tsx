@@ -84,8 +84,8 @@ describe("rows that have arrived", () => {
     expect(html).toContain("calculating...");
     const arrivedRow = html.split("<tr ").find((r) => r.includes(`data-stat="${rows[3].key}"`))!;
     expect(arrivedRow).not.toContain("pending");
-    expect(arrivedRow).toContain("%");                                // (gain per step, like the final table)
-    expect(html).not.toContain("sens-bar");                           // the relative bars wait for the whole table (they would keep resizing)
+    expect(arrivedRow.match(/<td[ >]/g)).toHaveLength(2);
+    expect(html).not.toContain("sens-bar");
   });
   it("the content type shows already (the baseline is built)", () => {
     expect(html).toContain(fx.result.content_type);
@@ -116,10 +116,10 @@ describe("rows that have arrived", () => {
     const stopped = view({ result: empty, inFlight: flight(some, {}, [0, 1]), status: { ...IDLE, error: "x" } });
     expect(stopped).toContain("Ranked among the 2 artifacts that were calculated.");
   });
-  it("a finished part is the normal table again (no placeholders, bars back)", () => {
+  it("a finished part is the normal table again (no placeholders or bars)", () => {
     const h = view({ result: { ...fx.result, artifacts: undefined, companions: undefined, summon_time: undefined, cdr: undefined }, inFlight: flight([], {}, [0, 1]), status: { ...IDLE, loading: true, progress: progress() } });
     expect(h).not.toContain("data-state=");
-    expect(h).toContain("sens-bar");
+    expect(h.split("stat-table")[1].split("</table>")[0]).not.toContain("sens-bar");
   });
   it("the sections show their rows so far too (a stream with only part of the cooldown milestones)", () => {
     const cdrPlan = { key: "k", classId: "fp_mage" };

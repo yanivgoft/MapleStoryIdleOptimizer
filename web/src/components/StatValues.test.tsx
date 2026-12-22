@@ -17,8 +17,9 @@ describe("stat table", () => {
   const html = strip(renderToString(<StatTable rows={fx.result.stats!.rows} meta={fx.meta} />));
   it("renders all 27 stats + the 2 Max MP rows in game stat order with the columns (no rank column, no sorting)", () => {
     expect((html.match(/data-stat=/g) ?? []).length).toBe(27 + 2);
-    for (const h of ["Units per +1% DPS", "% gained per step", "Relative value", "After one step", "Current"]) expect(html).toContain(h);
-    expect((html.match(/<th scope="col"/g) ?? []).length).toBe(7);
+    expect(html).toContain("Units per +1% DPS");
+    for (const h of [ "% gained per step", "Relative value", "After one step", "Current", "Step"]) expect(html).not.toContain(h);
+    expect((html.match(/<th scope="col"/g) ?? []).length).toBe(2);
     expect(html).not.toContain("DPS gained per step");
     expect(html).not.toContain('<th scope="col">#</th>');
     expect(html).not.toContain(">Notes<");
@@ -26,10 +27,9 @@ describe("stat table", () => {
     expect(keys).toEqual(fx.result.stats!.rows.map((r) => r.key));   // exactly the order the API sends = the game's stat order
     expect(html).toContain("n/a");
   });
-  it("shows a compact step per row and NO prose notes (no semantics, no timing chips, no tooltips with sentences)", () => {
-    expect(html).toContain('class="step">+1%<');
-    expect(html).toContain('class="step">+1<');
-    expect(html).toContain("sens-bar");
+  it("shows only the stat and units without bars or extra notes", () => {
+    expect(html).not.toContain("sens-bar");
+    expect(html.match(/<td[ >]/g)).toHaveLength(2 * fx.result.stats!.rows.length);
     for (const bad of ["diminishing", "factor 150", "factor 100", "combined by", "percentage point", "DR 150", "flat-Attack channel", "timing re-run", "summon time re-searched", "re-runs the timeline", "Notes"]) expect(html, bad).not.toContain(bad);
     expect(html).not.toMatch(/<tr[^>]* title=/);
     expect(html).not.toMatch(/<th[^>]* title=/);
