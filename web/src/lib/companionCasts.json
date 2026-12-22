@@ -65,10 +65,10 @@
     {"id": 811430, "name": "Octopunch", "events": [400], "duration": 1000, "cd": 16000, "unlock": 3}
   ],
   "Corsair": [
-    {"id": 812410, "name": "Fusillade", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 812420, "name": "Summon Crew", "events": [0], "duration": 900, "cd": 25000, "unlock": 1},
+    {"id": 812410, "name": "Eight-Legs Easton", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 812420, "name": "Scurvy Summons", "events": [0], "duration": 900, "cd": 25000, "unlock": 1},
     {"id": 812430, "name": "Siege Bomber", "events": [0], "duration": 600, "cd": 15000, "unlock": 1},
-    {"id": 812440, "name": "Battle Ship Bomber", "events": [600], "duration": 700, "cd": 20000, "unlock": 4}
+    {"id": 812440, "name": "Broadside", "events": [600], "duration": 700, "cd": 20000, "unlock": 4}
   ],
   "Night Walker": [
     {"id": 813410, "name": "Quintuple Throw", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
