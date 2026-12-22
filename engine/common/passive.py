@@ -4,7 +4,7 @@ from ..data import timeline_rules as rules
 from collections import deque
 
 from .damage import q_roll
-from .impact import landed_time, boss_followup
+from .impact import landed_time, boss_followup, retained
 
 
 def activations(attempts, cooldown):
@@ -186,7 +186,10 @@ def judgments(t, end):
         starts.append(start)
         speed = t.snapshot(start)[0]
         fire = start + round(1000 - 400 * speed / 150)
-        if fire + 200 < end and not fire < getattr(t.motion, "split", 0) <= fire + 200:
+        # Skill 24071 reserves one enemy for 200 ms. A new target
+        # cannot inherit that damage or cancel the earlier buff grant.
+        if (fire + 200 < end and not fire < getattr(t.motion, "split", 0) <= fire + 200
+                and retained(t.motion, fire, fire + 200)):
             hits.append(fire + 200)
     return starts, hits
 

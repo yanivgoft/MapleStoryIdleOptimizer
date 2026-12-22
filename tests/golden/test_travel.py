@@ -197,6 +197,16 @@ class TravelTests(unittest.TestCase):
                             snapshot=lambda at: (0,), motion=None)
         self.assertEqual(judgments(t, 21700), ([10500, 20500], [11700]))
 
+    def test_judgment_keeps_grant_when_reserved_target_dies(self):
+        from engine.common.movement import Motion
+        from engine.common.passive import judgments
+        field = Motion(4000, 0, 0, 0, farming=True).populate([(0, 500, 1, 0), (10600, 100, 1, 0)])
+        clock = SimpleNamespace(casts=[SimpleNamespace(start=1000*i, basic=True) for i in range(10)],
+                                snapshot=lambda at: (0,), motion=field)
+        self.assertEqual(judgments(clock, 11000), ([9500], [10700]))
+        clock.motion = field.remove(0, 10600)
+        self.assertEqual(judgments(clock, 11000), ([9500], []))
+
     def test_marks_are_consumed_once_and_do_not_transfer(self):
         from engine.common.venom import marked_contacts
         attacks = [(1900, 3), (2000, 1), (2100, 1), (2200, 3), (4200, 4)]
