@@ -71,10 +71,10 @@
     {"id": 812440, "name": "Broadside", "events": [600], "duration": 700, "cd": 20000, "unlock": 4}
   ],
   "Night Walker": [
-    {"id": 813410, "name": "Quintuple Throw", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 813420, "name": "Star Dust", "events": [600], "duration": 1000, "cd": 14000, "unlock": 1},
-    {"id": 813430, "name": "Darkness Ascension", "events": [500], "duration": 600, "cd": 21000, "unlock": 1},
-    {"id": 813440, "name": "Darkness Evasion", "events": [600], "duration": 700, "cd": 23000, "unlock": 4}
+    {"id": 813410, "name": "Quintuple Star", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 813420, "name": "Shadow Spark", "events": [600], "duration": 1000, "cd": 14000, "unlock": 1},
+    {"id": 813430, "name": "Darkness Ascending", "events": [500], "duration": 600, "cd": 21000, "unlock": 1},
+    {"id": 813440, "name": "Dark Evasion", "events": [600], "duration": 700, "cd": 23000, "unlock": 4}
   ],
   "Wind Archer": [
     {"id": 814410, "name": "Fairy Turn", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},

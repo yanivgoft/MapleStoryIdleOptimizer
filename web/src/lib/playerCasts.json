@@ -193,21 +193,21 @@
     {"id": 124060, "name": "Jolly Roger", "events": [600], "duration": 700, "cd": 42000, "mp": 110, "fixed": false, "job": 4, "levelId": 124060, "group": 124060, "unlock": 115, "basic": false, "optional": false}
   ],
   "night_walker": [
-    {"id": 9001, "name": "Skill 9001", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
+    {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 131010, "name": "Lucky Seven", "events": [400], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 131010, "group": 131010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 131030, "name": "Element Darkness", "events": [700], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 131030, "group": 131030, "unlock": 10, "basic": false, "optional": false},
+    {"id": 131030, "name": "Dark Elemental", "events": [700], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 131030, "group": 131030, "unlock": 10, "basic": false, "optional": false},
     {"id": 132010, "name": "Triple Throw", "events": [400], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 132010, "group": 132010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 132020, "name": "Star Dust", "events": [600], "duration": 1000, "cd": 19000, "mp": 50, "fixed": false, "job": 2, "levelId": 132020, "group": 132020, "unlock": 35, "basic": false, "optional": false},
-    {"id": 133010, "name": "Quadruple Throw", "events": [400], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 133010, "group": 133010, "unlock": 60, "basic": true, "optional": true},
-    {"id": 133020, "name": "Shadow Servant", "events": [200], "duration": 700, "cd": 30000, "mp": 70, "fixed": false, "job": 3, "levelId": 133020, "group": 133020, "unlock": 63, "basic": false, "optional": false},
-    {"id": 133030, "name": "Darkness Ascension", "events": [500], "duration": 600, "cd": 36000, "mp": 55, "fixed": false, "job": 3, "levelId": 133030, "group": 133030, "unlock": 69, "basic": false, "optional": false},
-    {"id": 134010, "name": "Quintuple Throw", "events": [400], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 134010, "group": 134010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 134020, "name": "Darkness Omen", "events": [200], "duration": 700, "cd": 38000, "mp": 150, "fixed": true, "job": 4, "levelId": 134020, "group": 134020, "unlock": 103, "basic": false, "optional": false},
-    {"id": 134030, "name": "Darkness Evasion", "events": [600], "duration": 700, "cd": 40000, "mp": 145, "fixed": false, "job": 4, "levelId": 134030, "group": 134030, "unlock": 115, "basic": false, "optional": false},
+    {"id": 132020, "name": "Shadow Spark", "events": [600], "duration": 1000, "cd": 19000, "mp": 50, "fixed": false, "job": 2, "levelId": 132020, "group": 132020, "unlock": 35, "basic": false, "optional": false},
+    {"id": 133010, "name": "Quad Star", "events": [400], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 133010, "group": 133010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 133020, "name": "Shadow Double", "events": [200], "duration": 700, "cd": 30000, "mp": 70, "fixed": false, "job": 3, "levelId": 133020, "group": 133020, "unlock": 63, "basic": false, "optional": false},
+    {"id": 133030, "name": "Darkness Ascending", "events": [500], "duration": 600, "cd": 36000, "mp": 55, "fixed": false, "job": 3, "levelId": 133030, "group": 133030, "unlock": 69, "basic": false, "optional": false},
+    {"id": 134010, "name": "Quintuple Star", "events": [400], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 134010, "group": 134010, "unlock": 100, "basic": true, "optional": true},
+    {"id": 134020, "name": "Dark Omen", "events": [200], "duration": 700, "cd": 38000, "mp": 150, "fixed": true, "job": 4, "levelId": 134020, "group": 134020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 134030, "name": "Dark Evasion", "events": [600], "duration": 700, "cd": 40000, "mp": 145, "fixed": false, "job": 4, "levelId": 134030, "group": 134030, "unlock": 115, "basic": false, "optional": false},
     {"id": 134040, "name": "Shadow Stitch", "events": [1600], "duration": 2000, "cd": 27000, "mp": 135, "fixed": false, "job": 4, "levelId": 134040, "group": 134040, "unlock": 105, "basic": false, "optional": false}
   ],
   "wind_archer": [
-    {"id": 9001, "name": "Skill 9001", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
+    {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 141010, "name": "Breeze Arrow", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 141010, "group": 141010, "unlock": 1, "basic": true, "optional": true},
     {"id": 141030, "name": "Element Storm", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 141030, "group": 141030, "unlock": 15, "basic": false, "optional": false},
     {"id": 142010, "name": "Gust Shot", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 142010, "group": 142010, "unlock": 30, "basic": true, "optional": true},
@@ -221,7 +221,7 @@
     {"id": 144030, "name": "Sharp Eyes", "events": [0], "duration": 600, "cd": 35000, "mp": 120, "fixed": false, "job": 4, "levelId": 144030, "group": 144030, "unlock": 115, "basic": false, "optional": false}
   ],
   "blaze_wizard": [
-    {"id": 9001, "name": "Skill 9001", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
+    {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 151010, "name": "Orbital Flame1", "events": [0], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 151010, "group": 151010, "unlock": 1, "basic": true, "optional": true},
     {"id": 151020, "name": "Element Flame", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 151020, "group": 151020, "unlock": 15, "basic": false, "optional": false},
     {"id": 152010, "name": "Orbital Flame2", "events": [0], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 152010, "group": 152010, "unlock": 30, "basic": true, "optional": true},
@@ -238,7 +238,7 @@
     {"id": 154075, "name": "Inferno Rise Fox", "events": [100], "duration": 300, "cd": 21000, "mp": 130, "fixed": false, "job": 4, "levelId": 154070, "group": 154070, "unlock": 110, "basic": false, "optional": true}
   ],
   "dawn_warrior": [
-    {"id": 9001, "name": "Skill 9001", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
+    {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 161010, "name": "Solar Slash", "events": [200], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 161010, "group": 161010, "unlock": 1, "basic": true, "optional": true},
     {"id": 161020, "name": "Element Soul", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 161020, "group": 161020, "unlock": 15, "basic": false, "optional": false},
     {"id": 162010, "name": "Celestial Vision", "events": [200], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 162010, "group": 162010, "unlock": 30, "basic": true, "optional": true},
