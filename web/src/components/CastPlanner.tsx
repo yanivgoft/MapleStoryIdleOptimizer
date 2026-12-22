@@ -22,7 +22,8 @@ export function CastPlanner(props: Props) {
   // Different cast IDs can use the same skill button (e.g. Snipe).
   const manualBy = new Map<string, string[]>();
   const addManual = (name: string, how: string) => manualBy.set(name, [...(manualBy.get(name) ?? []), how]);
-  (t?.placement ?? []).forEach(p => addManual(label(p.skill, p.name), `cast ${p.cast} at ${left(p.start_ms)} s left`));
+  const held = [...(t?.placement ?? [])].sort((a, b) => a.start_ms - b.start_ms);
+  held.forEach(p => addManual(label(p.skill, p.name), `cast ${p.cast} at ${left(p.start_ms)} s left`));
   (t?.cast_order ?? []).forEach((c, i) => addManual(label(c.skill, c.name), `number ${i + 1} in the order above`));
   const manual = Array.from(manualBy, ([name, how]) => ({name, how}));
   const used = new Set((t?.player_events ?? []).map(e => e[0]));
@@ -31,9 +32,7 @@ export function CastPlanner(props: Props) {
     {t && <details className="sec cast-plan">
       <summary>Scored rotation · counts down from {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
       <p>Times are the time left on the countdown, like the timer in the game (it starts at {seconds(t.end_ms)} s). Player times show activation and events. Companion times show the first event.
-        {props.inputs.content_type === "EXP Dungeon" && (Number(props.inputs.exp_extensions ?? 5) === 5
-          ? " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."
-          : " The countdown includes 4 seconds per selected time extension.")}
+        {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."}
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
@@ -44,12 +43,10 @@ export function CastPlanner(props: Props) {
           {t.bishop.unlimited && " Unlimited MP is assumed."}</p>
         {!!t.bishop.boosts_ms.length && <p>Buff applied or refreshed at {t.bishop.boosts_ms.map(left).join(", ")} s left.</p>}
       </details>}
-      {!!t.placement?.length && <details open>
-        <summary>Held casts · {t.placement.length}</summary>
-        <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then),
-          or, for a buff, so that it is still up during such a window. The model keeps a wait only when it raises the score: the boss and normal-monster parts weighted by the time you spend on each
-          (Boss / Normal emphasis), so a cast on the boss and the same cast among normal monsters count alike. Total DPS is the dollar blend of the two and can move the other way.</p>
-        <ul>{t.placement.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
+      {held.length > 0 && <details>
+        <summary>Held casts · {held.length}</summary>
+        <p>These delays improve the rotation score. In mixed fights, Boss / Normal emphasis determines how much each phase counts, so Total DPS can move in the opposite direction.</p>
+        <ul>{held.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
       </details>}
       {!!t.cast_order?.length && <details open>
         <summary>Cast order · {t.cast_order.length} skills</summary>
@@ -59,7 +56,7 @@ export function CastPlanner(props: Props) {
       {(auto.length > 0 || manual.length > 0) && <details open>
         <summary>Auto or manual · {manual.length} to cast by hand</summary>
         {manual.length > 0 ? <>
-          <p>Cast by hand (set to manual), because the plan casts them later than they would fire on their own, or in a set order:</p>
+          <p>Set these skills to manual. Follow the countdown or the cast order above.</p>
           <ul>{manual.map(m => <li key={m.name}>{m.name} · {m.how.join("; ")}</li>)}</ul>
         </> : <p>Nothing has to be cast by hand: the plan casts every skill the moment it is ready.</p>}
         {auto.length > 0 && <p>Can stay on full auto: {auto.join(", ")}. The plan casts each of them as soon as it is ready; if two are ready together the game picks the order (not modelled). The companion always casts by itself and the basic attack fills the gaps.</p>}

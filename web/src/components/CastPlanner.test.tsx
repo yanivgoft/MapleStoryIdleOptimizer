@@ -104,6 +104,11 @@ test("auto or manual: held casts and a set order are manual, everything else the
     placement: [{skill: 54030, name: "Meteor Shower", cast: 1, natural_ms: 3466, start_ms: 14783, impact_ms: 15083, reason: "Infinity stack", note: ""}],
   };
   const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={timeline} />);
+  const earlier = {...timeline.placement[0], skill: 53020, name: "Poison Mist", start_ms: 8000};
+  const sorted = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40}
+    timeline={{...timeline, placement: [...timeline.placement, earlier]}} />);
+  expect(sorted).toMatch(/Poison Mist · cast 1 at 32 s left.*Meteor Shower · cast 1 at 25.217 s left/s);
+  expect(timeline.placement[0].skill).toBe(54030);
   expect(html).toContain("Auto or manual");
   expect(html).toContain("Meteor Shower · cast 1 at 25.217 s left");
   expect(html).toMatch(/Can stay on full auto: [^<]*Poison Breath/);
