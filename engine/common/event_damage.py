@@ -511,7 +511,13 @@ def project(model, inputs):
         # Only reselect on a single phase with no summon-dependent player
         # windows. The companion search itself respects manual summon pins.
         reselect = golem and not horn and not model.sens.get("comp_pin")
-        model.companion_result = companion.run(model.comp_host, model.companion_choice, model.companion_level,
+        host = model.comp_host
+        if replay:
+            # This pass pins the selected summon. Keep contacts off the
+            # shared host so comparisons cannot append to this replay.
+            model.pack_ally = []
+            host = dict(host, pack_ally=model.pack_ally)
+        model.companion_result = companion.run(host, model.companion_choice, model.companion_level,
                                                model.summon_time_inc, pin=None if reselect else (cr["s"], cr["E"]))
         cr = model.companion_result
         model.companion_dps = model.companion_result["comp_blend_dps"]

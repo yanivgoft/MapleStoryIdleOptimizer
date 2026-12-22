@@ -42,6 +42,19 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(run(1)["deaths_ms"], [0, 0, 0, None])
         self.assertEqual(run(9)["killed"], 3)
 
+    def test_companion_uses_selected_summon_once(self):
+        from engine.classes import fp_mage
+        from engine.common.companion import COMPANIONS_ORDER
+        for choice in COMPANIONS_ORDER:
+            m = fp_mage.model(dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2",
+                                   level=150, timeline_hold=(), timeline_summon=6,
+                                   companion_choice=choice, companion_level=4, _no_sweet_spot=True))
+            self.assertTrue(m.pack_ally, choice)
+            self.assertTrue(all(6000 <= at < END for at, _, _ in m.pack_ally))
+            damage = sum(v * n for _, v, n in m.pack_ally)
+            self.assertLessEqual(damage, m.companion_result["dmg_n"] * 1.000001)
+            self.assertNotIn("pack_ally", m.comp_host)
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

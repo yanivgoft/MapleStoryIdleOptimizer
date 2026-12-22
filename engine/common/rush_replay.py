@@ -116,6 +116,12 @@ def report(model):
         for at, w in hits:
             if 0 <= at < END and w > 0:
                 attacks.append(Attack(at, key, unit * w, int(cap), area))
+    ally = "COMPANION"
+    for at, value, limit in getattr(model, "pack_ally", ()):
+        if 0 <= at < END:
+            attacks.append(Attack(at, ally, value, limit, None))
+    if getattr(model, "pack_ally", None):
+        fallback.append(ally)
     tracks = positions(motion, (h.at for h in attacks))
     def run(extra):
         return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra)
@@ -124,7 +130,10 @@ def report(model):
         return result["rows"].get(basic, [0, 0])[1]
     rows = []
     for key, (events, hits, useful, raw) in current.pop("rows").items():
-        name = model.early_basic.name if key == basic and model.early_basic else model.DATA.SKILL_NAMES[key]
+        if key == ally:
+            name = model.companion_choice + " (companion)"
+        else:
+            name = model.early_basic.name if key == basic and model.early_basic else model.DATA.SKILL_NAMES[key]
         rows.append(dict(key=key, name=name, events=events, hits=hits, mean_targets=hits / events,
                          useful_damage=useful, raw_damage=raw, hp_fraction=useful / sum(hp),
                          area_known=key not in fallback))
