@@ -1,5 +1,5 @@
 """FP Mage target-local poison distribution and recurring damage."""
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from functools import lru_cache
 from math import prod
@@ -95,9 +95,8 @@ class Poison:
             # Expiries can fall between two attacks. Reset on boss spawn.
             phase.extend((at, None) for at in {t + LIFE for t, _ in phase if t + LIFE < stop})
             phase.sort(key=lambda pair: (pair[0], pair[1] is not None, bool(pair[1])))
-            rolls = {t: chances for t, chances in (random_fire or {}).items() if start <= t < stop}
-            self.toxin.update(_toxin_cached(tuple(phase), tuple(t for t in fire if start <= t < stop), tuple(events[D.TOXIN_SKILL]),
-                                            tuple(sorted((t, tuple(chances)) for t, chances in rolls.items())), tol))
+            self.toxin.update(toxin_attempts(phase, fire, events[D.TOXIN_SKILL], random_fire, tol,
+                                             start=start, stop=stop))
             probabilities, damage = distribution(tuple(phase), stop, tol)
             self.clock.append(start - 1)
             self.empty.append(1.)
@@ -118,32 +117,46 @@ class Poison:
         return self.bonus[bisect_left(self.clock, at)]
 
 
+def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13, *, start=0, stop=None):
+    """Cache only contacts inside this phase and a live Creeping Toxin window."""
+    starts = sorted(windows)
+    if not starts:
+        return iter(())
+    duration = REGION["duration_ms"]
+
+    def eligible(at):
+        if at < start or (stop is not None and at >= stop):
+            return False
+        i = bisect_right(starts, at)
+        return i > 0 and at < starts[i - 1] + duration
+
+    # A direct hit guarantees contact even with other arrivals in the same frame.
+    contact = {at: 1. for at in fires if eligible(at)}
+    for at, chances in (rolls or {}).items():
+        if at not in contact and eligible(at):
+            contact[at] = 1 - prod(1 - p for p in chances)
+    if not contact:
+        return iter(())
+    # Contact precedes application on a tie. Keep all prior poison rolls,
+    # including those outside the region, since they affect later eligibility.
+    last = max(contact)
+    schedule = [(t, 1, seed) for t, seed in phase if seed is not None and t < last]
+    schedule.extend((at, 0, chance) for at, chance in contact.items())
+    return iter(_toxin_cached(tuple(sorted(schedule)), tol))
+
+
 @lru_cache(maxsize=256)
-def _toxin_cached(phase, fires, windows, rolls, tol=1e-13):
-    """``toxin_attempts`` of one phase, memoised: the placement search rebuilds the model many times and most candidates leave one phase's attempts / fire hits unchanged (a pure function, the
-    result is bit-identical)."""
-    return tuple(toxin_attempts(phase, fires, windows, {t: list(chances) for t, chances in rolls}, tol))
-
-
-def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
-    """One target, with a separate two-second lock after each 53032 hit.  (Hoisted branches / plain dicts like ``distribution``: bit-identical to the original loop.)"""
-    # Keep poison and the lock correlated. A failed poison roll cannot
-    # become a new chance simply because another fire hit arrives.
+def _toxin_cached(schedule, tol):
+    """One target, with a separate two-second lock after each 53032 hit."""
+    hits = []
     states = {(0, 0): 1.}
-    schedule = [(t, 1, seed) for t, seed in phase if seed is not None]
-    # Marginal arrival approximation. Distinct random sources are treated
-    # independently. Direct fire in the same frame guarantees contact.
-    contact = {at: 1 - prod(1 - p for p in chances) for at, chances in (rolls or {}).items()}
-    contact.update(dict.fromkeys(fires, 1.))
-    schedule.extend((at, 0, False) for at in contact
-                    if any(start <= at < start + REGION["duration_ms"] for start in windows))
-    for at, apply, seed in sorted(schedule):
+    for at, apply, value in schedule:
         updated = {}
         uget = updated.get
         hit = 0.
         if apply:
             fresh = at + LIFE
-            if not seed:
+            if not value:  # ordinary application, not a region seed
                 for key, p in states.items():
                     if p < tol:
                         continue
@@ -171,7 +184,7 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
                     k = (expiry if expiry > at else fresh, ready if ready > at else 0)
                     updated[k] = uget(k, 0.) + p
         else:
-            c = contact[at]
+            c = value  # contact probability
             lock = at + LOCK
             for key, p in states.items():
                 if p < tol:
@@ -199,7 +212,8 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
                     updated[k] = uget(k, 0.) + p
         states = updated
         if hit:
-            yield at, hit
+            hits.append((at, hit))
+    return tuple(hits)
 
 
 class ElementalReset:
@@ -212,7 +226,6 @@ class ElementalReset:
         self.chance = next((c for level, c in D.ELEMENTAL_DECREASE["chance"] if model.level >= level), 0.)
 
     def probability(self, at):
-        from bisect import bisect_right
         first = max(at - self.window, self.split - 1 if at >= self.split else -1)
         count = bisect_left(self.hits, at) - bisect_right(self.hits, first)
         return 1 - (1 - self.chance) ** count

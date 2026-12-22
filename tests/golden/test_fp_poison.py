@@ -61,6 +61,17 @@ class PoisonTests(unittest.TestCase):
         self.assertEqual(dict(damage), {(1000, 3, True): .25, (1000, 4, False): .5,
                                         (1000, 5, False): .25})
 
+    def test_toxin_cache_ignores_ineligible_contacts(self):
+        from engine.common.poison import toxin_attempts, _toxin_cached
+        phase = [(800, True), (3100, False)]
+        hits = list(toxin_attempts(phase, [1000, 3000], [900]))
+        before = _toxin_cached.cache_info().hits
+        replay = list(toxin_attempts(phase[:1], [1000, 3000, 5000], [900],
+                                     {500: [.2], 1000: [.5], 4000: [.75]}, stop=4000))
+        self.assertEqual(hits, [(1000, 1.), (3000, 1.)])
+        self.assertEqual(replay, hits)
+        self.assertEqual(_toxin_cached.cache_info().hits, before + 1)
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
