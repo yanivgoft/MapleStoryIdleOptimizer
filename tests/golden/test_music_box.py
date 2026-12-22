@@ -266,9 +266,19 @@ class MusicBoxTests(unittest.TestCase):
                  artifacts=[dict(key=k, star=s) for k, s in
                             (("old_music_box", 1), ("peach_tree", 1), ("hexagon_necklace", 5))])
         trace = []
-        plan = p._choose(night_lord.model, d, trace)
-        probes = [row for row in trace if row[0][0] == "support summon"]
-        self.assertLessEqual(len(probes), p.SUMMON_RECHECKS)
+        from unittest.mock import patch
+        from engine.common import music_placement
+        # Production may finish both the climb and pipeline candidates.
+        refine = music_placement.refine_summon
+        def checked(*args):
+            start = len(trace)
+            winner = refine(*args)
+            probes = [row for row in trace[start:] if row[0][0] == "support summon"]
+            self.assertLessEqual(len(probes), p.SUMMON_RECHECKS)
+            return winner
+
+        with patch.object(music_placement, "refine_summon", checked):
+            plan = p._choose(night_lord.model, d, trace)
         self.assertEqual(sum(e[0] == MUSIC_SUMMON for e in plan), 1)
         chosen = night_lord.model(dict(d, timeline_hold=plan))
         attacks = tuple(e for e in plan if e[0] != MUSIC_SUMMON)
