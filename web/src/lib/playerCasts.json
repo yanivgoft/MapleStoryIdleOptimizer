@@ -34,19 +34,19 @@
   "dark_knight": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
     {"id": 31010, "name": "Slash Blast", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 31010, "group": 31010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 32010, "name": "Spear Pulling", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 32010, "group": 32010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 32020, "name": "Beholder", "events": [], "duration": 600, "cd": 30000, "mp": 30, "fixed": false, "job": 2, "levelId": 32020, "group": 32020, "unlock": 35, "basic": false, "optional": false},
-    {"id": 32030, "name": "Beholder Shock", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 2, "levelId": 32030, "group": 32030, "unlock": 40, "basic": false, "optional": true},
+    {"id": 32010, "name": "Spear Sweep", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 32010, "group": 32010, "unlock": 30, "basic": true, "optional": true},
+    {"id": 32020, "name": "Evil Eye", "events": [], "duration": 600, "cd": 30000, "mp": 30, "fixed": false, "job": 2, "levelId": 32020, "group": 32020, "unlock": 35, "basic": false, "optional": false},
+    {"id": 32030, "name": "Evil Eye Shock", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 2, "levelId": 32030, "group": 32030, "unlock": 40, "basic": false, "optional": true},
     {"id": 32040, "name": "Hyper Body", "events": [0], "duration": 600, "cd": 30000, "mp": 45, "fixed": false, "job": 2, "levelId": 32040, "group": 32040, "unlock": 45, "basic": false, "optional": false},
-    {"id": 33010, "name": "Lamancha Spear", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 33010, "group": 33010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 33010, "name": "La Mancha Spear", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 33010, "group": 33010, "unlock": 60, "basic": true, "optional": true},
     {"id": 33020, "name": "Rush", "events": [400], "duration": 900, "cd": 22000, "mp": 55, "fixed": false, "job": 3, "levelId": 33020, "group": 33020, "unlock": 63, "basic": false, "optional": false},
-    {"id": 33030, "name": "Cross Over Chain", "events": [0], "duration": 800, "cd": 30000, "mp": 65, "fixed": false, "job": 3, "levelId": 33030, "group": 33030, "unlock": 66, "basic": false, "optional": false},
+    {"id": 33030, "name": "Cross Over Chains", "events": [0], "duration": 800, "cd": 30000, "mp": 65, "fixed": false, "job": 3, "levelId": 33030, "group": 33030, "unlock": 66, "basic": false, "optional": false},
     {"id": 34010, "name": "Dark Impale", "events": [400], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 34010, "group": 34010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 34020, "name": "Gungnir Descent", "events": [0], "duration": 1000, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 34020, "group": 34020, "unlock": 103, "basic": false, "optional": false},
-    {"id": 34021, "name": "Gungnir Descent", "events": [0], "duration": 1000, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 34020, "group": 34020, "unlock": 103, "basic": false, "optional": true},
+    {"id": 34020, "name": "Gungnir's Descent", "events": [0], "duration": 1000, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 34020, "group": 34020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 34021, "name": "Gungnir's Descent", "events": [0], "duration": 1000, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 34020, "group": 34020, "unlock": 103, "basic": false, "optional": true},
     {"id": 34030, "name": "Dark Resonance", "events": [600], "duration": 1000, "cd": 32000, "mp": 110, "fixed": false, "job": 4, "levelId": 34030, "group": 34030, "unlock": 115, "basic": false, "optional": false},
     {"id": 34040, "name": "Magic Crash", "events": [0], "duration": 1400, "cd": 28000, "mp": 120, "fixed": false, "job": 4, "levelId": 34040, "group": 34040, "unlock": 117, "basic": false, "optional": false},
-    {"id": 34061, "name": "Beholder Shock4th", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 4, "levelId": 34061, "group": 32030, "unlock": 110, "basic": false, "optional": true}
+    {"id": 34061, "name": "Evil Eye Shock", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 4, "levelId": 34061, "group": 32030, "unlock": 110, "basic": false, "optional": true}
   ],
   "ice_lightning_mage": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
