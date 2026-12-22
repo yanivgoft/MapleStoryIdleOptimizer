@@ -132,9 +132,13 @@ class Motion:
             return self
         left, right = self.bounds
         for cast in casts:
-            if cast.skill not in DASHES or not cast.events:
+            if cast.skill not in DASHES:
                 continue
-            at = cast.events[0]
+            at = getattr(cast, "move_at", None)
+            if at is None:
+                if not cast.events:
+                    continue
+                at = cast.events[0]
             length, duration = DASHES[cast.skill]
             x = field.player(at)
             facing = 1 if field.target(at) >= x else -1

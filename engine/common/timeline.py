@@ -1,6 +1,7 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
 from ..data import companion_rules as ally, timeline_rules as player
+from ..data.dashes import DASHES
 import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -38,6 +39,7 @@ class Cast:
     basic: bool
     amped: bool = False          # cost already includes Element Amplification
     variant: str | None = None   # selected damage row for a state-dependent replacement
+    move_at: int | None = None
 
 
 def hp_steps(trace, start, stop, interval):
@@ -196,7 +198,9 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 state, alternatives = row["variants"]
                 begin, expiry = states.get(state, (0, 0))
                 variant = alternatives[int(begin <= time < expiry)]
-            casts.append(Cast(row["id"], time, release, events, cost, row.get("basic", not row["cd"]), amped, variant))
+            move = time + int(row["move_offset"] / scale + .5) if "move_offset" in row else None
+            casts.append(Cast(row["id"], time, release, events, cost, row.get("basic", not row["cd"]),
+                              amped, variant, move if move is not None and move < end else None))
             if gate:
                 gate.observe(casts[-1])
             ready[group] = time + row["cd"]
@@ -351,6 +355,8 @@ def player_actions(job, inputs, boss_ms=0):
         if mastery and level >= mastery[0]:
             alt = next(a for a in PLAYERS[job] if a["id"] == mastery[1])
             row = dict(row, duration=alt["duration"], events=alt["events"])
+        if row["id"] in DASHES and row["events"]:
+            row = dict(row, move_offset=row["events"][0])
         if row["id"] in player.DAMAGE_EVENTS:
             row = dict(row, events=player.DAMAGE_EVENTS[row["id"]])
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))

@@ -80,5 +80,16 @@ class Field(unittest.TestCase):
         self.assertIsNone(landed_time("FLAME_HAZE_BURST",54040,0,10000,3000,f))
 
 
+    def test_covering_fire_moves_before_damage(self):
+        from engine.common.timeline import player_actions, rotate
+        for job, skill in (("bowmaster",72020), ("marksman",82020)):
+            actions = tuple(a for a in player_actions(job, dict(level=100)) if a["id"] == skill)
+            c = next(c for c in rotate(actions, 30000, 0) if c.skill == skill)
+            self.assertEqual(c.move_at-c.start, 100)
+            self.assertEqual(c.events[0]-c.start, 600)
+            f = Motion(5000,0,0,3000,bounds=(-3000,5000)).with_casts([c])
+            self.assertEqual(f.distance(c.events[0]),4000)
+
+
 if __name__ == "__main__":
     unittest.main()
