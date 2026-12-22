@@ -58,7 +58,9 @@ def persistent_hits(model, actions, events, split, end):
             if key == rules.TURRET:
                 # 73040 stays at its creation point. 73041 reserves 100 ms/m.
                 for fire in periodic_hits(start, interval, duration, end):
-                    if getattr(motion, "moves", ()) or getattr(motion, "slots", ()):
+                    # Even stationary fields use the turret radius. The
+                    # player's basic attack reach cannot shorten this shot.
+                    if hasattr(motion, "turret_contact"):
                         hit = motion.turret_contact(start, fire)
                     else:
                         hit = fire + (int(motion.distance(fire) / 10) if motion else 0)

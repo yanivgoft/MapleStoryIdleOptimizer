@@ -127,6 +127,19 @@ class Field(unittest.TestCase):
         self.assertIsNone(Motion(6000,0,0,7001).turret_contact(0,1000))
 
 
+    def test_stationary_turret_uses_its_own_range(self):
+        from engine.common.persistent import persistent_hits
+        key = "ARROW_PLATTER"
+        clock = SimpleNamespace()
+        model = SimpleNamespace(content=SimpleNamespace(timeline=clock),
+                                periodic_counts={key: 1}, skills={key: dict(icd=.3, window=.3)})
+        def contacts(gap):
+            clock.motion = Motion(3000, 0, 0, gap)
+            return persistent_hits(model, {key: {"id": 73040}}, {73040: [0]}, 0, 2000).get(key, [])
+        self.assertEqual(contacts(7000), [1000])
+        self.assertEqual(contacts(-4000), [700])
+        self.assertEqual(contacts(7001), [])
+
     def test_horizontal_map_coverage(self):
         from engine.data.lanes import INDEX, LAYOUTS
         from engine.data.movement import RUSH, WAVES
