@@ -48,5 +48,13 @@ class Field(unittest.TestCase):
         self.assertIsNone(f.closest(2500))
 
 
+    def test_reserved_target(self):
+        from engine.common.impact import landed_time
+        f = Motion(4000, 0, 0, 0, farming=True).populate([(0,500,1,100), (100,100,1,0)])
+        self.assertEqual(landed_time("BRAIN_SCRAMBLER",124020,0,0,1000,f), 500)
+        self.assertIsNone(landed_time("BRAIN_SCRAMBLER",124020,0,0,1000,f.remove(0,100)))
+        self.assertEqual(landed_time("MAGIC_CRASH",14040,0,0,1000,f.remove(0,100)), 900)
+
+
 if __name__ == "__main__":
     unittest.main()

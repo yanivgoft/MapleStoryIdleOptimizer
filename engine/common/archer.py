@@ -1,4 +1,5 @@
 """Bowmaster direct hits, timed quiver shots and their passive children."""
+from .impact import retained
 from ..data import timeline_rules
 
 from collections import defaultdict
@@ -42,11 +43,11 @@ def bow_hits(model, t, ticks, split, end):
 
         # 73041 and 72030 deal Dot damage. Only 70275 opts into Quiver hits.
         for release, hit in arrows:
-            if release < split <= hit:
+            if release < split <= hit or not retained(t.motion, release, hit):
                 continue
             if include(hit):
                 rows["QUIVER_CARTRIDGE", normal].append((hit, 1.))
-            if include(hit + 300) and not hit < split <= hit + 300:
+            if include(hit + 300) and not hit < split <= hit + 300 and retained(t.motion, release, hit + 300):
                 rows["ENCHANTED_QUIVER_DRAIN", normal].append((hit + 300, .3))
         direct = [(at, targets(n, at)) for at, n in attacks]
         if "FLASH_MIRAGE" in model.bow_rates:

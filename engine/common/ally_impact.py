@@ -1,4 +1,5 @@
 """Companion operation clocks relative to summon, in seconds."""
+from .impact import retained
 from ..data import companion_rules as rules
 
 
@@ -32,7 +33,7 @@ def scheduled(row, motion, summon):
         for t in row["impacts"]:
             release = round((summon + t) * 1000)
             delay = queue + (int(motion.distance(release) * distance / 1000) if motion else 0)
-            if release < getattr(motion, "split", 0) <= release + delay:
+            if release < getattr(motion, "split", 0) <= release + delay or not retained(motion, release, release+delay):
                 continue
             impacts.append(t + delay / 1000)
         return dict(row, impacts=sorted(impacts),
@@ -102,7 +103,10 @@ def world_procs(timeline, choice, level, summon, duration, rows, proc):
     rolls = ((t, chance(t)) for t in attempts if t < end)
     for at, mass in activations(rolls, ms(proc["icd"] * 1000)):
         if motion and delay:
-            at += int(motion.distance(origin + at) * delay / 1000)
+            release = origin + at
+            at += int(motion.distance(release) * delay / 1000)
+            if not retained(motion, release, origin + at + fixed):
+                continue
         at += fixed
         if at < end:
             yield at / 1000, mass

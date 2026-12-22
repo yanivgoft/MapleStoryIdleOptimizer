@@ -45,6 +45,14 @@ TARGET_BOUND = {34020, 124020, 143020, 44031, 54031, 114031, 124031}
 from ..data.timeline_rules import PER_METRE
 
 
+def retained(motion, release, hit):
+    """A queued operation keeps its release target, even if a new one is closer."""
+    if motion is None or not getattr(motion, "tracks_pack", lambda t: False)(release):
+        return True
+    target = motion.closest(release)
+    return target is not None and motion.live(target, hit)
+
+
 def landed_time(key, skill, event, split, end, motion=None):
     at = impact_time(key, skill, event)
     reserved = motion is not None and skill in PER_METRE and key != rules.SPARK_EXPLOSION
@@ -52,7 +60,8 @@ def landed_time(key, skill, event, split, end, motion=None):
         at = cosmic_contact(motion, event)
     if reserved:
         at += int(motion.distance(event) * PER_METRE[skill] / 1000)
-    if at >= end or ((reserved or skill in TARGET_BOUND) and event < split <= at):
+    if at >= end or ((reserved or skill in TARGET_BOUND) and
+                     (event < split <= at or not retained(motion, event, at))):
         return None
     return at
 

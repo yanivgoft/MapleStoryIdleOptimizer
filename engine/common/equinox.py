@@ -1,4 +1,5 @@
 """Event projection for Dawn Warrior, independent of DPS pricing."""
+from .impact import retained
 from ..data import dawn_warrior as data
 from .timeline import queued_time, ms
 
@@ -34,6 +35,6 @@ def project(clock, level, split, end):
             continue
         distance = clock.motion.distance(release) if clock.motion else 0
         hit = release + int(distance * travel / 1000)
-        if hit < end and not release < split <= hit:
+        if hit < end and not release < split <= hit and retained(clock.motion, release, hit):
             hits.append(hit)
     return tuple(windows), tuple(sorted(hits))

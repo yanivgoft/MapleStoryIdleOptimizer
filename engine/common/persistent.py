@@ -1,4 +1,5 @@
 """Persistent player effects. All times are battle milliseconds."""
+from .impact import retained
 from collections import defaultdict
 
 from .impact import haze_contact
@@ -57,7 +58,7 @@ def persistent_hits(model, actions, events, split, end):
                 motion = model.content.timeline.motion
                 for fire in periodic_hits(start, interval, duration, end):
                     hit = fire + (int(motion.distance(fire) / 10) if motion else 0)
-                    if hit < end and not fire < split <= hit:
+                    if hit < end and not fire < split <= hit and retained(motion, fire, hit):
                         result[key].append(hit)
                 continue
             delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)
