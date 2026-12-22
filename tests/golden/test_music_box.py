@@ -218,16 +218,24 @@ class MusicBoxTests(unittest.TestCase):
         from engine.classes import hero
         from engine.common import placement as P
         from unittest.mock import patch
-        d = dict(hero.defaults("World Boss"), level=200, damage=300, timeline_potion=None,
-                 artifacts=[dict(key=k, star=0) for k in ("old_music_box", "peach_tree", "hexagon_necklace")])
-        trace = []
-        picked = P._choose(hero.model, d, trace)
-        with patch.object(P, "MUSIC_BUILDS", 0):
-            original = P._choose(hero.model, d)
-        self.assertGreaterEqual(hero.model(dict(d, timeline_hold=picked)).total_dps,
-                                hero.model(dict(d, timeline_hold=original)).total_dps)
-        for reason in ("knockdown", "Peach Weakness", "Hexagon Necklace", "opening burst"):
-            self.assertTrue(any(reason in str(row[0]) and "Music Box" in str(row[0]) for row in trace), reason)
+        # With nominal contacts the level 200 Hero can fill the search
+        # budget before Peach. At 110 the distinct Peach overlap ranks
+        # inside that same budget. Keep the no-regression check on both.
+        for level in (200, 110):
+            with self.subTest(level=level):
+                d = dict(hero.defaults("World Boss"), level=level, damage=300, timeline_potion=None,
+                         artifacts=[dict(key=k, star=0) for k in ("old_music_box", "peach_tree", "hexagon_necklace")])
+                trace = []
+                picked = P._choose(hero.model, d, trace)
+                with patch.object(P, "MUSIC_BUILDS", 0):
+                    original = P._choose(hero.model, d)
+                self.assertGreaterEqual(hero.model(dict(d, timeline_hold=picked)).total_dps,
+                                        hero.model(dict(d, timeline_hold=original)).total_dps)
+                labels = [str(row[0]) for row in trace if "Music Box" in str(row[0])]
+                for reason in ("knockdown", "Hexagon Necklace", "opening burst"):
+                    self.assertTrue(any(reason in label for label in labels), reason)
+                if level == 110:
+                    self.assertTrue(any("Peach Weakness" in label for label in labels))
 
     def test_snapshot_search_and_manual_pin(self):
         from engine.classes import hero
