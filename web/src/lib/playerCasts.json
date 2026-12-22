@@ -76,7 +76,7 @@
     {"id": 52040, "name": "Meditation", "events": [0], "duration": 600, "cd": 30000, "mp": 50, "fixed": false, "job": 2, "levelId": 52040, "group": 52040, "unlock": 40, "basic": false, "optional": false},
     {"id": 53010, "name": "Explosion", "events": [500], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 53010, "group": 53010, "unlock": 60, "basic": true, "optional": true},
     {"id": 53020, "name": "Poison Mist", "events": [600], "duration": 1000, "cd": 35000, "mp": 70, "fixed": false, "job": 3, "levelId": 53020, "group": 53020, "unlock": 63, "basic": false, "optional": false},
-    {"id": 53030, "name": "Poison Region", "events": [600], "duration": 1000, "cd": 27000, "mp": 65, "fixed": false, "job": 3, "levelId": 53030, "group": 53030, "unlock": 69, "basic": false, "optional": false},
+    {"id": 53030, "name": "Creeping Toxin", "events": [600], "duration": 1000, "cd": 27000, "mp": 65, "fixed": false, "job": 3, "levelId": 53030, "group": 53030, "unlock": 69, "basic": false, "optional": false},
     {"id": 54010, "name": "Flame Sweep", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 54010, "group": 54010, "unlock": 100, "basic": true, "optional": true},
     {"id": 54030, "name": "Meteor", "events": [300, 400, 500], "duration": 1300, "cd": 33000, "mp": 105, "fixed": false, "job": 4, "levelId": 54030, "group": 54030, "unlock": 105, "basic": false, "optional": false},
     {"id": 54040, "name": "Flame Haze", "events": [600], "duration": 1000, "cd": 25000, "mp": 150, "fixed": false, "job": 4, "levelId": 54040, "group": 54040, "unlock": 107, "basic": false, "optional": false},
