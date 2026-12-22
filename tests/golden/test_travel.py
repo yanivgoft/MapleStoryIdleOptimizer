@@ -23,8 +23,15 @@ class TravelTests(unittest.TestCase):
             m = buccaneer.model(dict(buccaneer.defaults("World Boss"), level=200,
                                      buff_duration_increase_pct=bonus, timeline_hold=(), _probe=True))
             spans, amount, mean = m.timed_taken
-            self.assertGreater(m.uptime, 0)
-            self.assertIn("RAGING_SERPENT_ASSAULT", m.event_info["expected_procs"])
+            stop = round(m.fight_duration * 1000)
+            starts = [c.events[0] for c in m.content.timeline.casts if c.skill == 113030 and c.events]
+            self.assertTrue(starts)
+            self.assertAlmostEqual(m.uptime, sum(min(stop-a, 15000) for a in starts) / stop)
+            rage = [at for at,_ in m.impact_samples["SEA_SERPENTS_RAGE"][0]]
+            ticks = [at+d for at in rage if any(a <= at < a+15000 for a in starts)
+                     for d in range(1500, 5501, 1000) if at+d < stop]
+            self.assertTrue(ticks)
+            self.assertEqual([at for at,_ in m.impact_samples["RAGING_SERPENT_ASSAULT"][0]], ticks)
             self.assertNotAlmostEqual(mean / amount, m.uptime)
             start, end = spans[0]
             self.assertEqual(end - start, 5000)
