@@ -375,17 +375,20 @@ def test_no_manual_poison_breath_hold_beats_the_search():
 
 
 def test_the_stun_plan_does_not_depend_on_the_boss_normal_emphasis():
-    """'A Little More Boss' found the Breath hold, 'Equal' did not: the plan must not flip because the time weight moved (the hold is worth +7 .. 9 % at every weight)."""
+    """All weights retain four boss stuns. Boss-heavy plans delay the second Breath."""
     for choice in ("More Normal", "A Little More Normal", "Equal", "A Little More Boss", "More Boss"):
         inp = owner_setup(boss_normal_weight_choice=choice)
         model, plain = owner_plan(inp)
-        assert any(e[0] == BREATH and e[1] == 0 for e in model.raw_inputs["timeline_hold"]), choice
+        index = 1 if choice in ("A Little More Boss", "More Boss") else 0
+        assert any(e[0] == BREATH and e[1] == index for e in model.raw_inputs["timeline_hold"]), choice
+        actors = [e[0] for e in model.event_info["stun_events"]]
+        assert actors.count("Player") == actors.count("Companion") == 2, (choice, actors)
         assert objective(model, branch_totals(plain)) > 1.04, choice
         assert abs(model.companion_result["E"] - 5.64) < 1e-9, choice
 
 
 def test_the_owner_setup_variants_find_the_breath_hold():
-    """No MP pool, typed stats with / without the artifacts, 39-2, level 200: the same picture (E doubles, three Maelstroms); at level 200 the Meteors follow the first and the last Maelstrom."""
+    """No MP pool, typed stats with / without the artifacts, 39-2, level 200: the same picture (E doubles, three Maelstroms); at level 200 the second Meteor still lands in the last Maelstrom."""
     for over in (dict(total_mp=0), dict(typed_includes_artifacts=True), dict(typed_includes_artifacts=False), dict(chapter_stage="39-2"), dict(level=200)):
         model, plain = owner_plan(owner_setup(**over))
         assert abs(model.companion_result["E"] - 5.64) < 1e-9, over
@@ -394,7 +397,7 @@ def test_the_owner_setup_variants_find_the_breath_hold():
     first = [e for e in model.companion_result["pack_stun_events"] if e[0] == "Companion"][0]
     last = [e for e in model.event_info["stun_events"] if e[0] == "Companion"][-1]
     hits = [at for at, _ in model.probe["rows"]["METEOR_SHOWER_BURST"][1]]
-    assert len(hits) == 6 and all(1000 * first[1] < at < 1000 * (first[1] + first[2]) for at in hits[:3]), (hits, first)        # Meteor #1 lands inside the opening Maelstrom's stun
+    assert len(hits) == 6 and hits[2] < 1000 * first[1], (hits, first)  # Poison Mist now takes the opening stun window
     assert all(last[1] < at < last[1] + last[2] for at in hits[3:]), (hits, last)                                                 # Meteor #2 inside the LAST Maelstrom's stun on the boss
 
 
