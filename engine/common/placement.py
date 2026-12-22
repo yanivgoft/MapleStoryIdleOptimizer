@@ -73,7 +73,7 @@ BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-mod
 
 MUSIC_BUILDS = 24  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
-SUPPORT_BUILDS = 12
+SUPPORT_BUILDS = 15
 POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
 FINAL_POLISH_BUILDS = 6
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
@@ -750,8 +750,9 @@ def support_plans(model, entries):
         if cast.start < at:
             casts.setdefault(cast.skill, []).append(cast)
     skills = sorted(movable(t.actions), key=lambda a: -a["cd"])
-    for action in skills:
-        for offset in (None, 100, 2000):
+    # Give short cooldowns a turn before trying a third floor for long ones.
+    for offset in (None, 100, 2000):
+        for action in skills:
             skill = action["id"]
             before = casts.get(skill)
             if not before:

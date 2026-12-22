@@ -34,6 +34,17 @@ class BishopSupportTests(unittest.TestCase):
         self.assertLessEqual(len(builds), 1 + p.SUPPORT_BUILDS)
         self.assertTrue(all(m.companion_result["s"] == 40 for m in builds.values()))
 
+    def test_support_covers_fifth_attack_and_first_pulse(self):
+        from engine.classes import marksman
+        from engine.common import placement as p
+        inputs = dict(marksman.defaults("World Boss"), level=200, attack_speed=57.3,
+                      timeline_hold=(), timeline_summon=45, timeline_potion=None,
+                      companion_choice="Bishop", companion_level=4)
+        plans = list(p.support_plans(marksman.model(inputs), ()))[:p.SUPPORT_BUILDS]
+        skills = {plan[-1][0] for plan in plans}
+        self.assertGreaterEqual(len(skills), 5)
+        self.assertEqual({plan[-1][0] for plan in plans if plan[-1][2] == 47000}, skills)
+
     def test_fixed_companion_haste(self):
         from engine.common.support import haste
         inputs = dict(fp_mage.defaults("World Boss"), level=122, companion_level=2,
