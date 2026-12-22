@@ -440,6 +440,7 @@ class _Model(model_mod.ModelBase):
                                 dark_impale_targets)
             if unlocked("DARK_IMPALE") else 0.0)
 
+        eye_rates = {}
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -459,6 +460,10 @@ class _Model(model_mod.ModelBase):
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
             skill_dps[key] = self.blend_branches(key, proc_prob * rate * hd, s.get("mastery_boss", 0), s.get("mastery_normal", 0), s["targets"])
+            eye_rates[key] = rate / s["hits"]
+        if self.content.timeline:
+            from ..rotations.dark_knight import samples
+            self.trigger_samples = lambda clock, split, end: samples(clock, eye_rates)
         self.skill_dps = skill_dps
         self.player_dps = dark_impale_dps + sum(skill_dps.values())
 

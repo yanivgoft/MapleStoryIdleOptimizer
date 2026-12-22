@@ -3,7 +3,9 @@ from .buccaneer import Serpent
 
 from .hero import Combo
 
-RULES = {"hero": Combo, "buccaneer": Serpent}
+from .dark_knight import Eye
+
+RULES = {"dark_knight": Eye, "hero": Combo, "buccaneer": Serpent}
 
 
 def state_for(actions):

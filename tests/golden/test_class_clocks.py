@@ -36,6 +36,20 @@ class Clocks(unittest.TestCase):
                                     if c.basic or c.skill in SOURCES), 10)
         self.assertFalse(any(c.skill == 14020 for c in run("hero", 106)))
 
+    def test_eye(self):
+        from engine.rotations.dark_knight import Eye
+        for level, shock in ((109, 32030), (110, 34061)):
+            eye = Eye(level)
+            casts = run("dark_knight", level)
+            self.assertIn(shock, [c.skill for c in casts])
+            for c in casts:
+                if c.skill in (32030, 34061):
+                    self.assertEqual(c.skill, shock)
+                    self.assertTrue(eye.live(c.start))
+                eye.observe(c)
+            self.assertGreater(len(eye.revenge), 2)
+            self.assertTrue(all(b-a >= 5000 for a,b in zip(eye.revenge, eye.revenge[1:])))
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)
