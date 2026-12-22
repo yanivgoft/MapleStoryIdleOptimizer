@@ -18,18 +18,18 @@
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
     {"id": 21010, "name": "Slash Blast", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 21010, "group": 21010, "unlock": 1, "basic": true, "optional": true},
     {"id": 22010, "name": "Divine Swing", "events": [400], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 22010, "group": 22010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 22020, "name": "Page Order", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 2, "levelId": 22020, "group": 22020, "unlock": 35, "basic": false, "optional": false},
+    {"id": 22020, "name": "Close Combat", "events": [600], "duration": 1000, "cd": 18000, "mp": 40, "fixed": false, "job": 2, "levelId": 22020, "group": 22020, "unlock": 35, "basic": false, "optional": false},
     {"id": 23010, "name": "Divine Charge", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 23010, "group": 23010, "unlock": 60, "basic": true, "optional": true},
     {"id": 23020, "name": "Rush", "events": [600], "duration": 900, "cd": 22000, "mp": 55, "fixed": false, "job": 3, "levelId": 23020, "group": 23020, "unlock": 63, "basic": false, "optional": false},
-    {"id": 23030, "name": "Restoration", "events": [0], "duration": 700, "cd": 25000, "mp": 45, "fixed": false, "job": 3, "levelId": 23030, "group": 23030, "unlock": 74, "basic": false, "optional": false},
+    {"id": 23030, "name": "HP Recovery", "events": [0], "duration": 700, "cd": 25000, "mp": 45, "fixed": false, "job": 3, "levelId": 23030, "group": 23030, "unlock": 74, "basic": false, "optional": false},
     {"id": 23040, "name": "Noble Demand", "events": [0], "duration": 700, "cd": 30000, "mp": 50, "fixed": false, "job": 3, "levelId": 23040, "group": 23040, "unlock": 66, "basic": false, "optional": false},
     {"id": 23050, "name": "Combat Orders", "events": [0], "duration": 700, "cd": 35000, "mp": 10, "fixed": false, "job": 3, "levelId": 23050, "group": 23050, "unlock": 69, "basic": false, "optional": false},
     {"id": 24010, "name": "Blast", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 24010, "group": 24010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 24020, "name": "Divine Stigma", "events": [500], "duration": 1400, "cd": 16000, "mp": 135, "fixed": false, "job": 4, "levelId": 24020, "group": 24020, "unlock": 107, "basic": false, "optional": false},
-    {"id": 24030, "name": "Sanctuary", "events": [800], "duration": 1400, "cd": 18000, "mp": 110, "fixed": false, "job": 4, "levelId": 24030, "group": 24030, "unlock": 103, "basic": false, "optional": false},
+    {"id": 24020, "name": "Divine Mark", "events": [500], "duration": 1400, "cd": 16000, "mp": 135, "fixed": false, "job": 4, "levelId": 24020, "group": 24020, "unlock": 107, "basic": false, "optional": false},
+    {"id": 24030, "name": "Heaven's Hammer", "events": [800], "duration": 1400, "cd": 18000, "mp": 110, "fixed": false, "job": 4, "levelId": 24030, "group": 24030, "unlock": 103, "basic": false, "optional": false},
     {"id": 24040, "name": "Magic Crash", "events": [0], "duration": 1400, "cd": 28000, "mp": 120, "fixed": false, "job": 4, "levelId": 24040, "group": 24040, "unlock": 117, "basic": false, "optional": false},
     {"id": 24050, "name": "Divine Blessing", "events": [0], "duration": 800, "cd": 30000, "mp": 70, "fixed": false, "job": 4, "levelId": 24050, "group": 24050, "unlock": 115, "basic": false, "optional": false},
-    {"id": 24060, "name": "Guardian Spirit", "events": [0], "duration": 600, "cd": 24000, "mp": 65, "fixed": false, "job": 4, "levelId": 24060, "group": 24060, "unlock": 105, "basic": false, "optional": false}
+    {"id": 24060, "name": "Guardian", "events": [0], "duration": 600, "cd": 24000, "mp": 65, "fixed": false, "job": 4, "levelId": 24060, "group": 24060, "unlock": 105, "basic": false, "optional": false}
   ],
   "dark_knight": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},

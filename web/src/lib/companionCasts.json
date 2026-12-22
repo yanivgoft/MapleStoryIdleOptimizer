@@ -7,7 +7,7 @@
   ],
   "Paladin": [
     {"id": 802410, "name": "Blast", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 802420, "name": "Page Order", "events": [600], "duration": 1000, "cd": 18000, "unlock": 1},
+    {"id": 802420, "name": "Close Combat", "events": [600], "duration": 1000, "cd": 18000, "unlock": 1},
     {"id": 802430, "name": "Noble Demand", "events": [0], "duration": 700, "cd": 25000, "unlock": 1},
     {"id": 802440, "name": "Divine Blessing", "events": [0], "duration": 800, "cd": 30000, "unlock": 4}
   ],
