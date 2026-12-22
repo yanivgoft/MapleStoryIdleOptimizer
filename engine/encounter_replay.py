@@ -58,6 +58,10 @@ def replay(recording):
                                                tuple(map(tuple, trace["lines"])))
     if "range" in recording:
         result["estimated_reach_delay_ms"] = reach_delay_ms(**recording["range"])
+    if changes:
+        # the recorded evidence is searched for its own plan, which may not be below the baseline's plan played under it (a search is not monotone in its inputs: the warm start of placement.seed_from)
+        from .common.placement import seed_from
+        changes["timeline_seed"] = seed_from(base)
     model = module.model(dict(inputs, **changes))
     result["replay_dps"] = model.result()["total_dps"]
     result["difference"] = result["replay_dps"] - result["baseline_dps"]

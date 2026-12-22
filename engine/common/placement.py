@@ -30,9 +30,20 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
 4. The result is a tuple of ``(skill id, cast number, earliest start ms, reason)`` entries and at most one ``("order", (skill ids...))`` entry - the internal input ``timeline_hold``; Sensitivity
    blocks and cube pricing reuse it, so every row compares the same placement.  A bare skill id (the 2026-12-16 form) still means "the first cast waits for the boss".
 
+5. THE PIPELINE (2026-12-22, ``engine/common/pipeline.py``; owner: "attacks first, buffs second, then polish"): the climbs above mix attack and buff delays in one ranking and quit when the few best-ranked candidates
+   each lose on a cascade (the first ``EVAL_PER_PASS`` of a pass; ``walk`` continues down the list).  The pipeline plans the way a player would: (S1 / S2) every placeable skill's cast chain by a cooldown-spaced
+   dynamic programme on the NET value of a cast (its hits minus the basic attacks the same time would have been) over the windows we do not control, with the self-buffs left out of the weights, skipping a cast
+   when a stronger timing exists and sliding each cast to the MIDDLE of its plateau; (S3) each self-buff's chain by a dynamic programme over the damage already placed it would cover; (S1') the scheduler's
+   proposals again on the true curves; (S4) bounded local moves (+-1 / +-2 basic attacks, ranked by a robust estimate, a cascade across a window edge repaired together with the move) judged by the full model.
+   The production search (``DEFAULT_VARIANT`` = "v4", ``VARIANTS``) runs the climbs + the scheduler AND the pipeline from the plain rotation, sends the better plan (both when they are within ``DUAL_MARGIN``)
+   through the Old Music Box and companion passes, searches the cast ORDER (a duel always; any other content when the order raises the objective by ``ORDER_MIN_GAIN``) and closes with the pipeline's local moves.
+   Never below the climbs' plan by the objective; ``BLENDED_GUARD`` keeps a pipeline plan's Total DPS within 2 % of the plan it competes with (blended content: the objective is a blend of relative growths).
+
 The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
+import os
 from bisect import bisect_right
+from contextlib import contextmanager
 
 from .memokey import builder_id, inputs_json
 from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, hold_floors, rotate_with_potion, order_of, apply_order, movable
@@ -63,15 +74,63 @@ BUFF_KEEP = 4            # buff candidates (by estimate) offered to the full-mod
 MUSIC_BUILDS = 24  # additional evaluations only with a reachable Old Music Box proc
 MUSIC_SUMMON_BUILDS = 12
 SUPPORT_BUILDS = 12
-MAX_EVALUATIONS = 2 + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the three climbs, the stun tries, the seed, the scheduler)
+POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
+FINAL_POLISH_BUILDS = 6
+SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
+PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
+MAX_EVALUATIONS = 2 + 2 * (SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
-ORDER_CONTENTS = ("PvP",)                # contents whose cast order is searched (the others keep the table order: see KNOWN_GAPS "Value-window placement")
-SCHEDULER = True                         # the per-skill scheduler (engine/common/schedule.py) is one more start of the search (False = the climbs only; the matrix measurements switch it)
+ORDER_CONTENTS = ("PvP",)                # contents whose cast order is searched in every variant (a duel: only the order is searched)
+ORDER_MIN_GAIN = 3e-3                    # ... in every other timed content (the production variant) an order is only kept when it raises the objective by this share: the Cast Planner then tells the player to press the skills in that order (2026-12-22, KNOWN_GAPS "Placement pipeline")
+# The SEARCH VARIANTS measured on the matrix of 2026-12-22 (KNOWN_GAPS "Placement pipeline"); the production one is DEFAULT_VARIANT.  Switchable per process (env ``MSI_PLACEMENT_VARIANT``) or for a block of code
+# (``with placement.variant("v0"):``) so that tests and measurements can compare them.
+#   v0  the climbs of ``_climb`` (the first ``EVAL_PER_PASS`` ranked candidates per pass, the climb ends when none improves) + the per-skill scheduler: the search before the pipeline
+#   v1  v0 whose climbs walk down the ranked candidates while builds remain (``walk``)
+#   v2  the pipeline ATTACKS -> BUFFS -> POLISH (engine/common/pipeline.py) instead of the climbs, closing with a climb of ``CLOSING_CLIMB`` builds
+#   v3  v2 whose closing climb walks
+#   v4  PRODUCTION: v0 and the pipeline each find a plan from the plain rotation; the better one (when they are within ``DUAL_MARGIN`` of each other both) goes through the Old Music Box passes and the companion
+#       timing; the pipeline's local moves close the search.  Never below v0 by the objective: the pipeline's plan is only taken when it beats v0's, and the closing polish only accepts improvements.
+VARIANTS = {
+    "v0": dict(climbs=True, walk=False, pipeline=False, final_polish=False, closing_climb=0, order=False),
+    "v1": dict(climbs=True, walk=True, pipeline=False, final_polish=False, closing_climb=0, order=False),
+    "v2": dict(climbs=False, walk=False, pipeline=True, final_polish=False, closing_climb=8, order=False),
+    "v3": dict(climbs=False, walk=True, pipeline=True, final_polish=False, closing_climb=8, order=False),
+    "v4": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=True),
+    "v4n": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=False),       # v4 without the order search outside PvP (measurement of its effect)
+}
+DEFAULT_VARIANT = "v4"
+DUAL_MARGIN = 0.05          # a pipeline plan that leads the climbs' plan by less than this share is not decided yet: both go through the Old Music Box / companion passes (those add a few percent to whichever plan they start from)
+BLENDED_GUARD = 0.02        # the pipeline's plan is only kept when its Total DPS is within this share of the plan it competes with (the objective is a blend of relative growths, Total DPS the dollar blend)
+SCHEDULER = True            # the per-skill scheduler (engine/common/schedule.py) closes the climbs (False = the climbs only; the matrix measurements switch it)
+VARIANT = CLIMBS = WALK = PIPELINE = FINAL_POLISH = CLOSING_CLIMB = ORDER_SEARCH = None
+
+
+def _apply(name):
+    global VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH
+    flags = VARIANTS[name]
+    VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH = (name, flags["climbs"], flags["walk"], flags["pipeline"], flags["final_polish"], flags["closing_climb"],
+                                                                                  flags["order"])
+
+
+_apply(os.environ.get("MSI_PLACEMENT_VARIANT", DEFAULT_VARIANT))
+
+
+@contextmanager
+def variant(name):
+    """Run a block of code under another search variant (``VARIANTS``); the memoised plans of ``choose_hold`` are keyed by the variant."""
+    before = VARIANT
+    _apply(name)
+    try:
+        yield
+    finally:
+        _apply(before)
+
 
 _CACHE = {}
 _CACHE_SIZE = 256
+STATS = {"builds": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -83,7 +142,7 @@ def choose_hold(build, inputs):
         # (Cubes pricing) gets the same plan - and the same search key - as the model, and the search does not choose a potion again in every one of its builds
         from .potion import choose_potion
         inputs = dict(inputs, timeline_potion=choose_potion(build, inputs))
-    key = (builder_id(build), inputs_json(inputs))          # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
+    key = (VARIANT, builder_id(build), inputs_json(inputs))          # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
@@ -514,7 +573,7 @@ class _Search:
                 t.effects.update(shifted)
                 ratio = c.probe["weight"](at, key) / before if before else 1.0
                 nw = branch_weight(self.model)
-                total += ((1 - nw) * cr["own_boss_dps"] / self.ref[0] + (nw * cr["own_norm_dps"] / self.ref[1] if self.ref[1] else 0.0)) * (ratio - 1)
+                total += (((1 - nw) * cr["own_boss_dps"] / self.ref[0] if self.ref[0] else 0.0) + (nw * cr["own_norm_dps"] / self.ref[1] if self.ref[1] else 0.0)) * (ratio - 1)
         finally:
             t.effects.update(saved)
         return total
@@ -595,9 +654,10 @@ def _cast_signature(t, entries, order):
     return tuple((c.skill, c.start) for c in casts)
 
 
-def _search_order(run, entries, base, ref, best, budget, trace=None):
+def _search_order(run, entries, base, ref, best, budget, trace=None, min_gain=None):
     """Local search over the priority order of the movable skills (the engine casts the first READY skill in priority order, so the order decides which skill takes a free moment): first-improvement
     hill climbing through ``_neighbours``, orders that give an already seen cast sequence are skipped for free, at most ``budget`` full-model evaluations.  Returns (entries, model, objective)."""
+    min_gain = MIN_GAIN if min_gain is None else min_gain
     t = base.content.timeline
     order = tuple(a["id"] for a in movable(t.actions))
     if len(order) < 2:
@@ -620,18 +680,21 @@ def _search_order(run, entries, base, ref, best, budget, trace=None):
             score = objective(model, ref)
             if trace is not None:
                 trace.append((("order", cand), 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
-            if score > best * (1 + MIN_GAIN):
+            if score > best * (1 + min_gain):
                 entries, base, best, order, improved = trial, model, score, cand, True
                 t = base.content.timeline
                 break
     return entries, base, best
 
 
-def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_first=False):
-    """The passes of the search: ``state`` = (entries, base model, objective, tried, proven); each pass evaluates the best-ranked candidates (carried winners first) with the full model and keeps the best that
-    raises the objective.  ``stun_builds`` > 0 adds the stun-alignment holds (``_Search.stun_candidates``) with that many evaluations of their own; ``stun_first`` = the first pass evaluates only those.
-    Returns the new state."""
+def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_first=False, walk=None):
+    """The passes of the search: ``state`` = (entries, base model, objective, tried, proven); each pass evaluates the best-ranked candidates (carried winners first) with the full model and keeps the best
+    that raises the objective.  ``stun_builds`` > 0 adds the stun-alignment holds (``_Search.stun_candidates``) with that many evaluations of their own; ``stun_first`` = the first pass evaluates only those.
+    ``walk`` (default ``WALK``): when none of the ``EVAL_PER_PASS`` best-ranked candidates improves, the pass goes on down the ranked list - the next untried ones, ``EVAL_PER_PASS`` at a time while builds
+    remain - instead of ending the climb (2026-12-22: the best-ranked attack candidates each lost on a cascade side effect and the climb quit with most of its builds unused, while a lower-ranked buff
+    placement was worth +9.5 %).  Returns the new state."""
     entries, base, best, tried, proven = state
+    walk = WALK if walk is None else walk
     builds, stunned = 0, 0
     for number in range(passes):
         winner = None
@@ -642,28 +705,34 @@ def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_
         # the delays that raised the objective in an earlier pass but lost to a better one come first (the estimate ranks them lower once the plan has moved; their combination with the winner is what a
         # later pass is for), then the estimate's own order; the stun-alignment holds have their own few evaluations: their value is not in the skill's own rows (the estimate ranks them last)
         carried = [] if only_stun else [(proven[e], e) for e in sorted(proven, key=lambda e: -proven[e]) if (e[0], e[1]) not in {(x[0], x[1]) for x in entries if x[0] != ORDER}]
-        pool = list(dict.fromkeys([e for _, e in carried] + [e for _, e in ranked]))[:EVAL_PER_PASS]
-        stun_pool = [e for _, e in stunning if e not in pool][:STUN_KEEP]
-        for entry in pool + stun_pool:
-            extra = entry in stun_pool
-            if (stunned >= stun_builds) if extra else (builds >= max_builds):
-                continue
-            if extra:
-                stunned += 1
-            else:
-                builds += 1
-            tried.add((entry, tuple(entries)))
-            trial = merge(entries, entry)
-            model = run(trial)
-            score = objective(model, ref)
-            if trace is not None:
-                trace.append((entry, 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
-            if score > best * (1 + MIN_GAIN):
-                proven[entry] = score / best - 1
-            else:
-                proven.pop(entry, None)
-            if score > best * (1 + MIN_GAIN) and (winner is None or score > winner[2]):
-                winner = (trial, model, score, entry)
+        queue = list(dict.fromkeys([e for _, e in carried] + [e for _, e in ranked]))
+        if walk:
+            queue = [e for e in queue if (e, tuple(entries)) not in tried]
+        stun_pool = [e for _, e in stunning if e not in queue[:EVAL_PER_PASS]][:STUN_KEEP]
+        for lo in range(0, max(1, len(queue)) if walk else 1, EVAL_PER_PASS):
+            pool = queue[lo:lo + EVAL_PER_PASS] if walk else queue[:EVAL_PER_PASS]
+            for entry in pool + (stun_pool if lo == 0 else []):
+                extra = entry in stun_pool and lo == 0 and entry not in pool
+                if (stunned >= stun_builds) if extra else (builds >= max_builds):
+                    continue
+                if extra:
+                    stunned += 1
+                else:
+                    builds += 1
+                tried.add((entry, tuple(entries)))
+                trial = merge(entries, entry)
+                model = run(trial)
+                score = objective(model, ref)
+                if trace is not None:
+                    trace.append((entry, 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+                if score > best * (1 + MIN_GAIN):
+                    proven[entry] = score / best - 1
+                else:
+                    proven.pop(entry, None)
+                if score > best * (1 + MIN_GAIN) and (winner is None or score > winner[2]):
+                    winner = (trial, model, score, entry)
+            if winner is not None or builds >= max_builds:
+                break
         if winner is None:
             break
         proven.pop(winner[3], None)
@@ -709,44 +778,10 @@ def support_pass(run, ref, entries, trace):
     return winner
 
 
-def _choose(build, inputs, trace=None):
-    memo = {}
-
-    def run(entries):
-        if entries not in memo:                     # (the climb from the plain rotation and the one from a stun plan meet the same plans)
-            memo[entries] = build(dict(inputs, timeline_hold=entries, _probe=True))
-        return memo[entries]
-    entries = ()
-    base = run(entries)
-    if base.content.timeline is None or not getattr(base, "probe", None):
-        return ()
-    ref = branch_totals(base)                       # the plain rotation's branch totals: the baselines of the relative growth the objective blends
-    state = ((), base, 1.0, set(), {})              # objective of the plain rotation = 1
-    if inputs.get("content_type") not in NO_WAITING:
-        # the stun-alignment holds (a stunning skill's cast moved so that its stun lands on the boss / chains after another stun) pay through the boss time they buy, which the estimates of the ranked
-        # candidates cannot see; when one raises the objective the plan is climbed from it as well, and the better of the two climbs (from the plain rotation / from the stun plan) is kept: the search is
-        # greedy, so the two starting points end in different optima
-        start = state
-        if inputs.get("content_type") == "Breakthrough" and _Search(base, ref).stun_skills():
-            start = _climb(run, ref, ((), base, 1.0, set(), {}), 1, 0, trace, stun_builds=STUN_BUILDS, stun_first=True)
-        plain_path = _climb(run, ref, state, MAX_PASSES, MAX_BUILDS, trace)
-        state = plain_path
-        if start[0]:
-            stun_path = _climb(run, ref, start, MAX_PASSES, STUN_PATH_BUILDS, trace, stun_builds=STUN_BUILDS)
-            if stun_path[2] > plain_path[2] * (1 + MIN_GAIN):
-                state = stun_path
-        seed = tuple(tuple(e) for e in (inputs.get("timeline_seed") or ()))
-        if seed:
-            # warm start (``seed_from``): the cast times of a plan found under ANOTHER setting of the same character (a finite MP pool: its potion waits and holds) are evaluated as a plan of their own and
-            # climbed from, so that the plan of this setting is never below what that rotation gives here
-            seeded = run(seed)
-            from_seed = _climb(run, ref, (seed, seeded, objective(seeded, ref), set(), {}), MAX_PASSES, SEED_BUILDS, trace)
-            if from_seed[2] > state[2] * (1 + MIN_GAIN):
-                state = from_seed
-    if SCHEDULER and inputs.get("content_type") not in NO_WAITING:
-        from . import schedule
-        state = schedule.improve(run, ref, state, trace)
-    entries, base, best = state[:3]
+def _finish(build, inputs, run, memo, ref, state, trace):
+    """The passes that follow the plan search: the Old Music Box passes (its attack placements, then the companion summon) when its proc is reachable, then the World Boss companion timing.  ``state`` =
+    (entries, model, objective, ...) of the plan found so far; returns the final entries."""
+    entries, base = state[0], state[1]
     box = base.art_pre.music_box
     if inputs.get("content_type") not in NO_WAITING and box and box.starts and box.bonus and not inputs.get("_no_music"):
         from . import music_placement
@@ -756,6 +791,7 @@ def _choose(build, inputs, trace=None):
             # winning model without retaining every discarded combat trace.
             if candidate in memo:
                 return memo[candidate]
+            STATS["builds"] += 1
             return build(dict(inputs, timeline_hold=candidate, _probe=True))
 
         entries, base = music_placement.improve(trial, ref, state, trace)
@@ -765,8 +801,80 @@ def _choose(build, inputs, trace=None):
     if (inputs.get("content_type") == "World Boss" and base.companion_result
             and base.companion_choice != "None" and base.companion_level >= 1):
         entries = support_pass(run, ref, entries, trace)
-    if inputs.get("content_type") in ORDER_CONTENTS:
-        entries, base, best = _search_order(run, entries, base, ref, best, ORDER_BUILDS, trace)
+    return tuple(entries)
+
+
+def _choose(build, inputs, trace=None):
+    memo = {}
+
+    def run(entries):
+        if entries not in memo:                     # (the climb from the plain rotation and the one from a stun plan meet the same plans)
+            STATS["builds"] += 1
+            memo[entries] = build(dict(inputs, timeline_hold=entries, _probe=True))
+        return memo[entries]
+    entries = ()
+    base = run(entries)
+    if base.content.timeline is None or not getattr(base, "probe", None):
+        return ()
+    ref = branch_totals(base)                       # the plain rotation's branch totals: the baselines of the relative growth the objective blends
+    state = ((), base, 1.0, set(), {})              # objective of the plain rotation = 1
+    candidates = [state]
+    if inputs.get("content_type") not in NO_WAITING:
+        # the stun-alignment holds (a stunning skill's cast moved so that its stun lands on the boss / chains after another stun) pay through the boss time they buy, which the estimates of the ranked
+        # candidates cannot see; when one raises the objective the plan is climbed from it as well, and the better of the two climbs (from the plain rotation / from the stun plan) is kept: the search is
+        # greedy, so the two starting points end in different optima
+        start = state
+        if inputs.get("content_type") == "Breakthrough" and _Search(base, ref).stun_skills():
+            start = _climb(run, ref, ((), base, 1.0, set(), {}), 1, 0, trace, stun_builds=STUN_BUILDS, stun_first=True)
+        better = lambda a, b: b if b[2] > a[2] * (1 + MIN_GAIN) else a
+        plain_state = state
+        if CLIMBS:
+            plain_path = _climb(run, ref, state, MAX_PASSES, MAX_BUILDS, trace)
+            state = plain_path
+            if start[0]:
+                stun_path = _climb(run, ref, start, MAX_PASSES, STUN_PATH_BUILDS, trace, stun_builds=STUN_BUILDS)
+                state = better(state, stun_path)
+            if SCHEDULER:
+                from . import schedule
+                state = schedule.improve(run, ref, state, trace)
+        candidates = [state]
+        if PIPELINE:
+            # attacks -> buffs -> polish from the plain rotation (and from the stun plan): a second plan next to the climbs' (the pipeline's engine/common/pipeline.py)
+            from . import pipeline
+            piped = pipeline.improve(run, ref, plain_state, trace, guard=BLENDED_GUARD)
+            if start[0]:
+                piped = better(piped, pipeline.improve(run, ref, start, trace, guard=BLENDED_GUARD))
+            if not CLIMBS:
+                state = piped
+                candidates = [piped]
+            elif piped[2] > state[2] * (1 + MIN_GAIN):
+                # the passes below (Old Music Box, companion timing) add a few percent to whichever plan they start from: a plan that leads by less than DUAL_MARGIN is not decided yet, both go through them
+                candidates = [piped, state] if piped[2] < state[2] * (1 + DUAL_MARGIN) else [piped]
+                state = piped
+        seed = tuple(tuple(e) for e in (inputs.get("timeline_seed") or ()))
+        if seed:
+            # warm start (``seed_from``): the cast times of a plan found under ANOTHER setting of the same character (a finite MP pool: its potion waits and holds) are evaluated as a plan of their own and
+            # climbed from, so that the plan of this setting is never below what that rotation gives here
+            seeded = run(seed)
+            from_seed = _climb(run, ref, (seed, seeded, objective(seeded, ref), set(), {}), MAX_PASSES, SEED_BUILDS, trace)
+            if from_seed[2] > state[2] * (1 + MIN_GAIN):
+                state = from_seed
+                candidates = [from_seed]
+    entries, base, best = state[:3]
+    finals = [_finish(build, inputs, run, memo, ref, cand, trace) for cand in candidates]
+    if len(finals) > 1:
+        scored = [(objective(run(f), ref), f) for f in finals]
+        entries = max(scored, key=lambda x: x[0])[1]
+    else:
+        entries = finals[0]
+    if inputs.get("content_type") in ORDER_CONTENTS or ORDER_SEARCH:
+        base = run(tuple(entries))
+        entries, base, best = _search_order(run, tuple(entries), base, ref, objective(base, ref), ORDER_BUILDS, trace,
+                                            min_gain=MIN_GAIN if inputs.get("content_type") in ORDER_CONTENTS else ORDER_MIN_GAIN)
+    if FINAL_POLISH and inputs.get("content_type") not in NO_WAITING:
+        from . import pipeline
+        base = run(tuple(entries))
+        entries, base, best = pipeline.polish(run, ref, tuple(entries), base, objective(base, ref), trace, builds=FINAL_POLISH_BUILDS)
     return tuple(entries)
 
 

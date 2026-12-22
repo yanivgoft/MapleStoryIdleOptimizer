@@ -63,6 +63,20 @@ test("the PvP cast order is listed with the first cast times and no DPS figure",
   expect(html).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);
 });
 
+test("outside a duel the cast order says it decides which skill is cast first when several are ready together", () => {
+  const timeline = {
+    end_ms: 25000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+    stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+    cast_order: [{skill: 54040, name: "Flame Haze", first_ms: 1300}, {skill: 53020, name: "Poison Mist", first_ms: 2000}],
+  };
+  const boss = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{content_type: "Enhancement Dungeon"}} duration={25} timeline={timeline} />);
+  expect(boss).toContain("Cast order");
+  expect(boss).toContain("When several skills are ready together the order");
+  expect(boss).not.toContain("In a duel nothing waits");
+  const duel = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{content_type: "PvP"}} duration={15} timeline={timeline} />);
+  expect(duel).toContain("In a duel nothing waits");
+});
+
 test("times count down like the in-game timer, and the EXP Dungeon says it includes the extra time", () => {
   const timeline = {
     end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [[11000, 500]] as [number, number][], delayed_hits: [],

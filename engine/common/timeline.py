@@ -400,6 +400,8 @@ class Strict(int):
 
 
 STRICT_REASON = "replay exact"
+MARGIN_REASON = "keeps its hits clear of a window edge"         # the margin moves of the placement pipeline (engine/common/pipeline.py): a floor that is waited for too, so that a cast can start a fraction of a basic attack earlier
+STRICT_REASONS = (STRICT_REASON, MARGIN_REASON)
 
 
 def hold_floors(actions, entries, boss_ms=0):
@@ -415,7 +417,7 @@ def hold_floors(actions, entries, boss_ms=0):
             continue
         row = floors.setdefault(group_of[skill], {})
         if int(at) >= row.get(number, 0):
-            if isinstance(entry, (tuple, list)) and len(entry) > 3 and entry[3] == STRICT_REASON:
+            if isinstance(entry, (tuple, list)) and len(entry) > 3 and entry[3] in STRICT_REASONS:
                 strict.add((group_of[skill], number))
             else:
                 strict.discard((group_of[skill], number))

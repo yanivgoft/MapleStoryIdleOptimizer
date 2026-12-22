@@ -49,7 +49,7 @@ def _cells(ms, step=P.GRID_MS):
 class Skill:
     """One placeable skill of the base model: its casts, cooldown, animation length and the value of one cast started at every grid moment."""
 
-    def __init__(self, search, action):
+    def __init__(self, search, action, opportunity=None):
         self.id = action["id"]
         self.cd = action["cd"]
         self.group = action.get("group", action["id"])
@@ -60,6 +60,9 @@ class Skill:
         lead = min((off for offsets in self.owned for _, off in offsets), default=0)
         self.lead = lead
         self.n_min = sum(1 for c in self.casts if c.start + lead < search.end)
+        # NET value (the attacks -> buffs -> polish pipeline, ``engine/common/pipeline.py``): ``opportunity`` = (value of one basic attack started at each grid moment, length of a basic attack): a cast takes
+        # ``dur / basic length`` basic attacks' worth of time, which the basic attack would have filled ("the basic attacks fill the blanks"); a cast is only worth it where it pays more than that
+        self.opportunity = opportunity
         self._values = {}
 
     def value(self, search, j, G):
@@ -79,6 +82,10 @@ class Skill:
                 for g in range(last):
                     idx = g + k
                     V[g] += w * curve[idx if idx < n else n - 1]
+            if self.opportunity is not None:
+                filler, length = self.opportunity
+                share = self.dur / length if length else 0.0
+                V = [v - share * filler[min(g, len(filler) - 1)] for g, v in enumerate(V)]
             self._values[j] = V
         return self._values[j]
 
@@ -95,10 +102,12 @@ class Skill:
         return self._values[key]
 
 
-def chain(skill, search, G, free, slack=0, n_min=0):
+def chain(skill, search, G, free, slack=0, n_min=0, center=0.0):
     """Best cooldown-spaced chain of casts of ``skill`` over the start moments that are ``free`` (a list of booleans per grid cell): ``(value, [grid index of each cast])``.
     Dynamic programme over (casts so far, last start): f[j][g] = V_j[g] + max_{g' <= g - cd} f[j-1][g'], so the chain may have any length (at least ``n_min`` casts when that is feasible: a skill
-    is scheduled, not dropped); ties go to the earlier moment."""
+    is scheduled, not dropped); ties go to the earlier moment.  ``center`` > 0: every cast then slides to the MIDDLE of the plateau it sits on - the contiguous free moments, between its neighbours' cooldown
+    limits, whose value is within that share of the cast's own (2026-12-22: Ifrit hits every 4 s and a knockdown window is 10 s: three hits fit with 2 s of slack, aim the first hit one second into the window,
+    not 0.2 s inside the edge: the first moment of a plateau is where a cascade of a tenth of a second drops a hit out)."""
     w = slack // P.GRID_MS
     cdg = _cells(skill.cd + slack // 2)
     maxk = min(len(skill.owned) + 1, max(1, G // cdg + 1))
@@ -142,7 +151,22 @@ def chain(skill, search, G, free, slack=0, n_min=0):
         out.append(g)
         g = back[j][g]
         j -= 1
-    return best_total, out[::-1]
+    out = out[::-1]
+    if center:
+        for order in (range(len(out)), reversed(range(len(out)))):         # (left to right, then right to left: a neighbour that slid first frees room for the other)
+            for j in order:
+                g = out[j]
+                V = skill.expected(search, j, G, w) if w else skill.value(search, j, G)
+                keep = V[g] * (1 - center)
+                low = out[j - 1] + cdg if j else 0
+                high = out[j + 1] - cdg if j + 1 < len(out) else G - 1
+                a = b = g
+                while a - 1 >= low and free[a - 1] and V[a - 1] >= keep:
+                    a -= 1
+                while b + 1 <= high and free[b + 1] and V[b + 1] >= keep:
+                    b += 1
+                out[j] = (a + b) // 2
+    return best_total, out
 
 
 def pinned_skills(search):
@@ -154,14 +178,14 @@ def pinned_skills(search):
     return out
 
 
-def scheduled_skills(search):
-    """The skills this module places: placeable, with scored hits, a real cooldown, alone in their cooldown group, not pinned."""
+def scheduled_skills(search, opportunity=None):
+    """The skills this module places: placeable, with scored hits, a real cooldown, alone in their cooldown group, not pinned.  ``opportunity`` = (basic attack values, basic attack length): net values."""
     t = search.t
     pinned = pinned_skills(search)
     alone = {}
     for a in t.actions:
         alone[a.get("group", a["id"])] = alone.get(a.get("group", a["id"]), 0) + 1
-    return [Skill(search, a) for a in P.placeable(t)
+    return [Skill(search, a, opportunity) for a in P.placeable(t)
             if a["id"] in search.owned and a["id"] not in pinned and a["cd"] >= MIN_COOLDOWN_MS and search.casts_of.get(a["id"]) and alone[a.get("group", a["id"])] == 1]
 
 
@@ -171,15 +195,17 @@ def filler_ms(search):
     return max(lengths) if lengths else 0
 
 
-def plan_chains(search, skills, free, slack):
-    """``{skill id: [start ms of each cast]}``: the skills' best chains placed on one action timeline in the order of the value they hold; a cast whose best moment is taken moves to the next free one."""
+def plan_chains(search, skills, free, slack, center=0.0, keep_count=True):
+    """``{skill id: [start ms of each cast]}``: the skills' best chains placed on one action timeline in the order of the value they hold; a cast whose best moment is taken moves to the next free one.
+    ``keep_count`` False = a skill may be cast fewer times than the plain rotation does (the pipeline skips a cast for a stronger timing); ``center``: see ``chain``."""
     step = P.GRID_MS
     G = search.end // step + 2
     busy = list(free)
-    ranked = sorted(skills, key=lambda s: (-chain(s, search, G, _mask(busy, s, slack, G), slack, s.n_min)[0], s.id))
+    floor = lambda s: s.n_min if keep_count else 0
+    ranked = sorted(skills, key=lambda s: (-chain(s, search, G, _mask(busy, s, slack, G), slack, floor(s), center)[0], s.id))
     plan = {}
     for s in ranked:
-        value, cells = chain(s, search, G, _mask(busy, s, slack, G), slack, s.n_min)
+        value, cells = chain(s, search, G, _mask(busy, s, slack, G), slack, floor(s), center)
         plan[s.id] = [g * step for g in cells]
         for g in cells:
             for x in range(g, min(len(busy), g + _cells(s.dur))):
@@ -261,7 +287,7 @@ def chain_value(skill, search, G, slack, starts):
     return total
 
 
-def one_skill_plan(search, skills, skill, free, slack, G):
+def one_skill_plan(search, skills, skill, free, slack, G, center=0.0):
     """Skill ``skill`` alone re-optimised against the others' CURRENT casts (they stay where they are): ``[start ms of each cast]``."""
     busy = list(free)
     step = P.GRID_MS
@@ -271,11 +297,11 @@ def one_skill_plan(search, skills, skill, free, slack, G):
         for c in search.casts_of.get(other.id, ()):
             for g in range(c.start // step, min(len(busy), ceil(c.release / step))):
                 busy[g] = True
-    value, cells = chain(skill, search, G, _mask(busy, skill, slack, G), slack, skill.n_min)
+    value, cells = chain(skill, search, G, _mask(busy, skill, slack, G), slack, skill.n_min, center)
     return [g * step for g in cells]
 
 
-def proposals(search, entries):
+def proposals(search, entries, center=0.0):
     """``[(label, entries, estimated gain of the objective, realised cast list, intended gain)]`` of the schedules of the base model of ``search``, best estimate first, one per distinct realised rotation:
     the whole schedule (every skill re-optimised on one timeline) and each skill alone against the others' current casts."""
     G = search.end // P.GRID_MS + 2
@@ -285,9 +311,9 @@ def proposals(search, entries):
         return []
     free = blocked(search, G)
     base_sig = _signature(search.t.casts, search.end)
-    plans = [("schedule", plan_chains(search, skills, free, slack))]
+    plans = [("schedule", plan_chains(search, skills, free, slack, center))]
     for s in skills:
-        plans.append((f"skill {s.id}", {s.id: one_skill_plan(search, skills, s, free, slack, G)}))
+        plans.append((f"skill {s.id}", {s.id: one_skill_plan(search, skills, s, free, slack, G, center)}))
     count = lambda casts: {sk.id: sum(1 for c in casts if c.skill == sk.id and c.start + sk.lead < search.end) for sk in skills}      # (a cast counts when its first scored hit lands before the fight's end)
     edge = lambda casts: {sk.id: sum(1 for c in casts if c.skill == sk.id and search.end - END_MARGIN_MS <= c.start + sk.lead < search.end) for sk in skills}
     base_count, base_edge = {sk.id: sk.n_min for sk in skills}, edge(search.t.casts)
@@ -317,7 +343,7 @@ LATER_KEEP = 2     # proposals tried per round after the first
 BEST_ROUNDS = 1    # the first rounds take the best proposal of the round, not the first that improves
 
 
-def improve(run, ref, state, trace=None, builds=None, first=None):
+def improve(run, ref, state, trace=None, builds=None, first=None, center=0.0):
     """The scheduler's turn after the climbs: from the best plan so far, propose schedules (``proposals``), evaluate the best ``SCHED_KEEP`` with the full model, adopt the best that raises the
     objective (and look again from the new plan: its stun windows, effect windows and end of the fight may have moved), at most ``builds`` full-model evaluations.  Returns the state."""
     entries, base, best, tried, proven = state
@@ -328,7 +354,7 @@ def improve(run, ref, state, trace=None, builds=None, first=None):
         search = P.search_of(base, ref)
         winner = None
         first_now = first and rnd >= BEST_ROUNDS
-        for label, new, estimate, _, _ in [p for p in proposals(search, entries) if p[2] >= SCHED_FLOOR][:SCHED_KEEP if rnd == 0 else LATER_KEEP]:
+        for label, new, estimate, _, _ in [p for p in proposals(search, entries, center) if p[2] >= SCHED_FLOOR][:SCHED_KEEP if rnd == 0 else LATER_KEEP]:
             if spent >= builds:
                 break
             spent += 1

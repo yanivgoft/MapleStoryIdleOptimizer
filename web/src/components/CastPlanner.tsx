@@ -53,7 +53,7 @@ export function CastPlanner(props: Props) {
       </details>}
       {!!t.cast_order?.length && <details open>
         <summary>Cast order · {t.cast_order.length} skills</summary>
-        <p>In a duel nothing waits, but the order you press the skills in decides which of them is cast first (buffs always come first, the basic attack fills the gaps). This order scores best:</p>
+        <p>{props.inputs.content_type === "PvP" ? "In a duel nothing waits, but the order" : "When several skills are ready together the order"} you press the skills in decides which of them is cast first (buffs always come first, the basic attack fills the gaps). This order scores best:</p>
         <ol>{t.cast_order.map(c => <li key={c.skill}>{label(c.skill, c.name)}{c.first_ms != null && ` · first cast at ${left(c.first_ms)} s left`}</li>)}</ol>
       </details>}
       {(auto.length > 0 || manual.length > 0) && <details open>
