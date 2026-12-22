@@ -154,24 +154,6 @@
    "max": 75
   },
   {
-   "key": "resist_ignore",
-   "label": "Ignore Debuff Resistance",
-   "group": "Character",
-   "type": "int",
-   "unit": "",
-   "default": 0,
-   "per_content": true,
-   "applicable": [
-    "Breakthrough"
-   ],
-   "options": null,
-   "computed": false,
-   "help": "Points against the rush boss\u2019s 40 resistance. Applies to stun duration, separate from avoidance.",
-   "default_by_content": null,
-   "min": 0,
-   "max": 100
-  },
-  {
    "key": "exp_extensions",
    "label": "EXP time bonuses earned",
    "group": "Character",

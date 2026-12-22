@@ -590,7 +590,7 @@ from engine.classes import fp_mage
 profile = dict(fp_mage.defaults("Breakthrough"), chapter_stage="39-2", level=200,
                attack_speed=57.3, companion_choice="Blaze Wizard", companion_level=4,
                companion_summon_time_increase_pct=40,
-               skill_cooldown_decrease=0, resist_ignore=0, timeline_mode="Buffs first")
+               skill_cooldown_decrease=0, timeline_mode="Buffs first")
 trace = fp_mage.compute(profile)["timeline"]
 assert trace["end_ms"] == 42140
 assert len(trace["stun_events"]) == 4

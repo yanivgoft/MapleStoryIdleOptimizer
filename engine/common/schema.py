@@ -114,8 +114,6 @@ def common_fields(main_stat_fields, companion_choices):
         f("first_down", "First boss knockdown", "Character", "float", "s", None, min=1, max=75,
           applicable=["World Boss", "Enhancement Dungeon"], default_by_content={"World Boss": 24, "Enhancement Dungeon": 21},
           help="Second the first knockdown starts (World Boss 24 s, Enhancement Dungeon 21 s unless you enter a measured one; the World Boss one repeats after 35 s). A start at or beyond the fight length (75 s / 25 s) means no knockdown."),
-        f("resist_ignore", "Ignore Debuff Resistance", "Character", "int", "", 0, min=0, max=100,
-          applicable=["Breakthrough"], help="Points against the rush boss’s 40 resistance. Applies to stun duration, separate from avoidance."),
         f("exp_extensions", "EXP time bonuses earned", "Character", "enum", "", "5",
           applicable=["EXP Dungeon"], options=["Estimated", "0", "1", "2", "3", "4", "5"],
           help="Start at 22 s and add 4 s per time bonus. Assumes all five bonuses (42 s), including for older Estimated profiles."),

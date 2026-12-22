@@ -126,8 +126,7 @@ class ModelBase:
         self.raw_inputs = inp.d
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
-                                                inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"),
-                                                resist_ignore=inp("resist_ignore"))
+                                                inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"))
         if self.content_type in content_mod.INPUT_APPLICABLE_CONTENT_TYPES["max_enemies_hit"]:
             from .geometry import apply
             apply(ct, self.DATA.__name__.split(".")[-1], level, inp)

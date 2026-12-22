@@ -76,7 +76,9 @@ class TravelTests(unittest.TestCase):
 
     def test_rush_stun_uses_the_hit_variant_before_resistance(self):
         from engine.classes import dawn_warrior
-        for bonus, ignore, duration in ((0, 0, 470), (60, 0, 705), (0, 40, 1000), (60, 40, 1500)):
+        # Old presets may contain an override. No player source exists.
+        self.assertNotIn("resist_ignore", dawn_warrior.defaults("Breakthrough"))
+        for bonus, ignore, duration in ((0, 0, 470), (60, 0, 705), (0, 40, 470), (60, 40, 705)):
             m = dawn_warrior.model(dict(dawn_warrior.defaults("Breakthrough"), level=200,
                                         companion_choice="None", timeline_hold=(), timeline_potion=None,
                                         buff_duration_increase_pct=bonus, resist_ignore=ignore))
