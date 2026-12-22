@@ -1,9 +1,9 @@
 {
   "Hero": [
     {"id": 801410, "name": "Raging Blow", "events": [400], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 801420, "name": "Skill 801420", "events": [600], "duration": 1000, "cd": 22000, "unlock": 1},
-    {"id": 801430, "name": "Skill 801430", "events": [400], "duration": 1000, "cd": 9000, "unlock": 1},
-    {"id": 801440, "name": "Incising", "events": [0], "duration": 1400, "cd": 19000, "unlock": 4}
+    {"id": 801420, "name": "Flash Slash", "events": [600], "duration": 1000, "cd": 22000, "unlock": 1},
+    {"id": 801430, "name": "Beam Blade", "events": [400], "duration": 1000, "cd": 9000, "unlock": 1},
+    {"id": 801440, "name": "Puncture", "events": [0], "duration": 1400, "cd": 19000, "unlock": 4}
   ],
   "Paladin": [
     {"id": 802410, "name": "Blast", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},

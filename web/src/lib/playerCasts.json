@@ -1,17 +1,17 @@
 {
   "hero": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
-    {"id": 11010, "name": "Skill 11010", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 11010, "group": 11010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 12010, "name": "Skill 12010", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 12010, "group": 12010, "unlock": 30, "basic": true, "optional": true},
+    {"id": 11010, "name": "Slash Blast", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 11010, "group": 11010, "unlock": 1, "basic": true, "optional": true},
+    {"id": 12010, "name": "Brandish", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 12010, "group": 12010, "unlock": 30, "basic": true, "optional": true},
     {"id": 12020, "name": "Flash Slash", "events": [600], "duration": 1000, "cd": 16000, "mp": 40, "fixed": false, "job": 2, "levelId": 12020, "group": 12020, "unlock": 35, "basic": false, "optional": false},
     {"id": 12040, "name": "Spirit Blade", "events": [600], "duration": 1000, "cd": 45000, "mp": 60, "fixed": false, "job": 2, "levelId": 12040, "group": 12040, "unlock": 40, "basic": false, "optional": false},
-    {"id": 13010, "name": "Skill 13010", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 13010, "group": 13010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 13010, "name": "Intrepid Slash", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 13010, "group": 13010, "unlock": 60, "basic": true, "optional": true},
     {"id": 13020, "name": "Beam Blade", "events": [400], "duration": 1000, "cd": 16000, "mp": 60, "fixed": false, "job": 3, "levelId": 13020, "group": 13020, "unlock": 69, "basic": false, "optional": false},
     {"id": 13030, "name": "Rush", "events": [600], "duration": 900, "cd": 22000, "mp": 55, "fixed": false, "job": 3, "levelId": 13030, "group": 13030, "unlock": 63, "basic": false, "optional": false},
-    {"id": 13040, "name": "Skill 13040", "events": [600], "duration": 1000, "cd": 30000, "mp": 45, "fixed": false, "job": 3, "levelId": 13040, "group": 13040, "unlock": 66, "basic": false, "optional": false},
+    {"id": 13040, "name": "Scaring Sword", "events": [600], "duration": 1000, "cd": 30000, "mp": 45, "fixed": false, "job": 3, "levelId": 13040, "group": 13040, "unlock": 66, "basic": false, "optional": false},
     {"id": 14010, "name": "Raging Blow", "events": [400], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 14010, "group": 14010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 14020, "name": "Enhance Raging Blow", "events": [400], "duration": 1000, "cd": 17000, "mp": 180, "fixed": false, "job": 4, "levelId": 14020, "group": 14020, "unlock": 107, "basic": false, "optional": true},
-    {"id": 14030, "name": "Incising", "events": [0], "duration": 1400, "cd": 17000, "mp": 150, "fixed": false, "job": 4, "levelId": 14030, "group": 14030, "unlock": 103, "basic": false, "optional": false},
+    {"id": 14020, "name": "Enhanced Raging Blow", "events": [400], "duration": 1000, "cd": 17000, "mp": 180, "fixed": false, "job": 4, "levelId": 14020, "group": 14020, "unlock": 107, "basic": false, "optional": true},
+    {"id": 14030, "name": "Puncture", "events": [0], "duration": 1400, "cd": 17000, "mp": 150, "fixed": false, "job": 4, "levelId": 14030, "group": 14030, "unlock": 103, "basic": false, "optional": false},
     {"id": 14040, "name": "Magic Crash", "events": [0], "duration": 1400, "cd": 28000, "mp": 120, "fixed": false, "job": 4, "levelId": 14040, "group": 14040, "unlock": 117, "basic": false, "optional": false}
   ],
   "paladin": [
