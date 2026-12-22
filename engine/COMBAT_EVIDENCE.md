@@ -256,15 +256,87 @@ on regrant. The Average model retains the steady-state rate.
   24070 counts basic activations. Attack speed scaling of its projectile is
   estimated. Bishop HP replay instructions are in docs/combat/replay.md.
 
-### Resume here
+### Six class rotation audit
 
-Rerun tests/run_all.py --build on the final branch before publishing.
-Remaining averaged World Boss rows at level 200 include Hero combo-gated
-14020, Dark Knight Beholder and revenge, Shadower Meso and Blood Money,
-Buccaneer Assault Mode and serpent chains, Night Walker marks and double,
-Blaze Wizard lion/fox variants and Dawn Warrior Sol Rush variants.
-The next Buccaneer gap is Assault Mode and its conditional 114090 projectile.
-Keep unknown player HP separate from the infinite boss score meter.
+The evidence here comes from the extracted Skill, SkillProjectile and State
+tables and their operations. The optimizer schedules funded player casts in
+milliseconds. Each candidate gets fresh state. The damage projection uses
+the old per-second ledger as a unit conversion, then prices the landed
+events inside the actual windows. Average mode keeps its workbook assumptions.
+No new preset fields are needed.
+
+#### Buccaneer
+
+* 112030 checks BaseAttack. The cooldown starts at 7 seconds, with the
+  existing mastery reductions at 78 and 118. 112031 leads to a delayed
+  Burst or a 113051 Assault during mode from level 69.
+* 113030 needs five SerpentStone stacks, consumes MP and clears them.
+  110135 grants five on wave start at 68. We count the initial wave only.
+  A qualifying basic builds one stone outside mode, two from 104.
+  Each held stone grants 2% Final Damage. AssaultMode lasts 10 seconds,
+  15 from 94, and lacks the State buff flag.
+* 114080 lands 900 ms after Octopunch starts. 114090 checks mode on
+  that attack. Creation follows 500 ms later, with a 1 second period
+  and 5 second lifetime. The model includes the fifth tick, replaces
+  an older projectile in the same slot and excludes hits at fight end.
+  A capture would confirm the last tick and replacement behavior.
+* The opening five stones make short fights diverge from Average.
+  At level 94 the longer mode can also postpone the next rebuild.
+  Check test_travel.py and test_pvp_timeline.py before changing either.
+
+#### Hero
+
+12030 rolls 400 per thousand per enemy attacked. 13050 adds 100 at 75.
+14020 checks five stacks without spending them. Timeline schedules the
+first eligible cast once the accumulated expected successes reach five.
+The gate treats an attack as refreshing the ten-second window and uses
+up to six targets in packs. Actual first passage varies with RNG, skill
+target limits and misses. The existing averaged ramp still prices the
+combo buffs, now with Timeline's corrected chance.
+
+#### Dark Knight
+
+32020 creates Beholder after 500 ms for 20 seconds. 33040 ticks every
+second. 32030 and its 34061 replacement require a live projectile.
+34062 needs BeholdersRevenge and sets an independent five-second off
+state. We use eligible player attack events within the summon lifetime.
+Secondary projectiles and the enhancement damage folded into the old
+coefficients still need individual contact validation.
+
+#### Shadower
+
+103031 excludes Explosion and Blood Money and has a 100 ms lockout.
+Chance rises from 50% to 75%. Each successful generation has a separate
+50% chance to use 104052. For simultaneous targets we allow one success.
+103030 checks positive Meso and clears it. Its target count uses Meso.
+104051 uses one 3600% line with an 800 ms queue from activation.
+100255 and 100295 change maximum targets, not the line count.
+Timeline calculates a distribution for each spend and applies caps
+before averaging. The cast gate uses one expected Meso. It groups
+the clears at the spend and approximates packs with up to six targets.
+Greed and Murderous Intent remain averaged.
+
+#### Night Walker
+
+131030 enables the mark rolls. 131031–131033 apply five-second marks
+and a one-second periodic effect. Shadow Double 133020 copies basics
+while the servant is active. Both use funded windows with buff duration.
+Mark timing estimates capped independent applications on landed basic,
+Spark and Stitch hits. The first tick phase, refreshes at the cap, enemy
+turnover and clone travel require gameplay validation. Weaken still uses
+average marked uptime.
+
+#### Blaze Wizard
+
+153043 and 153045 check boss presence. Use Lion before the modeled boss
+boundary and Fox after it, keeping the shared cooldown group. PvP retains
+the existing Fox convention. A spawn before the boss comes into range
+may switch the spirit earlier in game.
+154020 and 154025 use projectile intervals of 500 and 700 ms over
+3 and 5 seconds before mastery. 154070 and 154075 queue 200 ms scaled
+by skill speed. 154071 queues 154074 after 200, 300 and 400 ms on a
+boss. The fourth mastery strike follows the same spacing by assumption.
+Test the switch and the shared cooldown in test_class_clocks.py.
 
 ### Dawn Warrior timing audit
 
