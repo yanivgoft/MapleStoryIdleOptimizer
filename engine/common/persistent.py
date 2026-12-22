@@ -56,12 +56,13 @@ def persistent_hits(model, actions, events, split, end):
                         and in_area(motion, actions[key]["id"], start, fire) and retained(motion, fire, fire+reserve)):
                     result[eruption["row"]].append(fire + reserve)
             if key == rules.TURRET:
-                # 73041 queues 100 ms/m at the projectile. Approximate its
-                # distance with the player's gap until we know turret position.
-                motion = model.content.timeline.motion
+                # 73040 stays at its creation point. 73041 reserves 100 ms/m.
                 for fire in periodic_hits(start, interval, duration, end):
-                    hit = fire + (int(motion.distance(fire) / 10) if motion else 0)
-                    if hit < end and not fire < split <= hit and retained(motion, fire, hit):
+                    if getattr(motion, "moves", ()) or getattr(motion, "slots", ()):
+                        hit = motion.turret_contact(start, fire)
+                    else:
+                        hit = fire + (int(motion.distance(fire) / 10) if motion else 0)
+                    if hit is not None and hit < end and not fire < split <= hit:
                         result[key].append(hit)
                 continue
             delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)

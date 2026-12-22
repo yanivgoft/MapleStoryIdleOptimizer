@@ -108,6 +108,20 @@ class Motion:
                 result, distance = t, abs(pos-x)
         return result
 
+    def turret_contact(self, start, fire):
+        """Arrow Platter fires from its placement point, even after recoil."""
+        origin = self.player(start)
+        pack = self.tracks_pack(fire)
+        target = self.closest(fire, origin) if pack else None
+        if pack and target is None:
+            return None
+        x = self.position(target, fire) if target else self.target(fire)
+        gap = abs(x-origin)
+        if gap > 7000:
+            return None
+        hit = fire + int(gap/10)
+        return hit if not target or self.live(target, hit) else None
+
     def overlaps(self, at, center, front, back=None, facing=1):
         """Horizontal contact at a fixed world position, allowing new arrivals."""
         back = front if back is None else back

@@ -103,5 +103,12 @@ class Field(unittest.TestCase):
         self.assertFalse(in_area(f,114090,0,4000))
 
 
+    def test_turret_origin(self):
+        f = Motion(6000,0,0,3000,bounds=(-2000,5000)).with_casts([cast(72020,100)])
+        self.assertEqual(f.turret_contact(0,1000),1300)
+        self.assertEqual(f.turret_contact(700,1000),1400)
+        self.assertIsNone(Motion(6000,0,0,7001).turret_contact(0,1000))
+
+
 if __name__ == "__main__":
     unittest.main()
