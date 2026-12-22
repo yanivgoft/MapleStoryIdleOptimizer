@@ -89,3 +89,28 @@ def control_report(model, observations):
                 down_ends=match_windows([b for _,b in downs], observations.get("down_ends", [])),
                 stuns={actor: match_windows([at for who,at,_,_ in stuns if who == actor], windows)
                        for actor,windows in observations.get("stuns", {}).items()})
+
+
+def mana_report(model, observations):
+    """Separate first-use offset from spacing and from post-pulse threshold tests."""
+    clock, info = model.content.timeline, model.event_info
+    times = [at for at,_ in info["potions"]]
+    windows = observations.get("potions", [])
+    matched = match_windows(times, windows)
+    ordinal = None
+    if windows and observations.get("all_potions") and len(times) == len(windows):
+        ordinal = [round(at-(a+b)/2) for at,(a,b) in zip(times, windows)]
+    bishop = info.get("bishop", {})
+    pulses = []
+    for index,mp in enumerate(observations.get("pulse_mp", [])):
+        if not clock.bishop or index >= bishop["pulses"] or not clock.capacity:
+            raise ValueError("Pulse observations require a matching Bishop window and known total MP")
+        if mp is not None and not 0 <= mp <= clock.capacity:
+            raise ValueError("Displayed MP outside the preset pool")
+        at = clock.bishop[0] + (index+1)*2000
+        pulses.append(dict(at_ms=at, observed_mp=mp, simulated_mp=clock.mp_at(at),
+                           observed_gate=None if mp is None else 2*mp >= clock.capacity,
+                           simulated_gate=at in bishop["boosts_ms"]))
+    return dict(potions_ms=times, observed_windows=matched, offset_ms=ordinal,
+                spacing_ms=[b-a for a,b in zip(times,times[1:])], pulses=pulses,
+                spent=info["mp_spent"])

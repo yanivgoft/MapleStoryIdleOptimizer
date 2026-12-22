@@ -42,5 +42,19 @@ class Validation(unittest.TestCase):
         self.assertEqual(report["down_periods_ms"],[35000])
 
 
+    def test_mana(self):
+        from types import SimpleNamespace as S
+        m = S(event_info={"potions":[(3000,120),(15000,400)],"mp_spent":520,
+                          "bishop":{"pulses":2,"boosts_ms":[2000]}},
+              content=S(timeline=S(bishop=(0,5000,2),capacity=1000,mp_at=lambda at: 490)))
+        obs = dict(potions=[[4900,5100],[16900,17100]],pulse_mp=[500,None])
+        self.assertIsNone(cv.mana_report(m,obs)["offset_ms"])
+        r = cv.mana_report(m,dict(obs,all_potions=True))
+        self.assertEqual(r["offset_ms"],[-2000,-2000])
+        self.assertEqual(r["spacing_ms"],[12000])
+        self.assertTrue(r["pulses"][0]["simulated_gate"])
+        self.assertIsNone(r["pulses"][1]["observed_gate"])
+
+
 if __name__ == "__main__":
     unittest.main()
