@@ -66,6 +66,14 @@ class Clocks(unittest.TestCase):
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),
                          [(0, .5), (100, .25), (5100, .5)])
 
+    def test_spirit(self):
+        actions = tuple(player_actions("blaze_wizard", dict(level=120), 20000))
+        for lion, fox, cd in ((154020,154025,32000),(154070,154075,21000)):
+            casts = [c for c in rotate(actions, 80000, 0) if c.skill in (lion, fox)]
+            self.assertEqual(casts[0].skill, lion)
+            self.assertEqual(casts[1].skill, fox)
+            self.assertGreaterEqual(casts[1].start - casts[0].start, cd)
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)

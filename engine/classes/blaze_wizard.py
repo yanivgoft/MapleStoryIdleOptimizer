@@ -407,6 +407,10 @@ class _Model(model_mod.ModelBase):
                   if oe_on else 0.0)
         self.oe_dps = oe_dps
 
+        spirit_rates = {}
+        if self.content.timeline:
+            from ..rotations.blaze_wizard import samples
+            self.trigger_samples = lambda clock, split, end: samples(clock, spirit_rates, SKILLS)
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -424,6 +428,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(window), icd) if icd else 1)
                 rate = hits / eff_cd
+            if s["branch"] != "both":
+                spirit_rates[key] = rate / (2 if key.endswith("_STRIKES") else s["hits"])
             boss_unit = 0.0 if s["branch"] == "normal" else rate * hd_b
             normal_unit = 0.0 if s["branch"] == "boss" else rate * hd_n
             skill_dps[key] = self.blend_row(key, boss_unit, normal_unit, 0, s["targets"], s["mastery_normal"])

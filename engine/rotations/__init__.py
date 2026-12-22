@@ -7,7 +7,9 @@ from .dark_knight import Eye
 
 from .shadower import Pocket
 
-RULES = {"shadower": Pocket, "dark_knight": Eye, "hero": Combo, "buccaneer": Serpent}
+from .blaze_wizard import Spirit
+
+RULES = {"blaze_wizard": Spirit, "shadower": Pocket, "dark_knight": Eye, "hero": Combo, "buccaneer": Serpent}
 
 
 def state_for(actions):

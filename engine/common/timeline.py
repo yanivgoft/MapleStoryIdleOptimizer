@@ -319,6 +319,10 @@ def player_actions(job, inputs, boss_ms=0):
     from ..rotations import RULES
     rule = RULES.get(job)
     gated = rule.options(level, inputs) if rule else ()
+    if gated:
+        from .content import compute_monster_type
+        if compute_monster_type(inputs.get("content_type")) == "normal":
+            boss_ms = float("inf")
     kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"] or s["id"] in player.REQUIRES_STATE or s["id"] in gated)]
     basic = next((s for s in reversed(kit) if s["basic"]), None)
     # Always cast the self buffs first (user, 2026-12-16: no table-order rotation), preserving table order within each tier.
