@@ -72,6 +72,19 @@ class PoisonTests(unittest.TestCase):
         self.assertEqual(replay, hits)
         self.assertEqual(_toxin_cached.cache_info().hits, before + 1)
 
+    def test_shared_toxin_prefix_matches_a_fresh_run(self):
+        from engine.common.poison import _toxin_cached, _previous, _CHECKPOINT
+        prefix = ((0, 1, False),) + tuple((i, 0, .003) for i in range(1, _CHECKPOINT + 10))
+        for tol in (1e-13, .01):
+            for changed in (0, _CHECKPOINT - 1, _CHECKPOINT, len(prefix)):
+                other = list(prefix + ((2500, 0, .5),))
+                other[changed] = (other[changed][0], 0, .25)
+                run = _toxin_cached.__wrapped__
+                run(prefix, 1e-13)
+                shared = run(tuple(other), tol)
+                _previous.toxin = None
+                self.assertEqual(shared, run(tuple(other), tol))
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)

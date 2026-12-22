@@ -3,6 +3,7 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from functools import lru_cache
 from math import prod
+from threading import local
 
 from .damage import mage_stack_bonus
 from .persistent import periodic_hits
@@ -145,12 +146,33 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13, *, start=0, sto
     return iter(_toxin_cached(tuple(sorted(schedule)), tol))
 
 
+# Adjacent planner candidates often share the opening. Keep only the last
+# cache miss per worker. States are replaced (never mutated) at each event.
+_previous = local()
+_CHECKPOINT = 192
+_MAX_CHECKPOINTS = 10
+
+
 @lru_cache(maxsize=256)
 def _toxin_cached(schedule, tol):
     """One target, with a separate two-second lock after each 53032 hit."""
     hits = []
     states = {(0, 0): 1.}
-    for at, apply, value in schedule:
+    checkpoints = []
+    prior = getattr(_previous, "toxin", None)
+    if prior and prior[0] == tol:
+        _, events, snapshots, previous_hits = prior
+        for i, snapshot in enumerate(snapshots):
+            start = i * _CHECKPOINT
+            stop = start + _CHECKPOINT
+            if events[start:stop] != schedule[start:stop]:
+                break
+            checkpoints.append(snapshot)
+        if checkpoints:
+            states, count = checkpoints[-1]
+            hits.extend(previous_hits[:count])
+    offset = len(checkpoints) * _CHECKPOINT
+    for index, (at, apply, value) in enumerate(schedule[offset:], offset + 1):
         updated = {}
         uget = updated.get
         hit = 0.
@@ -213,7 +235,12 @@ def _toxin_cached(schedule, tol):
         states = updated
         if hit:
             hits.append((at, hit))
-    return tuple(hits)
+        if index % _CHECKPOINT == 0 and len(checkpoints) < _MAX_CHECKPOINTS:
+            checkpoints.append((states, len(hits)))
+    result = tuple(hits)
+    if checkpoints:
+        _previous.toxin = (tol, schedule, checkpoints, result)
+    return result
 
 
 class ElementalReset:
