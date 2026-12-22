@@ -539,6 +539,11 @@ Rule: the `src/verify_<class>_workbook.py` scripts stay untouched and remain the
   Cycles / Book of Ancient is equipped - CLAUDE.md item 13) and the companion pricing; Potential and Bonus Potential use separate pity tables (item 17).  `only=` computes a subset
   of rows while the others still define cross-row baselines.  Pure Python by default-fallback, numpy (optional, only here) when importable: **numpy is not needed** - 30 rows, 1000
   cubes, all starting at `normal` (worst case): 2.7 s numpy, 6.3 s pure Python (the roll enumeration has a bit-identical fast path; no API image dependency).
+* **Smoothed curves (2026-12-22, `engine/smoothing.py`)**: in a fight with a cast / status timeline the DPS-vs-total curve of Attack Speed, Skill Cooldown Decrease, Buff Duration, Max MP %, All Skill Level and Companion
+  Summoning Time zig-zags (whole casts, stun windows, plan failures), so `line_pricing.LineRunner` reads those stats off ONE smooth, monotone curve per character (`StatSmoother`, `SPECS`: Attack Speed = power law fitted
+  without the failed plans, the others the running maximum of a few knot runs; knots are stored per (class, character, stat) in `smoothing._STORE`, shared by the Stat values Attack Speed row, the cube lines and Equipment compare).
+  `smoothing.ENABLED = False` / `LineRunner(base, smooth=False)` / `pricing_from_sensitivity(..., smooth=False)` = one raw model run per total.  `CubeModel._lines_core` enumerates a roll pool once per (pool, base state) and
+  `Pricing.shared` keeps it for the next chunk / track.  A lines-mode row's `current_value_pct` is the gain over the gear without the lines in % of that base state's DPS; `row_loss_pct` / `line_loss_pct` are % of today's Total.
 * **Step / capped stats are priced on the real model (2026-11-25)**: Skill Cooldown Decrease (hat), Buff Duration Increase % (belt) and Companion Summoning Time Increase % (boots)
   are NOT linear in the total (cast counts and uptimes are step / capped), and the Inputs value already INCLUDES the lines held on the gear (plus, for summoning time, the
   Arwen's Glass Shoes artifact on top).  Rule: `b0 = max(0, typed - all held lines of that stat)` (both potential tracks, every row); a row is priced on top of
