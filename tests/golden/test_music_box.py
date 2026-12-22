@@ -218,9 +218,7 @@ class MusicBoxTests(unittest.TestCase):
         from engine.classes import hero
         from engine.common import placement as P
         from unittest.mock import patch
-        # With nominal contacts the level 200 Hero can fill the search
-        # budget before Peach. At 110 the distinct Peach overlap ranks
-        # inside that same budget. Keep the no-regression check on both.
+        # A global overlap ranking used to skip Peach at level 200.
         for level in (200, 110):
             with self.subTest(level=level):
                 d = dict(hero.defaults("World Boss"), level=level, damage=300, timeline_potion=None,
@@ -234,8 +232,7 @@ class MusicBoxTests(unittest.TestCase):
                 labels = [str(row[0]) for row in trace if "Music Box" in str(row[0])]
                 for reason in ("knockdown", "Hexagon Necklace", "opening burst"):
                     self.assertTrue(any(reason in label for label in labels), reason)
-                if level == 110:
-                    self.assertTrue(any("Peach Weakness" in label for label in labels))
+                self.assertTrue(any("Peach Weakness" in label for label in labels))
 
     def test_snapshot_search_and_manual_pin(self):
         from engine.classes import hero

@@ -79,8 +79,21 @@ def improve(run, ref, state, trace):
             estimate = search.gain({k: starts.get(k, []) for k in search.casts_of})
             pending[signature] = estimate, candidate, label
 
-    def flush(limit):
-        for _, plan, reason in sorted(pending.values(), key=lambda row: -row[0]):
+    def flush(limit, diversify=False):
+        ranked = sorted(pending.values(), key=lambda row: -row[0])
+        if diversify:
+            # A global sort can spend the entire reserve on one overlap.
+            # Try the highest ranked distinct rotation per window first.
+            covered = set()
+            for _, plan, reason in ranked:
+                if len(seen) >= limit:
+                    break
+                if reason not in covered:
+                    count = len(seen)
+                    evaluate(plan, reason)
+                    if len(seen) > count:
+                        covered.add(reason)
+        for _, plan, reason in ranked:
             if len(seen) >= limit:
                 break
             evaluate(plan, reason)
@@ -143,7 +156,7 @@ def improve(run, ref, state, trace):
         for label, plans in groups:
             if i < len(plans):
                 propose(plans[i], label)
-    flush(P.MUSIC_BUILDS)
+    flush(P.MUSIC_BUILDS, diversify=True)
     pending.update(first)
     flush(P.MUSIC_BUILDS)
     return entries, base
