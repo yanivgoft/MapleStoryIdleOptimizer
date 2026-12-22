@@ -101,6 +101,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     check = 1000 if capacity and potion else end + 1
     ready, windows, casts = {}, {}, []
     states = {}
+    from ..rotations import state_for
+    gate = state_for(actions)
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
     for index, span in enumerate(haste):
         windows[("support", index)] = span
@@ -165,6 +167,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                     time = wake                  # a replayed cast time: wait for it instead of starting a basic attack that would run past it
                     break
                 continue
+            if "gate" in row and not gate.allows(row, time):
+                continue
             cost = row.get("cost", 0)
             amped = bool(amp and capacity and 100 * mp >= amp[0] * capacity)
             if amped and cost:
@@ -192,7 +196,9 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 state, alternatives = row["variants"]
                 begin, expiry = states.get(state, (0, 0))
                 variant = alternatives[int(begin <= time < expiry)]
-            casts.append(Cast(row["id"], time, release, events, cost, not row["cd"], amped, variant))
+            casts.append(Cast(row["id"], time, release, events, cost, row.get("basic", not row["cd"]), amped, variant))
+            if gate:
+                gate.observe(casts[-1])
             ready[group] = time + row["cd"]
             made[group] = made.get(group, 0) + 1
             if events and "grants_state" in row:
@@ -310,7 +316,10 @@ def events_per_cast(job, key):
 def player_actions(job, inputs):
     level = inputs["level"]
     mastered = class_cooldowns(job, int(level))
-    kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"] or s["id"] in player.REQUIRES_STATE)]
+    from ..rotations import RULES
+    rule = RULES.get(job)
+    gated = rule.options(level, inputs) if rule else ()
+    kit = [s for s in PLAYERS[job] if s["unlock"] <= level and (s["basic"] or not s["optional"] or s["id"] in player.REQUIRES_STATE or s["id"] in gated)]
     basic = next((s for s in reversed(kit) if s["basic"]), None)
     # Always cast the self buffs first (user, 2026-12-16: no table-order rotation), preserving table order within each tier.
     kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
@@ -323,6 +332,8 @@ def player_actions(job, inputs):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] in gated:
+            row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0))
         if row["id"] in player.STATE_VARIANTS:
             row = dict(row, variants=player.STATE_VARIANTS[row["id"]])
         if row["id"] in player.REQUIRES_STATE:

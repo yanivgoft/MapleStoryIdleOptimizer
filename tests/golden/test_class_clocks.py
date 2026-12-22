@@ -1,0 +1,32 @@
+"""Production stateful combat clocks."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import factor_mode
+FACTOR_MODE = factor_mode.pin("extended")
+
+from engine.common.timeline import player_actions, rotate
+
+
+def run(job, level, duration=75000, **kwargs):
+    actions = tuple(player_actions(job, dict(level=level)))
+    return rotate(actions, duration, 0, **kwargs)
+
+
+class Clocks(unittest.TestCase):
+    def test_stones(self):
+        for lv in (66, 68, 104, 118):
+            casts = run("buccaneer", lv)
+            modes = [c for c in casts if c.skill == 113030]
+            self.assertTrue(modes)
+            self.assertFalse(modes[0].basic)
+            self.assertGreater(modes[0].cost, 0)
+            self.assertEqual(modes[0].start < 10000, lv >= 68)
+        self.assertFalse(run("buccaneer", 118, capacity=1))
+
+
+if __name__ == "__main__":
+    unittest.main()
