@@ -147,18 +147,18 @@
   ],
   "shadower": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},
-    {"id": 101010, "name": "Skill 101010", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 101010, "group": 101010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 101030, "name": "Skill 101030", "events": [0], "duration": 200, "cd": 25000, "mp": 30, "fixed": false, "job": 1, "levelId": 101030, "group": 101030, "unlock": 15, "basic": false, "optional": false},
-    {"id": 102010, "name": "Skill 102010", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 102010, "group": 102010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 103010, "name": "Skill 103010", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 103010, "group": 103010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 101010, "name": "Double Stab", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 101010, "group": 101010, "unlock": 1, "basic": true, "optional": true},
+    {"id": 101030, "name": "Dark Sight", "events": [0], "duration": 200, "cd": 25000, "mp": 30, "fixed": false, "job": 1, "levelId": 101030, "group": 101030, "unlock": 15, "basic": false, "optional": false},
+    {"id": 102010, "name": "Savage Blow", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 102010, "group": 102010, "unlock": 30, "basic": true, "optional": true},
+    {"id": 103010, "name": "Midnight Carnival", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 103010, "group": 103010, "unlock": 60, "basic": true, "optional": true},
     {"id": 103020, "name": "Phase Dash", "events": [600], "duration": 900, "cd": 23000, "mp": 60, "fixed": false, "job": 3, "levelId": 103020, "group": 103020, "unlock": 63, "basic": false, "optional": false},
     {"id": 103030, "name": "Meso Explosion", "events": [600], "duration": 1000, "cd": 11000, "mp": 55, "fixed": false, "job": 3, "levelId": 103030, "group": 103030, "unlock": 66, "basic": false, "optional": true},
     {"id": 103040, "name": "Dark Flare", "events": [600], "duration": 1000, "cd": 45000, "mp": 85, "fixed": false, "job": 3, "levelId": 103040, "group": 103040, "unlock": 69, "basic": false, "optional": false},
-    {"id": 103070, "name": "Skill 103070", "events": [600], "duration": 1000, "cd": 40000, "mp": 35, "fixed": false, "job": 3, "levelId": 103070, "group": 103070, "unlock": 74, "basic": false, "optional": false},
+    {"id": 103070, "name": "Into Darkness", "events": [600], "duration": 1000, "cd": 40000, "mp": 35, "fixed": false, "job": 3, "levelId": 103070, "group": 103070, "unlock": 74, "basic": false, "optional": false},
     {"id": 104010, "name": "Cruel Stab", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 104010, "group": 104010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 104020, "name": "Assassination", "events": [400], "duration": 700, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 104020, "group": 104020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 104020, "name": "Assassinate", "events": [400], "duration": 700, "cd": 13000, "mp": 150, "fixed": false, "job": 4, "levelId": 104020, "group": 104020, "unlock": 103, "basic": false, "optional": false},
     {"id": 104030, "name": "Sudden Raid", "events": [700], "duration": 1300, "cd": 19000, "mp": 160, "fixed": false, "job": 4, "levelId": 104030, "group": 104030, "unlock": 105, "basic": false, "optional": false},
-    {"id": 104040, "name": "Smoke Shell", "events": [0], "duration": 900, "cd": 45000, "mp": 120, "fixed": false, "job": 4, "levelId": 104040, "group": 104040, "unlock": 110, "basic": false, "optional": false}
+    {"id": 104040, "name": "Smokescreen", "events": [0], "duration": 900, "cd": 45000, "mp": 120, "fixed": false, "job": 4, "levelId": 104040, "group": 104040, "unlock": 110, "basic": false, "optional": false}
   ],
   "buccaneer": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},

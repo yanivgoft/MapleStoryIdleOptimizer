@@ -55,9 +55,9 @@
   ],
   "Shadower": [
     {"id": 810410, "name": "Cruel Stab", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 810420, "name": "Skill 810420", "events": [0], "duration": 200, "cd": 25000, "unlock": 1},
-    {"id": 810430, "name": "Skill 810430", "events": [600], "duration": 1000, "cd": 19000, "unlock": 1},
-    {"id": 810440, "name": "Assassination", "events": [400], "duration": 700, "cd": 13000, "unlock": 4}
+    {"id": 810420, "name": "Dark Sight", "events": [0], "duration": 200, "cd": 25000, "unlock": 1},
+    {"id": 810430, "name": "Meso Explosion", "events": [600], "duration": 1000, "cd": 19000, "unlock": 1},
+    {"id": 810440, "name": "Assassinate", "events": [400], "duration": 700, "cd": 13000, "unlock": 4}
   ],
   "Buccaneer": [
     {"id": 811410, "name": "Hook Bomber", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
