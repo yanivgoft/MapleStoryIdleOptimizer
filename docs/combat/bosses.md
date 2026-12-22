@@ -15,7 +15,7 @@ Review both the ledger and [browser profiles](../../web/src/lib/bossBuffs.json).
 
 ## World Boss worked example
 
-[King Castle Golem](../../engine/common/world_boss.py) can apply +15% Defence Up and Attack Up for 15 seconds. The model samples a first application from 8–10.9 s and repeats at 35 s intervals. Suppose buffs start at 9 s and the first eligible player attempt is at 11 s.
+[King Castle Golem](../../engine/common/world_boss.py) can apply +15% Defence Up and Attack Up for 15 seconds. The first application rolls 8–10.9 s; the model takes its average, 9.45 s, and repeats at 35 s intervals. Suppose buffs start at 9 s and the first eligible player attempt is at 11 s.
 
 - Without removal, Defence Up lasts to 24 s. Calculate penetration against boosted defence.
 - Removing Attack Up grants linked Weakness from 11 to 16 s while defence remains boosted.

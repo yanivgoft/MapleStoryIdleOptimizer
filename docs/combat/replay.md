@@ -4,7 +4,7 @@ Run `.venv/bin/python -m engine.encounter_replay < recording.json` from the repo
 
 ## Old Music Box
 
-The [boss schedule](encounters.md) selects deliberate contacts and skips unneeded avoidable debuffs. The displayed times use midpoint starts. For Weapon and World Boss the score averages the following timing ranges over integer milliseconds.
+The [boss schedule](encounters.md) takes each contact that can start the box as soon as its cooldown allows. Every time is nominal: the contacts land at their average times with probability 1, with no averaging over a timing range.
 
 | Encounter | Nominal plan | Expected buff time |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The [boss schedule](encounters.md) selects deliberate contacts and skips unneede
 | World Boss, 75 s | Attack Down at 9.45 and 44.45 s triggers the box. Dodge local stuns | 50 s with no duration bonus, 65.35 s at +40% |
 | Enhancement | No eligible state in the mapped chain | Zero |
 
-World Boss rolls the first Attack Down and Defence Up together at 8–10.9 s. Their repeat shares the same roll 35 s later. Timed player hits weight each Peach removal case by the Attack bonus active for that same roll. This keeps the World Boss defence retry assumption. The stun area uses a 2 s queue after the 9.5 s chain tick. The 15,000 mm effects are assumed to reach the player.
+World Boss applies the first Attack Down and Defence Up together; the cast rolls 8–10.9 s and the model takes its average, 9.45 s. Their repeat comes 35 s later. The box trigger, both Golem buff windows and the Peach dispel are all keyed to that one time, so each window is a sharp step. This keeps the World Boss defence retry assumption. The stun area uses a 2 s queue after the 9.5 s chain tick. The 15,000 mm effects are assumed to reach the player.
 
 ```json
 {

@@ -3,11 +3,10 @@ from . import placement as P
 
 
 def targets(box, end):
-    """First possible, central and fully active times of each rising window."""
+    """The rise of each window, the first moment the bonus applies."""
     for start in box.starts:
-        for at in sorted({start - box.spread, start, start + box.spread}):
-            if 0 < at < end:
-                yield at
+        if 0 < start < end:
+            yield start
 
 
 def attack_plans(search, entries, at, reason):
@@ -105,7 +104,7 @@ def improve(run, ref, state, trace):
     windows = overlaps(state[1])
     times = list(targets(box, search.end))
     for at in times:
-        if at > box.starts[0] + box.spread:
+        if at > box.starts[0]:
             break
         label = f"opening burst for Old Music Box at {at / 1000:g} s"
         opening = burst(search, at, label)
@@ -115,7 +114,7 @@ def improve(run, ref, state, trace):
         label = f"Old Music Box at {at / 1000:g} s" + (f" with {windows[at]}" if windows.get(at) else "")
         for candidate in attack_plans(search, state[0], at, label):
             propose(candidate, label)
-        if at > box.starts[0] + box.spread:
+        if at > box.starts[0]:
             group = state[0]
             for candidate in attack_plans(search, (), at, "coordinated burst for " + label):
                 group = P.merge(group, candidate[-1])
@@ -195,27 +194,3 @@ def summon(run, ref, entries, base, trace):
         if score > best * (1 + P.MIN_GAIN):
             best, winner, best_at = score, candidate, at
     return winner
-
-
-def contacts(run, ref, entries, base, trace):
-    """Compare the uptime plan with skipping one voluntary trigger at a time."""
-    from .music_box import Applications
-    if not base.boss_plan or isinstance(base.raw_inputs.get("_music_box_trace"), Applications):
-        return entries, base
-    best = P.objective(base, ref)
-    tried = set()
-    for _ in range(P.MUSIC_CONTACT_BUILDS):
-        options = sorted({at for at, _ in base.boss_plan.take} - tried)
-        if not options:
-            break
-        at = options[0]
-        tried.add(at)
-        candidate = entries + (("music_avoid", 0, at),)
-        model = run(candidate)
-        score = P.objective(model, ref)
-        if trace is not None:
-            trace.append((("Old Music Box avoid", at), 0., score / best - 1,
-                          model.total_dps / base.total_dps - 1))
-        if score > best * (1 + P.MIN_GAIN):
-            best, entries, base = score, candidate, model
-    return entries, base

@@ -77,7 +77,7 @@ export function CastPlanner(props: Props) {
         <summary>Boss attacks{t.music_box && <> · Old Music Box active {(t.music_box.uptime * 100).toFixed(1)}% of the fight</>}</summary>
         <p>Times are estimates. Expected hits are treated as unavoidable. Movement and interruptions can change the schedule.</p>
         {t.music_box && <p>Buff duration {seconds(t.music_box.duration_ms)} s · cooldown 20 s.
-          {t.music_box.replay ? " Using recorded applications." : " Take the marked hits to maximize buff uptime. Dodge other avoidable attacks."}</p>}
+          {t.music_box.replay ? " Using recorded applications." : " Take each marked hit as soon as the box is ready (20 s after the last one). Dodge other avoidable attacks."}</p>}
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Boss attack schedule">
           <table><thead><tr><th>Time left (s)</th><th>Skill ID</th><th>Effect on you</th><th>Plan</th><th>Music Box</th></tr></thead>
             <tbody>{t.boss_contacts.map((c, i) => <tr key={i}>

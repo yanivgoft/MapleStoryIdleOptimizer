@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from ..data.boss_cadence import PATTERNS
-from .music_box import COOLDOWN, DURATION, QUEUE
+from .music_box import COOLDOWN, QUEUE
 
 
 @dataclass(frozen=True)
@@ -76,46 +76,32 @@ def contacts(key, end):
                  for (at, skill, optional), values in sorted(events.items()))
 
 
-def choose(events, end, duration, avoid=()):
-    """Maximize buff time, then minimize voluntary hits. Mandatory contacts
-    trigger whenever ready. Only one simultaneous optional contact is needed.
+def choose(events, end):
+    """Trigger greedily: the first contact that can start the box, then the first
+    one at or after the previous trigger plus the cooldown. Optional and
+    mandatory contacts alike (a voluntary hit is never skipped for damage).
+    Only one simultaneous contact is needed, a mandatory one before an optional.
     """
     candidates = {}
     for c in events:
-        if c.optional and c.at in avoid:
-            continue
         if c.states and c.at + QUEUE < end:
             prev = candidates.get(c.at)
             if prev is None or (c.optional, c.damage) < (prev.optional, prev.damage):
                 candidates[c.at] = c
-    choices = tuple(candidates.values())
-
-    @lru_cache(None)
-    def best(i, last):
-        if i == len(choices):
-            return 0, (), ()
-        c = choices[i]
-        if last is not None and c.at < last + COOLDOWN:
-            return best(i + 1, last)
-        previous = last + QUEUE + duration if last is not None else 0
-        extra = max(0, min(end, c.at + QUEUE + duration) - max(previous, c.at + QUEUE))
-        score, triggers, take = best(i + 1, c.at)
-        use = (score + extra, (c.at,) + triggers,
-               (((c.at, c.skill),) if c.optional else ()) + take)
-        if not c.optional:
-            return use
-        skip = best(i + 1, last)
-        return max((use, skip), key=lambda r: (r[0], -len(r[2])))
-
-    _, triggers, take = best(0, None)
-    return Plan(events, triggers, frozenset(take))
+    triggers, take = [], []
+    for c in candidates.values():
+        if triggers and c.at < triggers[-1] + COOLDOWN:
+            continue
+        triggers.append(c.at)
+        if c.optional:
+            take.append((c.at, c.skill))
+    return Plan(events, tuple(triggers), frozenset(take))
 
 
 @lru_cache(maxsize=512)
-def plan(key, end, bdi=None, avoid=()):
+def plan(key, end, box=False):
+    """The boss's contacts of this encounter. ``box``: also pick the Old Music Box triggers."""
     if key not in PATTERNS:
         return None
     events = contacts(key, end)
-    if bdi is None:
-        return Plan(events, (), frozenset())
-    return choose(events, end, round(DURATION * (1 + bdi / 100)), avoid)
+    return choose(events, end) if box else Plan(events, (), frozenset())

@@ -214,11 +214,11 @@ class BishopSupportTests(unittest.TestCase):
 
     def test_replay_retains_only_non_cast_tags_before_new_floors(self):
         from engine.common.placement import seed_from
-        tags = (("music_avoid", 0, 9000), ("music_summon", 0, 12000), ("order", (54040,)))
+        tags = (("music_summon", 0, 12000), ("order", (54040,)))
         data = dict(fp_mage.defaults("World Boss"), level=200, timeline_hold=tags, timeline_potion=None)
         base = sensitivity._Base(data, class_module=fp_mage)
         for entries in (seed_from(base.model), sensitivity._replay_hold(base)):
-            self.assertEqual(entries[:3], tags)
+            self.assertEqual(entries[:2], tags)
 
     def test_equipped_matches_comparison(self):
         for summon in (0, 28):

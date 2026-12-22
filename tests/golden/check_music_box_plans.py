@@ -19,7 +19,7 @@ def cases():
         yield job, "Weapon Dungeon", 80, []
     for chapter in range(1, 51):
         end = 1000 * compute_fight_duration("Chapter Boss", chapter)
-        if plan(f"Chapter {chapter}", end, 0).triggers:
+        if plan(f"Chapter {chapter}", end, True).triggers:
             yield "hero", "Chapter Boss", chapter, []
 
 

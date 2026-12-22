@@ -23,7 +23,11 @@ class WorldPeachTests(unittest.TestCase):
         self.assertEqual(live_count(23002, 8000, 8002, 0), 0)
         self.assertEqual(list(schedules([23000, 43000, 44000], 75000, 8000, 8000)),
                          [(8000, 8000, 43000, 35000)])
-        self.assertEqual(list(schedules([], 75000)), [(8000, 10900, None, None)])
+        # production: the first cast is taken at its average, one start per case (owner, 2026-12-22)
+        self.assertEqual(list(schedules([], 75000)), [(9450, 9450, None, None)])
+        self.assertEqual(list(schedules([9449, 12000, 30000, 44449, 46000], 75000)), [(9450, 9450, 12000, 0)])
+        self.assertEqual(list(schedules([9449, 30000, 44449, 46000], 75000)), [(9450, 9450, 46000, 35000)])
+        self.assertEqual(list(schedules([9449, 24450], 75000)), [(9450, 9450, None, None)])
 
     def test_cases_match_exhaustive_clock(self):
         for hits in ([8100, 23900, 43100, 46100], [23000, 23000, 23200, 60000], [0, 8500, 8800, 12400]):
@@ -31,7 +35,7 @@ class WorldPeachTests(unittest.TestCase):
             for start in range(8000, 10901):
                 expected[start] = next((t for t in hits if any(start + off <= t < start + off + 15000
                                                                for off in (0, 35000))), None)
-            cases = list(schedules(hits, 75000))
+            cases = list(schedules(hits, 75000, 8000, 10900))         # (a wider range partitions the same way: the production range is the single nominal start)
             self.assertEqual(sum(hi - lo + 1 for lo, hi, _, _ in cases), len(expected))
             self.assertEqual({i: t for lo, hi, t, _ in cases for i in range(lo, hi + 1)}, expected)
 
@@ -103,7 +107,8 @@ class WorldPeachTests(unittest.TestCase):
         self.assertGreater(w["remove_defense"], w["remove_attack"])
         self.assertTrue(0 < trace["defense_saved_ms"] <= 15000)
         self.assertAlmostEqual(trace["extra_ms"], 5000)
-        self.assertTrue(all(8000 <= t < 15000 for t, _ in trace["dispels"]))
+        self.assertTrue(all(9450 <= t < 24450 for t, _ in trace["dispels"]))
+        self.assertEqual([p for _, p in trace["dispels"]], [1.0])                 # one nominal first cast: the dispel time is certain
         self.assertEqual(defense_factor(0, 90), 1)
         self.assertLess(defense_factor(62100, 0), defense_factor(62100, 99))
         self.assertNotIn("peach", run_profile([])["timeline"])

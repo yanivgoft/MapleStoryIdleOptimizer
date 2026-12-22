@@ -14,8 +14,7 @@ DURATION = 25000
 
 @dataclass(frozen=True)
 class Applications:
-    events: tuple  # (time_ms, probability) pairs. Empty is a measured absence.
-    spread: int = 0  # common shift of every nominal time, uniform in [-spread, spread]
+    events: tuple  # (time_ms, probability) pairs at their nominal (average) times. Empty is a measured absence.
 
 
 class MusicBox:
@@ -31,31 +30,7 @@ class MusicBox:
             raise ValueError("Music Box requires a finite fight")
         self.bonus = bonus
         self.duration = round(DURATION * (1 + bdi / 100))
-        self.spread = trace.spread
         self.starts = []
-        if self.spread:
-            # Scheduled triggers have already passed the cooldown test. Merge
-            # refreshes before averaging so their common offset is preserved.
-            self.windows = []
-            for at, probability in trace.events:
-                if probability != 1 or at < self.spread:
-                    raise ValueError("Expected scheduled, guaranteed contacts")
-                start = at + QUEUE
-                stop = start + self.duration
-                if self.windows and self.windows[-1][1] >= start:
-                    start = self.windows.pop()[0]
-                self.windows.append((start, stop))
-            self.starts = [a for a, _ in self.windows]
-            n = 2 * self.spread + 1
-
-            def area(t):
-                # Sum max(0, end - t - shift) over integer shifts.
-                height = max(0, end - t + self.spread)
-                count = min(n, height)
-                return count * (2 * height - count + 1) / 2
-
-            self.mean = bonus * sum(area(a) - area(b) for a, b in self.windows) / (n * end)
-            return
         changes = defaultdict(float)
         states = {None: 1.0}
         for at, p in sorted(trace.events):
@@ -86,13 +61,7 @@ class MusicBox:
             total += (end - t) * changes[t]
         self.mean = bonus * total / end
 
-    def live_shifts(self, at, low, high):
-        return sum(max(0, min(high, at - a) - max(low, at - b + 1) + 1) for a, b in self.windows)
-
     def delta(self, at):
-        if self.spread:
-            live = self.live_shifts(at, -self.spread, self.spread)
-            return self.bonus * live / (2 * self.spread + 1) - self.mean
         i = bisect_right(self.times, at) - 1
         return (self.values[i] if i >= 0 else 0) - self.mean
 

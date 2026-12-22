@@ -14,24 +14,36 @@ from engine.classes import fp_mage
 
 
 class MusicBoxTests(unittest.TestCase):
-    def test_chapter_32_skip_for_damage(self):
+    def test_chapter_32_takes_every_ready_contact(self):
         from engine.classes import hero
+        from engine.common.boss_schedule import plan
         inputs = dict(hero.defaults("Chapter Boss"), chapter_stage="32", level=200,
                       artifacts=[dict(key="old_music_box", star=0)])
         best = hero.model(inputs)
-        holds = tuple(e for e in best.raw_inputs["timeline_hold"] if e[0] != "music_avoid")
-        original = hero.model(dict(inputs, timeline_hold=holds))
-        self.assertGreater(best.total_dps, original.total_dps)
-        self.assertEqual(original.boss_plan.triggers, (7500, 29600, 51200))
-        self.assertEqual(best.boss_plan.triggers, (7500, 33300, 57500))
+        # the owner's rule (2026-12-22): never skip a voluntary hit to proc the box, so no plan holds an avoidance tag
+        self.assertFalse(any(e[0] == "music_avoid" for e in best.raw_inputs["timeline_hold"]))
+        self.assertEqual(best.boss_plan.triggers, (7500, 29600, 51200))
+        self.assertEqual(best.boss_plan, plan("Chapter 32", round(best.fight_duration * 1000), True))
 
-    def test_avoid_replans_optional_only(self):
+    def test_greedy_triggers_hand_example(self):
         from engine.common.boss_schedule import Contact, choose
-        events = tuple(Contact(at, 1, at != 35000, True, ("Stun",))
-                       for at in (1000, 12000, 35000))
-        plan = choose(events, 60000, 25000, (1000, 35000))
-        self.assertEqual(plan.triggers, (12000, 35000))
-        self.assertEqual([c["action"] for c in plan.report()], ["avoid", "take", "expected"])
+        # cooldown 20 s: 0 (mandatory) triggers; 20000 is the first contact at or after 0 + cooldown, so it is taken
+        # (voluntary, never skipped for a later one); 25000 falls inside its cooldown; 49000 is the first one past 40000
+        events = tuple(Contact(at, 1, at != 0, True, ("Stun",)) for at in (0, 20000, 25000, 49000))
+        plan = choose(events, 70000)
+        self.assertEqual(plan.triggers, (0, 20000, 49000))
+        self.assertEqual([c["action"] for c in plan.report()], ["expected", "take", "avoid", "take"])
+        self.assertEqual([c["proc"] for c in plan.report()], [True, True, False, True])
+        # one contact short of the cooldown does not trigger, the first one after it does
+        events = tuple(Contact(at, 1, True, True, ("Stun",)) for at in (5000, 24999, 25000, 45000))
+        self.assertEqual(choose(events, 80000).triggers, (5000, 25000, 45000))
+        # a mandatory contact at the same time as a voluntary one is the one that triggers
+        events = (Contact(3000, 1, True, True, ("Stun",)), Contact(3000, 2, False, False, ("Weakness",)))
+        plan = choose(events, 30000)
+        self.assertEqual((plan.triggers, plan.take), ((3000,), frozenset()))
+        # a contact whose queued buff would start at or after the fight's end cannot trigger
+        events = (Contact(1000, 1, True, True, ("Stun",)), Contact(29800, 1, True, True, ("Stun",)))
+        self.assertEqual(choose(events, 30000).triggers, (1000,))
 
     def test_reserved_stun_follows_damage(self):
         from engine.data.boss_cadence import PATTERNS
@@ -92,18 +104,9 @@ class MusicBoxTests(unittest.TestCase):
             self.assertEqual(on.boss_plan.triggers, (6900,))
             self.assertEqual([c["action"] for c in on.boss_plan.report() if c["states"]], ["take", "avoid"])
         for ch in (31, 44):
-            self.assertFalse(any("Shield" in state for c in plan(f"Chapter {ch}", 70000, 0).contacts
+            self.assertFalse(any("Shield" in state for c in plan(f"Chapter {ch}", 70000, True).contacts
                                  for state in c.states))
-        self.assertEqual(plan("Enhancement", 25000, 0).triggers, ())
-
-    def test_skip_early_contact_and_preserve_mandatory_refresh(self):
-        from engine.common.boss_schedule import Contact, choose
-        # A refresh at 20 s wastes overlap and leaves a gap before 49 s.
-        events = tuple(Contact(at, 1, at != 0, True, ("Stun",))
-                       for at in (0, 20000, 25000, 49000))
-        self.assertEqual(choose(events, 70000, 25000).triggers, (0, 25000, 49000))
-        self.assertEqual(choose(events, 70000, 45000).triggers, (0, 25000))
-        self.assertEqual(choose(events, 20000, 45000).triggers, (0,))
+        self.assertEqual(plan("Enhancement", 25000, True).triggers, ())
 
     def test_duration_never_reduces_coverage(self):
         from engine.common.boss_schedule import PATTERNS, plan
@@ -113,9 +116,9 @@ class MusicBoxTests(unittest.TestCase):
                 end = 1000 * compute_fight_duration("Chapter Boss", int(key.split()[1]))
             else:
                 end = {"World Boss": 75000, "Weapon": 22000, "Enhancement": 25000}[key]
+            selected = plan(key, end, True)        # the greedy triggers do not depend on the duration
             previous = 0
             for bdi in (0, 10, 20, 40, 60, 100, 200):
-                selected = plan(key, end, bdi)
                 box = MusicBox(Applications(tuple((t, 1) for t in selected.triggers)), end, 25, bdi)
                 self.assertGreaterEqual(box.mean + 1e-9, previous, (key, bdi))
                 self.assertLessEqual(box.mean, 25)
@@ -123,40 +126,72 @@ class MusicBoxTests(unittest.TestCase):
         clipped = MusicBox(Applications(((25500, 1), (45500, 1), (68900, 1))), 70000, 25, 40)
         self.assertAlmostEqual(clipped.mean / 25, 44300 / 70000)
 
-    def test_variable_start_matches_individual_runs(self):
+    def test_greedy_uptime_equals_the_best_schedule(self):
+        """The old uptime-maximising dynamic programme (REMOVED 2026-12-22 for the greedy rule) reached the same mean
+        uptime as the greedy triggers in all 583 (encounter, buff duration) cases measured; a brute force over every
+        trigger subset pins that on a few encounters."""
+        from itertools import combinations
+        from engine.common.boss_schedule import plan, COOLDOWN
+        for key, end in (("Chapter 32", 70000), ("Chapter 17", 70000), ("World Boss", 75000), ("Weapon", 22000)):
+            greedy = plan(key, end, True)
+            times = sorted({c.at for c in greedy.contacts if c.states and c.at + 200 < end})
+            for bdi in (0, 40, 100):
+                def uptime(triggers):
+                    return MusicBox(Applications(tuple((t, 1) for t in triggers)), end, 25, bdi).mean
+                best = max(uptime(sub) for n in range(len(times) + 1) for sub in combinations(times, n)
+                           if all(b - a >= COOLDOWN for a, b in zip(sub, sub[1:])))
+                self.assertAlmostEqual(uptime(greedy.triggers), best, msg=(key, bdi))
+
+    def test_nominal_window_is_a_sharp_step(self):
+        """A contact at ``at`` makes the bonus a step: nothing before at + 200 ms, the full bonus for 25 s x (1 + Buff Duration), nothing after;
+        a refresh extends the one window."""
         for bdi in (0, 40, 70):
             for end in (37000, 75000):
                 events = tuple((at, 1) for at in (9450, 44450) if at < end)
-                box = MusicBox(Applications(events, 1450), end, 25, bdi)
-                runs = [MusicBox(Applications(tuple((at + j, 1) for at, _ in events)), end, 25, bdi)
-                        for j in range(-1450, 1451)]
-                self.assertAlmostEqual(box.mean, sum(r.mean for r in runs) / len(runs))
-                for at in (8200, 9450, 11100, 34000, 36999, 44500, 74999):
-                    if at < end:
-                        self.assertAlmostEqual(box.delta(at), sum(r.delta(at) for r in runs) / len(runs))
+                box = MusicBox(Applications(events), end, 25, bdi)
+                duration = round(25000 * (1 + bdi / 100))
+                self.assertEqual(box.duration, duration)
+                merged = []
+                for at, _ in events:
+                    a, b = at + 200, min(end, at + 200 + duration)
+                    if merged and merged[-1][1] >= a:
+                        merged[-1] = (merged[-1][0], b)
+                    else:
+                        merged.append((a, b))
+                self.assertEqual(box.starts, [a for a, _ in merged])
+                self.assertAlmostEqual(box.mean, 25 * sum(b - a for a, b in merged) / end)
+                for t in (0, 9449, 9649, 9650, 9651, 9650 + duration - 1, 9650 + duration, 44649, 44650, 44651, end - 1):
+                    if t < end:
+                        expected = 25 if any(a <= t < b for a, b in merged) else 0
+                        self.assertAlmostEqual(box.mean + box.delta(t), expected, msg=(bdi, end, t))
 
-    def test_world_defense_and_box_share_the_same_start(self):
-        from engine.common.world_boss import Golem
+    def test_world_defense_and_box_share_the_same_nominal_start(self):
+        """The Golem's first cast is taken at its average (9.45 s, owner 2026-12-22): the box trigger, both buff windows and
+        the Peach dispel are keyed to that one time, so every step sits on it."""
+        from engine.common.boss_schedule import plan
+        from engine.common.world_boss import Golem, FIRST_CAST, DURATION, COOLDOWN
+        self.assertEqual(FIRST_CAST, 9450)
+        self.assertEqual(plan("World Boss", 75000, True).triggers[0], FIRST_CAST)
         m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=200, timeline_mode="Timeline",
                                artifacts=[dict(key="old_music_box", star=0)]))
+        self.assertEqual(m.art_pre.music_box.starts[0], FIRST_CAST + 200)
         g = Golem(m, None, 75000)
-        at = 9400
-        attack = 100 + m.art_pre.a0 - g.box.mean + sum(v for k, _, v in g.timing.active(at) if k == "Attack")
-        weights = [(attack + (25 if start + 200 <= at else 0), g.factor if start <= at else 1)
-                   for start in range(8000, 10901)]
-        expected = sum(w * f for w, f in weights) / sum(w for w, f in weights)
-        self.assertAlmostEqual(g.factors(at)[0], expected)
+        self.assertEqual(g.cases, [(FIRST_CAST, FIRST_CAST, None, None)])
+        windows = [(FIRST_CAST + k * COOLDOWN, FIRST_CAST + k * COOLDOWN + DURATION) for k in (0, 1)]
+        for at in (0, 9449, 9450, 9451, 20000, 24449, 24450, 40000, 44449, 44450, 59449, 59450, 74999):
+            up = any(a <= at < b for a, b in windows)
+            self.assertAlmostEqual(g.factors(at)[0], 1 + (g.factor - 1) * up, msg=at)
 
     def test_explicit_impact_targets(self):
         from engine.common.music_placement import targets, attack_plans
         from engine.common import placement as P
-        for mode, expected in (("World Boss", [8200, 9650, 11100, 43200, 44650, 46100]),
-                               ("Weapon Dungeon", [5600, 7100, 8600])):
+        # one target per rising window: the contact plus the 200 ms queue (nominal times, owner 2026-12-22)
+        for mode, expected in (("World Boss", [9650, 44650]), ("Weapon Dungeon", [7100])):
             m = fp_mage.model(dict(fp_mage.defaults(mode), level=200, timeline_hold=(), _probe=True,
                                    artifacts=[dict(key="old_music_box", star=0)]))
             search = P.search_of(m, P.branch_totals(m))
             self.assertEqual(list(targets(m.art_pre.music_box, search.end)), expected)
-            for at in expected[:3]:
+            for at in expected[:1]:             # (the first window: the first cast of the skill is the one moved there)
                 rows = [p[-1] for p in attack_plans(search, (), at, "test")]
                 meteor = next(row for row in rows if row[0] == 54030)
                 self.assertEqual(meteor[2] + search.lead(54030, 0, search.casts_of[54030][0]), at)
@@ -217,9 +252,27 @@ class MusicBoxTests(unittest.TestCase):
         self.assertEqual(manual.companion_result["s"], 28)
         self.assertFalse(any(e[0] == MUSIC_SUMMON for e in manual.raw_inputs["timeline_hold"]))
 
+    def test_no_avoidance_or_spread_remnants(self):
+        """Owner 2026-12-22: contacts are nominal and a voluntary hit is never skipped; nothing of the removed machinery is left."""
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[2]
+        banned = ("music_avoid", "MUSIC_SPREAD_MS", "MUSIC_CONTACT_BUILDS", "live_shifts", "CAST_CENTER")
+        for folder in ("engine", "api"):
+            for path in (root / folder).rglob("*.py"):
+                if "tests" in path.parts:
+                    continue
+                text = path.read_text()
+                for word in banned:
+                    self.assertNotIn(word, text, f"{path.relative_to(root)}: {word}")
+        from engine.common import music_placement
+        from engine.common.music_box import Applications, MusicBox
+        self.assertFalse(hasattr(music_placement, "contacts"))
+        self.assertFalse(hasattr(MusicBox(Applications(((1000, 1),)), 40000, 25), "spread"))
+        self.assertEqual([f for f in Applications.__dataclass_fields__], ["events"])
+
     def test_world_chain(self):
         from engine.common.boss_schedule import plan
-        p = plan("World Boss", 75000, 0)
+        p = plan("World Boss", 75000, True)
         self.assertEqual(p.triggers, (9450, 44450))
         self.assertEqual([c.at for c in p.contacts if c.skill == 9100821], [18950, 53950])
         self.assertFalse(any(23750 <= c.at < 33750 or 58750 <= c.at < 68750 for c in p.contacts))
