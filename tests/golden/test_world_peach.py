@@ -29,6 +29,15 @@ class WorldPeachTests(unittest.TestCase):
         self.assertEqual(list(schedules([9449, 30000, 44449, 46000], 75000)), [(9450, 9450, 46000, 35000)])
         self.assertEqual(list(schedules([9449, 24450], 75000)), [(9450, 9450, None, None)])
 
+    def test_unlinked_factors_at_nominal_cast_edges(self):
+        from engine.common.world_boss import Golem, FIRST_CAST, COOLDOWN, DURATION
+        from types import SimpleNamespace
+        model = SimpleNamespace(peach=None, weights={}, factor=.75, lava=None, count=1)
+        for start in (FIRST_CAST, FIRST_CAST + COOLDOWN):
+            for at, expected in ((start - 1, 1.), (start, .75),
+                                 (start + DURATION - 1, .75), (start + DURATION, 1.)):
+                self.assertEqual(Golem.factors(model, at), (expected,) * 4)
+
     def test_cases_match_exhaustive_clock(self):
         for hits in ([8100, 23900, 43100, 46100], [23000, 23000, 23200, 60000], [0, 8500, 8800, 12400]):
             expected = {}

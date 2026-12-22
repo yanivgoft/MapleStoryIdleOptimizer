@@ -92,10 +92,13 @@ class Golem:
 
     def factors(self, at, drain=False):
         """No dispel, remove Attack Up, remove Defence Up, mean of both."""
+        # A Peach dispel can outlast the nominal buff window.
+        active = at >= FIRST_CAST and (at - FIRST_CAST) % COOLDOWN < DURATION
+        if not self.peach and not active:
+            return (1., 1., 1., 1.)
         key = (at, drain)
         if key in self.weights:
             return self.weights[key]
-        active = sum(live_count(at, FIRST_CAST, FIRST_CAST, off) for off in range(0, self.end, COOLDOWN))
         # Both states share a cast. One remains after either dispel.
         buff = 1 + self.lava.buff if self.lava else 1.
         regular = 1 + (self.factor * buff - 1) * active / self.count
