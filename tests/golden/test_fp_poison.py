@@ -85,6 +85,18 @@ class PoisonTests(unittest.TestCase):
                 _previous.toxin = None
                 self.assertEqual(shared, run(tuple(other), tol))
 
+    def test_drain_prefix_preserves_ticks_and_cutoff(self):
+        from engine.common.poison import _previous, _CHECKPOINT
+        events = tuple((i * 50, i % 9 == 0) for i in range(_CHECKPOINT + 20))
+        run = distribution.__wrapped__
+        for end, tol in ((15000, 1e-13), (14000, 1e-13), (15000, .001)):
+            for index in (_CHECKPOINT - 1, _CHECKPOINT, len(events)):
+                run(events, 15000)
+                changed = events[:index] + ((12000, False),)
+                resumed = run(changed, end, tol)
+                _previous.drain = None
+                self.assertEqual(resumed, run(changed, end, tol))
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)

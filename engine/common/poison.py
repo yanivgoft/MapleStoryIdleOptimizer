@@ -20,9 +20,26 @@ def distribution(events, end, tol=1e-13):
     states = {(0, 0, 0, False): 1.}
     stacks = []
     damage = {}
+    # Adjacent candidate rotations often differ only near the end. Resume
+    # only an identical event prefix, including same-frame order. Tick
+    # damage is cumulative, while each step replaces the state dictionary.
+    checkpoints = []
+    prior = getattr(_previous, "drain", None)
+    if prior and prior[:2] == (end, tol):
+        _, _, old, snapshots, previous_stacks = prior
+        for i, snapshot in enumerate(snapshots):
+            start = i * _CHECKPOINT
+            stop = start + _CHECKPOINT
+            if old[start:stop] != events[start:stop]:
+                break
+            checkpoints.append(snapshot)
+        if checkpoints:
+            states, accumulated = checkpoints[-1]
+            damage = accumulated.copy()
+            stacks.extend(previous_stacks[:len(checkpoints) * _CHECKPOINT])
     dget = damage.get
     last = end - 1
-    for at, seed in (*events, (end, None)):
+    for at, seed in (*events[len(stacks):], (end, None)):
         updated = {}
         uget = updated.get
         fresh = at + LIFE
@@ -70,6 +87,10 @@ def distribution(events, end, tol=1e-13):
         for (n, _, _, _), p in states.items():
             probabilities[n] += p
         stacks.append(tuple(probabilities))
+        if len(stacks) % _CHECKPOINT == 0 and len(stacks) <= len(events) and len(checkpoints) < _MAX_CHECKPOINTS:
+            checkpoints.append((states, damage.copy()))
+    if checkpoints:
+        _previous.drain = (end, tol, events, checkpoints, stacks)
     return stacks[:-1], tuple(damage.items())
 
 
