@@ -217,9 +217,15 @@ class _PlanOps:
         return self.runner.base.climb_plan(plan, *self._at(x))
 
     def play(self, x, plan):
-        """``(total, boss, normal)`` at ``x`` played with ``plan``."""
+        """``(total, boss, normal, stun signature)`` at ``x`` played with ``plan``."""
         self.runner.evaluations += 1
-        return self.runner.base.play_plan(plan, *self._at(x))
+        detail = {}
+        t, b, n = self.runner.base.play_plan(plan, *self._at(x), detail=detail)
+        return t, b, n, detail.get("stuns", ())
+
+    def baseline_stuns(self):
+        """The stun signature of the baseline's fight at the typed total."""
+        return self.runner.base.baseline_stuns()
 
     def plain(self, x):
         """``(boss, normal)`` of the plain rotation at ``x`` (the reference of the objective there)."""

@@ -240,6 +240,18 @@ def baseline_plan(class_module, inputs):
     return stripped["timeline_potion"], stripped["timeline_hold"]
 
 
+def stun_signature(timeline):
+    """What a fight's stuns look like to a comparison: ``((list, source), count)`` pairs, sorted - ``list`` = ``stun_events`` (the boss) / ``pack_stun_events`` (the pack), ``source`` = who stunned
+    (Player / Companion) - from the ``timeline`` block of ``result()`` (None / no timeline: ``()``).  A total that LOSES a stun against the baseline's signature is a knife-edge of the companion's
+    action grid, not a sample of what more speed does (``engine/smoothing.py`` ``STEP``)."""
+    out = {}
+    for name in ("stun_events", "pack_stun_events"):
+        for event in (timeline or {}).get(name) or ():
+            key = (name, str(event[0]))
+            out[key] = out.get(key, 0) + 1
+    return tuple(sorted(out.items()))
+
+
 class _Base:
     """The evaluated main model + everything the blocks read from it (``class_module`` defaults to FP-Mage)."""
 
@@ -335,10 +347,14 @@ class _Base:
         d["timeline_hold"] = hold
         return hold, choose_after_hold(self.module.model, d)
 
-    def play_plan(self, plan, overrides=None, sens=None):
-        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with ``plan`` (hold + potion, nothing chosen again)."""
+    def play_plan(self, plan, overrides=None, sens=None, detail=None):
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with ``plan`` (hold + potion, nothing chosen again); ``detail`` as in ``block``."""
         hold, pot = plan
-        return self.block(dict(overrides or {}, timeline_hold=hold, timeline_potion=pot), sens, rechoose=False)
+        return self.block(dict(overrides or {}, timeline_hold=hold, timeline_potion=pot), sens, rechoose=False, detail=detail)
+
+    def baseline_stuns(self):
+        """``stun_signature`` of the baseline's own fight (the stun events the typed character gets)."""
+        return stun_signature(getattr(self.model, "event_info", None))
 
     def plain_branches(self, overrides=None, sens=None):
         """``(boss-only, normal-only)`` DPS of the PLAIN rotation (no placement) at the changed inputs, with the potion the plain rotation chooses: the reference of the placement objective there."""
@@ -348,11 +364,12 @@ class _Base:
         _t, b, n = self.block(dict(overrides or {}, timeline_hold=(), timeline_potion=pot), sens, rechoose=False)
         return b, n
 
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False, detail=None):
         """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
         moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
         levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
-        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``)."""
+        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``).
+        ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events."""
         d = self._block_inputs(overrides, sens)
         if rechoose is None:
             rechoose = bool((overrides and any(k in RECHOOSE_KEYS for k in overrides)) or (sens and "mp_extra" in sens))
@@ -362,6 +379,8 @@ class _Base:
                 d["timeline_potion"] = choose_potion(self.module.model, d, near=self.inputs.get("timeline_potion") if local else None)
         m = self.module.model(d)
         res = m.result()
+        if detail is not None:
+            detail["stuns"] = stun_signature(res.get("timeline"))
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
     def line_runner(self):

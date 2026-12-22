@@ -18,9 +18,16 @@ row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch
   warm start (``placement.climb_from``, ``Spec.climb``) is available but off: it climbs the placement objective, which trades the pack for the boss.  The SAME starts and effort at every total.  The
   optimum is measured at the typed total and at ``Spec.points`` (typed +6 .. +30 effective points); the placement trades the boss against the pack, so only the time-weighted blend of the two branches
   is a growth and both branches carry ONE exponent: the least-squares slope ``k >= 0`` of ``ln optimum`` on ``ln((100 + x) / (100 + typed))`` over those totals, where the optimum is the running maximum
-  (an optimum below the best found at a lower total is a failed search, never an answer - ``info["rows"][i]["failed"]``); ``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k``.  A two-point step
+  (an optimum below the best found at a lower total is a failed search, never an answer - ``info["rows"][i]["failed"]``) - EDGE totals excepted (next paragraph); ``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k``.  A two-point step
   (+20 / +30 line points) was tried first and measured too fragile (Breakthrough 7.5 .. 99, Enhancement Dungeon 21.7 line points per +1 % depending on one plan's luck); the slope over six totals is within
-  +-35 % of the timeline-off value on every timed content.  The curve is a function of the EFFECTIVE Attack Speed (the total after diminishing returns): a line of ``a`` points added at ``t`` moves it by
+  +-35 % of the timeline-off value on every timed content.
+  EDGE totals (owner, 2026-12-22): a total at which the winning plan has FEWER stun events than the baseline's own fight (``sensitivity.stun_signature``: ``stun_events`` / ``pack_stun_events``,
+  Player / Companion) is not a sample of what more speed does, it is a knife-edge of the companion's action grid: Breakthrough, Blaze Wizard, typed 68 - the companion's Maelstrom lands at 39380 ms
+  and the companion leaves at 39600; at 77 and 80 the third Maelstrom is dropped, the fight ends 2115 ms earlier, boss -26 % (the player's casts are identical; boss-phase extension 5.64 -> 3.52 s);
+  at 71, 74 and 86 it lands again.  Such a total is flagged ``edge`` and left out of the regression and of the running maximum (it is not a failure to repair); the grid grows by 6 points at a time,
+  each new total with a search of its own, until four totals are valid or +48 is reached (then every total counts again, the running maximum repairs, ``info["fallback"]``).  Typed total: always counts.
+  A total that GAINS a stun is not excluded (``info["gained_totals"]``).  The rule is generic: only fights with stuns can have an edge (World Boss has none).
+  The curve is a function of the EFFECTIVE Attack Speed (the total after diminishing returns): a line of ``a`` points added at ``t`` moves it by
   ``a (1 - t/150)`` (a 7 line at 68: +3.83), removing a worn one by ``t - remove(t, a)`` (63.99: -4.01); ``LineRunner`` / ``CubeModel`` / ``equipment_exact`` / the Stat values row only ever hand it totals.
 * ``RECORDS`` (Cooldown Decrease, Buff Duration, Max MP %, Companion Summoning Time, skill levels): a player with more of the stat can always play the plan of a player with less (hold
   casts back, spend less MP), so the response is the running maximum of the knots (the envelope: a search failure can only be a dip) interpolated linearly between the knots; flat past the
@@ -41,12 +48,14 @@ class Spec:
     """One stat's smoothing rule.  ``RECORDS``: the window of knots around the typed total (``below`` / ``above`` in the stat's own units, ``step`` apart, the grid anchored at the typed total and
     floored at 0), whether the knots keep the baseline potion, and whether a negative trend is real (skill levels of an MP-starved rotation).  ``STEP``: ``points`` = the totals (effective points
     above the typed one) whose OPTIMUM is measured, ``extra`` = the totals (effective points from the typed one, 0 = the baseline's own search) whose placement search is one start of every optimum,
-    ``climb`` = a warm start (``placement.climb_from``) from the best start at every point."""
+    ``climb`` = a warm start (``placement.climb_from``) from the best start at every point; a total at which the winning plan LOSES a stun against the baseline is an ``edge`` (not a sample), so the
+    grid grows by ``grow`` points (each with a search of its own) until ``min_valid`` totals are valid or ``cap`` points above the typed total are reached (then every total counts, as before)."""
 
-    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False):
+    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0):
         self.method, self.below, self.above, self.step = method, float(below), float(above), float(step)
         self.fixed_potion, self.negative_ok = fixed_potion, negative_ok
         self.points, self.extra, self.climb = tuple(float(p) for p in points), tuple(float(e) for e in extra), climb
+        self.min_valid, self.cap, self.grow = int(min_valid), float(cap), float(grow)
 
 
 SPECS = {
@@ -153,7 +162,8 @@ class StatSmoother:
     def _play(self, x, plan):
         def run():
             self.knot_runs += 1
-            return tuple(float(v) for v in self._plans.play(x, plan))
+            res = self._plans.play(x, plan)
+            return tuple(float(v) for v in res[:3]) + (res[3] if len(res) > 3 else None,)
         return self._memo(("play", round(x, 6), plan), run)
 
     def _plain(self, x):
@@ -163,8 +173,9 @@ class StatSmoother:
         return self._memo(("plain", round(x, 6)), run)
 
     def optimum(self, x, pool):
-        """``(boss, normal, plan, score)`` of the best placement plan at the total ``x``: every plan of ``pool`` played there, then the warm start from the best of them (``spec.climb``), the winner by the
-        placement objective of ``x`` - ``(1 - w) boss / boss_plain + w normal / normal_plain``, the reference being the plain rotation at the same ``x``.  The first of equal scores wins."""
+        """``(boss, normal, plan, score, stuns)`` of the best placement plan at the total ``x``: every plan of ``pool`` played there, then the warm start from the best of them (``spec.climb``), the winner by
+        the placement objective of ``x`` - ``(1 - w) boss / boss_plain + w normal / normal_plain``, the reference being the plain rotation at the same ``x``.  The first of equal scores wins.
+        ``stuns`` = the winner's ``sensitivity.stun_signature`` (None when the model gives none)."""
         pb, pn = self._plain(x)
         w = self.w
 
@@ -172,42 +183,73 @@ class StatSmoother:
             return (1 - w) * (b / pb if pb else 1.0) + w * (n / pn if pn else 1.0)
         best = None
         for plan in pool:
-            _t, b, n = self._play(x, plan)
+            _t, b, n, stuns = self._play(x, plan)
             sc = score(b, n)
             if best is None or sc > best[3] + 1e-12:
-                best = (b, n, plan, sc)
+                best = (b, n, plan, sc, stuns)
         if self.spec.climb and best is not None:
             plan = self._climb(x, best[2])
             if plan != best[2]:
-                _t, b, n = self._play(x, plan)
+                _t, b, n, stuns = self._play(x, plan)
                 sc = score(b, n)
                 if sc > best[3] + 1e-12:
-                    best = (b, n, plan, sc)
+                    best = (b, n, plan, sc, stuns)
         return best
+
+    @staticmethod
+    def stun_diff(signature, reference):
+        """``(lost, gained)`` keys ``(list, source)`` of a stun signature against the reference's: fewer / more events of that list and source."""
+        mine, ref = dict(signature or ()), dict(reference or ())
+        return sorted(k for k, v in ref.items() if mine.get(k, 0) < v), sorted(k for k, v in mine.items() if v > ref.get(k, 0))
+
+    def _measure(self, totals, pool, reference):
+        """The optimum at the typed total and at ``totals`` over ``pool``: ``(anchor optimum, rows)``; a row is ``edge`` when the winning plan has FEWER stun events than ``reference`` (the baseline's) in
+        any list / source, and records the lost / gained ones."""
+        opt0 = self.optimum(self.typed, pool)
+        rows = []
+        for t in totals:
+            opt = self.optimum(t, pool)
+            lost, gained = self.stun_diff(opt[4], reference) if opt[4] is not None else ([], [])
+            boss, normal = (opt[0] / opt0[0] if opt0[0] > 0 else 1.0), (opt[1] / opt0[1] if opt0[1] > 0 else 1.0)
+            rows.append(dict(total=t, plan=opt[2], boss=boss, normal=normal, growth=(1 - self.w) * boss + self.w * normal, lost=lost, gained=gained, edge=bool(lost), failed=False, optimum=None))
+        return opt0, rows
 
     def _step_k(self):
         hit = self._fit_cache.get("k")
         if hit is None:
-            x0, targets = self.typed, self.targets()
-            starts = [self._plans.baseline_plan(), self._plans.exact_replay()] + [self._search(x0 + e) for e in self.spec.extra]
+            x0, sp = self.typed, self.spec
+            reference = self._plans.baseline_stuns() if hasattr(self._plans, "baseline_stuns") else None
+            starts = [self._plans.baseline_plan(), self._plans.exact_replay()] + [self._search(x0 + e) for e in sp.extra]
+            totals = [x0 + p for p in sp.points]
+            reached = max(sp.points) if sp.points else 0.0
             pool = list(dict.fromkeys(starts))                  # (equal plans once; the first of equal scores wins: the baseline's own plan first)
-            opt0 = self.optimum(x0, pool)
-            rows, running = [], 1.0
-            for t in targets:
-                opt = self.optimum(t, pool)
-                # the placement trades the boss against the pack (the plan that wins at one speed gives pack for boss at another), so only the time-weighted blend of the two branches is a growth
-                boss, normal = (opt[0] / opt0[0] if opt0[0] > 0 else 1.0), (opt[1] / opt0[1] if opt0[1] > 0 else 1.0)
-                growth = (1 - self.w) * boss + self.w * normal
-                running = max(running, growth)                  # more attack speed never loses under optimal play: a dip below the best found at a lower total is a failed search, not the answer
-                rows.append(dict(total=t, plan=opt[2], boss=boss, normal=normal, growth=growth, optimum=running, failed=growth < running - 1e-12))
-            # least-squares slope of ln(optimum) on ln((100 + x) / (100 + typed)) over the typed total (1 by definition) and the targets: the anchor's own luck is one point of seven, not the baseline of all
-            xs = [0.0] + [math.log((100.0 + r["total"]) / (100.0 + x0)) for r in rows]
-            ys = [0.0] + [math.log(r["optimum"]) if r["optimum"] > 0 else 0.0 for r in rows]
+            opt0, rows = self._measure(totals, pool, reference)
+            # a total at which the winning plan LOSES a stun (the companion's action grid is a knife-edge: its third Maelstrom is dropped, the fight ends early, -26 % of the boss) is not a sample of
+            # what more speed does: it is left out, and the grid grows upwards (each new total with a search of its own) until enough totals are valid or the cap is reached
+            while sum(1 for r in rows if not r["edge"]) < sp.min_valid and reached + sp.grow <= sp.cap + 1e-9:
+                reached += sp.grow
+                totals.append(x0 + reached)
+                starts.append(self._search(x0 + reached))
+                pool = list(dict.fromkeys(starts))
+                opt0, rows = self._measure(totals, pool, reference)
+            valid = [r for r in rows if not r["edge"]]
+            fallback = len(valid) < sp.min_valid
+            used = rows if fallback else valid                  # (cap reached with too few valid totals: every total counts, as before)
+            running = 1.0
+            for r in used:
+                running = max(running, r["growth"])             # more attack speed never loses under optimal play: a dip below the best found at a lower total is a failed search, not the answer
+                r["failed"] = r["growth"] < running - 1e-12
+                r["optimum"] = running
+            # least-squares slope of ln(optimum) on ln((100 + x) / (100 + typed)) over the typed total (1 by definition) and the used totals: the anchor's own luck is one point of several
+            xs = [0.0] + [math.log((100.0 + r["total"]) / (100.0 + x0)) for r in used]
+            ys = [0.0] + [math.log(r["optimum"]) if r["optimum"] > 0 else 0.0 for r in used]
             mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
             sxx = sum((x - mx) ** 2 for x in xs)
             k = max(0.0, sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx) if sxx > 0 else 0.0
             hit = self._fit_cache["k"] = (k, k)                 # both branches carry the blended exponent
-            self.info = dict(anchor=opt0, rows=rows, pool=pool, k=k)
+            anchor_lost, anchor_gained = self.stun_diff(opt0[4], reference) if opt0[4] is not None else ([], [])
+            self.info = dict(anchor=opt0, rows=rows, pool=pool, k=k, reached=reached, valid=len(valid), fallback=fallback, edge_totals=[r["total"] for r in rows if r["edge"]],
+                             gained_totals=[r["total"] for r in rows if r["gained"]], anchor_stuns=(anchor_lost, anchor_gained))
         return hit
 
     def _records(self, upto):

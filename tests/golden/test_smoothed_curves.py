@@ -57,10 +57,24 @@ class FakePlans:
     within ``reach`` points of ``g`` and loses 30 % of the boss branch elsewhere (a held cast outside a stun window), the exact replay plays it at ``replay`` of the optimum everywhere (a floor).
     ``dead`` = totals where EVERY plan fails (a search failure no start can fix).  ``counts`` tells how many searches / plays were made."""
 
-    def __init__(self, x0, k_true=0.45, reach=3.0, replay=0.97, dead=(), plans=None):
+    BASE_STUNS = ((("pack_stun_events", "Companion"), 1), (("pack_stun_events", "Player"), 1), (("stun_events", "Companion"), 2), (("stun_events", "Player"), 2))
+
+    def __init__(self, x0, k_true=0.45, reach=3.0, replay=0.97, dead=(), plans=None, lost=(), gained=(), lost_from=None, grid_ends=None):
         self.x0, self.k, self.reach, self.replay, self.dead = x0, k_true, reach, replay, tuple(dead)
         self.table = plans or {}
+        self.lost, self.gained, self.lost_from = tuple(lost), tuple(gained), lost_from       # totals at which EVERY plan loses / gains a stun; every total from ``lost_from`` on loses one
         self.counts = {"search": 0, "play": 0, "plain": 0}
+
+    def baseline_stuns(self):
+        return self.BASE_STUNS
+
+    def stuns(self, x):
+        out = dict(self.BASE_STUNS)
+        if any(abs(x - t) < 1e-6 for t in self.lost) or (self.lost_from is not None and x >= self.lost_from - 1e-6):
+            out[("stun_events", "Companion")] -= 1                                    # the companion's third Maelstrom is dropped
+        if any(abs(x - t) < 1e-6 for t in self.gained):
+            out[("stun_events", "Player")] += 1
+        return tuple(sorted(out.items()))
 
     def true(self, x):
         return (100.0 + x) ** self.k
@@ -83,14 +97,14 @@ class FakePlans:
         kind, g = plan[0][0]
         if plan in self.table:
             b, n = self.table[plan]
-            return (0.0, b * self.true(x), n * self.true(x))
+            return (0.0, b * self.true(x), n * self.true(x), self.stuns(x))
         if kind == "exact":
             f = self.replay
         elif any(abs(x - d) < 1e-6 for d in self.dead):
             f = 0.7
         else:
             f = 1.0 if abs(x - g) <= self.reach + 1e-9 else 0.7
-        return (0.0, f * self.true(x), self.true(x) * (1.0 if kind != "exact" else self.replay))
+        return (0.0, f * self.true(x), self.true(x) * (1.0 if kind != "exact" else self.replay), self.stuns(x))
 
     def plain(self, x):
         self.counts["plain"] += 1
@@ -157,6 +171,44 @@ def test_the_step_estimate_is_shared_and_deterministic():
     assert c._step_k() == ka                                                            # no randomness: a fresh store gives the same number
     d, _ = _step(spec=SM.Spec(SM.STEP, points=SM.SPECS["attack_speed"].points, extra=tuple(reversed(SM.SPECS["attack_speed"].extra))))
     assert abs(d._step_k()[0] - ka[0]) < 1e-12                                          # the order of the starts does not matter (equal scores: the baseline's plan first)
+
+
+def test_a_total_that_loses_a_stun_is_not_a_sample_and_is_left_out():
+    """Owner (2026-12-22): at some totals the faster speed drops the companion's third Maelstrom (the fight ends 2115 ms earlier, boss -26 %): a knife-edge of its action grid, not what more speed does.
+    Such a total is flagged ``edge`` and left out of the regression AND of the running maximum (it is not a failure to repair); the grid grows upwards, each new total with a search of its own, until
+    ``min_valid`` totals are valid or ``cap`` is reached."""
+    x0 = 68.0
+    # (a) one lost total in the middle: excluded, the other four are enough, the grid stays; its depressed value would have bent a repaired fit
+    sm, plans = _step(x0=x0, k_true=0.45, lost=(x0 + 12,), dead=(x0 + 12,))
+    kb, kn = sm._step_k()
+    info = sm.info
+    assert info["edge_totals"] == [x0 + 12] and info["valid"] == 4 and not info["fallback"] and info["reached"] == 30.0
+    rows = {r["total"] - x0: r for r in info["rows"]}
+    assert rows[12.0]["edge"] and rows[12.0]["lost"] == [("stun_events", "Companion")] and rows[12.0]["optimum"] is None and not rows[12.0]["failed"]
+    assert all(not rows[o]["edge"] and rows[o]["optimum"] >= 1.0 for o in (6.0, 18.0, 24.0, 30.0))
+    assert abs(kb / 0.45 - 1) < 0.05 and kb == kn
+    assert plans.counts["search"] == len(sm.spec.extra)                              # no extension: no extra search
+    # (b) two lost totals: three valid, below min_valid -> the grid grows to +36 (one more search, at +36) and stops there
+    sm, plans = _step(x0=x0, k_true=0.45, lost=(x0 + 12, x0 + 18))
+    kb, _ = sm._step_k()
+    info = sm.info
+    assert info["edge_totals"] == [x0 + 12, x0 + 18] and info["reached"] == 36.0 and info["valid"] == 4 and not info["fallback"]
+    assert [r["total"] - x0 for r in info["rows"]] == [6.0, 12.0, 18.0, 24.0, 30.0, 36.0]
+    assert plans.counts["search"] == len(sm.spec.extra) + 1 and abs(kb / 0.45 - 1) < 0.05
+    # (c) too few valid totals even at the cap: every total counts as before (the running maximum repairs), and info says so
+    sm, plans = _step(x0=x0, k_true=0.45, lost_from=x0 + 12)
+    sm._step_k()
+    info = sm.info
+    assert info["fallback"] and info["reached"] == sm.spec.cap == 48.0 and info["valid"] == 1                    # only +6 keeps its stun
+    assert [r["total"] - x0 for r in info["rows"]] == [6.0, 12.0, 18.0, 24.0, 30.0, 36.0, 42.0, 48.0]
+    assert all(r["optimum"] is not None and r["optimum"] >= 1.0 for r in info["rows"]) and sm._step_k()[0] > 0
+    # (d) a total that GAINS a stun is not excluded by this rule: it is reported
+    sm, plans = _step(x0=x0, k_true=0.45, gained=(x0 + 24,))
+    sm._step_k()
+    info = sm.info
+    assert info["gained_totals"] == [x0 + 24] and info["edge_totals"] == [] and info["valid"] == 5 and info["reached"] == 30.0
+    # (e) the typed total itself always counts, whatever its own stuns say
+    assert info["anchor_stuns"] == ([], [])
 
 
 def _smoother(values, typed, spec, w=0.0):
@@ -347,6 +399,35 @@ def test_the_timed_estimate_agrees_with_the_timeline_off_model_within_thirty_per
     avg = sensitivity._Base(dict(inp, timeline_mode="Average"), class_module=fp_mage)
     avg_row = sensitivity.stat_row(avg, "attack_speed", "Attack Speed", "dr150")
     assert 0.7 < row["units_per_1pct"] / avg_row["units_per_1pct"] < 1.3, (row["units_per_1pct"], avg_row["units_per_1pct"])
+
+
+def test_the_owner_breakthrough_profile_loses_the_companions_stun_at_77_and_80_and_keeps_it_at_71_74_86():
+    """Owner profile (fp_mage_owner_breakthrough_inputs.json, typed Attack Speed 68, Blaze Wizard): the baseline's rotation replayed exactly at 77 and 80 drops the companion's third Maelstrom
+    (39380 ms at 68), at 71, 74 and 86 it lands again.  The estimator flags the same totals ``edge``: 80 and 98 of its grid, with the grid grown to +36 to reach four valid totals."""
+    import json
+    from engine.common.placement import replay_exact
+    SM.clear_store()
+    raw = json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text())
+    base = sensitivity._Base(dict(raw), class_module=fp_mage)
+    runner = base.line_runner()
+    hold, pot = base.baseline_plan()
+    exact = (tuple(replay_exact(base.model)), pot)
+    ops = LP._PlanOps(runner, "attack_speed")
+    reference = dict(ops.baseline_stuns())
+    assert reference[("stun_events", "Companion")] == 2 and reference[("stun_events", "Player")] == 2
+    lost = {}
+    for x in (71.0, 74.0, 77.0, 80.0, 86.0):
+        sig = dict(ops.play(x, exact)[3])
+        lost[x] = [k for k, v in reference.items() if sig.get(k, 0) < v]
+    assert lost[71.0] == [] and lost[74.0] == [] and lost[86.0] == [], lost
+    assert lost[77.0] == [("stun_events", "Companion")] and lost[80.0] == [("stun_events", "Companion")], lost
+    sm = runner.smoother("attack_speed")
+    sm._step_k()
+    info = sm.info
+    flagged = [r["total"] for r in info["rows"] if r["edge"]]
+    assert 80.0 in flagged and 74.0 not in flagged and 86.0 not in flagged and all(r["lost"] == [("stun_events", "Companion")] for r in info["rows"] if r["edge"]), flagged
+    assert info["valid"] >= sm.spec.min_valid and not info["fallback"] and info["reached"] >= 36.0
+    assert 6.0 < sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")["units_per_1pct"] < 10.0      # (timeline-off: 7.08)
 
 
 def test_every_noisy_stat_curve_is_non_decreasing_where_it_must_be():
