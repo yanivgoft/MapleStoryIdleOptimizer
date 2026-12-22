@@ -209,15 +209,15 @@
   "wind_archer": [
     {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 141010, "name": "Breeze Arrow", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 141010, "group": 141010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 141030, "name": "Element Storm", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 141030, "group": 141030, "unlock": 15, "basic": false, "optional": false},
+    {"id": 141030, "name": "Storm Elemental", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 141030, "group": 141030, "unlock": 15, "basic": false, "optional": false},
     {"id": 142010, "name": "Gust Shot", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 142010, "group": 142010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 142020, "name": "Spiral Vortex", "events": [900], "duration": 1000, "cd": 19000, "mp": 50, "fixed": false, "job": 2, "levelId": 142020, "group": 142020, "unlock": 35, "basic": false, "optional": false},
-    {"id": 142030, "name": "Wind Walk Ground", "events": [0], "duration": 300, "cd": 6000, "mp": 10, "fixed": true, "job": 2, "levelId": 142030, "group": 142030, "unlock": 50, "basic": false, "optional": true},
-    {"id": 143010, "name": "Dance Of Frozen Wind", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 143010, "group": 143010, "unlock": 60, "basic": true, "optional": true},
-    {"id": 143020, "name": "Pin Point Pierce", "events": [400], "duration": 1100, "cd": 20000, "mp": 60, "fixed": false, "job": 3, "levelId": 143020, "group": 143020, "unlock": 63, "basic": false, "optional": false},
+    {"id": 142020, "name": "Spiraling Vortex", "events": [900], "duration": 1000, "cd": 19000, "mp": 50, "fixed": false, "job": 2, "levelId": 142020, "group": 142020, "unlock": 35, "basic": false, "optional": false},
+    {"id": 142030, "name": "Wind Walk", "events": [0], "duration": 300, "cd": 6000, "mp": 10, "fixed": true, "job": 2, "levelId": 142030, "group": 142030, "unlock": 50, "basic": false, "optional": true},
+    {"id": 143010, "name": "Sentient Arrow", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 143010, "group": 143010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 143020, "name": "Pinpoint Pierce", "events": [400], "duration": 1100, "cd": 20000, "mp": 60, "fixed": false, "job": 3, "levelId": 143020, "group": 143020, "unlock": 63, "basic": false, "optional": false},
     {"id": 143030, "name": "Emerald Flower", "events": [0], "duration": 900, "cd": 38000, "mp": 70, "fixed": false, "job": 3, "levelId": 143030, "group": 143030, "unlock": 69, "basic": false, "optional": false},
-    {"id": 144010, "name": "Fairy Turn", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 144010, "group": 144010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 144020, "name": "Song Of Sky", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 144020, "group": 144020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 144010, "name": "Fairy Spiral", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 144010, "group": 144010, "unlock": 100, "basic": true, "optional": true},
+    {"id": 144020, "name": "Song of Heaven", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 40000, "mp": 190, "fixed": false, "job": 4, "levelId": 144020, "group": 144020, "unlock": 103, "basic": false, "optional": false},
     {"id": 144030, "name": "Sharp Eyes", "events": [0], "duration": 600, "cd": 35000, "mp": 120, "fixed": false, "job": 4, "levelId": 144030, "group": 144030, "unlock": 115, "basic": false, "optional": false}
   ],
   "blaze_wizard": [

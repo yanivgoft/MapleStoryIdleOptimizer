@@ -77,10 +77,10 @@
     {"id": 813440, "name": "Dark Evasion", "events": [600], "duration": 700, "cd": 23000, "unlock": 4}
   ],
   "Wind Archer": [
-    {"id": 814410, "name": "Fairy Turn", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 814420, "name": "Spiral Vortex", "events": [900], "duration": 1000, "cd": 19000, "unlock": 1},
-    {"id": 814430, "name": "Pin Point Pierce", "events": [400], "duration": 1100, "cd": 18000, "unlock": 1},
-    {"id": 814440, "name": "Song Of Sky", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 25000, "unlock": 4}
+    {"id": 814410, "name": "Fairy Spiral", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 814420, "name": "Spiraling Vortex", "events": [900], "duration": 1000, "cd": 19000, "unlock": 1},
+    {"id": 814430, "name": "Pinpoint Pierce", "events": [400], "duration": 1100, "cd": 18000, "unlock": 1},
+    {"id": 814440, "name": "Song of Heaven", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 25000, "unlock": 4}
   ],
   "Blaze Wizard": [
     {"id": 815410, "name": "Orbital Flame4", "events": [0], "duration": 1000, "cd": 0, "unlock": 1},
