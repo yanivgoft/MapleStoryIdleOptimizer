@@ -672,3 +672,19 @@ def test_equipment_compare_takes_a_final_damage_line_of_a_necklace_2_piece(clien
     r = client.post(EQUIP, json=body)
     assert r.status_code == 200, r.text
     assert r.json()["delta_pct"] > 0
+
+
+def test_worth_now_is_the_gain_over_the_gear_without_the_lines_and_the_loss_is_of_todays_total():
+    """Owner report 2026-12-22: a 5 % Final Damage line read 4.76 %.  ``current_value_pct`` = what the lines add on top of the same gear without them (5.0), ``row_loss_pct`` /
+    ``line_loss_pct`` = what removing them takes off today's Total DPS (4.76); the EVs stay in % of today's Total."""
+    c = make_client()
+    gear = [{"slot": "face", "potential_type": "Bonus Potential", "rarity": "unique", "lines": [{"stat": "Final Damage %", "value": 5}]},
+            {"slot": "cape", "potential_type": "Potential", "rarity": "legendary", "lines": [{"stat": "Final Damage %", "value": 5}, {"stat": "Final Damage %", "value": 5}]}]
+    out = c.post(CUBES, json={**BT, "gear": gear, "only": ["face", "cape"]}).json()
+    rows = {(x["slot"], x["potential_type"]): x for x in out["rows"]}
+    face, cape = rows[("face", "Bonus Potential")], rows[("cape", "Potential")]
+    assert face["current_value_pct"] == pytest.approx(5.0, rel=1e-9) and face["row_loss_pct"] == pytest.approx(100 * (1 - 1 / 1.05), rel=1e-9)
+    assert face["line_loss_pct"][0] == pytest.approx(face["row_loss_pct"], rel=1e-12)
+    assert cape["current_value_pct"] == pytest.approx(100 * (1.05 * 1.05 - 1), rel=1e-9)
+    for r in (face, cape):
+        assert r["milestone_ev_pct"]["100"] == pytest.approx(r["milestone_ev"]["100"] / out["baseline_total"] * 100, rel=1e-12)

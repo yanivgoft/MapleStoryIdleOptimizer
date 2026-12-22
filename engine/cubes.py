@@ -7,7 +7,8 @@
 
 ``gear_rows``: list of ``{"slot", "potential_type", "rarity", "pity", "lines": [(stat, value) x 3]}`` (the PotentialCubes sheet; ``cubes.default_gear()``
 lists the 15 slots x {Potential, Bonus Potential} at normal / pity 0 / no lines).  Per row the result carries what the CSV does: ``current_value``
-(+ ``_pct``), ``smallest_n`` (first cube count with positive EV), ``n_for_50pct`` / ``n_for_75pct`` (cubes for that chance that AT LEAST ONE reroll beats
+(+ ``_pct``: lines mode = what the worn lines ADD to the same gear without them, in % of that base state's DPS - a 5 % Final Damage line reads 5 %; ``row_loss`` /
+``line_loss`` (+ ``_pct``) = what removing them takes off TODAY's Total DPS, 4.76 % for that line; the EVs below stay in % of the CURRENT Total DPS), ``smallest_n`` (first cube count with positive EV), ``n_for_50pct`` / ``n_for_75pct`` (cubes for that chance that AT LEAST ONE reroll beats
 the current value), ``milestone_ev`` / ``milestone_ev_pct`` (EV at the 24 cube counts ``CUBE_MILESTONES``), rows ordered like the CSV (Potential first,
 then Bonus Potential, each by ``smallest_n`` ascending, never-positive last).
 
@@ -972,7 +973,12 @@ def recommend(gear_rows, pricing, milestones=None, max_cubes=MAX_CUBES, backend=
                 for i, (stat, v) in enumerate(state["lines"])]
         row_loss = base * (1.0 - 1.0 / g_all) if base and g_all else 0.0
         ev = {n: trace[n] - cur for n in milestones}
-        row = dict(state, lines=[list(x) for x in state["lines"]], current_value=cur, current_value_pct=cur / base * 100 if base else 0.0,
+        if model.lines_mode:       # "worth now" = what the worn lines ADD to the same gear without them, in % of that base state's DPS (a 5 % Final Damage line reads 5 %, two of them 10.25 %)
+            scale = ebases.get("_scale") or base
+            cur_pct = cur / scale * 100 if scale else 0.0
+        else:                      # the workbook convention: % of the current Total DPS
+            cur_pct = cur / base * 100 if base else 0.0
+        row = dict(state, lines=[list(x) for x in state["lines"]], current_value=cur, current_value_pct=cur_pct,
                    smallest_n=model.smallest_n_positive(trace, cur), n_for_50pct=model.smallest_n_for_probability(prob_any, 0.5),
                    n_for_75pct=model.smallest_n_for_probability(prob_any, 0.75), milestone_ev=ev,
                    milestone_ev_pct={n: (v / base * 100 if base else 0.0) for n, v in ev.items()},
