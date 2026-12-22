@@ -83,10 +83,10 @@
     {"id": 814440, "name": "Song of Heaven", "events": [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400], "duration": 4000, "cd": 25000, "unlock": 4}
   ],
   "Blaze Wizard": [
-    {"id": 815410, "name": "Orbital Flame4", "events": [0], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 815420, "name": "Inferno Rise Lion", "events": [600], "duration": 800, "cd": 9000, "unlock": 1},
-    {"id": 815430, "name": "Maelstrom", "events": [400], "duration": 800, "cd": 16000, "unlock": 1},
-    {"id": 815440, "name": "Blazing Extinction Lion", "events": [1300], "duration": 1400, "cd": 12000, "unlock": 4}
+    {"id": 815410, "name": "Final Orbital Flame", "events": [0], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 815420, "name": "Towering Inferno (Lion)", "events": [600], "duration": 800, "cd": 9000, "unlock": 1},
+    {"id": 815430, "name": "Cinder Maelstrom", "events": [400], "duration": 800, "cd": 16000, "unlock": 1},
+    {"id": 815440, "name": "Blazing Extinction (Lion)", "events": [1300], "duration": 1400, "cd": 12000, "unlock": 4}
   ],
   "Dawn Warrior": [
     {"id": 816410, "name": "Celestial Vision3", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
