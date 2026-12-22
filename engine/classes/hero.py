@@ -235,6 +235,9 @@ class _Model(model_mod.ModelBase):
         # every attack rolls the chance once per enemy hit (the stacks refresh together, 10 s, never lost inside a fight); the attack / Synergy FD / Advanced Combo Def Pen are linear in the
         # stack count (average stacks), Enhanced Raging Blow's bonus beyond the free stacks is the average of max(0, n - free); boss / normal branches differ in rate: time-weighted
         combo_chance = (D.COMBO_CHANCE[0] + (D.COMBO_CHANCE[1] if unlocked("COMBO_SYNERGY") else 0)) / 100
+        if self.content.timeline:
+            from ..rotations.hero import chance
+            combo_chance = chance(level)
         combo_rate_b = actions_per_second * combo_chance
         combo_rate_n = combo_rate_b * (1 if self.monster_type == "pvp" else max(1, fight.cap_targets(6 + inp("basic_attack_target_increase"))))
         w_n = self.normal_weight

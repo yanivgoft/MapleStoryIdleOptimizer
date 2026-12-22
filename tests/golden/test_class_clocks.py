@@ -28,6 +28,14 @@ class Clocks(unittest.TestCase):
         self.assertEqual(s.bursts, [15400])
         self.assertEqual(s.stones, 2)
 
+    def test_combo(self):
+        from engine.data.timeline_rules import SOURCES
+        casts = run("hero", 118)
+        first = next(i for i,c in enumerate(casts) if c.skill == 14020)
+        self.assertGreaterEqual(sum(len(c.events) for c in casts[:first]
+                                    if c.basic or c.skill in SOURCES), 10)
+        self.assertFalse(any(c.skill == 14020 for c in run("hero", 106)))
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)

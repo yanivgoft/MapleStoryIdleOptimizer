@@ -1,7 +1,9 @@
 """Optional player state machines. Each candidate rotation owns its state."""
 from .buccaneer import Serpent
 
-RULES = {"buccaneer": Serpent}
+from .hero import Combo
+
+RULES = {"hero": Combo, "buccaneer": Serpent}
 
 
 def state_for(actions):

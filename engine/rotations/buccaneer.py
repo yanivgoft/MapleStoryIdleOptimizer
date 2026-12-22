@@ -8,7 +8,7 @@ class Serpent:
     def options(level, inputs):
         return {113030} if level >= 66 else set()
 
-    def __init__(self, level, cdr):
+    def __init__(self, level, cdr, *_):
         self.level = level
         self.stones = 5 if level >= 68 else 0
         self.next_hit = self.expiry = 0

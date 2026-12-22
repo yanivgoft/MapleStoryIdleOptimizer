@@ -313,7 +313,7 @@ def events_per_cast(job, key):
     return 1
 
 
-def player_actions(job, inputs):
+def player_actions(job, inputs, boss_ms=0):
     level = inputs["level"]
     mastered = class_cooldowns(job, int(level))
     from ..rotations import RULES
@@ -333,7 +333,7 @@ def player_actions(job, inputs):
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
         if row["id"] in gated:
-            row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0))
+            row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0, boss_ms, inputs.get("max_enemies_hit")))
         if row["id"] in player.STATE_VARIANTS:
             row = dict(row, variants=player.STATE_VARIANTS[row["id"]])
         if row["id"] in player.REQUIRES_STATE:
@@ -501,7 +501,7 @@ class Timeline:
         sens = inputs.get("_sens") or {}
         self.speed = (inputs.get("attack_speed") or 0) + sens.get("attack_speed_extra", 0)
         self.bdi = (inputs.get("buff_duration_increase_pct") or 0) + sens.get("bdi_extra", 0)
-        self.actions = apply_order(tuple(player_actions(job, inputs)), order_of(inputs.get("timeline_hold")))
+        self.actions = apply_order(tuple(player_actions(job, inputs, boss_ms)), order_of(inputs.get("timeline_hold")))
         self.shield_ms = ms((inputs.get("timeline_shield") or 0) * 1000)
         # Total MP as the preset page shows it (MP% already inside); 0 = not entered = unlimited.  Stat sweeps add to it through ``_sens["mp_extra"]``.
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
