@@ -56,8 +56,8 @@ def scheduled(row, motion, summon):
         if key in ("a1_1", "a1_2") and motion:
             from .impact import cosmic_contact
             start = round(1000 * summon)
-            return dict(row, impacts=sorted((cosmic_contact(motion, start + round(t * 1000)) - start) / 1000
-                                     for t in row["impacts"]))
+            contacts = (cosmic_contact(motion, start + round(t * 1000)) for t in row["impacts"])
+            return dict(row, impacts=sorted((hit-start)/1000 for hit in contacts if hit is not None))
     return row
 
 

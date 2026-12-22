@@ -60,7 +60,7 @@ def landed_time(key, skill, event, split, end, motion=None):
         at = cosmic_contact(motion, event)
     if reserved:
         at += int(motion.distance(event) * PER_METRE[skill] / 1000)
-    if at >= end or ((reserved or skill in TARGET_BOUND) and
+    if at is None or at >= end or ((reserved or skill in TARGET_BOUND) and
                      (event < split <= at or not retained(motion, event, at))):
         return None
     return at
@@ -85,8 +85,40 @@ def haze_contact(motion, event, end):
     return None
 
 
-def cosmic_contact(motion, event, reach=4500):
+def home(motion, event, reach):
+    """Travel at 12 mm/ms from a fixed launch point, turning only on target loss."""
+    start = event
+    x = motion.player(event)
+    while True:
+        pack = motion.tracks_pack(start)
+        target = motion.closest(start, x) if pack else None
+        if pack and target is None:
+            return None
+
+        def gap(at):
+            return (motion.position(target, at) if pack else motion.target(at)) - x
+
+        sign = 1 if gap(start) >= 0 else -1
+        lo, hi = start, start + (reach+11)//12
+        # The target's run speed is below projectile speed. Find the
+        # first contact or invalidation, whichever happens earlier.
+        while lo < hi:
+            mid = (lo + hi)//2
+            if (pack and not motion.live(target, mid)) or 12*(mid-start) >= min(reach, abs(gap(mid))):
+                hi = mid
+            else:
+                lo = mid+1
+        if not pack or motion.live(target, lo):
+            return lo
+        x += sign * 12 * (lo-start)
+        start = lo
+
+
+def cosmic_contact(motion, event, reach=4500, lifetime=3000):
     """First millisecond a 12 mm/ms homing projectile can reach its target."""
+    if getattr(motion, "slots", ()) or getattr(motion, "moves", ()):
+        hit = home(motion, event, reach)
+        return hit if hit is not None and hit < event + lifetime else None
     # rules.COSMIC_PROJECTILE follows SkillTarget. A later spawn cannot steal a live target.
     # Search each continuous segment separately because the boss gap can jump.
     split = getattr(motion, "split", 0)

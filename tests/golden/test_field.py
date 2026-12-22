@@ -56,5 +56,14 @@ class Field(unittest.TestCase):
         self.assertEqual(landed_time("MAGIC_CRASH",14040,0,0,1000,f.remove(0,100)), 900)
 
 
+    def test_retarget_preserves_flight(self):
+        from engine.common.impact import cosmic_contact
+        f = Motion(5000,0,0,0,farming=True).populate([(0,3000,1,0), (50,-1200,1,0)])
+        self.assertEqual(cosmic_contact(f,0),250)
+        self.assertEqual(cosmic_contact(f.remove(0,100),0),300)
+        self.assertIsNone(cosmic_contact(f.remove(0,40),0))
+        self.assertEqual(cosmic_contact(f.with_casts([]),0),250)
+
+
 if __name__ == "__main__":
     unittest.main()

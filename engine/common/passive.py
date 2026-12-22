@@ -169,8 +169,8 @@ def bat_contacts(model, t, split, end):
         for at, mass in launches:
             if at >= end:
                 continue
-            hit = cosmic_contact(t.motion, at, 6500) if t.motion else at
-            if hit < end and (not split or (branch == "boss") == (hit >= split)):
+            hit = cosmic_contact(t.motion, at, 6500, 99999999) if t.motion else at
+            if hit is not None and hit < end and (not split or (branch == "boss") == (hit >= split)):
                 hits.append((hit, mass))
         result[branch] = sorted(hits)
     return result
