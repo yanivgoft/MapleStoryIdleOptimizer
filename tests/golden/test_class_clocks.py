@@ -61,6 +61,11 @@ class Clocks(unittest.TestCase):
                 self.assertFalse(state.allows(None, c.start))
         self.assertGreater(len(state.spends), 1)
 
+    def test_mark_cap(self):
+        from engine.rotations.night_walker import ticks
+        self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),
+                         [(0, .5), (100, .25), (5100, .5)])
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)

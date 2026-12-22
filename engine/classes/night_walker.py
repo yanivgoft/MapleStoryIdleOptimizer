@@ -460,6 +460,9 @@ class _Model(model_mod.ModelBase):
         self.trigger_sources = sources
         marks = self.mark_model(sources)
         self.marks = marks
+        if self.content.timeline:
+            from ..rotations.night_walker import samples
+            self.trigger_samples = lambda clock, split, end: samples(self, clock, split, end, qs_targets, eff_duration(sd_dur))
         set_weaken(marks)
 
         # ---- Quintuple Star (basic attack) DPS ----
