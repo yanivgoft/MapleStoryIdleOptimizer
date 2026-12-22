@@ -43,3 +43,16 @@ Minimal example for testing the format
 The reconstructed opening put Bishop first by 0.95% over Wind Archer. Removing opening holds put Wind Archer first. Both fixed plans matched the table across all 16 slots. Replanning the player's actions for each companion put FP Mage first and Bishop third versus fourth on the baseline table. One recording cannot establish the actual ordering.
 
 The 75 s simulation with inferred opening holds produced 7.791 AB. The unoptimized recording reached 4.836 AB. A separate player-reported partial execution reached about 7 AB. The simulation pins initial holds, not every actual cast. These are different executions, so the gap cannot establish formula error or validate an optimum. At 20 s it was low by 0.052 AB and at 40 s high by 0.628 AB before summoning. Inspect the 20–35 and 60–70 s burst windows. Moving the first KO from 24 to 23.3 s still predicted 7.659 AB. Suppressing KO entirely contradicted the recording. Match actual player actions and preset stats before attributing any residual to KO or status damage. The potion sequence ran about two seconds early with correct 12 s spacing. Fourteen of sixteen MP threshold classifications agreed. No empirical per-skill shares or Peach result were available.
+
+## Measuring planner performance
+
+Run the same command in separate Python 3.11 processes on both revisions. Alternate revisions and compare the median of at least three runs with similar machine load.
+
+```sh
+PYTHONHASHSEED=0 python3 tests/benchmark_rotation.py tests/golden/fp_mage_owner_breakthrough_inputs.json --job fp_mage
+PYTHONHASHSEED=0 python3 tests/benchmark_rotation.py run.json --replan
+```
+
+The first command takes an inputs-only preset. The second reads a local validation record and frees the player’s holds, summon time and potion. Omit `--replan` to preserve recorded settings. The timer covers model construction including the planner. Peak memory includes the Python process and result serialization. Neither metric includes the web server or network.
+
+Compare `result_sha256` before interpreting timings. It covers the entire serialized model result, including action times and labels. A difference warrants a field-by-field check because even ordering or display changes can change the digest.
