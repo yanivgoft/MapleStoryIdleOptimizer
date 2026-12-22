@@ -615,3 +615,7 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-22 | blaze_wizard | snapshot | 08e4d09 | 13 | 13 | 8.249e-02 | engine-native snapshot: pins the engine, no independent source; Chapter Hunt MP now funds Lion Extinction and Inferno in their shared cooldown groups. Only 13 full MP thresholds changed. |
 | 2026-12-22 | dawn_warrior | snapshot | d5276ca | 2 | 85 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Reconcile skill timing with main stat value curves after rebase |
 | 2026-12-22 | blaze_wizard | snapshot | d5276ca | 2 | 85 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Reconcile skill timing with main stat value curves after rebase |
+| 2026-12-22 | wind_archer | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
+| 2026-12-22 | night_walker | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
+| 2026-12-22 | blaze_wizard | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
+| 2026-12-22 | dawn_warrior | snapshot | d755c39 | 20 | 20 | 0 | English third-job basic attack name only. No numeric changes. |
