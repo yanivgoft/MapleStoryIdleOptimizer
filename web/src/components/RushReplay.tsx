@@ -8,7 +8,7 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
   const last = Math.max(-1, ...data.deaths_ms.map(ms => ms ?? -1));
   return <details>
     <summary>Breakthrough · {data.killed} of {data.spawned} normal monsters defeated in the first 20 s (estimate)</summary>
-    <p>At boss spawn ({left(19000)} s left), {data.killed_at_spawn} defeated.
+    <p>At boss spawn ({left(data.spawn_ms)} s left), {data.killed_at_spawn} defeated.
       {data.killed === data.spawned && last >= 0 && <> All cleared with {left(last)} s left.</>}</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Basic target comparison">
       <table><thead><tr><th>After 20 s</th><th>Current</th><th>+1 basic target</th></tr></thead>
@@ -31,6 +31,17 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
             <td>{row.raw_damage > 0 ? percent(Math.max(0, 1 - row.useful_damage / row.raw_damage)) : "—"}</td></tr>)}</tbody>
       </table>
     </div>
+    <details>
+      <summary>Wave by wave · time left in seconds</summary>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Normal monster defeats">
+        <table><thead><tr><th>Spawn</th><th colSpan={3}>Defeat times or status at 20 s</th></tr></thead>
+          <tbody>{Array.from({length: Math.ceil(data.spawned / 3)}, (_, i) =>
+            <tr key={i}><th>{left(i * 1000)}</th>
+              {data.deaths_ms.slice(3 * i, 3 * i + 3).map((ms, j) =>
+                <td key={j}>{ms != null ? left(ms) : data.escaped_slots.includes(3 * i + j) ? "Exited" : "Moving"}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </details>
     <p>Assumes instant repositioning to hit the leading monster and nearby enemies until boss spawn.
       Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
     <p>This estimate is separate from Total DPS and stat pricing. It excludes untimed damage and companion effects without a hit schedule.

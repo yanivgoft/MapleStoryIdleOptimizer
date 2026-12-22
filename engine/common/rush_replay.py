@@ -50,7 +50,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0):
     by_time = defaultdict(list)
     for hit in attacks:
         by_time[hit.at].append(hit)
-    for at, positions_at in tracks.items():
+    for at in sorted(tracks):
+        positions_at = tracks[at]
         for x, i in positions_at:
             if x <= wall and remaining[i] > 0:
                 escaped.add(i)
@@ -63,14 +64,13 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0):
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
             if not live or cap <= 0:
                 continue
-            if at < SPAWN:
+            if at < SPAWN and hit.area:
                 # Face the incoming waves. A two-sided area can move into
                 # the pack while keeping the foremost enemy on its rear edge.
                 origin = live[0][0]
-                if hit.area:
-                    front, rear = hit.area
-                    if rear and front == rear:
-                        origin += min(rear, live[-1][0] - origin)
+                front, rear = hit.area
+                if rear and front == rear:
+                    origin += min(rear, live[-1][0] - origin)
             if hit.area:
                 front, rear = hit.area
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front]
@@ -84,7 +84,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0):
                     deaths[i] = at
     return dict(killed=sum(v == 0 for v in remaining), escaped=len(escaped),
                 killed_at_spawn=at_spawn, removed_fraction=1 - sum(remaining) / sum(hp),
-                deaths_ms=deaths, rows=dict(totals))
+                deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
 
 
 def report(model):
@@ -95,6 +95,7 @@ def report(model):
     hp = population(motion, stage)
     basic = model.DATA.DPS_ROW_ORDER[0]
     attacks, missing, fallback = [], [], []
+    actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     for key, (_, normal) in model.event_rows.items():
         if normal <= 0:
             continue
@@ -103,7 +104,7 @@ def report(model):
         cap = model.row_targets.get(key, 0)
         priced = model.fight.cap_targets(cap)
         if not weight or not priced:
-            missing.append(key)
+            missing.append(model.DATA.SKILL_NAMES[key])
             continue
         # Reverse the ledger's target multiplication and phase averaging.
         # Preserve the impact weights, including partial proc probability.
@@ -126,18 +127,19 @@ def report(model):
     def run(extra):
         return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra)
     current, plus = run(0), run(1)
-    def contacts(result):
-        return result["rows"].get(basic, [0, 0])[1]
+    basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []
     for key, (events, hits, useful, raw) in current.pop("rows").items():
         if key == ally:
             name = model.companion_choice + " (companion)"
+        elif key == basic:
+            name = actions.get(model.pack_samples[key][0], model.DATA.SKILL_NAMES[key])
         else:
-            name = model.early_basic.name if key == basic and model.early_basic else model.DATA.SKILL_NAMES[key]
+            name = model.DATA.SKILL_NAMES[key]
         rows.append(dict(key=key, name=name, events=events, hits=hits, mean_targets=hits / events,
                          useful_damage=useful, raw_damage=raw, hp_fraction=useful / sum(hp),
                          area_known=key not in fallback))
     return dict(**current, spawned=len(hp), rows=rows, omitted=missing,
-                basic_hits=next((r["hits"] for r in rows if r["key"] == basic), 0),
-                plus_one=dict(killed=plus["killed"], escaped=plus["escaped"], basic_hits=contacts(plus),
+                basic_hits=basic_hits, spawn_ms=SPAWN,
+                plus_one=dict(killed=plus["killed"], escaped=plus["escaped"], basic_hits=plus["rows"].get(basic, [0, 0])[1],
                               removed_fraction=plus["removed_fraction"]))
