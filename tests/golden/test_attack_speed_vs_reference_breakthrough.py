@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""ENGINE-ONLY: the analytic Attack Speed curve against the opt-in search-based reference on the owner's Breakthrough profile (2026-12-22; KNOWN_GAPS "Attack Speed: analytic stack of the AS-dependent rows").
+
+    python3 tests/golden/test_attack_speed_vs_reference_breakthrough.py        (also pytest-collectable; ~30 s: the reference runs six placement searches)
+"""
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE))
+import factor_mode  # noqa: E402
+
+FACTOR_MODE = factor_mode.pin("extended")
+from engine import line_pricing as LP, smoothing as SM  # noqa: E402
+import attack_speed_reference as REF  # noqa: E402
+
+
+def test_the_analytic_slope_agrees_with_the_searched_estimate_and_the_timeline_off_model_on_the_owner_breakthrough_profile():
+    """Owner profile (typed Attack Speed 68, Blaze Wizard): analytic 6.90, searched 7.37 (``STEP_REFERENCE``, 25 s), timeline-off 7.08 units (+1 line point per +1 % DPS).  Each within 25 % of the analytic one;
+    every carrier of the slope has a closed-form counterpart (nothing important is silently treated as AS independent)."""
+    an, ref, off, info = REF.crosscheck(REF.BT_PROFILE)
+    assert 0.75 < an / ref < 1.25 and 0.75 < an / off < 1.25, (an, ref, off)
+    for br in ("boss", "normal"):
+        assert sum(sh for _k, sh in info["branches"][br]["missing"]) < 0.05, info["branches"][br]["missing"]
+    boss = info["branches"]["boss"]
+    assert "companion" in {c[0] for c in boss["carriers"][:3]}                         # the companion block is one of the three biggest carriers (Breakthrough: 27.8 % of the boss branch)
+
+
+def test_the_reference_estimator_flags_the_owner_breakthrough_totals_that_lose_the_companions_stun_at_77_and_80_and_keeps_it_at_71_74_86():
+    """The opt-in search-based REFERENCE (``LineRunner.step_reference``; production uses the analytic stack).  Owner profile (fp_mage_owner_breakthrough_inputs.json, typed Attack Speed 68, Blaze Wizard): the baseline's rotation replayed exactly at 77 and 80 drops the companion's third Maelstrom
+    (39380 ms at 68), at 71, 74 and 86 it lands again.  The estimator flags the same totals ``edge``: 80 and 98 of its grid, with the grid grown to +36 to reach four valid totals."""
+    from engine.common.placement import replay_exact
+    raw, base = REF.owner(REF.BT_PROFILE)
+    runner = base.line_runner()
+    hold, pot = base.baseline_plan()
+    exact = (tuple(replay_exact(base.model)), pot)
+    ops = LP._PlanOps(runner, "attack_speed")
+    reference = dict(ops.baseline_stuns())
+    assert reference[("stun_events", "Companion")] == 2 and reference[("stun_events", "Player")] == 2
+    lost = {}
+    for x in (71.0, 74.0, 77.0, 80.0, 86.0):
+        sig = dict(ops.play(x, exact)[3])
+        lost[x] = [k for k, v in reference.items() if sig.get(k, 0) < v]
+    assert lost[71.0] == [] and lost[74.0] == [] and lost[86.0] == [], lost
+    assert lost[77.0] == [("stun_events", "Companion")] and lost[80.0] == [("stun_events", "Companion")], lost
+    sm = runner.step_reference()
+    sm._step_k()
+    info = sm.info
+    flagged = [r["total"] for r in info["rows"] if r["edge"]]
+    assert 80.0 in flagged and 74.0 not in flagged and 86.0 not in flagged and all(r["lost"] == [("stun_events", "Companion")] for r in info["rows"] if r["edge"]), flagged
+    assert info["valid"] >= sm.spec.min_valid and not info["fallback"] and info["reached"] >= 36.0
+    assert sm.spec is SM.STEP_REFERENCE and sm._step_k()[0] > 0
+
+
+def main():
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for fn in fns:
+        t = time.time()
+        fn()
+        print(f"ok: {fn.__name__} ({time.time() - t:.1f}s)", flush=True)
+    print(f"OK: {len(fns)} checks")
+
+
+if __name__ == "__main__":
+    main()

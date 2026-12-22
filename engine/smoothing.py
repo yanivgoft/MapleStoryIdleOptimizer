@@ -8,27 +8,26 @@ points of that curve, so one bad point made a line of 7 % read negative and the 
 ``StatSmoother`` replaces the raw model runs of those stats by a smooth, monotone curve built ONCE and shared by every consumer (cube lines, Equipment compare, the Stat values Attack Speed
 row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch (boss-only / normal-only DPS, blended by the time weight afterwards like every Sensitivity gain, CLAUDE.md bug 9):
 
-* ``STEP`` (Attack Speed, in a fight with a cast timeline): more attack speed can never lose under OPTIMAL play, so the curve is the growth of the OPTIMUM: the model played with the best placement
-  plan (hold + potion) FOUND AT each total.  Knot runs with the baseline's plan (the first version of this module, a robust fit through 21 knots) were wrong for it: the plan tuned for the typed speed is
-  not re-optimised at another one - a faster caster that is a few ms early at a cast floor fills the gap with a whole basic attack and every later cast, the boss's first stun with them, moves half a second -
-  so about half the Breakthrough boss knots lost 25 - 40 % and the fit read 12 line points per +1 % where the timeline-off model says 7.  The optimum at a total ``x`` is the best of several starts, chosen
-  by the placement objective OF THAT ``x`` (``(1-w) boss/boss_plain + w normal/normal_plain``, reference = the plain rotation at the same ``x``): the baseline's plan, its EXACT REPLAY (strict floors, see
-  ``timeline.Strict``: the floor candidate, a faster caster does what the slower one does), and the plans of the normal placement search at a grid of totals (``Spec.extra``: typed -6 .. +30 effective points in
-  steps of 6; light searches, without the Old Music Box refinement) all PLAYED at ``x`` - one search alone is unreliable (13 - 22 % below a nearby speed's plan at 5 of 12 speeds on the owner profile), a
-  warm start (``placement.climb_from``, ``Spec.climb``) is available but off: it climbs the placement objective, which trades the pack for the boss.  The SAME starts and effort at every total.  The
-  optimum is measured at the typed total and at ``Spec.points`` (typed +6 .. +30 effective points); the placement trades the boss against the pack, so only the time-weighted blend of the two branches
-  is a growth and both branches carry ONE exponent: the least-squares slope ``k >= 0`` of ``ln optimum`` on ``ln((100 + x) / (100 + typed))`` over those totals, where the optimum is the running maximum
-  (an optimum below the best found at a lower total is a failed search, never an answer - ``info["rows"][i]["failed"]``) - EDGE totals excepted (next paragraph); ``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k``.  A two-point step
-  (+20 / +30 line points) was tried first and measured too fragile (Breakthrough 7.5 .. 99, Enhancement Dungeon 21.7 line points per +1 % depending on one plan's luck); the slope over six totals is within
-  +-35 % of the timeline-off value on every timed content.
-  EDGE totals (owner, 2026-12-22): a total at which the winning plan has FEWER stun events than the baseline's own fight (``sensitivity.stun_signature``: ``stun_events`` / ``pack_stun_events``,
-  Player / Companion) is not a sample of what more speed does, it is a knife-edge of the companion's action grid: Breakthrough, Blaze Wizard, typed 68 - the companion's Maelstrom lands at 39380 ms
-  and the companion leaves at 39600; at 77 and 80 the third Maelstrom is dropped, the fight ends 2115 ms earlier, boss -26 % (the player's casts are identical; boss-phase extension 5.64 -> 3.52 s);
-  at 71, 74 and 86 it lands again.  Such a total is flagged ``edge`` and left out of the regression and of the running maximum (it is not a failure to repair); the grid grows by 6 points at a time,
-  each new total with a search of its own, until four totals are valid or +48 is reached (then every total counts again, the running maximum repairs, ``info["fallback"]``).  Typed total: always counts.
-  A total that GAINS a stun is not excluded (``info["gained_totals"]``).  The rule is generic: only fights with stuns can have an edge (World Boss has none).
-  The curve is a function of the EFFECTIVE Attack Speed (the total after diminishing returns): a line of ``a`` points added at ``t`` moves it by
-  ``a (1 - t/150)`` (a 7 line at 68: +3.83), removing a worn one by ``t - remove(t, a)`` (63.99: -4.01); ``LineRunner`` / ``CubeModel`` / ``equipment_exact`` / the Stat values row only ever hand it totals.
+* ``ANALYTIC`` (Attack Speed, in a fight with a cast timeline; owner, 2026-12-22): the value is DERIVED from the current optimised plan instead of searched.  Attack speed changes the number of
+  basic attacks (player AND companion) and the rate of every proc / artifact that depends on it, so the slope of each branch is the STACK of those effects over the rows of the typed plan's own fight:
+  ``slope_b = sum over rows r of share_r * eps_r`` - ``share_r`` = the row's DPS in the TIMELINE result's branch total (the companion block is one row), ``eps_r`` = the relative growth per EFFECTIVE Attack
+  Speed point of that row measured on the model's CLOSED-FORM rows (``timeline_mode`` Average: smooth by construction, procs and artifacts included), a finite difference typed -> typed + ``Spec.probe``
+  (8 points; +4 gives the same).  The Basic Attack row's ``eps`` is replaced by the timeline's own TIME BUDGET: the plan casts the same skills, only faster (they take ``T_s / rho``), and the basic attacks
+  fill what is left, so their count grows by ``(rho - 1) * T_fight / T_basic`` (``rho`` = actions per second at the probe / at the typed total, ``T_basic`` = the plan's basic cast count / actions per second;
+  owner profile, Breakthrough: 59 basics in a 42.1 s fight, 33.5 s of it basic attacks, so +1 effective point = +0.645 % basics where the rate alone gives +0.51 %; the basic row carries 21 % of the boss branch).  Rows without a closed-form counterpart contribute 0 and are listed in ``info``.  Each branch
+  gets its own exponent ``k_b = slope_b * (100 + typed)`` (``>= 0``): ``S_b(x) / S_b(typed) = ((100 + x) / (100 + typed)) ^ k_b``, the branches blended by the time weight afterwards like every gain (bug 9).
+  No placement search, no plays, no stun edge: one timeline result that already exists plus two closed-form runs (a few ms on FP Mage).  History (KNOWN_GAPS "Attack Speed: analytic stack of the
+  AS-dependent rows"): a robust fit through 21 knot runs of the baseline plan read 12.08 line points per +1 % in Breakthrough (the plan is not re-optimised at another speed: a faster caster fills a 5 ms gap
+  before a floor with a whole basic attack and the boss's first stun moves half a second); the optimum of six placement searches played at six totals read 7.37 (``STEP``, below) but cost 21 of 27 s and
+  depended on search luck (Breakthrough 4.3 .. 7.3 with different three-search pools, Enhancement Dungeon 21.7 for a two-step version); the analytic stack is 6.90 (timeline-off model 7.08).
+* ``STEP`` (the search-based estimator, ``STEP_REFERENCE``): kept ONLY as an opt-in REFERENCE for tests (``LineRunner.step_reference``; production never reaches it).  More attack speed can never lose under
+  OPTIMAL play, so the curve is the growth of the OPTIMUM: the model played with the best placement plan (hold + potion) FOUND AT each total, the best of the baseline's plan, its EXACT REPLAY (strict floors,
+  ``timeline.Strict``) and six light placement searches at typed -6 .. +30, all played at the typed total and at +6 .. +30 effective points and chosen by the placement objective of that total (reference = the
+  plain rotation there).  Both branches carry one exponent, the least-squares slope of ``ln`` of the running maximum of the blended growth on ``ln((100 + x) / (100 + typed))``.  EDGE totals - the winning
+  plan has FEWER stun events than the baseline's fight (the companion's action grid is a knife-edge: Breakthrough, typed 68, its third Maelstrom at 39380 ms is dropped at 77 and 80, the fight ends
+  2115 ms earlier, boss -26 %) - are not samples: left out of the regression and the running maximum, the grid grows by 6 points (a search each) until four totals are valid or +48 (``info["fallback"]``).
+  The curve is a function of the EFFECTIVE Attack Speed (the total after diminishing returns): a line of ``a`` points added at ``t`` moves it by ``a (1 - t/150)`` (a 7 line at 68: +3.83), removing a
+  worn one by ``t - remove(t, a)`` (63.99: -4.01); ``LineRunner`` / ``CubeModel`` / ``equipment_exact`` / the Stat values row only ever hand it totals.
 * ``RECORDS`` (Cooldown Decrease, Buff Duration, Max MP %, Companion Summoning Time, skill levels): a player with more of the stat can always play the plan of a player with less (hold
   casts back, spend less MP), so the response is the running maximum of the knots (the envelope: a search failure can only be a dip) interpolated linearly between the knots; flat past the
   last knot and below the first.  Skill levels keep the raw curve when its trend is negative (an MP-starved rotation: every level raises every MP cost, ``negative_ok``).  Every knot is one model
@@ -40,7 +39,7 @@ share it.  No randomness: the same character gives the same curve whatever the r
 import math
 from collections import OrderedDict
 
-STEP, RECORDS = "step", "records"
+STEP, RECORDS, ANALYTIC = "step", "records", "analytic"
 ENABLED = True                 # False = one raw model run per total everywhere (tests that compare the pricing with plain model runs; measurements)
 
 
@@ -49,17 +48,19 @@ class Spec:
     floored at 0), whether the knots keep the baseline potion, and whether a negative trend is real (skill levels of an MP-starved rotation).  ``STEP``: ``points`` = the totals (effective points
     above the typed one) whose OPTIMUM is measured, ``extra`` = the totals (effective points from the typed one, 0 = the baseline's own search) whose placement search is one start of every optimum,
     ``climb`` = a warm start (``placement.climb_from``) from the best start at every point; a total at which the winning plan LOSES a stun against the baseline is an ``edge`` (not a sample), so the
-    grid grows by ``grow`` points (each with a search of its own) until ``min_valid`` totals are valid or ``cap`` points above the typed total are reached (then every total counts, as before)."""
+    grid grows by ``grow`` points (each with a search of its own) until ``min_valid`` totals are valid or ``cap`` points above the typed total are reached (then every total counts, as before).
+    ``ANALYTIC``: ``probe`` = the effective points of the finite difference of the closed-form rows."""
 
-    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0):
+    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0, probe=8.0):
         self.method, self.below, self.above, self.step = method, float(below), float(above), float(step)
         self.fixed_potion, self.negative_ok = fixed_potion, negative_ok
         self.points, self.extra, self.climb = tuple(float(p) for p in points), tuple(float(e) for e in extra), climb
-        self.min_valid, self.cap, self.grow = int(min_valid), float(cap), float(grow)
+        self.min_valid, self.cap, self.grow, self.probe = int(min_valid), float(cap), float(grow), float(probe)
 
 
+STEP_REFERENCE = Spec(STEP, points=(6, 12, 18, 24, 30), extra=(-6, 6, 12, 18, 24, 30))     # the search-based estimator: opt-in, tests only (``LineRunner.step_reference``)
 SPECS = {
-    "attack_speed": Spec(STEP, points=(6, 12, 18, 24, 30), extra=(-6, 6, 12, 18, 24, 30)),
+    "attack_speed": Spec(ANALYTIC, probe=8),
     "skill_lvl_all": Spec(RECORDS, below=12, above=24, step=12, negative_ok=True),
     "skill_cooldown_decrease": Spec(RECORDS, below=6, above=4.5, step=1.5),
     "buff_duration_increase_pct": Spec(RECORDS, below=20, above=30, step=10),
@@ -136,6 +137,45 @@ class StatSmoother:
         return out
 
     # ---- the curves ----------------------------------------------------------------------------------------------------------------
+    # ---- ANALYTIC: the stack of the Attack-Speed-dependent rows of the typed plan --------------------------------------------------
+    def _analytic_k(self):
+        hit = self._fit_cache.get("k")
+        if hit is None:
+            ops, x0, dx = self._plans, self.typed, self.spec.probe
+
+            def counted(key, fn):
+                def run():
+                    self.knot_runs += 1
+                    return fn()
+                return self._memo(key, run)
+            tl = self._memo(("analytic", "timeline"), ops.timeline)                                          # the typed plan's own fight: rows per branch, its time budget
+            a0 = counted(("analytic", "closed", round(x0, 6)), lambda: ops.closed_form(x0))                  # the closed-form rows at the typed total and at the probe
+            a1 = counted(("analytic", "closed", round(x0 + dx, 6)), lambda: ops.closed_form(x0 + dx))
+            rho = a1["aps"] / a0["aps"] if a0["aps"] else 1.0
+            fight, basic = tl["fight_s"], tl["basic_s"]
+            eps_basic = (rho - 1.0) * (fight / basic) / dx if fight > 0 and basic > 0 else None            # the basic count grows by (rho - 1) T_fight / T_basic: the skills take 1 / rho of their time, basics fill the rest
+            ks, branches = {}, {}
+            for br in ("boss", "normal"):
+                total, rows = tl["branches"][br]
+                slope, carriers, missing = 0.0, [], []
+                for key, dps in rows.items():
+                    share = dps / total if total > 0 else 0.0
+                    if key == tl["basic_key"] and eps_basic is not None:
+                        eps = eps_basic
+                    elif a0["rows"][br].get(key, 0.0) > 0 and key in a1["rows"][br]:
+                        eps = (a1["rows"][br][key] / a0["rows"][br][key] - 1.0) / dx
+                    else:
+                        eps = 0.0
+                        if share > 0:
+                            missing.append((key, share))
+                    slope += share * eps
+                    carriers.append((key, share, eps, share * eps))
+                ks[br] = max(0.0, slope * (100.0 + x0))                                                        # S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k  ->  slope per effective point = k / (100 + typed)
+                branches[br] = dict(slope=slope, k=ks[br], carriers=sorted(carriers, key=lambda c: -abs(c[3])), missing=sorted(missing, key=lambda m: -m[1]))
+            hit = self._fit_cache["k"] = (ks["boss"], ks["normal"])
+            self.info = dict(method=ANALYTIC, k=hit, rho=rho, eps_basic=eps_basic, fight_s=fight, basic_s=basic, n_basic=tl.get("n_basic"), probe=dx, branches=branches, names=tl.get("names", {}))
+        return hit
+
     # ---- STEP: the growth of the optimum ----------------------------------------------------------------------------------------
     def targets(self):
         """The totals whose optimum is measured besides the typed one: ``spec.points`` effective points above it."""
@@ -281,11 +321,11 @@ class StatSmoother:
     def ratios(self, x):
         """``(boss ratio, normal ratio)`` of the smoothed response at the total ``x`` over the typed total's."""
         x = float(x)
-        if self.spec.method == STEP:
+        if self.spec.method in (STEP, ANALYTIC):
             if abs(x - self.typed) < 1e-9:
                 return 1.0, 1.0
             f = math.log((100.0 + max(x, 0.0)) / (100.0 + max(self.typed, 0.0)))
-            kb, kn = self._step_k()
+            kb, kn = self._step_k() if self.spec.method == STEP else self._analytic_k()
             return math.exp(kb * f), math.exp(kn * f)
         xs = self.xs
         if x <= xs[0]:

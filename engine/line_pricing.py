@@ -97,6 +97,7 @@ class LineRunner:
         self.smooth = smooth
         self._cache = {}
         self._smoothers = {}
+        self._references = {}
         self._anchor_value = None
         self.evaluations = 0                                    # model runs made through this runner (knots included)
 
@@ -113,16 +114,28 @@ class LineRunner:
         if spec is None or (key in SM.MP_KEYS and not _num(self.base.inputs.get("total_mp")) > 0):
             return None
         m = self.base.model
-        if spec.method == SM.STEP:
+        if spec.method in (SM.STEP, SM.ANALYTIC):
             if not getattr(m.content, "timeline", None):
                 return None                                       # no cast timeline = no placement to optimise: the curve is exact (Chapter Hunt, Average mode)
         elif not (getattr(m.content, "timeline", None) or getattr(m, "status_on", False)):
             return None                                           # a closed-form fight (Chapter Hunt, Average mode) has no cast alignment: its curves are exact and monotone as they are
         sm = self._smoothers.get(key)
         if sm is None:
-            plans = _PlanOps(self, key) if spec.method == SM.STEP else None
+            plans = _AnalyticOps(self, key) if spec.method == SM.ANALYTIC else None
             sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
                                                         floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
+        return sm
+
+    def step_reference(self, key="attack_speed"):
+        """The search-based Attack Speed estimator (``smoothing.STEP_REFERENCE``: placement searches played at several totals) as a ``StatSmoother`` of its own - an opt-in REFERENCE for tests and
+        measurements; no production path calls it (``smoother`` gives the analytic curve).  None without a cast timeline."""
+        from . import smoothing as SM
+        if not getattr(self.base.model.content, "timeline", None):
+            return None
+        sm = self._references.get(key)
+        if sm is None:
+            sm = self._references[key] = SM.StatSmoother(key, SM.STEP_REFERENCE, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, SM.STEP_REFERENCE), self._anchor,
+                                                         SM.store_for(self.base, key + "~step"), plans=_PlanOps(self, key))
         return sm
 
     def _knot_run(self, key, x, spec):
@@ -187,6 +200,51 @@ class LineRunner:
         (_t1, b1, n1), (_t0, b0, n0) = state, reference
         w = self.base.w
         return (1 - w) * (b1 / b0 if b0 else 1.0) + w * (n1 / n0 if n0 else 1.0)
+
+
+class _AnalyticOps:
+    """What ``smoothing.StatSmoother`` needs of the model for the ANALYTIC Attack Speed curve: the typed plan's own fight (the rows of the TIMELINE result per branch + its time budget) and the
+    CLOSED-FORM rows (``timeline_mode`` Average: smooth by construction) at a total of the stat, built with the same block-only terms (``_stat_sens``) as every other block."""
+
+    def __init__(self, runner, key):
+        self.runner, self.key = runner, key
+
+    @staticmethod
+    def _rows(res):
+        out = {}
+        for br, field in (("boss", "boss_dps"), ("normal", "normal_dps")):
+            rows = {s["key"]: s[field] for s in res["skills"]}
+            if res.get("companion"):
+                rows["companion"] = res["companion"][field]               # the companion's whole block is one row
+            out[br] = rows
+        return out
+
+    def timeline(self):
+        """The typed plan's fight: ``branches`` = {branch: (the branch's DPS, {row key: DPS})}, ``basic_key`` = the class's basic attack row (its first row), ``fight_s`` = the fight's length in the
+        timeline, ``basic_s`` = the time the plan spends on basic attacks (its basic cast count - the actions of the timeline flagged ``basic`` - over the actions per second)."""
+        base = self.runner.base
+        res = base.model.result()
+        info = res["timeline"]
+        rows = self._rows(res)
+        basic_ids = {a["id"] for a in base.model.content.timeline.actions if a.get("basic")}
+        n_basic = sum(count for skill, count in info["casts"].items() if skill in basic_ids)
+        aps = res["derived"]["actions_per_second"]
+        names = {s["key"]: s["name"] for s in res["skills"]}
+        names["companion"] = "Companion"
+        return dict(branches={"boss": (res["boss_dps"], rows["boss"]), "normal": (res["normal_dps"], rows["normal"])}, basic_key=res["skills"][0]["key"], fight_s=info["end_ms"] / 1000.0,
+                    basic_s=n_basic / aps if aps else 0.0, n_basic=n_basic, names=names)
+
+    def closed_form(self, x):
+        """``{"rows": {branch: {row key: DPS}}, "aps": actions per second}`` of the closed-form model with the stat at the total ``x``."""
+        base = self.runner.base
+        overrides, sens = self.runner._apply([(self.key, float(x))])
+        d = base._block_inputs(overrides, sens)
+        d.pop("timeline_hold", None)
+        d.pop("timeline_potion", None)
+        d["timeline_mode"] = "Average"
+        self.runner.evaluations += 1
+        res = base.module.model(d).result()
+        return dict(rows=self._rows(res), aps=res["derived"]["actions_per_second"])
 
 
 class _PlanOps:

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""ENGINE-ONLY: the smoothed responses of the noisy model-run stats (2026-12-22; KNOWN_GAPS "Cubes: smoothed curves, base-state value, track choice, shared work").
+"""ENGINE-ONLY: the smoothed responses of the noisy model-run stats (2026-12-22; KNOWN_GAPS "Cubes: smoothed curves, base-state value, track choice, shared work" and "Attack Speed: analytic stack of the AS-dependent rows").
 
 Owner report: the earrings read 7 % (they are worth over 10 %); their 7 % Attack Speed line was priced -2.9 % because DPS(attack speed) of a timed fight zig-zags (a failed plan costs the
-boss branch 25 - 40 %).  Pinned here: the combination kinds (diminishing returns) are exact inverses, the fit recovers a known response under failures, a records curve is monotone / lazy /
-independent of the query order, and on the real model the Attack Speed curve is monotone, deterministic and ONE function for the Stat values row, the cube lines and Equipment compare.
+boss branch 25 - 40 %).  Pinned here: the combination kinds (diminishing returns) are exact inverses, the Attack Speed curve is the ANALYTIC stack of the rows that depend on it (synthetic rows with
+hand numbers, the basic-attack time budget, the clamp, the missing rows; on the real model: monotone, deterministic, memoised, ONE function for the Stat values row, the cube lines and Equipment
+compare), the opt-in STEP reference (``LineRunner.step_reference``: recovers a known response under failures, edge totals) and a records curve is monotone / lazy / independent of the query
+order.  The comparison of the analytic curve with the searched reference and the timeline-off slope on the owner's profiles: ``test_attack_speed_vs_reference_breakthrough.py`` / ``_chapter_boss.py``.
 
     python3 tests/golden/test_smoothed_curves.py        (also pytest-collectable)
 """
@@ -22,6 +24,7 @@ FACTOR_MODE = factor_mode.pin("extended")
 from engine import cubes, equipment, line_pricing as LP, sensitivity, smoothing as SM  # noqa: E402
 from engine.classes import fp_mage  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
+import attack_speed_reference as REF  # noqa: E402
 
 
 def close(a, b, tol=1e-9):
@@ -53,7 +56,7 @@ def test_combination_kinds_are_exact_inverses_and_pin_the_diminishing_returns():
 
 # ---- the fit ---------------------------------------------------------------------------------------------------------------------------------------------------------
 class FakePlans:
-    """A synthetic placement landscape for the STEP estimator (no model): the true optimum grows as ``(100 + x) ^ k_true`` on both branches, a plan found by the search at speed ``g`` plays it perfectly
+    """A synthetic placement landscape for the STEP reference estimator (no model; opt-in, not production): the true optimum grows as ``(100 + x) ^ k_true`` on both branches, a plan found by the search at speed ``g`` plays it perfectly
     within ``reach`` points of ``g`` and loses 30 % of the boss branch elsewhere (a held cast outside a stun window), the exact replay plays it at ``replay`` of the optimum everywhere (a floor).
     ``dead`` = totals where EVERY plan fails (a search failure no start can fix).  ``counts`` tells how many searches / plays were made."""
 
@@ -113,7 +116,7 @@ class FakePlans:
 
 def _step(x0=68.0, w=0.4, plans=None, spec=None, store=None, **fake):
     plans = plans or FakePlans(x0, **fake)
-    spec = spec or SM.SPECS["attack_speed"]
+    spec = spec or SM.STEP_REFERENCE
     anchor = lambda: (1.0, plans.true(x0), plans.true(x0))
     sm = SM.StatSmoother("attack_speed", spec, x0, w, lambda x: (1.0, 1.0, 1.0), anchor, {} if store is None else store, plans=plans)
     return sm, plans
@@ -127,7 +130,7 @@ def test_the_step_estimator_recovers_the_growth_of_the_optimum_where_baseline_kn
         assert [r["failed"] for r in sm.info["rows"]] == [False] * len(sm.spec.points)
         assert plans.counts["search"] == len(sm.spec.extra)
     # the old fit played the BASELINE's plan at the other speeds: misaligned there (-30 % boss), a curve through those knots reads a fraction of the true slope
-    only_base = SM.Spec(SM.STEP, points=SM.SPECS["attack_speed"].points, extra=())
+    only_base = SM.Spec(SM.STEP, points=SM.STEP_REFERENCE.points, extra=())
     plans = FakePlans(68.0, replay=0.0)                                              # (no exact replay either: the baseline plan alone)
     sm, _ = _step(spec=only_base, plans=plans)
     assert sm._step_k()[0] < 0.1                                                      # baseline only: lower totals than the anchor's optimum -> clamped to 0, never negative
@@ -169,7 +172,7 @@ def test_the_step_estimate_is_shared_and_deterministic():
     assert (a.searches, a.knot_runs) != (0, 0) and (b.searches, b.knot_runs) == (0, 0)
     c, _ = _step()
     assert c._step_k() == ka                                                            # no randomness: a fresh store gives the same number
-    d, _ = _step(spec=SM.Spec(SM.STEP, points=SM.SPECS["attack_speed"].points, extra=tuple(reversed(SM.SPECS["attack_speed"].extra))))
+    d, _ = _step(spec=SM.Spec(SM.STEP, points=SM.STEP_REFERENCE.points, extra=tuple(reversed(SM.STEP_REFERENCE.extra))))
     assert abs(d._step_k()[0] - ka[0]) < 1e-12                                          # the order of the starts does not matter (equal scores: the baseline's plan first)
 
 
@@ -252,6 +255,117 @@ def test_negative_trend_is_kept_only_where_the_stat_allows_it():
     assert clamp.growth(20.0, 44.0) >= 1.0                                    # any other stat: a player never plays worse with more
 
 
+# ---- the ANALYTIC Attack Speed curve: synthetic rows ---------------------------------------------------------------------------------------------------------------
+class FakeAnalytic:
+    """The two operations of ``line_pricing._AnalyticOps`` on synthetic rows (no model): ``timeline()`` = the typed plan's fight (rows per branch with their DPS, the time budget) and
+    ``closed_form(x)`` = the closed-form rows at a total.  A closed-form row ``base (1 + m (x - 68) / 168)`` has the relative growth ``m / 168`` per effective point = ``m`` in k units
+    (``S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k``, slope = k / (100 + typed)); the actions per second grow with ``100 + x`` like the model's (``2 (100 + x) / 168``)."""
+
+    X0 = 68.0
+
+    def __init__(self, boss_m=None, normal_m=None, n_basic=40, fight_s=40.0, aps0=2.0, normal=None):
+        # (the timeline's rows per branch: {key: DPS}; the closed-form rows: {key: (base DPS, m)}, a key that is missing there has no closed-form counterpart)
+        self.boss = {"basic": 200.0, "a": 500.0, "buff": 100.0, "companion": 100.0, "proc": 100.0}
+        self.normal = normal if normal is not None else {"basic": 400.0, "a": 200.0, "companion": 200.0}
+        self.closed = {"boss": {"basic": (400.0, 1.0), "a": (300.0, 1.0), "buff": (80.0, 0.0), "companion": (90.0, 0.5)} if boss_m is None else boss_m,
+                       "normal": {"basic": (900.0, 1.0), "a": (150.0, 1.0), "companion": (120.0, 0.5)} if normal_m is None else normal_m}
+        self.n_basic, self.fight_s, self.aps0 = n_basic, fight_s, aps0
+        self.calls = []
+
+    def timeline(self):
+        self.calls.append("timeline")
+        basic_s = self.n_basic / self.aps0
+        names = {"basic": "Basic Attack", "a": "Skill A", "buff": "Buff", "companion": "Companion", "proc": "Proc"}
+        return dict(branches={"boss": (sum(self.boss.values()), dict(self.boss)), "normal": (sum(self.normal.values()), dict(self.normal))}, basic_key="basic", fight_s=self.fight_s,
+                    basic_s=basic_s, n_basic=self.n_basic, names=names)
+
+    def closed_form(self, x):
+        self.calls.append(("closed", round(x, 6)))
+        grow = lambda m: 1.0 + m * (x - self.X0) / 168.0
+        rows = {br: {k: base * grow(m) for k, (base, m) in rows.items()} for br, rows in self.closed.items()}
+        return dict(rows=rows, aps=self.aps0 * (100.0 + x) / 168.0)
+
+
+def _analytic(ops=None, w=0.0, store=None):
+    ops = ops or FakeAnalytic()
+    sm = SM.StatSmoother("attack_speed", SM.SPECS["attack_speed"], 68.0, w, lambda x: (1.0, 1.0, 1.0), lambda: (1.0, 1.0, 1.0), {} if store is None else store, plans=ops)
+    return sm, ops
+
+
+def test_the_analytic_slope_is_the_stack_of_the_rows_with_the_basic_attack_on_its_time_budget():
+    sm, ops = _analytic()
+    kb, kn = sm._analytic_k()
+    # boss: shares 0.2 basic / 0.5 A / 0.1 buff / 0.1 companion / 0.1 proc.  The basic row's time budget: T_fight / T_basic = 40 s / 20 s = 2 and rho - 1 = 8 / 168  ->  m = 2 (NOT the closed form's 1);
+    # A grows with the rate (m 1), the buff does not (0), the companion's block 0.5, the proc has no closed-form counterpart (0, listed)
+    close(kb, 0.2 * 2 + 0.5 * 1 + 0.1 * 0 + 0.1 * 0.5 + 0.1 * 0)
+    close(kb, 0.95)
+    close(kn, 0.5 * 2 + 0.25 * 1 + 0.25 * 0.5)                                       # the normal branch has its own shares: 1.375
+    info = sm.info
+    close(info["rho"], 176 / 168)
+    close(info["eps_basic"], 2 / 168)
+    assert info["n_basic"] == 40 and info["fight_s"] == 40.0 and info["basic_s"] == 20.0 and info["probe"] == 8.0
+    boss = info["branches"]["boss"]
+    assert [m[0] for m in boss["missing"]] == ["proc"]                                 # a row without a closed-form counterpart: eps 0, listed with its share
+    close(boss["missing"][0][1], 0.1)
+    assert info["branches"]["normal"]["missing"] == []
+    assert [c[0] for c in boss["carriers"]][:2] == ["a", "basic"]                       # biggest contribution first (share x eps)
+    close(sum(c[3] for c in boss["carriers"]), boss["slope"])
+    close(boss["slope"] * (100 + 68), kb)                                             # slope per effective point = k / (100 + typed)
+    assert ops.calls == ["timeline", ("closed", 68.0), ("closed", 76.0)]              # the typed plan's fight once, the two closed-form probes: no search, no play
+    rb, rn = sm.ratios(80.0)
+    close(rb, (180 / 168) ** kb)
+    close(rn, (180 / 168) ** kn)
+    assert sm.ratios(68.0) == (1.0, 1.0)
+    assert sm.ratios(60.0)[0] < 1.0 < sm.ratios(80.0)[0]
+
+
+def test_the_analytic_curve_blends_the_two_branches_by_the_time_weight_and_is_monotone():
+    for w in (0.0, 0.3, 1.0):
+        sm, _ = _analytic(w=w)
+        kb, kn = sm._analytic_k()
+        close(sm.growth(68.0, 80.0), (1 - w) * (180 / 168) ** kb + w * (180 / 168) ** kn)
+        xs = [max(0.0, 30.0 + 1.25 * i) for i in range(0, 70)]
+        g = [sm.growth(68.0, x) for x in xs]
+        assert all(b >= a - 1e-12 for a, b in zip(g, g[1:])) and min(g) > 0
+        close(sm.growth(68.0, 68.0), 1.0)
+
+
+def test_a_negative_stack_is_clamped_to_a_flat_curve_never_to_a_faster_cast_that_costs():
+    # every AS-dependent row of the closed form falls with the rate (a pathological fight) and the basic budget is off: the stacked slope is negative -> k = 0, S = 1 everywhere
+    ops = FakeAnalytic(boss_m={"basic": (400.0, -3.0), "a": (300.0, -4.0), "buff": (80.0, 0.0), "companion": (90.0, -1.0)}, n_basic=0)
+    sm, _ = _analytic(ops)
+    kb, kn = sm._analytic_k()
+    assert sm.info["eps_basic"] is None and sm.info["branches"]["boss"]["slope"] < 0
+    assert kb == 0.0 and sm.ratios(90.0)[0] == 1.0 and sm.ratios(50.0)[0] == 1.0       # (the boss's rows only: the normal branch keeps its positive stack)
+    assert kn > 0
+
+
+def test_without_a_basic_cast_the_basic_row_falls_back_to_its_closed_form_and_a_dead_branch_costs_nothing():
+    sm, _ = _analytic(FakeAnalytic(n_basic=0))
+    kb, _ = sm._analytic_k()
+    assert sm.info["eps_basic"] is None
+    close(kb, 0.2 * 1 + 0.5 * 1 + 0.1 * 0.5)                                         # the basic row's own closed-form growth (m 1)
+    ops = FakeAnalytic()
+    ops.normal = {}                                                                    # a content without a normal branch (boss only)
+    ops.closed["normal"] = {}
+    sm, _ = _analytic(ops)
+    kb2, kn2 = sm._analytic_k()
+    assert kn2 == 0.0 and kb2 > 0
+    close(sm.growth(68.0, 80.0), (180 / 168) ** kb2)
+
+
+def test_the_analytic_estimate_is_shared_deterministic_and_makes_no_search():
+    store = {}
+    a, opa = _analytic(store=store)
+    ka = a._analytic_k()
+    assert a.knot_runs == 2 and a.searches == 0 and len(opa.calls) == 3
+    b, opb = _analytic(store=store)                                                    # a second smoother of the same character: the memo has the timeline and both closed-form runs
+    assert b._analytic_k() == ka and opb.calls == [] and (b.knot_runs, b.searches) == (0, 0)
+    assert b.ratios(80.0) == a.ratios(80.0)
+    c, _ = _analytic()
+    assert c._analytic_k() == ka                                                       # no randomness: a fresh store gives the same bits
+
+
 # ---- the real model ---------------------------------------------------------------------------------------------------------------------------------------------------
 def _base(content="Breakthrough", **over):
     SM.clear_store()
@@ -263,7 +377,7 @@ def test_the_attack_speed_curve_is_monotone_deterministic_and_never_prices_a_fas
     inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
     runner = base.line_runner()
     sm = runner.smoother("attack_speed")
-    assert sm is not None and sm.spec.method == SM.STEP
+    assert sm is not None and sm.spec.method == SM.ANALYTIC
     typed = sm.typed
     grid = [max(0.0, typed - 30 + 1.25 * i) for i in range(0, 70)]
     g = [sm.growth(typed, x) for x in grid]
@@ -280,9 +394,9 @@ def test_the_attack_speed_curve_is_monotone_deterministic_and_never_prices_a_fas
     SM.clear_store()
     again = sensitivity._Base(dict(inp), class_module=fp_mage).line_runner().smoother("attack_speed")
     assert [again.growth(typed, x) for x in grid] == g                          # deterministic: a second build from scratch gives the same bits
-    assert first and again.knot_runs > 0 and again.searches == len(again.spec.extra)      # (a cleared store asks again; the placement searches themselves are memoised in the process)
+    assert first and again.knot_runs == 2 and again.searches == 0      # a cleared store asks again: the two closed-form probes (typed, typed + 8), no placement search, no play
     info = again.info
-    assert all(r["optimum"] >= 1.0 for r in info["rows"]) and info["k"] > 0
+    assert info["method"] == SM.ANALYTIC and info["k"][0] > 0 and info["k"][1] > 0 and info["probe"] == 8.0
 
 
 def test_stat_values_cube_lines_and_equipment_compare_read_the_same_attack_speed_curve():
@@ -380,54 +494,123 @@ def test_the_curve_is_linear_in_effective_attack_speed_and_a_line_moves_it_by_di
     close(68.0 - LP.remove("dr150", 68.0, 7.0), 4.013986013986014, 1e-12)
     inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
     sm = base.line_runner().smoother("attack_speed")
-    k = sm._step_k()[0]
-    typed = sm.typed
-    close(sm.growth(typed, LP.compose("dr150", typed, 7.0)), ((100 + typed + 3.8266666666666667) / (100 + typed)) ** k, 1e-12)
-    close(sm.growth(LP.remove("dr150", typed, 7.0), typed), ((100 + typed) / (100 + typed - 4.013986013986014)) ** k, 1e-12)
+    kb, kn = sm._analytic_k()
+    typed, w = sm.typed, sm.w
+
+    def blend(x0, x1):                                                           # the two branches' power laws, blended by the time weight (bug 9)
+        return (1 - w) * ((100 + x1) / (100 + x0)) ** kb + w * ((100 + x1) / (100 + x0)) ** kn
+    up, down = typed + 3.8266666666666667, typed - 4.013986013986014
+    close(sm.growth(typed, LP.compose("dr150", typed, 7.0)), blend(typed, up), 1e-12)
+    close(sm.growth(LP.remove("dr150", typed, 7.0), typed), blend(down, typed), 1e-12)
     # the Stat values unit: "+1 line point combined by DR per +1 % DPS" = 1 / (the % DPS of one line point's effective step)
     row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
     eff = 1 * (1 - typed / 150)
     assert row["units_per_1pct"] > 0 and abs(row["units_per_1pct"] * (row["pct_gain"] - 100) - 1) < 1e-9
-    pct_per_eff = ((100 + typed + 8 * eff) / (100 + typed)) ** k - 1
+    pct_per_eff = blend(typed, typed + 8 * eff) - 1
     assert 0.5 * pct_per_eff / 8 < (row["pct_gain"] - 100) / 100 < 2 * pct_per_eff / 8 + 1e-9
 
 
-def test_the_timed_estimate_agrees_with_the_timeline_off_model_within_thirty_percent():
-    """The timeline-off (Average) model has no placement to chaos: its closed-form slope is the sanity check of the timed estimate (never its source).  Owner profile: Breakthrough 7.5 / 7.08."""
-    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
-    row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
-    avg = sensitivity._Base(dict(inp, timeline_mode="Average"), class_module=fp_mage)
-    avg_row = sensitivity.stat_row(avg, "attack_speed", "Attack Speed", "dr150")
-    assert 0.7 < row["units_per_1pct"] / avg_row["units_per_1pct"] < 1.3, (row["units_per_1pct"], avg_row["units_per_1pct"])
-
-
-def test_the_owner_breakthrough_profile_loses_the_companions_stun_at_77_and_80_and_keeps_it_at_71_74_86():
-    """Owner profile (fp_mage_owner_breakthrough_inputs.json, typed Attack Speed 68, Blaze Wizard): the baseline's rotation replayed exactly at 77 and 80 drops the companion's third Maelstrom
-    (39380 ms at 68), at 71, 74 and 86 it lands again.  The estimator flags the same totals ``edge``: 80 and 98 of its grid, with the grid grown to +36 to reach four valid totals."""
-    import json
-    from engine.common.placement import replay_exact
-    SM.clear_store()
-    raw = json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text())
-    base = sensitivity._Base(dict(raw), class_module=fp_mage)
+def test_the_basic_attack_budget_is_the_typed_plans_own_count_over_its_actions_per_second():
+    """On the real model: ``n_basic`` = the casts of the timeline actions flagged ``basic`` in the typed plan's result, ``T_basic = n_basic / actions_per_second``, ``T_fight`` = the timeline's end,
+    and the basic row's eps = ``(rho - 1) (T_fight / T_basic) / probe`` (rho = the closed form's actions per second at typed + 8 over typed)."""
+    raw, base = REF.owner(REF.BT_PROFILE)
     runner = base.line_runner()
-    hold, pot = base.baseline_plan()
-    exact = (tuple(replay_exact(base.model)), pot)
-    ops = LP._PlanOps(runner, "attack_speed")
-    reference = dict(ops.baseline_stuns())
-    assert reference[("stun_events", "Companion")] == 2 and reference[("stun_events", "Player")] == 2
-    lost = {}
-    for x in (71.0, 74.0, 77.0, 80.0, 86.0):
-        sig = dict(ops.play(x, exact)[3])
-        lost[x] = [k for k, v in reference.items() if sig.get(k, 0) < v]
-    assert lost[71.0] == [] and lost[74.0] == [] and lost[86.0] == [], lost
-    assert lost[77.0] == [("stun_events", "Companion")] and lost[80.0] == [("stun_events", "Companion")], lost
     sm = runner.smoother("attack_speed")
-    sm._step_k()
+    sm._analytic_k()
+    res = base.model.result()
+    basic_ids = {a["id"] for a in base.model.content.timeline.actions if a.get("basic")}
+    n_basic = sum(c for skill, c in res["timeline"]["casts"].items() if skill in basic_ids)
+    aps = res["derived"]["actions_per_second"]
+    tl = LP._AnalyticOps(runner, "attack_speed").timeline()
+    assert n_basic > 20 and tl["n_basic"] == n_basic and tl["basic_key"] == res["skills"][0]["key"]
+    close(tl["basic_s"], n_basic / aps)
+    close(tl["fight_s"], res["timeline"]["end_ms"] / 1000.0)
     info = sm.info
-    flagged = [r["total"] for r in info["rows"] if r["edge"]]
-    assert 80.0 in flagged and 74.0 not in flagged and 86.0 not in flagged and all(r["lost"] == [("stun_events", "Companion")] for r in info["rows"] if r["edge"]), flagged
-    assert info["valid"] >= sm.spec.min_valid and not info["fallback"] and info["reached"] >= 36.0
-    assert 6.0 < sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")["units_per_1pct"] < 10.0      # (timeline-off: 7.08)
+    assert info["n_basic"] == n_basic and 0 < info["basic_s"] < info["fight_s"]
+    close(info["eps_basic"], (info["rho"] - 1.0) * (info["fight_s"] / info["basic_s"]) / info["probe"], 1e-12)
+    assert info["rho"] > 1.0 and info["eps_basic"] > (info["rho"] - 1.0) / info["probe"]            # more speed buys more basic casts than the rate alone: the other skills' casts leave the time to them
+    for br in ("boss", "normal"):                                                                     # the shares of a branch are its rows' DPS over the branch's total: they add up to 1 (companion = one row)
+        close(sum(c[1] for c in info["branches"][br]["carriers"]), 1.0, 1e-9)
+
+
+def test_a_second_base_of_the_same_character_reads_the_same_curve_without_a_single_model_run():
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    first = base.line_runner().smoother("attack_speed")
+    ratios = first.ratios(80.0)
+    assert first.knot_runs == 2
+    again = sensitivity._Base(dict(inp), class_module=fp_mage)
+    runner = again.line_runner()
+    second = runner.smoother("attack_speed")
+    assert second is not first and second.ratios(80.0) == ratios and (second.knot_runs, second.searches, runner.evaluations) == (0, 0, 0)
+
+
+def test_the_production_path_never_searches_plays_or_replays_a_plan_for_attack_speed():
+    inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
+    sens = sensitivity.run(fp_mage, dict(inp), which=["stats"])                       # (built before the guard: the base itself places the casts)
+    calls = []
+    saved = {n: getattr(sensitivity._Base, n) for n in ("search_plan", "climb_plan", "play_plan", "plain_branches", "baseline_stuns")}
+
+    def guard(name):
+        def stop(self, *a, **k):
+            calls.append(name)
+            raise AssertionError(name)
+        return stop
+    for n in saved:
+        setattr(sensitivity._Base, n, guard(n))
+    try:
+        SM.clear_store()
+        row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
+        pricing = cubes.pricing_from_sensitivity(sens, dict(inp), fp_mage)
+        model = cubes.CubeModel(pricing)
+        rows = [cubes._normalise_row(r) for r in cubes.default_gear()]
+        earrings = next(r for r in rows if r["slot"] == "earrings" and r["potential_type"] == "Potential")
+        g = model.lines_factor([("Attack Speed %", 7.0)], model.row_bases(earrings, rows))
+        out = LP.equipment_exact(fp_mage, inp, {"attack": 0, "lines": [("Attack Speed %", 7.0)]}, {}, equipment.STAT_TO_SWEEP_KEY, runner=LP.LineRunner(base))
+    finally:
+        for n, f in saved.items():
+            setattr(sensitivity._Base, n, f)
+    assert calls == [] and row["units_per_1pct"] > 0 and g >= 1.0 and out["current"]["pct"] >= 0
+
+
+def test_switched_off_the_attack_speed_pricing_is_one_exact_model_run_per_total():
+    inp, base = _base("World Boss", attack_speed=60)
+    typed = base.line_runner().typed("attack_speed")
+    old = SM.ENABLED
+    SM.ENABLED = False
+    try:
+        runner = LP.LineRunner(base)
+        assert runner.smoother("attack_speed") is None
+        assert runner.run({"attack_speed": typed + 9.0}) == LP.LineRunner(base, smooth=False).run({"attack_speed": typed + 9.0})
+    finally:
+        SM.ENABLED = old
+    assert LP.LineRunner(base).smoother("attack_speed").spec.method == SM.ANALYTIC
+
+
+def test_the_analytic_stack_reads_every_class_through_its_own_basic_row_and_companion():
+    """Data-driven (every class of ``engine.CLASSES``, Breakthrough with a companion): the basic attack row is the class's first row, the timeline has exactly one basic action and the plan casts it, every row of the
+    timeline result has a closed-form counterpart (nothing is silently AS independent), both exponents are finite and non-negative and the Stat values unit is positive."""
+    import importlib
+    import engine
+    for cid in engine.CLASSES:
+        module = importlib.import_module(f"engine.classes.{cid}")
+        SM.clear_store()
+        d = make_inputs(module, "Breakthrough", "late", True, **{"timeline_mode": "Timeline"})
+        d["typed_includes_artifacts"] = False
+        base = sensitivity._Base(dict(d), class_module=module)
+        row = sensitivity.stat_row(base, "attack_speed", "Attack Speed", "dr150")
+        sm = base.line_runner().smoother("attack_speed")
+        assert sm is not None and sm.spec.method == SM.ANALYTIC, cid
+        info = sm.info
+        res = base.model.result()
+        basic_ids = [a["id"] for a in base.model.content.timeline.actions if a.get("basic")]
+        assert len(basic_ids) == 1 and info["n_basic"] > 0 and info["basic_s"] > 0, (cid, basic_ids)
+        assert info["rho"] > 1.0 and info["eps_basic"] > 0, cid
+        assert all(math.isfinite(k) and k >= 0 for k in info["k"]) and max(info["k"]) > 0, (cid, info["k"])
+        assert info["branches"]["boss"]["carriers"][0][0] in {s["key"] for s in res["skills"]} | {"companion"}
+        assert any(c[0] == "companion" for c in info["branches"]["boss"]["carriers"]) == bool(res.get("companion")), cid
+        for br in ("boss", "normal"):
+            assert sum(sh for _k, sh in info["branches"][br]["missing"]) < 0.05, (cid, br, info["branches"][br]["missing"])
+        assert row["units_per_1pct"] > 0 and math.isfinite(row["units_per_1pct"]), cid
 
 
 def test_every_noisy_stat_curve_is_non_decreasing_where_it_must_be():

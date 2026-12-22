@@ -120,8 +120,9 @@ def test_cheap_rows_first_and_the_heavy_probes_last():
     costs = [plan["items"][p][x["index"]]["cost"] for p, k, x in ev if k == "row"]
     assert costs == sorted(costs), "rows are not in order of their estimated work"
     order = [x["key"] for p, k, x in ev if k == "row" and p == "stats"]
-    assert order[-1] == "attack_speed"                           # the re-planned probes
-    assert order.index("flat_attack") < order.index("skill_cooldown_decrease") < order.index("skill_lvl_4th") < order.index("mp_flat") < order.index("attack_speed")
+    assert order[-1] == "mp_flat"                                # the re-chosen probes (Attack Speed is no heavy probe any more: the analytic stack, two closed-form runs)
+    assert order.index("flat_attack") < order.index("skill_cooldown_decrease") < order.index("skill_lvl_4th") < order.index("mp_flat")
+    assert order.index("attack_speed") < order.index("skill_cooldown_decrease")
     firsts = [p for p, k, _x in ev if k == "row"][:10]
     assert set(firsts) == {"stats"}                              # the high-value rows of the page arrive first
     # the final tables keep today's order
