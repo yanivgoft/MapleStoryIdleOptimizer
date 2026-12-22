@@ -75,6 +75,16 @@ class StubSkill:
 
 
 class PureTests(unittest.TestCase):
+    def test_shared_grid_matches_independent_weights(self):
+        for arts in ([], [dict(key="candle", star=1)]):
+            model = fp_mage.model(dict(OWNER, artifacts=arts, timeline_hold=(), _probe=True))
+            curves = P._Curves(model, P.branch_totals(model))
+            for key in curves.unit:
+                grid = curves.curve(key)
+                self.assertEqual(grid, [curves.value(i * P.GRID_MS, key) for i in range(len(grid))])
+            if not arts:
+                self.assertLess(len(curves.weights), len(curves.unit))
+
     def test_chain_slides_to_the_middle_of_a_plateau(self):
         """Ifrit-like value: a flat top of 11 cells (a window with slack); without ``center`` the earliest moment wins, with it the middle."""
         V = [0.0] * 50

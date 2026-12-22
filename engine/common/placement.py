@@ -227,6 +227,9 @@ class _Curves:
             sn = sum(w for at, w in samples if not self.split or at < self.split)
             self.unit[key] = ((1 - nw) * boss / (sb * ref[0]) if sb and ref[0] else 0.0, nw * normal / (sn * ref[1]) if sn and ref[1] else 0.0)
         self.grid = {}
+        # Scope to one set of effects. Neutral and buffed searches have
+        # separate curves. Never reuse this grid during live buff shifts.
+        self.weights = {}
 
     def value(self, at, key):
         ub, un = self.unit[key]
@@ -235,7 +238,15 @@ class _Curves:
 
     def curve(self, key):
         if key not in self.grid:
-            self.grid[key] = [self.value(i * GRID_MS, key) for i in range(self.end // GRID_MS + 2)]
+            group = self.probe.get("weight_groups", {}).get(key, key)
+            if group not in self.weights:
+                weight = self.probe["weight"]
+                self.weights[group] = [weight(i * GRID_MS, key) for i in range(self.end // GRID_MS + 2)]
+            ub, un = self.unit[key]
+            split = self.split
+            self.grid[key] = [w * ((ub if i * GRID_MS >= split else 0.0)
+                                   + (un if not split or i * GRID_MS < split else 0.0))
+                              for i, w in enumerate(self.weights[group])]
         return self.grid[key]
 
     def at(self, key, ms):

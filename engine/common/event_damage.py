@@ -444,7 +444,10 @@ def project(model, inputs):
     model.impact_samples = impact_samples           # {row key: (samples, (boss, normal) DPS of the row)}: the model's own damage per impact (engine/rng_variance.py weights the chance artifacts' windows with it)
     if inputs.get("_probe"):
         from .timeline import PLAYERS
-        model.probe = dict(weight=weight_of, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, pack_stuns=pack_stuns, status=status, effects=t.effects,
+        # Only timed criticals and Candle distinguish rows in impact_weight.
+        # Keep Candle rows separate because their mastery buckets can differ.
+        groups = {row: row if candle else bool(critical and row == basic) for row in probe_rows}
+        model.probe = dict(weight=weight_of, weight_groups=groups, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, pack_stuns=pack_stuns, status=status, effects=t.effects,
                            names={s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}, equipped=set(model.art_effects.equipped),
                            horn=(horn.start, horn.stop) if horn else None, timers=tuple(n for n, v in (("hexagon", pre.hex_v), ("charm", pre.charm_val)) if v))
     model.pb_total = sum(b for b, _ in rows.values())
