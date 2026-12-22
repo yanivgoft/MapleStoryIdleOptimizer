@@ -135,15 +135,15 @@
     {"id": 91010, "name": "Lucky Seven", "events": [600], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 91010, "group": 91010, "unlock": 1, "basic": true, "optional": true},
     {"id": 91030, "name": "Dark Sight", "events": [0], "duration": 200, "cd": 25000, "mp": 30, "fixed": false, "job": 1, "levelId": 91030, "group": 91030, "unlock": 15, "basic": false, "optional": false},
     {"id": 92010, "name": "Shuriken Burst", "events": [600], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 92010, "group": 92010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 92020, "name": "Wind Talisman", "events": [600], "duration": 1000, "cd": 24000, "mp": 45, "fixed": false, "job": 2, "levelId": 92020, "group": 92020, "unlock": 35, "basic": false, "optional": false},
-    {"id": 92030, "name": "Shadow Rush", "events": [0], "duration": 300, "cd": 6000, "mp": 10, "fixed": true, "job": 2, "levelId": 92030, "group": 92030, "unlock": 50, "basic": false, "optional": true},
+    {"id": 92020, "name": "Gust Charm", "events": [600], "duration": 1000, "cd": 24000, "mp": 45, "fixed": false, "job": 2, "levelId": 92020, "group": 92020, "unlock": 35, "basic": false, "optional": false},
+    {"id": 92030, "name": "Shadow Surge", "events": [0], "duration": 300, "cd": 6000, "mp": 10, "fixed": true, "job": 2, "levelId": 92030, "group": 92030, "unlock": 50, "basic": false, "optional": true},
     {"id": 93010, "name": "Shuriken Challenge", "events": [600], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 93010, "group": 93010, "unlock": 60, "basic": true, "optional": true},
     {"id": 93020, "name": "Triple Throw", "events": [600], "duration": 1000, "cd": 13000, "mp": 55, "fixed": false, "job": 3, "levelId": 93020, "group": 93020, "unlock": 63, "basic": false, "optional": false},
     {"id": 93040, "name": "Dark Flare", "events": [600], "duration": 1000, "cd": 45000, "mp": 85, "fixed": false, "job": 3, "levelId": 93040, "group": 93040, "unlock": 69, "basic": false, "optional": false},
-    {"id": 94010, "name": "Show Down Challenge", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 94010, "group": 94010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 94020, "name": "Quadruple Throw", "events": [400], "duration": 900, "cd": 10000, "mp": 140, "fixed": false, "job": 4, "levelId": 94020, "group": 94020, "unlock": 103, "basic": false, "optional": false},
+    {"id": 94010, "name": "Showdown", "events": [500], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 94010, "group": 94010, "unlock": 100, "basic": true, "optional": true},
+    {"id": 94020, "name": "Quad Star", "events": [400], "duration": 900, "cd": 10000, "mp": 140, "fixed": false, "job": 4, "levelId": 94020, "group": 94020, "unlock": 103, "basic": false, "optional": false},
     {"id": 94030, "name": "Sudden Raid", "events": [700], "duration": 1300, "cd": 19000, "mp": 160, "fixed": false, "job": 4, "levelId": 94030, "group": 94030, "unlock": 105, "basic": false, "optional": false},
-    {"id": 94040, "name": "Purge Area", "events": [0], "duration": 600, "cd": 45000, "mp": 120, "fixed": false, "job": 4, "levelId": 94040, "group": 94040, "unlock": 110, "basic": false, "optional": false}
+    {"id": 94040, "name": "Frailty Curse", "events": [0], "duration": 600, "cd": 45000, "mp": 120, "fixed": false, "job": 4, "levelId": 94040, "group": 94040, "unlock": 110, "basic": false, "optional": false}
   ],
   "shadower": [
     {"id": 9000, "name": "Nimble Feet", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9000, "group": 9000, "unlock": 1, "basic": false, "optional": false},

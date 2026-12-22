@@ -48,10 +48,10 @@
     {"id": 808440, "name": "Snipe", "events": [500], "duration": 1000, "cd": 12000, "unlock": 4}
   ],
   "Night Lord": [
-    {"id": 809410, "name": "Show Down Challenge", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 809410, "name": "Showdown", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
     {"id": 809420, "name": "Sudden Raid", "events": [700], "duration": 1300, "cd": 11000, "unlock": 1},
-    {"id": 809430, "name": "Quadruple Throw", "events": [400], "duration": 900, "cd": 10000, "unlock": 1},
-    {"id": 809440, "name": "Purge Area", "events": [0], "duration": 600, "cd": 30000, "unlock": 4}
+    {"id": 809430, "name": "Quad Star", "events": [400], "duration": 900, "cd": 10000, "unlock": 1},
+    {"id": 809440, "name": "Frailty Curse", "events": [0], "duration": 600, "cd": 30000, "unlock": 4}
   ],
   "Shadower": [
     {"id": 810410, "name": "Cruel Stab", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
