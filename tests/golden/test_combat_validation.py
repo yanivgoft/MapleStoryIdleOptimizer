@@ -64,6 +64,11 @@ class Validation(unittest.TestCase):
         a,b,c = cv.meter_report(m, [(5,0),(60,1),(75,2)],1)
         self.assertEqual(a["low"],a["high"])
         self.assertLess(b["low"],b["high"])
+        self.assertEqual(a["interval"]["low"],a["low"])
+        self.assertAlmostEqual(c["interval"]["high"],c["high"]-b["low"])
+        self.assertEqual(c["interval"]["recorded"],1)
+        with self.assertRaises(ValueError):
+            cv.meter_report(m, [(-0.5,0)],1)
         self.assertAlmostEqual(c["high"]/(m.total_dps*75),1)
         r = cv.damage_report(m)
         self.assertAlmostEqual(sum(x["predicted_pct"] for x in r.values()),100)
@@ -76,7 +81,10 @@ class Validation(unittest.TestCase):
                       timeline_potion=80, total_mp=18602, buff_duration_increase_pct=23.5,
                       artifacts=[dict(key=k,star=0) for k in ("old_music_box","peach_tree")]),
                       observations={"peach":[[0,74999]]})
-        a = cv.validate(record)["artifacts"]
+        import json
+        record["inputs"]["timeline_hold"] = [(9000,0,2400)]
+        result = cv.validate(json.loads(json.dumps(record)))
+        a = json.loads(json.dumps(result, allow_nan=False))["artifacts"]
         self.assertEqual(a["music_box"]["duration_ms"],30875)
         self.assertEqual(a["peach"]["targets"],["DefenceUp"])
         self.assertAlmostEqual(a["peach"]["observed"][0]["expected_count"],1)

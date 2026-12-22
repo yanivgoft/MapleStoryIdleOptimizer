@@ -143,10 +143,10 @@ def meter_report(model, readings, unit):
     own = cr["own_boss_dps"] * duration
     result = []
     previous, meter = -1, 0
+    prior_player = 0
     for at, value in readings:
-        if not previous < at <= duration or value < meter:
+        if not (0 <= at <= duration and previous < at and value >= meter):
             raise ValueError("Supply increasing times in seconds and cumulative damage")
-        previous, meter = at, value
 
         def partial(a,b):
             return window(a,min(b,at)) if a < at else 0
@@ -157,7 +157,15 @@ def meter_report(model, readings, unit):
         projected = (window(0,at) + contribution)/unit
         lo = projected + (own/unit if at >= min(duration,stop) else 0)
         hi = projected + (own/unit if at > start else 0)
-        result.append(dict(seconds=at, recorded=value, low=lo, high=hi))
+        # A single direct-damage budget spans the summon. Subtracting two
+        # independently bounded cumulative readings could invent negative hits.
+        edge = min(duration, stop)
+        delta = projected - prior_player
+        interval = dict(recorded=value-meter,
+                        low=delta + (own/unit if previous <= start and at >= edge else 0),
+                        high=delta + (own/unit if previous < edge and at > start else 0))
+        result.append(dict(seconds=at, recorded=value, low=lo, high=hi, interval=interval))
+        previous, meter, prior_player = at, value, projected
     return result
 
 
@@ -167,7 +175,7 @@ def artifact_report(model, observations):
     out = {}
     if "music_box" in info:
         music = model.art_pre.music_box
-        starts = [s if isinstance(s, int) else s[0] for s in music.starts]
+        starts = list(music.starts)
         out["music_box"] = dict(info["music_box"], nominal_ms=starts, spread_ms=music.spread,
                                 visible=match_windows(starts, observations.get("music_box", [])))
     if "peach" in info:
