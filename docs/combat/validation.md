@@ -56,3 +56,12 @@ PYTHONHASHSEED=0 python3 tests/benchmark_rotation.py run.json --replan
 The first command takes an inputs-only preset. The second reads a local validation record and frees the player’s holds, summon time and potion. Omit `--replan` to preserve recorded settings. The timer covers model construction including the planner. Peak memory includes the Python process and result serialization. Neither metric includes the web server or network.
 
 Compare `result_sha256` before interpreting timings. It covers the entire serialized model result, including action times and labels. A difference warrants a field-by-field check because even ordering or display changes can change the digest.
+
+## Comparing feature costs across classes
+
+```sh
+PYTHONHASHSEED=0 python3 tests/benchmark_features.py
+PYTHONHASHSEED=0 python3 tests/benchmark_features.py bishop
+```
+
+The benchmark starts a fresh process per class. Each uses a synthetic level 150 World Boss preset with Bishop at level 2. It times just the stats section, an equipment swap, then both cube tracks on default empty gear in one request. The latter two can reuse character calculations. Times are in seconds. Compare each feature’s result digest and the count of stat builds between revisions. Worn lines, separate web requests and other content can yield different timings.
