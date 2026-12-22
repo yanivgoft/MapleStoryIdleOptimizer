@@ -23,7 +23,7 @@
 | 1 | [Shield depletion](docs/combat/replay.md) in timed chapters 31 and 44 | Validate tier HP, replacement on recast, simultaneous hits and actual depletion under different DPS. |
 | 9 | [Encounter clocks](docs/combat/encounters.md) from stage geometry and observed KO starts | Capture interruptions, early wall times and actual KO starts. |
 | 13 | Size-adjusted basic attack reach for 554 rush assignments | Check player movement, vertical alignment and individual skill reach against recordings. |
-| 15 | [Old Music Box](docs/combat/replay.md) with Buff Duration Increase on scheduled boss debuffs | Validate which attacks can be dodged, random cleanse outcomes with multiple debuffs and actual cast times against recordings. |
+| 15 | [Old Music Box](docs/combat/replay.md) with Buff Duration Increase on scheduled boss debuffs | Validate which attacks can be dodged, random cleanse outcomes with multiple debuffs and actual cast times against recordings. Contacts (and the World Boss first cast, 8-10.9 s) are taken at their nominal average times, and every ready contact is taken (owner, 2026-12-22). |
 
 ## Inputs and overrides
 
