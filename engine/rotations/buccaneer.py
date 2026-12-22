@@ -54,6 +54,7 @@ def replay(clock, level, cdr=0):
 def samples(state, rates, level, clock, split, end):
     from . import both
     from ..common.passive import rage_hits
+    from ..common.movement import in_area
     rows = {}
     for key, hits, delay in (("SEA_SERPENT_BURST", state.bursts, 400),
                               ("SERPENT_ASSAULT", state.assaults, 0)):
@@ -65,6 +66,6 @@ def samples(state, rates, level, clock, split, end):
         # One projectile slot. A new creation supersedes its predecessor.
         starts = [hit + 500 for hit in rage if state.active(hit)]
         ticks = [a + tick for a, b in zip(starts, starts[1:] + [end])
-                 for tick in range(1000, 5001, 1000) if a + tick < b]
+                 for tick in range(1000, 5001, 1000) if a + tick < b and in_area(clock.motion, 114090, a, a+tick)]
         rows[key] = both(rates[key], ((at, 1.) for at in ticks))
     return rows

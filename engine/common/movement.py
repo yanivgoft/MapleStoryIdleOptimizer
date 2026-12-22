@@ -1,7 +1,7 @@
 """Estimated horizontal target distance at release, independent of cast clocks."""
 from dataclasses import dataclass, replace
 from functools import cached_property
-from ..data.dashes import DASHES
+from ..data.dashes import DASHES, AREAS
 from ..data.lanes import INDEX, LAYOUTS
 
 from .factors import legacy_clamp_enabled
@@ -213,3 +213,16 @@ def estimate(content, actions, split, stuns, pack_stuns):
         normal = min((c[1] for c in camps), key=abs)
     return Motion(reach, split, normal or 0, signed if signed is not None else normal or boss or 0,
                   bounds=bounds or (), farming=boss is None).populate(camps)
+
+
+def in_area(motion, skill, start, at):
+    """Use field-space tests only for known moving lanes."""
+    if not getattr(motion, "waves", ()) or skill not in AREAS:
+        return True
+    front, back, offset, speed, follow = AREAS[skill]
+    origin = motion.player(at if follow else start)
+    if follow or (not offset and not speed and front == back):
+        return motion.overlaps(at, origin, front, back)
+    sign = 1 if motion.target(start) >= origin else -1
+    center = origin + sign * (offset + speed * (at-start)/1000)
+    return motion.overlaps(at, center, front, back, sign)

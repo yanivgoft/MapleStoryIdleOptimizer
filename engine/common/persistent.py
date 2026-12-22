@@ -1,4 +1,5 @@
 """Persistent player effects. All times are battle milliseconds."""
+from .movement import in_area
 from .impact import retained
 from collections import defaultdict
 
@@ -51,7 +52,8 @@ def persistent_hits(model, actions, events, split, end):
             if group == "mist" and model.unlocked(eruption["row"]) and duration >= eruption["fire_ms"] and getattr(model, "monster_type", "") != "pvp":      # (PvP: no explosions, the class model's own rule)
                 fire = start + eruption["fire_ms"]
                 reserve = eruption["reserve_ms"]
-                if fire + reserve < end and not fire < split <= fire + reserve:
+                if (fire + reserve < end and not fire < split <= fire + reserve
+                        and in_area(motion, actions[key]["id"], start, fire) and retained(motion, fire, fire+reserve)):
                     result[eruption["row"]].append(fire + reserve)
             if key == rules.TURRET:
                 # 73041 queues 100 ms/m at the projectile. Approximate its
@@ -64,7 +66,9 @@ def persistent_hits(model, actions, events, split, end):
                 continue
             delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
-                if group == "mist" and getattr(motion, "waves", ()) and not motion.overlaps(hit, motion.player(start), 2700):
+                if key != "FLAME_HAZE_DOT" and not in_area(motion, actions[key]["id"], start, hit-delay):
+                    continue
+                if delay and not retained(motion, hit-delay, hit):
                     continue
                 if key == rules.TARGET_BOUND_DOT and (start < split <= hit or not retained(motion, start, hit)):
                     continue

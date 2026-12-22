@@ -91,5 +91,17 @@ class Field(unittest.TestCase):
             self.assertEqual(f.distance(c.events[0]),4000)
 
 
+    def test_projectile_area_anchors(self):
+        from engine.common.movement import in_area
+        f = Motion(6000,10000,0,0,waves=((0,4000,1000),)).populate([(0,4000,1,0)])
+        self.assertFalse(in_area(f,53020,0,1000))
+        self.assertTrue(in_area(f,53020,0,2000))
+        self.assertTrue(in_area(f,154020,0,500))
+        self.assertTrue(in_area(f,154020,0,3000))  # exactly 3500 mm
+        self.assertFalse(in_area(f,154020,0,3001))
+        self.assertTrue(in_area(f,114090,0,1000))
+        self.assertFalse(in_area(f,114090,0,4000))
+
+
 if __name__ == "__main__":
     unittest.main()

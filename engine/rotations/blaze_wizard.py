@@ -19,6 +19,7 @@ class Spirit:
 
 def samples(clock, rates, skills):
     from . import both
+    from ..common.movement import in_area
     hits = {key: [] for key in rates}
     for c in clock.casts:
         for key in SOURCES.get(c.skill, "").split():
@@ -33,5 +34,6 @@ def samples(clock, rates, skills):
                     offsets = range(200, 200 + 100 * int(s["hits"] / 2), 100)
                 else:
                     offsets = (0,)
-                hits[key].extend((at + delta, 1.) for delta in offsets)
+                hits[key].extend((at + delta, 1.) for delta in offsets
+                                 if in_area(clock.motion, c.skill, at, at+delta))
     return {key: both(rates[key], events) for key, events in hits.items()}
