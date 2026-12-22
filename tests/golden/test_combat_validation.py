@@ -33,5 +33,14 @@ class Validation(unittest.TestCase):
             cv.match_windows([10], [[1,10],[10,20]])
 
 
+    def test_knockdown_is_not_a_stun(self):
+        from types import SimpleNamespace
+        model = SimpleNamespace(event_info={"down_windows":[(24,34),(59,69)], "stun_events":[]})
+        report = cv.control_report(model, {"down_starts":[[23500,24000]],"stuns":{"Player":[[23000,25000]]}})
+        self.assertEqual(report["down_starts"][0]["matched_ms"],24000)
+        self.assertIsNone(report["stuns"]["Player"][0]["matched_ms"])
+        self.assertEqual(report["down_periods_ms"],[35000])
+
+
 if __name__ == "__main__":
     unittest.main()

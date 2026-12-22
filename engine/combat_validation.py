@@ -75,3 +75,17 @@ def match_windows(times, windows):
         end = hi
         result.append(dict(window_ms=[lo, hi], matched_ms=next((t for t in times if lo <= t <= hi), None)))
     return result
+
+
+def control_report(model, observations):
+    """Compare battle times. Keep ordinary stuns separate from scripted KO."""
+    info = model.event_info
+    downs = [[round(a*1000), round(b*1000)] for a,b in info["down_windows"]]
+    stuns = info["stun_events"]
+    times = [a for a,_ in downs]
+    return dict(down_ms=downs, stun_events=stuns,
+                down_periods_ms=[b-a for a,b in zip(times, times[1:])],
+                down_starts=match_windows(times, observations.get("down_starts", [])),
+                down_ends=match_windows([b for _,b in downs], observations.get("down_ends", [])),
+                stuns={actor: match_windows([at for who,at,_,_ in stuns if who == actor], windows)
+                       for actor,windows in observations.get("stuns", {}).items()})
