@@ -7,8 +7,12 @@ from pprint import pformat
 
 root = Path(sys.argv[1])
 maps = json.loads((root / "work/allmaps").read_text())
+dungeons = json.loads((root / "work/rows/Dungeon").read_text())
+excluded = {(d["ChapterIndex"], d["DungeonIndex"], int(bool(d.get("IsTrial"))))
+            for d in dungeons if any(flag in d.get("DungeonFlag", "") for flag in
+                                    ("TopViewMode", "CannotDashToSamePlatform"))}
 levels = {(d["ChapterIndex"], d["DungeonIndex"], int(bool(d.get("IsTrial")))): d["MapDefineFileName"]
-          for d in json.loads((root / "work/rows/Dungeon").read_text()) if "MapDefineFileName" in d}
+          for d in dungeons if "MapDefineFileName" in d}
 
 
 def xy(s):
@@ -53,7 +57,7 @@ with (root / "outputs/Balance/monster-content.csv").open() as stream:
         key = ch, 0 if not trial and boss and ch <= 50 else stage, trial
         gap = xy(camp["Position"])[0] - xy(level["StartingPoints"][0]["Position"])[0]
         if key not in lanes:
-            lanes[key] = bounds(level)
+            lanes[key] = None if (ch, stage, trial) in excluded else bounds(level)
         if boss:
             if key not in bosses or abs(gap) < abs(bosses[key]):
                 bosses[key] = gap

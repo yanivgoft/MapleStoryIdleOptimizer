@@ -110,5 +110,20 @@ class Field(unittest.TestCase):
         self.assertIsNone(Motion(6000,0,0,7001).turret_contact(0,1000))
 
 
+    def test_horizontal_map_coverage(self):
+        from engine.data.lanes import INDEX, LAYOUTS
+        from engine.data.movement import RUSH, WAVES
+        equipment = [LAYOUTS[v] for k,v in INDEX.items() if k[0] == 1002]
+        self.assertEqual(len(equipment),160)
+        self.assertTrue(all(limits is None for limits,_,_ in equipment))
+        for stage, schedule in RUSH.items():
+            limits, _, camps = LAYOUTS[INDEX[stage + (1,)]]
+            speeds = {(t,x) for t,x,_ in WAVES[schedule]}
+            self.assertTrue(all((t,x) in speeds for t,x,_,_ in camps))
+            if limits:
+                self.assertLessEqual(limits[0],0)
+                self.assertGreaterEqual(limits[1],0)
+
+
 if __name__ == "__main__":
     unittest.main()
