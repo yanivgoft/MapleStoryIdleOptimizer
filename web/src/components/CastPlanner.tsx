@@ -11,19 +11,22 @@ export function CastPlanner(props: Props) {
   // The game shows a COUNTDOWN: every point in time below is the time left on it (the fight length minus the time since the start); lengths of stuns / windows stay as they are.
   const end = t?.end_ms ?? 0;
   const left = (ms: number) => seconds(Math.max(0, end - ms));
-  const names = [...(kits[props.classId] ?? []), ...(allies[String(props.inputs.companion_choice)] ?? [])];
+  const kit = kits[props.classId] ?? [];
+  const names = new Map([...kit, ...(allies[String(props.inputs.companion_choice)] ?? [])].map(s => [s.id, s.name]));
+  const label = (id: number, fallback: string) => names.get(id) ?? fallback;
   const rows = t ? [
     ...t.player_events.map(([id, at, events]) => ({id, at, events, actor: "Player"})),
     ...(t.ally_impacts ?? []).map(([id, at]) => ({id, at, events: [at], actor: "Companion"})),
   ].sort((a, b) => a.at - b.at) : [];
   // Which skills the plan lets you leave on auto and which need the manual setting: a skill whose cast is held (or put in a set order) is manual, the rest fire as soon as they are ready.
-  const manualBy = new Map<number, {name: string; how: string[]}>();
-  const addManual = (id: number, name: string, how: string) => manualBy.set(id, {name, how: [...(manualBy.get(id)?.how ?? []), how]});
-  (t?.placement ?? []).forEach(p => addManual(p.skill, p.name, `cast ${p.cast} at ${left(p.start_ms)} s left`));
-  (t?.cast_order ?? []).forEach((c, i) => addManual(c.skill, c.name, `number ${i + 1} in the order above`));
-  const manual = [...manualBy.values()];
+  // Different cast IDs can use the same skill button (e.g. Snipe).
+  const manualBy = new Map<string, string[]>();
+  const addManual = (name: string, how: string) => manualBy.set(name, [...(manualBy.get(name) ?? []), how]);
+  (t?.placement ?? []).forEach(p => addManual(label(p.skill, p.name), `cast ${p.cast} at ${left(p.start_ms)} s left`));
+  (t?.cast_order ?? []).forEach((c, i) => addManual(label(c.skill, c.name), `number ${i + 1} in the order above`));
+  const manual = Array.from(manualBy, ([name, how]) => ({name, how}));
   const used = new Set((t?.player_events ?? []).map(e => e[0]));
-  const auto = (kits[props.classId] ?? []).filter(k => !k.basic && used.has(k.id) && !manualBy.has(k.id)).map(k => k.name);
+  const auto = [...new Set(kit.filter(k => !k.basic && used.has(k.id) && !manualBy.has(k.name)).map(k => k.name))];
   return <>
     {t && <details className="sec cast-plan">
       <summary>Scored rotation · counts down from {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
@@ -46,12 +49,12 @@ export function CastPlanner(props: Props) {
         <p>Each cast below waits past the earliest moment the rotation could use it, because its hits are worth more later (a stun or knockdown window, the boss on the field, a buff or stack that is up by then),
           or, for a buff, so that it is still up during such a window. The model keeps a wait only when it raises the score: the boss and normal-monster parts weighted by the time you spend on each
           (Boss / Normal emphasis), so a cast on the boss and the same cast among normal monsters count alike. Total DPS is the dollar blend of the two and can move the other way.</p>
-        <ul>{t.placement.map(p => <li key={p.skill + "-" + p.cast}>{p.name} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
+        <ul>{t.placement.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
       </details>}
       {!!t.cast_order?.length && <details open>
         <summary>Cast order · {t.cast_order.length} skills</summary>
         <p>In a duel nothing waits, but the order you press the skills in decides which of them is cast first (buffs always come first, the basic attack fills the gaps). This order scores best:</p>
-        <ol>{t.cast_order.map(c => <li key={c.skill}>{c.name}{c.first_ms != null && ` · first cast at ${left(c.first_ms)} s left`}</li>)}</ol>
+        <ol>{t.cast_order.map(c => <li key={c.skill}>{label(c.skill, c.name)}{c.first_ms != null && ` · first cast at ${left(c.first_ms)} s left`}</li>)}</ol>
       </details>}
       {(auto.length > 0 || manual.length > 0) && <details open>
         <summary>Auto or manual · {manual.length} to cast by hand</summary>
@@ -157,7 +160,7 @@ export function CastPlanner(props: Props) {
       </>}
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Scored rotation table"><table><thead><tr><th>Time left (s)</th><th>Actor</th><th>Skill</th><th>Events (s left)</th></tr></thead>
         <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{left(at)}</td><td>{actor}</td>
-          <th>{names.find(s => s.id === id)?.name ?? id}</th><td>{events.map(left).join(", ")}</td></tr>)}</tbody></table></div>
+          <th>{names.get(id) ?? id}</th><td>{events.map(left).join(", ")}</td></tr>)}</tbody></table></div>
       {t.expected_rows.length > 0 && <p>Rows using estimated rates — {t.expected_rows.map(k => k.replaceAll("_", " ").toLowerCase()).join(", ")}.</p>}
     </details>}
   </>;

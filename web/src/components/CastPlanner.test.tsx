@@ -125,3 +125,18 @@ test("Bishop shows the scored haste interval and successful MP checks", () => {
   expect(html).toContain("from 33.9 to 4 s left");           // (40 s countdown: 6.1 s and 36 s after the start)
   expect(html).toContain("refreshed at 32, 28 s left");
 });
+
+test("rotation, manual settings and companions share English labels even with an older response", () => {
+  const timeline = {
+    end_ms: 40000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [], stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0,
+    player_events: [[84020, 500, [1000]], [84021, 13000, [13500]]] as [number, number, number[]][],
+    ally_impacts: [[801420, 1000]] as [number, number][],
+    placement: [{skill: 84020, name: "Sniping", cast: 1, natural_ms: 0, start_ms: 500, impact_ms: 1000, reason: "", note: ""}],
+  };
+  const html = renderToStaticMarkup(<CastPlanner classId="marksman" inputs={{companion_choice: "Hero"}} duration={40} timeline={timeline} />);
+  expect(html).toContain("Snipe · cast 1");
+  expect(html).not.toContain("Sniping");
+  expect(html).not.toContain("Can stay on full auto: Snipe");
+  expect(html.match(/<th>Snipe<\/th>/g)).toHaveLength(2);
+  expect(html).toContain("<th>Flash Slash</th>");
+});
