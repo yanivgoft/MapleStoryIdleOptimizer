@@ -29,5 +29,24 @@ class Field(unittest.TestCase):
         self.assertEqual(f.with_casts([cast(72020, 0)]).player(500), -1000)
 
 
+    def test_replacement(self):
+        f = Motion(4000, 0, 0, 0, farming=True).populate([(0, 500, 2, 1000), (50, 100, 1, 0)])
+        first = f.closest(0)
+        self.assertEqual(f.closest(50).slot, 2)
+        self.assertTrue(f.live(first, 50))
+        g = f.remove(0, 10)
+        self.assertEqual(g.closest(10).slot, 1)
+        self.assertFalse(g.live(g.slots[0], 1010))
+        self.assertEqual(sum(g.live(t, 1009) for t in g.slots), 2)
+        self.assertEqual(sum(g.live(t, 1010) for t in g.slots), 3)
+
+    def test_wall_and_pause(self):
+        f = Motion(3000, 4000, 0, 0, waves=((0,1000,1000),),
+                   bounds=(-1000,2000), pack_stops=((100,600,1),)).populate([(0,1000,3,0)])
+        self.assertEqual(len(f.slots), 3)
+        self.assertTrue(f.closest(2499))
+        self.assertIsNone(f.closest(2500))
+
+
 if __name__ == "__main__":
     unittest.main()

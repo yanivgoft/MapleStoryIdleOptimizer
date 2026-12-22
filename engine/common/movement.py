@@ -25,6 +25,16 @@ def pauses(events, start):
 
 
 @dataclass(frozen=True)
+class Target:
+    slot: int
+    born: int
+    x: int
+    speed: float = 0
+    cooldown: int = 0
+    removed: int | None = None
+
+
+@dataclass(frozen=True)
 class Motion:
     reach: int
     split: int
@@ -37,6 +47,45 @@ class Motion:
 
     bounds: tuple = ()
     moves: tuple = ()
+    slots: tuple = ()
+    farming: bool = False
+
+    def populate(self, camps):
+        speeds = {(start, x): v for start, x, v in self.waves}
+        slots = []
+        for start, x, count, cooldown in camps:
+            if self.split and start >= self.split:
+                continue
+            for _ in range(count):
+                slots.append(Target(len(slots), start, x, speeds.get((start, x), 0), cooldown))
+        return replace(self, slots=tuple(slots))
+
+    def remove(self, slot, at):
+        """Replay an observed death. No synthetic kill clock in default runs."""
+        victim = next(t for t in self.slots if t.slot == slot and self.live(t, at))
+        slots = tuple(replace(t, removed=at) if t is victim else t for t in self.slots)
+        if victim.cooldown and self.farming:
+            slots += (replace(victim, born=at + victim.cooldown),)
+        return replace(self, slots=slots)
+
+    def position(self, target, at):
+        return self.wave_position((target.born, target.x, target.speed), at) if target.speed else target.x
+
+    def live(self, target, at):
+        if at < target.born or (target.removed is not None and at >= target.removed):
+            return False
+        if self.split and at >= self.split:
+            return False
+        return not (target.speed and self.bounds and self.position(target, at) <= self.bounds[0])
+
+    def closest(self, at, origin=None):
+        x = self.player(at) if origin is None else origin
+        return min((t for t in self.slots if self.live(t, at)),
+                   key=lambda t: abs(self.position(t, at)-x), default=None)
+
+    def tracks_pack(self, at):
+        return bool(self.slots) and (self.farming or at < self.split)
+
 
     def player(self, at):
         for start, duration, x, delta in reversed(self.moves):
@@ -77,6 +126,10 @@ class Motion:
                    key=lambda w: self.wave_distance(w, at), default=None)
 
     def target(self, at):
+        if self.tracks_pack(at):
+            target = self.closest(at)
+            if target is not None:
+                return self.position(target, at)
         if at >= self.split:
             elapsed = max(0, at - 19000)
             for a, b, probability in self.stops:
@@ -103,9 +156,10 @@ def estimate(content, actions, split, stuns, pack_stuns):
         key = ch, stage
         if key not in RUSHES:
             return None
-        bounds = LAYOUTS[INDEX[ch, stage, 1]][0] if (ch, stage, 1) in INDEX else None
+        layout = INDEX.get((ch, stage, 1))
+        bounds, _, camps = LAYOUTS[layout] if layout is not None else (None, None, ())
         return Motion(reach, split, reach, CENTERS[key], RUSHES[key][2], WAVES[RUSH[key]],
-                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)), bounds or ())
+                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)), bounds or ()).populate(camps)
     if mode in DUNGEONS:
         ch = DUNGEONS[mode]
     elif mode == "Chapter Boss":
@@ -121,4 +175,4 @@ def estimate(content, actions, split, stuns, pack_stuns):
     if camps:
         normal = min((c[1] for c in camps), key=abs)
     return Motion(reach, split, normal or 0, signed if signed is not None else normal or boss or 0,
-                  bounds=bounds or ())
+                  bounds=bounds or (), farming=boss is None).populate(camps)
