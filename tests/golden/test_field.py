@@ -37,8 +37,11 @@ class Field(unittest.TestCase):
         g = f.remove(0, 10)
         self.assertEqual(g.closest(10).slot, 1)
         self.assertFalse(g.live(g.slots[0], 1010))
-        self.assertEqual(sum(g.live(t, 1009) for t in g.slots), 2)
-        self.assertEqual(sum(g.live(t, 1010) for t in g.slots), 3)
+        self.assertEqual(sum(g.live(t, 1010) for t in g.slots), 2)
+        g = g.remove(1, 20)
+        self.assertEqual(sum(g.live(t, 1019) for t in g.slots), 1)
+        self.assertEqual(sum(g.live(t, 1020) for t in g.slots), 3)
+        self.assertEqual(g.remove(0, 1300).remove(1, 1400).slots[-1].born, 2400)
 
     def test_wall_and_pause(self):
         f = Motion(3000, 4000, 0, 0, waves=((0,1000,1000),),

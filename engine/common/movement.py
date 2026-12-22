@@ -33,6 +33,7 @@ class Target:
     speed: float = 0
     cooldown: int = 0
     removed: int | None = None
+    camp: int = 0
 
 
 @dataclass(frozen=True)
@@ -54,11 +55,11 @@ class Motion:
     def populate(self, camps):
         speeds = {(start, x): v for start, x, v in self.waves}
         slots = []
-        for start, x, count, cooldown in camps:
+        for camp, (start, x, count, cooldown) in enumerate(camps):
             if self.split and start >= self.split:
                 continue
             for _ in range(count):
-                slots.append(Target(len(slots), start, x, speeds.get((start, x), 0), cooldown))
+                slots.append(Target(len(slots), start, x, speeds.get((start, x), 0), cooldown, camp=camp))
         return replace(self, slots=tuple(slots))
 
     def remove(self, slot, at):
@@ -66,7 +67,11 @@ class Motion:
         victim = next(t for t in self.slots if t.slot == slot and self.live(t, at))
         slots = tuple(replace(t, removed=at) if t is victim else t for t in self.slots)
         if victim.cooldown and self.farming:
-            slots += (replace(victim, born=at + victim.cooldown),)
+            # CampInfo.UpdateCampExpired expires a default camp only at zero
+            # survivors. Relative cooldown runs from elimination of the camp.
+            group = [t for t in slots if t.camp == victim.camp and t.born == victim.born]
+            if all(t.removed is not None and t.removed <= at for t in group):
+                slots += tuple(replace(t, born=at + victim.cooldown, removed=None) for t in group)
         return replace(self, slots=slots)
 
     def position(self, target, at):
