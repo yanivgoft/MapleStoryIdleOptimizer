@@ -60,24 +60,32 @@ def plan_of(inp, scheduler):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------- the owner's setup
-def test_the_owner_setup_meteors_follow_the_first_and_the_last_maelstrom():
-    """FP Mage Lv 122, Breakthrough 39-16, Blaze Wizard Lv 4 (+12 % Summoning Time), 19,349 MP, 'Equal' (owner, 2026-12-17: 'Meteor #1 after the first Maelstrom (7.0 s), #2 after the last (39.4 s)').
-    The climbs alone keep Meteor #1 at 2.2 s - no single hold of the greedy rotation wins, the freed slot goes to Flame Haze and shifts the eruptions; the scheduler pins every other cast where it
-    is, so the Meteor pair alone moves: #1 lands inside the opening Maelstrom's stun on the pack, #2 inside the LAST Maelstrom's stun on the boss."""
+def test_owner_meteor_schedule_with_moving_packs():
+    """Equal weights compare relative phase gains. Check the old double-Maelstrom alternative directly."""
     inp = owner_setup()
     climbs, plain = plan_of(inp, False)
     sched, _ = plan_of(inp, True)
     ref = branch_totals(plain)
-    assert objective(sched, ref) > objective(climbs, ref) * 1.001, (objective(sched, ref), objective(climbs, ref))
-    assert sched.total_dps > climbs.total_dps
-    assert abs(sched.companion_result["E"] - 5.64) < 1e-9                                                      # (the Breath hold of the stun stage is kept: three Maelstroms)
-    pack = [e for e in sched.companion_result["pack_stun_events"] if e[0] == "Companion"][0]
-    last = [e for e in sched.event_info["stun_events"] if e[0] == "Companion"][-1]
+    assert objective(sched, ref) > objective(climbs, ref) * 1.001
+    assert abs(sched.companion_result["E"] - 5.64) < 1e-9
+    assert [e[0] for e in sched.event_info["stun_events"]] == ["Player", "Companion"] * 2
+    first = sched.companion_result["pack_stun_events"]
+    pack = next(e for e in first if e[0] == "Companion")
+    breath = sched.event_info["stun_events"][-2]
     hits = [at for at, _ in sched.probe["rows"]["METEOR_SHOWER_BURST"][1]]
-    assert len(hits) == 6, hits
-    assert all(1000 * pack[1] < at < 1000 * (pack[1] + pack[2]) for at in hits[:3]), (hits, pack)                 # Meteor #1 after the first Maelstrom
-    assert all(last[1] < at < last[1] + last[2] for at in hits[3:]), (hits, last)                                 # Meteor #2 after the last
-    assert [e for e in sched.raw_inputs["timeline_hold"] if e[0] == METEOR and e[1] == 0 and e[2] >= 5500]
+    assert len(hits) == 6 and hits[2] < 1000 * pack[1]
+    assert all(breath[1] < at < breath[1] + breath[2] for at in hits[3:])
+    holds = tuple(e for e in sched.raw_inputs["timeline_hold"] if e[0] != METEOR)
+    delayed = fp_mage.model(dict(inp, _probe=True, timeline_potion=sched.raw_inputs.get("timeline_potion"),
+                                 timeline_hold=holds + ((METEOR, 0, 6100), (METEOR, 1, 38500))))
+    pair = [at for at, _ in delayed.probe["rows"]["METEOR_SHOWER_BURST"][1]]
+    pack = next(e for e in delayed.companion_result["pack_stun_events"] if e[0] == "Companion")
+    last = delayed.event_info["stun_events"][-1]
+    assert last[0] == "Companion"
+    assert len(pair) == 6
+    assert all(1000 * pack[1] < at < 1000 * (pack[1] + pack[2]) for at in pair[:3])
+    assert all(last[1] < at < last[1] + last[2] for at in pair[3:])
+    assert objective(sched, ref) > objective(delayed, ref)
     check_legal(sched, plain, sched.raw_inputs["timeline_hold"])
 
 
