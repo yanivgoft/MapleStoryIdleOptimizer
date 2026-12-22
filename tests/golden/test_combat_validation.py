@@ -56,5 +56,19 @@ class Validation(unittest.TestCase):
         self.assertIsNone(r["pulses"][1]["observed_gate"])
 
 
+    def test_meter(self):
+        from engine.classes import fp_mage
+        m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, companion_choice="Bishop",
+                               companion_level=2, timeline_hold=(), timeline_potion=80,
+                               timeline_summon=42.5, total_mp=18602))
+        a,b,c = cv.meter_report(m, [(5,0),(60,1),(75,2)],1)
+        self.assertEqual(a["low"],a["high"])
+        self.assertLess(b["low"],b["high"])
+        self.assertAlmostEqual(c["high"]/(m.total_dps*75),1)
+        r = cv.damage_report(m)
+        self.assertAlmostEqual(sum(x["predicted_pct"] for x in r.values()),100)
+        self.assertIsNone(r["IGNITE"]["recorded_pct"])
+
+
 if __name__ == "__main__":
     unittest.main()

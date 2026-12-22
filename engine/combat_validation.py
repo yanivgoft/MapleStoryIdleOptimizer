@@ -114,3 +114,48 @@ def mana_report(model, observations):
     return dict(potions_ms=times, observed_windows=matched, offset_ms=ordinal,
                 spacing_ms=[b-a for a,b in zip(times,times[1:])], pulses=pulses,
                 spent=info["mp_spent"])
+
+
+def damage_report(model, observed=None):
+    """All percentages use the same denominator, including companion support."""
+    observed = observed or {}
+    rows = {s["key"]: s["dps"] for s in model.result()["skills"] if s["unlocked"]}
+    own = model.companion_result["own_boss_dps"] if model.companion_result else 0
+    rows["COMPANION_DIRECT"] = own
+    rows["COMPANION_SUPPORT"] = model.companion_dps - own
+    return {key: dict(predicted_pct=100*dps/model.total_dps, recorded_pct=observed.get(key))
+            for key,dps in rows.items()}
+
+
+def meter_report(model, readings, unit):
+    """Reprice player and Bishop support through each cutoff, in meter units.
+
+    Direct companion damage is bounded by zero and the whole measured-in-model
+    contribution during the summon. Do not infer its distribution from the HUD.
+    """
+    from .common.companion import run
+    if model.content_type != "World Boss" or model.companion_choice != "Bishop" or unit <= 0:
+        raise ValueError("Use a World Boss Bishop run and a positive meter unit")
+    host, cr = model.comp_host, model.companion_result
+    window = host["damage_window"]
+    start, stop = cr["s"], cr["s"] + cr["W"]
+    duration = model.event_info["end_ms"]/1000
+    own = cr["own_boss_dps"] * duration
+    result = []
+    previous, meter = -1, 0
+    for at, value in readings:
+        if not previous < at <= duration or value < meter:
+            raise ValueError("Supply increasing times in seconds and cumulative damage")
+        previous, meter = at, value
+
+        def partial(a,b):
+            return window(a,min(b,at)) if a < at else 0
+
+        r = run(dict(host, damage_window=partial), model.companion_choice, model.companion_level,
+                model.summon_time_inc, pin=(start,cr["E"]))
+        contribution = (r["comp_boss_dps"] - r["own_boss_dps"]) * duration
+        projected = (window(0,at) + contribution)/unit
+        lo = projected + (own/unit if at >= min(duration,stop) else 0)
+        hi = projected + (own/unit if at > start else 0)
+        result.append(dict(seconds=at, recorded=value, low=lo, high=hi))
+    return result
