@@ -69,9 +69,10 @@ export function CastPlanner(props: Props) {
         <ul>{t.watch_stacks.map(([at, n]) => <li key={at}>{left(at)} s left · {n} {n === 1 ? "stack" : "stacks"}</li>)}</ul>
       </details>}
       {t.music_box?.summon_selected && t.music_box.summon_ms != null && <p>
-        <strong>Old Music Box · summon at {left(t.music_box.summon_ms)} s left</strong>{" "}
-        The companion snapshots +{t.music_box.snapshot_bonus?.toFixed(1)}% expected Attack from Music Box.
-        This timing scored higher after accounting for the remaining fight time.
+        <strong>Companion · summon at {left(t.music_box.summon_ms)} s left</strong>{" "}
+        {(t.music_box.snapshot_bonus ?? 0) > 0
+          ? <>The companion snapshots +{t.music_box.snapshot_bonus?.toFixed(1)}% expected Attack from Music Box.</>
+          : <>This timing scored higher even without a Music Box bonus at summon.</>}
       </p>}
       {!!t.boss_contacts?.length && <details>
         <summary>Boss attacks{t.music_box && <> · Old Music Box active {(t.music_box.uptime * 100).toFixed(1)}% of the fight</>}</summary>

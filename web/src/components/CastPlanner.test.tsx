@@ -159,3 +159,13 @@ test("rotation, manual settings and companions share English labels even with an
   expect(html.match(/<th>Snipe<\/th>/g)).toHaveLength(2);
   expect(html).toContain("<th>Flash Slash</th>");
 });
+
+test("an earlier summon can win outside Music Box", () => {
+  const html = renderToStaticMarkup(<CastPlanner classId="night_lord" inputs={{}} duration={75}
+    timeline={{end_ms: 75000, boss_ms: 0, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+      stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      music_box: {duration_ms: 20000, uptime: 0.5, replay: false, summon_ms: 40000, summon_selected: true, snapshot_bonus: 0}}} />);
+  expect(html).toContain("summon at 35 s left");
+  expect(html).toContain("without a Music Box bonus");
+  expect(html).not.toContain("snapshots +0.0%");
+});
