@@ -155,8 +155,15 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13):
         else:
             c = contact[at]
             lock = at + LOCK
-            for (expiry, ready), p in states.items():
+            for key, p in states.items():
                 if p < tol:
+                    continue
+                expiry, ready = key
+                # An unchanged locked pair has one predecessor. Expiry or
+                # unlock merges into zero, and this frame's sole contact
+                # can only create a later lock. Preserve iteration order.
+                if ready > at and expiry > at:
+                    updated[key] = p
                     continue
                 if expiry <= at:
                     expiry = 0

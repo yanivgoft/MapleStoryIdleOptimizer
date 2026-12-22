@@ -37,6 +37,15 @@ class PoisonTests(unittest.TestCase):
         self.assertAlmostEqual(hits[3000], .65)
         self.assertEqual(dict(toxin_attempts([(0, True)], [1000], [0], arrivals)), {1000: 1.})
 
+    def test_overlapping_toxin_locks_survive_refresh_and_expiry(self):
+        from engine.common.poison import toxin_attempts
+        # Half lock at 19000, half at 19500. Only refreshed poison
+        # survives 20000. Each cohort becomes eligible at its own edge.
+        hits = list(toxin_attempts([(0, True), (19700, False)],
+                                   [19500, 19999, 20000, 21000, 21500], [18000],
+                                   {19000: [.5], 19500: [.5]}))
+        self.assertEqual(hits, [(19000, .5), (19500, .5), (21000, .25), (21500, .25)])
+
     def test_cap_and_cutoff(self):
         stacks, damage = distribution(((0, False),) * 6, 1000)
         self.assertAlmostEqual(stacks[-1][5], 7 / 64)
