@@ -86,6 +86,8 @@ class Validation(unittest.TestCase):
         result = cv.validate(json.loads(json.dumps(record)))
         a = json.loads(json.dumps(result, allow_nan=False))["artifacts"]
         self.assertEqual(a["music_box"]["duration_ms"],30875)
+        self.assertEqual(a["music_box"]["spread_ms"], 0)
+        self.assertEqual(a["music_box"]["nominal_ms"], [9650, 44650])
         self.assertEqual(a["peach"]["targets"],["DefenceUp"])
         self.assertAlmostEqual(a["peach"]["observed"][0]["expected_count"],1)
         self.assertAlmostEqual(a["peach"]["extra_ms"],5000)

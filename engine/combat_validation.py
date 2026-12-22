@@ -178,7 +178,7 @@ def artifact_report(model, observations):
     if "music_box" in info:
         music = model.art_pre.music_box
         starts = list(music.starts)
-        out["music_box"] = dict(info["music_box"], nominal_ms=starts, spread_ms=music.spread,
+        out["music_box"] = dict(info["music_box"], nominal_ms=starts, spread_ms=0,
                                 visible=match_windows(starts, observations.get("music_box", [])))
     if "peach" in info:
         trace = info["peach"]
