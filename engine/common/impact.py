@@ -108,11 +108,20 @@ def home(motion, event, reach):
         if pack and target is None:
             return None
 
+        wave = motion.selected_wave(start) if not pack and start < motion.split and motion.waves else None
+
         def gap(at):
+            if wave is not None:
+                return motion.wave_position(wave, at) - x
             return (motion.position(target, at) if pack else motion.target(at)) - x
 
         sign = 1 if gap(start) >= 0 else -1
         lo, hi = start, start + (reach+11)//12
+        # A fallback map can have a phase boundary without explicit slots.
+        # Treat it as target loss even if the boss is closer on the other side.
+        switch = not pack and start < motion.split <= hi
+        if switch:
+            hi = motion.split
         # The target's run speed is below projectile speed. Find the
         # first contact or invalidation, whichever happens earlier.
         while lo < hi:
@@ -121,7 +130,7 @@ def home(motion, event, reach):
                 hi = mid
             else:
                 lo = mid+1
-        if not pack or motion.live(target, lo):
+        if not (switch and lo == motion.split) and (not pack or motion.live(target, lo)):
             return lo
         x += sign * 12 * (lo-start)
         start = lo
@@ -129,7 +138,9 @@ def home(motion, event, reach):
 
 def cosmic_contact(motion, event, reach=4500, lifetime=3000):
     """First millisecond a 12 mm/ms homing projectile can reach its target."""
-    if getattr(motion, "slots", ()) or getattr(motion, "moves", ()):
+    changes_phase = event < getattr(motion, "split", 0) <= event + (reach + 11) // 12
+    if (getattr(motion, "slots", ()) or getattr(motion, "moves", ())
+            or (changes_phase and hasattr(motion, "tracks_pack"))):
         hit = home(motion, event, reach)
         return hit if hit is not None and hit < event + lifetime else None
     # rules.COSMIC_PROJECTILE follows SkillTarget. A later spawn cannot steal a live target.
@@ -153,4 +164,4 @@ def cosmic_contact(motion, event, reach=4500, lifetime=3000):
             hi = mid
         else:
             lo = mid + 1
-    return lo
+    return lo if lo < event + lifetime else None

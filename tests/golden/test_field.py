@@ -69,6 +69,23 @@ class Field(unittest.TestCase):
         self.assertEqual(cosmic_contact(f.with_casts([]),0),250)
 
 
+    def test_turn_at_boss_spawn_without_slots(self):
+        from engine.common.impact import cosmic_contact
+        # Travel 1200 mm right, then 3600 mm left to the new boss.
+        stage = Motion(4500, 100, 2400, -2400)
+        self.assertEqual(cosmic_contact(stage, 0), 400)
+        waves = ((0, 2400, 0), (50, -100, 0))
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 0, -2400, waves=waves), 0), 400)
+        self.assertIsNone(cosmic_contact(stage, 0, lifetime=400))
+        # A contact before the switch remains on the original target.
+        self.assertEqual(cosmic_contact(Motion(4500, 100, 600, -2400), 0), 50)
+
+    def test_static_projectile_lifetime(self):
+        from engine.common.impact import cosmic_contact
+        stage = Motion(4500, 0, 0, 1200)
+        self.assertIsNone(cosmic_contact(stage, 500, lifetime=100))
+        self.assertEqual(cosmic_contact(stage, 500, lifetime=101), 600)
+
     def test_ground_contact(self):
         from engine.common.persistent import wall_ticks
         from engine.common.impact import landed_time
