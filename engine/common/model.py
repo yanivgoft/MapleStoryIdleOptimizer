@@ -123,6 +123,7 @@ class ModelBase:
         if self.content_type not in content_mod.CONTENT_TYPES:
             raise ValueError(f"unknown content_type {self.content_type!r}")
         self.sens = inp.d.get("_sens") or {}
+        self.row_targets = {}
         self.raw_inputs = inp.d
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,

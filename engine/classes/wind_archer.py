@@ -96,6 +96,7 @@ class _Model(model_mod.ModelBase):
         return (1 + boss_term / 100) * self.extra_boss, (1 + normal_term / 100) * targets * self.extra_norm
 
     def blend_row(self, key, boss_unit, normal_unit, mastery_boss, targets, mastery_normal=0):
+        self.row_targets[key] = targets
         b, n = self.branch_multipliers(mastery_boss, mastery_normal, targets)
         fb, fn = self.timing_factors(key)
         return self.ledger.blend(key, boss_unit, normal_unit, b * fb, n * fn, True)

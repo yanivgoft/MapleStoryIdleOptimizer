@@ -98,6 +98,7 @@ class _Model(model_mod.ModelBase):
 
     # ---- targets and branch blending ----
     def blend_branches(self, key, unit, targets, mastery_boss=0, mastery_normal=0):
+        self.row_targets[key] = targets
         b, n = self.branch_multipliers(mastery_boss, mastery_normal, targets)
         fb, fn = self.timing_factors(key)
         return self.ledger.blend_unit(key, unit, b, n, fb, fn)
@@ -537,6 +538,7 @@ class _Model(model_mod.ModelBase):
             b, n = self.branch_multipliers(0, 0, 1)
             fb, fn = self.timing_factors("NAUTILUS_FINAL_ATTACK")
             bp, np_ = x_boss / (1 + icd * x_boss) * hit * b * fb, x_norm / (1 + icd * x_norm) * hit * n * fn
+            self.row_targets["NAUTILUS_FINAL_ATTACK"] = 1
             self.ledger.pairs["NAUTILUS_FINAL_ATTACK"] = (bp, np_, True, b * fb, n * fn)
             skill_dps["NAUTILUS_FINAL_ATTACK"] = (1 - normal_weight) * bp + normal_weight * np_
         else:

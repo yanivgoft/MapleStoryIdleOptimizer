@@ -20,19 +20,19 @@ def activations(attempts, cooldown):
         yield at, success
 
 
-def meteor(model, actions, events, split, base, end, weight, boss_samples=None, arrivals=None):
+def meteor(model, actions, events, split, base, end, weight, boss_samples=None, arrivals=None, pack=None):
     data = model.DATA
     chance = data.METEOR_PROC_CHANCE / 100
     return final_attack(actions, events, split, base, end, weight,
                         ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
-                        "METEOR_PROC", rules.METEOR_PROC, boss_samples=boss_samples, arrivals=arrivals,
+                        "METEOR_PROC", rules.METEOR_PROC, boss_samples=boss_samples, arrivals=arrivals, pack=pack,
                         motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     hits = sorted((at, key)
                   for key in sources if key in actions
@@ -60,6 +60,8 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         duration = base - split if branch == "boss" else (split or base)
         expected = rates[branch] * duration / 1000
         weighted = [(at, p * weight(at)) for at, p in samples] if expected else []
+        if pack is not None and branch == "normal":
+            pack.extend(weighted)
         if boss_samples is not None and branch == "boss":
             boss_samples.extend(weighted)
         scales.append(sum(w for _, w in weighted) / expected if expected else 0)
@@ -100,7 +102,7 @@ def storm_hits(starts, attacks, rules, cooldown):
                 yield at, mass * p
 
 
-def storm_bringer(model, t, split, base, end, weight, samples):
+def storm_bringer(model, t, split, base, end, weight, samples, pack=None):
     chance, cooldown, targets, basic = model.storm_roll
     from ..data.timeline_rules import SOURCES
     attacks = []
@@ -129,6 +131,8 @@ def storm_bringer(model, t, split, base, end, weight, samples):
         weighted = [(at, p * weight(at)) for at, p in hits]
         if branch == "boss":
             samples.extend(weighted)
+        elif pack is not None:
+            pack.extend(weighted)
         duration = (base - split) if branch == "boss" else (split or base)
         expected = model.sb_rate[branch] * duration / 1000
         scales.append(sum(w for _, w in weighted) / expected if expected else 0.)

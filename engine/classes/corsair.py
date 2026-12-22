@@ -85,6 +85,7 @@ class _Model(model_mod.ModelBase):
     # ---- targets and branch blending ----
     def blend_branches(self, key, unit, targets, mastery_boss=0, mastery_normal=0):
         """Time-weighted DPS of one row: (1-w)*unit*boss_branch*timing_boss + w*unit*normal_branch*timing_normal."""
+        self.row_targets[key] = targets
         b, n = self.branch_multipliers(mastery_boss, mastery_normal, targets)
         fb, fn = self.timing_factors(key)
         return self.ledger.blend_unit(key, unit, b, n, fb, fn)
@@ -95,6 +96,7 @@ class _Model(model_mod.ModelBase):
         cap = self.fight.max_enemies_hit
         x_boss = chance * sum(r for r, _ in sources)
         x_norm = sum(r * dmg.q_roll(chance, min(t, cap)) for r, t in sources)
+        self.row_targets[key] = payoff_targets
         boss_b, norm_b = self.branch_multipliers(0, 0, payoff_targets)
         rate_boss = x_boss / (1 + icd * x_boss)
         rate_norm = x_norm / (1 + icd * x_norm)

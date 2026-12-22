@@ -105,6 +105,7 @@ class _Model(model_mod.ModelBase):
         if self.monster_type == "pvp":
             return 1
         targets = self.basic_targets(6) + self.basic_attack_target_increase if key == "BIG_BANG" else self.normal_targets.get(key, 1)
+        self.row_targets[key] = targets
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):

@@ -118,6 +118,7 @@ class _Model(model_mod.ModelBase):
 
     def branch_pair(self, key, rate_boss, rate_normal, hd_, mastery_boss, mastery_normal, targets):
         """Boss and normal DPS of one row (before weighting): rate x hit x its own branch multiplier x the row's timing factor."""
+        self.row_targets[key] = targets
         fb, fn = self.timing_factors(key)
         # outside the Boss/Normal Damage% buckets the artifacts add boss-only / normal-only multipliers (Reindeer's Spear, Contract of Darkness, branch Final
         # Damage), applied even in PvP (extra_boss / extra_norm are exactly 1.0 with no such artifact equipped)

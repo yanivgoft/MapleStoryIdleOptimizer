@@ -81,6 +81,7 @@ class _Model(model_mod.ModelBase):
 
     # ---- targets and branch blending ----
     def blend_branches(self, key, unit, mastery_boss, mastery_normal, targets):
+        self.row_targets[key] = targets
         b, n = self.branch_multipliers(mastery_boss, mastery_normal, targets)
         fb, fn = self.timing_factors(key)
         return self.ledger.blend_unit(key, unit, b, n, fb, fn)

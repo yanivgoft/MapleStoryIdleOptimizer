@@ -242,6 +242,10 @@ def project(model, inputs):
     if hasattr(model, "bat_roll"):
         from .passive import bat_contacts
         bats = bat_contacts(model, t, split, end)
+    # Only retain additional contacts for a scored Breakthrough replay.
+    replay = model.content_type == "Breakthrough" and not model.sens and not inputs.get("_probe")
+    if replay:
+        model.pack_samples = {}
     probe_rows = {}
     impact_samples = {}
     passives = getattr(model, "timed_passives", {})
@@ -253,6 +257,7 @@ def project(model, inputs):
         bd, nd = model.ledger.branch_share(key, value) or (0, 0)
         a = actions.get(key)
         samples = []
+        pack = [] if replay else None
         if key in projected:
             # Weights count activations or probability mass. The existing
             # ledger already prices the lines and target caps of each activation.
@@ -264,6 +269,8 @@ def project(model, inputs):
                 weighted = [(at, mass * impact_weight(at)) for at, mass in branch]
                 if index == 0:
                     samples.extend(weighted)
+                elif replay:
+                    pack.extend(weighted)
                 masses.append(sum(mass for _, mass in branch))
                 expected = rates_by_branch[index] * max(1, duration) / 1000
                 scales.append(sum(v for _, v in weighted) / expected if expected else 0.)
@@ -292,14 +299,20 @@ def project(model, inputs):
         elif key == "ELEMENTAL_DRAIN" and poison:
             procs[key] = poison.counts
             hits = [(at, mass * impact_weight(at, drain=True)) for at, mass in poison.drain.items()]
+            if replay:
+                pack.extend((at, w) for at, w in hits if at < split)
             samples.extend((at, w) for at, w in hits if at >= split)
             rate = model.drain_rate / 1000
             boss = sum(w for _, w in samples) / (rate * max(1, base - split)) if rate else 0.
             normal = sum(w for at, w in hits if not split or at < split) / (rate * (split or base)) if rate else 0.
         elif key == "IGNITE" and hasattr(model, "ignite_ticks_per_s") and model.unlocked(key):
+            if replay:
+                pack.extend((at, p * impact_weight(at)) for at, p in walls.items() if at < split)
             boss, normal, procs[key] = ignite(model, walls, split, base, impact_weight, samples)
         elif key == "DIVINE_JUDGMENT" and hasattr(model, "judgment_clock"):
             samples.extend((at, impact_weight(at)) for at in detonations if at >= split)
+            if replay:
+                pack.extend((at, impact_weight(at)) for at in detonations if at < split)
             normals = [impact_weight(at) for at in detonations if not split or at < split]
             procs[key] = dict(boss=len(samples), normal=len(normals))
             boss = sum(w for _, w in samples) * 1000 / (judgment_rate * max(1, base - split))
@@ -314,6 +327,8 @@ def project(model, inputs):
             samples.extend((at, p * impact_weight(at)) for at, p in venom_boss[key])
             procs[key] = dict(boss=sum(p for _, p in venom_boss[key]), normal=sum(p for _, p in venom_normal[key]))
             boss = sum(w for _, w in samples) * 1000 / (rate * max(1, base - split)) if rate else 0.
+            if replay:
+                pack.extend((at, p * impact_weight(at)) for at, p in venom_normal[key])
             normal = (sum(p * impact_weight(at) for at, p in venom_normal[key]) * 1000 /
                       (rate * (split or base))) if rate else 0.
         elif (key == "SHADOW_SHIFTER" and model.boss_plan and model.unlocked(key)
@@ -332,6 +347,8 @@ def project(model, inputs):
             samples.extend(sorted((at, p * impact_weight(at)) for at, p in bow[key, False]))
             procs[key] = dict(boss=sum(p for _, p in bow[key, False]), normal=sum(p for _, p in bow[key, True]))
             boss = sum(w for _, w in samples) * 1000 / (boss_rate * max(1, base - split)) if boss_rate else 0.
+            if replay:
+                pack.extend((at, p * impact_weight(at)) for at, p in bow[key, True])
             normal = (sum(p * impact_weight(at) for at, p in bow[key, True]) * 1000 /
                       (normal_rate * (split or base))) if normal_rate else 0.
         elif key in ("SHADOW_BAT", "BAT_EXPLOSION") and hasattr(model, "bat_roll") and model.unlocked(key):
@@ -340,17 +357,21 @@ def project(model, inputs):
             b = model.bat_rates["boss"] * (base - split) / 1000
             n = model.bat_rates["normal"] * (split or base) / 1000
             boss = sum(w for _, w in samples) / b if b else 0.
+            if replay:
+                pack.extend((at, p * impact_weight(at)) for at, p in bats["normal"])
             normal = sum(p * impact_weight(at) for at, p in bats["normal"]) / n if n else 0.
         elif key == "TRIUMPH_FEATHER" and getattr(model, "triumph_feather", None):
             from .feather import feather
-            boss, normal, procs[key] = feather(model, t, ticks, split, base, end, impact_weight, samples)
+            boss, normal, procs[key] = feather(model, t, ticks, split, base, end, impact_weight, samples, pack=pack)
         elif key == "STORM_BRINGER" and getattr(model, "sb_up", 0):
             from .passive import storm_bringer
-            boss, normal, procs[key] = storm_bringer(model, t, split, base, end, impact_weight, samples)
+            boss, normal, procs[key] = storm_bringer(model, t, split, base, end, impact_weight, samples, pack=pack)
         elif key == "SONG_SPIRIT_ARROWS" and getattr(model, "song_volley_rate", 0):
             # 144020 op 2 launches 142052 directly on every funded channel tick.
             hits = [(at, impact_weight(at)) for release in events[144020]
                     if (at := landed_time(key, 142052, release, split, end, t.motion)) is not None]
+            if replay:
+                pack.extend((at, w) for at, w in hits if at < split)
             samples.extend((at, w) for at, w in hits if at >= split)
             normals = [w for at, w in hits if not split or at < split]
             procs[key] = dict(boss=len(samples), normal=len(normals))
@@ -360,6 +381,8 @@ def project(model, inputs):
             from .passive import trifling_hits
             cooldown = round(model.DATA.TRIFLING_WIND["icd"] * 1000)
             hits = [(at, impact_weight(at)) for at in trifling_hits(t, split, end, cooldown)]
+            if replay:
+                pack.extend((at, w) for at, w in hits if at < split)
             samples.extend((at, w) for at, w in hits if at >= split)
             normals = [w for at, w in hits if not split or at < split]
             procs[key] = dict(boss=len(samples), normal=len(normals))
@@ -367,9 +390,9 @@ def project(model, inputs):
             boss = sum(w for _, w in samples) * 1000 / (model.trifling_rate * max(1, base - split))
             normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, motion=t.motion, **passives[key])
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, pack=pack, motion=t.motion, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
-            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples)
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples, pack=pack)
         else:
             if a is None:
                 unmapped.append(key)
@@ -435,6 +458,10 @@ def project(model, inputs):
             normal /= model.ph_n
         normal /= 1 + status * model.stf_n
         rows[key] = golem.score(bd * boss, samples, key == "ELEMENTAL_DRAIN") if golem else bd * boss, nd * normal
+        if replay and rows[key][1] > 0:
+            normal_hits = pack or [(at, w) for at, w in samples if at < split]
+            if normal_hits:
+                model.pack_samples[key] = (a["id"] if a else None, normal_hits)
         if samples:
             impact_samples[key] = (samples, rows[key])
         if inputs.get("_probe") and a is not None and samples:

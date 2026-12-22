@@ -83,6 +83,7 @@ class _Model(model_mod.ModelBase):
             targets = self.basic_targets(6) + self.basic_attack_target_increase + (1 if self.level >= 136 else 0)
         else:
             targets = self.normal_targets.get(key, 1)
+        self.row_targets[key] = targets
         return self.fight.cap_targets(targets)
 
     def branch_multipliers(self, key, s):

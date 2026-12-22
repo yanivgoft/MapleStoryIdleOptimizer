@@ -104,6 +104,7 @@ class _Model(model_mod.ModelBase):
         return (1 + boss_term / 100) * self.extra_boss, (1 + normal_term / 100) * targets * self.extra_norm
 
     def blend_row(self, key, boss_unit, normal_unit, mastery_boss, targets, boss_only=False):
+        self.row_targets[key] = targets
         b, n = self.branch_multipliers(mastery_boss, 0, targets)
         if boss_only:
             n = 0.0
