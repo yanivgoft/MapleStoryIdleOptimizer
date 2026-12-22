@@ -20,24 +20,30 @@ export function isApplicable(field: Field, contentType: string): boolean {
   return field.applicable === null || field.applicable.includes(contentType);
 }
 
-/** Section the form shows the companion machinery in: the pick + its level and Companion Summoning Time Increase %. (Status Effect Damage is a damage modifier and stays in "Damage modifiers".) */
 export const COMPANION_GROUP = "Main companion";
-/** Fields moved into COMPANION_GROUP (presentation only: the engine schema keeps its own groups) in display order. */
-export const COMPANION_GROUP_KEYS = ["companion_choice", "companion_level", "companion_summon_time_increase_pct"];
-/** Display order of sections; sections not listed go just before "PvP". */
-export const GROUP_ORDER = ["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "PvP"];
+export const COMPANION_GROUP_KEYS = ["companion_choice", "companion_level"];
+export const GROUP_ORDER = ["Character", "Offense", "Main stats", "Damage modifiers", "Additional bonuses", "Skill levels", COMPANION_GROUP, "PvP"];
+
+// Follow the in-game preset. Keep percentage splits next to their totals.
+const PRESET: Record<string, string[]> = {
+  Offense: ["flat_attack", "attack_pct", "defense", "defense_pct", "total_mp", "mp_pct_equips", "crit_rate", "crit_damage", "attack_speed"],
+  "Main stats": ["str", "flat_str", "str_pct", "dex", "flat_dex", "dex_pct", "int", "flat_int", "int_pct", "luk", "flat_luk", "luk_pct", "mp_regen"],
+  "Additional bonuses": ["companion_summon_time_increase_pct", "buff_duration_increase_pct", "basic_attack_target_increase", "skill_cooldown_decrease"],
+  [COMPANION_GROUP]: COMPANION_GROUP_KEYS,
+};
 
 export function groupOf(field: Field): string {
-  return COMPANION_GROUP_KEYS.includes(field.key) ? COMPANION_GROUP : field.group;
+  if (field.key === "boss_normal_weight_choice") return "Character";
+  return Object.keys(PRESET).find(name => PRESET[name].includes(field.key)) ?? field.group;
 }
 
-/** Editable (non-computed, non-hidden) fields grouped (sections in GROUP_ORDER, fields in schema order); computed fields are ``computedFields``. */
+/** Editable (non-computed, non-hidden) fields grouped (sections in GROUP_ORDER, fields in preset order); computed fields are ``computedFields``. */
 export function groupFields(schema: ClassSchema): FieldGroup[] {
   const groups: FieldGroup[] = [];
   const convertsDefense = schema.fields.some(f => f.key === "defense_pct");
-  const mixed = ["Breakthrough", "Hero Dungeon"];
-  const normal = [...mixed, "Chapter Hunt", "EXP Dungeon", "Equipment Dungeon"];
-  const boss = [...mixed, "Chapter Boss", "World Boss", "Weapon Dungeon", "Enhancement Dungeon"];
+  const [packs, mixed, bosses] = CONTENT_GROUPS;
+  const normal = [...mixed, ...packs];
+  const boss = [...mixed, ...bosses];
   for (const f of schema.fields) {
     if (f.computed || f.hidden || AUTOMATIC.has(f.key)) continue;
     const name = groupOf(f);
@@ -51,9 +57,12 @@ export function groupFields(schema: ClassSchema): FieldGroup[] {
       : null;
     g.fields.push(contexts ? { ...f, applicable: contexts.filter(ct => isApplicable(f, ct)) } : f);
   }
-  const companion = groups.find((g) => g.name === COMPANION_GROUP);
-  if (companion) {
-    companion.fields.sort((a, b) => COMPANION_GROUP_KEYS.indexOf(a.key) - COMPANION_GROUP_KEYS.indexOf(b.key));
+  for (const g of groups) {
+    const order = PRESET[g.name];
+    if (order) {
+      const rank = (key: string) => order.includes(key) ? order.indexOf(key) : order.length;
+      g.fields.sort((a, b) => rank(a.key) - rank(b.key));
+    }
   }
   return groups.map((g, i) => ({ g, i })).sort((a, b) => groupRank(a.g.name) - groupRank(b.g.name) || a.i - b.i).map((x) => x.g);
 }

@@ -15,9 +15,9 @@ const defaults = fp.defaults;
 const field = (k: string) => schema.fields.find((f) => f.key === k)!;
 
 describe("grouping and applicability", () => {
-  it("groups editable fields in schema order and keeps computed ones apart", () => {
+  it("groups editable fields in preset order and keeps computed ones apart", () => {
     const groups = groupFields(schema);
-    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Skill levels", "Additional bonuses", COMPANION_GROUP, "PvP"]);
+    expect(groups.map((g) => g.name)).toEqual(["Character", "Offense", "Main stats", "Damage modifiers", "Additional bonuses", "Skill levels", COMPANION_GROUP, "PvP"]);
     expect(groups.flatMap((g) => g.fields).some((f) => f.key === "timeline_mode")).toBe(false);        // hidden: the user does not choose the model
     expect(field("timeline_mode").hidden).toBe(true);
     expect(groups.flatMap((g) => g.fields).some((f) => f.computed)).toBe(false);
@@ -182,11 +182,11 @@ describe("bounds", () => {
 });
 
 describe("companion section", () => {
-  it("collects the companion pick, its level and summoning time in one section, in that order", () => {
+  it("keeps companion choice and level separate from preset duration", () => {
     const g = groupFields(schema).find((x) => x.name === COMPANION_GROUP)!;
     expect(g.fields.map((f) => f.key)).toEqual(COMPANION_GROUP_KEYS);
     expect(groupFields(schema).find((x) => x.name === "Damage modifiers")!.fields.map((f) => f.key)).toContain("status_effect_damage");
-    expect(groupFields(schema).find((x) => x.name === "Additional bonuses")!.fields.map((f) => f.key)).not.toContain("companion_summon_time_increase_pct");
+    expect(groupFields(schema).find((x) => x.name === "Additional bonuses")!.fields.map((f) => f.key)).toContain("companion_summon_time_increase_pct");
   });
   it("the chosen companion's level comes from the Companions tab's table, not from the shared field", () => {
     let s = initialState(schema, defaults["Chapter Boss"], "Chapter Boss");
@@ -471,4 +471,15 @@ it("keeps hidden damage and defense stats for other content", () => {
   expect(buildInputs(schema, next).normal_damage).toBe(70);
   expect(field("defense").applicable).toBeNull();
   expect(state.perContent["World Boss"].defense).toBe(8400);
+});
+
+it("follows the preset from Attack through MP, attributes, durations and skill levels", () => {
+  const fields = visibleGroups(groupFields(schema), "Breakthrough").flatMap(g => g.fields.map(f => f.key));
+  const expected = ["flat_attack", "total_mp", "crit_rate", "crit_damage", "attack_speed",
+    "flat_int", "luk", "mp_regen", "damage", "damage_amp", "basic_attack_damage",
+    "skill_damage", "def_pen", "boss_damage", "normal_damage", "status_effect_damage",
+    "min_damage", "max_damage", "final_damage", "companion_summon_time_increase_pct",
+    "buff_duration_increase_pct", "basic_attack_target_increase", "skill_cooldown_decrease",
+    "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all"];
+  expect(fields.filter(k => expected.includes(k))).toEqual(expected);
 });

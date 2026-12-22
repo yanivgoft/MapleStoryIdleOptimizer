@@ -42,7 +42,7 @@ export function InputsForm({ schema, state, onState, errors, derived, loadDefaul
   const options = companionOptions(schema, owned);
   const { choice: chosen, level: chosenLevel } = effectiveCompanion(schema, state);
   const hasCompanions = unlockedCompanions(schema, owned).length > 0;
-  // the Equipped artifacts section sits after "Additional bonuses", just before the Main companion section
+  // the Equipped artifacts section sits after "Skill levels", just before the Main companion section
   const equippedAt = shown.findIndex((g) => groupRank(g.name) >= groupRank(COMPANION_GROUP));
   const equippedSection = <EquippedArtifacts key="equipped-artifacts" schema={schema} classInfo={classInfo} state={state} onState={onState} onOpenArtifacts={onOpenArtifacts} />;
   const visited = Object.keys(state.perContent).filter((c) => c !== state.contentType);
