@@ -446,6 +446,7 @@ class _Model(model_mod.ModelBase):
         self.cast_rate = cast_rate
         self.cruel_stab_per_second = cruel_stab_per_second = max(0, actions_per_second - cast_rate)
 
+        pocket_rates = {}
         skill_dps = self.skill_dps = {}
         hit_rate = self.hit_rate = {}  # per-skill attacks/sec landing damage (target-multiplied), feeds Toxic Venom
 
@@ -456,6 +457,9 @@ class _Model(model_mod.ModelBase):
         skill_dps["CRUEL_STAB"] = self.blended(self.ledger.pair("CRUEL_STAB"))
         hit_rate["CRUEL_STAB"] = cruel_stab_per_second * target_count_mult(cruel_stab_targets) if unlocked("CRUEL_STAB") else 0.0
 
+        if self.content.timeline:
+            from ..rotations.shadower import samples
+            self.trigger_samples = lambda clock, split, end: samples(clock, pocket_rates, fight.max_enemies_hit, bm_target_mult)
         for key, s in SKILLS.items():
             if not unlocked(key):
                 skill_dps[key] = 0.0
@@ -473,6 +477,8 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if key in ("MESO_EXPLOSION", "BLOOD_MONEY"):
+                pocket_rates[key] = rate / s["hits"], s["targets"]
             if key == "VENOM":
                 self.venom_rate = rate
                 self.venom_basic_targets = cruel_stab_targets

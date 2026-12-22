@@ -50,6 +50,17 @@ class Clocks(unittest.TestCase):
             self.assertGreater(len(eye.revenge), 2)
             self.assertTrue(all(b-a >= 5000 for a,b in zip(eye.revenge, eye.revenge[1:])))
 
+    def test_pocket(self):
+        from engine.rotations.shadower import Pocket
+        state = Pocket(110, 0, 0, 1)
+        for c in run("shadower", 110):
+            if c.skill == 103030:
+                self.assertTrue(state.allows(None, c.start))
+            state.observe(c)
+            if c.skill == 103030:
+                self.assertFalse(state.allows(None, c.start))
+        self.assertGreater(len(state.spends), 1)
+
     def test_stones(self):
         for lv in (66, 68, 104, 118):
             casts = run("buccaneer", lv)

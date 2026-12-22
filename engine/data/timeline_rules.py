@@ -25,6 +25,7 @@ MAELSTROM = dict(companion="Blaze Wizard", content="Breakthrough", cast_root="a2
 
 # Player damage rows driven directly by a cast. Passive triggers retain their class formulas.
 SOURCES = {
+    103030: "MESO_EXPLOSION BLOOD_MONEY",
     32030: "EVIL_EYE_SHOCK", 34061: "EVIL_EYE_SHOCK",
     14020: "ENHANCED_RAGING_BLOW",
     12020: "FLASH_SLASH", 13020: "BEAM_BLADE", 13030: "RUSH", 14030: "PUNCTURE PUNCTURE_WOUND",
