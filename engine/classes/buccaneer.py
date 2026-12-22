@@ -281,7 +281,7 @@ class _Model(model_mod.ModelBase):
         if ct.timeline and level >= 35:
             from ..rotations.buccaneer import replay, samples
             from bisect import bisect_right
-            state = replay(ct.timeline, level)
+            state = replay(ct.timeline, level, fight.cdr)
             stop = round(fight_duration * 1000)
             self.uptime = sum(max(0, min(b, stop) - a) for a, b in state.windows) / stop
             def scale(at):

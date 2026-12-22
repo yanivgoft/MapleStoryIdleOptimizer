@@ -17,6 +17,12 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_pre_stone_haste(self):
+        from engine.rotations.buccaneer import replay
+        from types import SimpleNamespace
+        clock = SimpleNamespace(actions=(), casts=())
+        self.assertLess(replay(clock, 50, 20).cd, replay(clock, 50).cd)
+
     def test_mode_boundaries(self):
         from engine.rotations.buccaneer import Serpent
         from types import SimpleNamespace

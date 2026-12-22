@@ -43,9 +43,9 @@ class Serpent:
         return any(a <= at < b for a, b in self.windows)
 
 
-def replay(clock, level):
+def replay(clock, level, cdr=0):
     from . import state_for
-    state = state_for(clock.actions) or Serpent(level, 0)
+    state = state_for(clock.actions) or Serpent(level, cdr)
     for cast in clock.casts:
         state.observe(cast)
     return state
