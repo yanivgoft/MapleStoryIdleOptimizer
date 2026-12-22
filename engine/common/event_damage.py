@@ -516,6 +516,13 @@ def project(model, inputs):
         info["peach"] = peach.trace
         if golem:
             info["peach"]["world"] = golem.report(model.player_dps)
+    if golem:
+        # The companion host keeps the Golem alive for lazy attack and
+        # dispel queries. Those need landed and before_golem, not the
+        # per-hit factor cache or the finished Peach report's input.
+        golem.weights.clear()
+        golem.extra_ratio.clear()
+        golem.increment.clear()
     if lava:
         info["lava"] = dict(buff=round(lava.buff * 100, 3), debuff=round(lava.debuff * 100, 3),
                             shield=round(lava.shield * 100, 3), shield_ms=lava.shield_ms,
