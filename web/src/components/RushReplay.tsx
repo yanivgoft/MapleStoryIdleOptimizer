@@ -8,14 +8,15 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
   const last = Math.max(-1, ...data.deaths_ms.map(ms => ms ?? -1));
   return <details>
     <summary>Breakthrough · {data.killed} of {data.spawned} normal monsters defeated in the first 20 s (estimate)</summary>
-    <p>At boss spawn ({left(data.spawn_ms)} s left), {data.killed_at_spawn} defeated.
+    <p>Estimated using base HP and stage multipliers. Live monster HP is unverified.
       {data.killed === data.spawned && last >= 0 && <> All cleared with {left(last)} s left.</>}</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Basic target comparison">
-      <table><thead><tr><th>After 20 s</th><th>Current</th><th>+1 basic target</th></tr></thead>
+      <table><thead><tr><th>First 20 s</th><th>Current</th><th>+1 basic target</th></tr></thead>
         <tbody>
           <tr><th>Basic attack contacts</th><td>{data.basic_hits}</td><td>{next.basic_hits}</td></tr>
           <tr><th>HP removed</th><td>{percent(data.removed_fraction)}</td><td>{percent(next.removed_fraction)}</td></tr>
-          <tr><th>Defeated</th><td>{data.killed}</td><td>{next.killed}</td></tr>
+          <tr><th>Defeated by boss spawn</th><td>{data.killed_at_spawn}</td><td>{next.killed_at_spawn}</td></tr>
+          <tr><th>Defeated by 20 s</th><td>{data.killed}</td><td>{next.killed}</td></tr>
           <tr><th>Reached the exit</th><td>{data.escaped}</td><td>{next.escaped}</td></tr>
           <tr><th>Still moving</th><td>{data.spawned - data.killed - data.escaped}</td>
             <td>{data.spawned - next.killed - next.escaped}</td></tr>

@@ -126,7 +126,7 @@ export interface ComputeResult {
     rush_replay?: {
       spawned: number; killed: number; escaped: number; killed_at_spawn: number;
       spawn_ms: number; escaped_slots: number[]; deaths_ms: (number | null)[]; removed_fraction: number; basic_hits: number; omitted: string[];
-      plus_one: { killed: number; escaped: number; removed_fraction: number; basic_hits: number };
+      plus_one: { killed: number; killed_at_spawn: number; escaped: number; removed_fraction: number; basic_hits: number };
       rows: {key: string; name: string; mean_targets: number; hp_fraction: number;
         raw_damage: number; useful_damage: number; area_known: boolean}[];
     };

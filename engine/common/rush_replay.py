@@ -141,5 +141,6 @@ def report(model):
                          area_known=key not in fallback))
     return dict(**current, spawned=len(hp), rows=rows, omitted=missing,
                 basic_hits=basic_hits, spawn_ms=SPAWN,
-                plus_one=dict(killed=plus["killed"], escaped=plus["escaped"], basic_hits=plus["rows"].get(basic, [0, 0])[1],
+                plus_one=dict(killed=plus["killed"], killed_at_spawn=plus["killed_at_spawn"],
+                              escaped=plus["escaped"], basic_hits=plus["rows"].get(basic, [0, 0])[1],
                               removed_fraction=plus["removed_fraction"]))

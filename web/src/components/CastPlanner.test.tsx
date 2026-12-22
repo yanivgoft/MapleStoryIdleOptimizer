@@ -202,7 +202,7 @@ test("wave comparison counts useful damage and uses countdown times", () => {
     stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
     rush_replay: {spawn_ms: 19000, escaped_slots: [], spawned: 2, killed: 2, killed_at_spawn: 1, escaped: 0, basic_hits: 3,
       removed_fraction: 1, deaths_ms: [8000, 19500], omitted: [],
-      plus_one: {killed: 2, escaped: 0, basic_hits: 4, removed_fraction: 1},
+      plus_one: {killed: 2, killed_at_spawn: 2, escaped: 0, basic_hits: 4, removed_fraction: 1},
       rows: [{key: "basic", name: "Flame Sweep", mean_targets: 1.5, hp_fraction: 1,
         useful_damage: 75, raw_damage: 100, area_known: true}]},
   };

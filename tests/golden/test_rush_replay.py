@@ -63,6 +63,23 @@ class RushReplay(unittest.TestCase):
             self.assertLessEqual(damage, m.companion_result["dmg_n"] * 1.000001)
             self.assertNotIn("pack_ally", m.comp_host)
 
+    def test_same_frame_and_boss_handoff(self):
+        # The second impact in the same frame must retarget after a kill.
+        # At spawn the player stops following the leading normal.
+        tracks = {1000: [(0, 0), (1, 1), (2, 2)], SPAWN: [(-2, 2)], END: [(-3, 2)]}
+        hit = Attack(1000, "basic", 1, 1, (2, 0))
+        result = simulate([1, 1, 1], tracks, -10, [hit, hit, Attack(SPAWN, "basic", 1, 1, (2, 0))], "basic")
+        self.assertEqual(result["deaths_ms"], [1000, 1000, None])
+        self.assertEqual(result["killed_at_spawn"], 2)
+        self.assertEqual(result["rows"]["basic"][1], 2)
+
+    def test_extra_target_can_save_a_monster_from_reaching_exit(self):
+        tracks = {0: [(0, 0), (1, 1)], SPAWN: [(-1, 1)], END: []}
+        hits = [Attack(0, "basic", 2, 1, (1, 0))]
+        cases = [simulate([1, 1], tracks, -1, hits, "basic", i) for i in range(3)]
+        self.assertEqual([r["escaped"] for r in cases], [1, 0, 0])
+        self.assertEqual([r["removed_fraction"] for r in cases], [.5, 1, 1])
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)
