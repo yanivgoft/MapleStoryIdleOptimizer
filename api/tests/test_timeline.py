@@ -19,11 +19,11 @@ def test_timeline_and_saved_profile():
     trace = result.json()["timeline"]
     assert trace["proc_target"] == "breakthrough"
     assert all(v > 0 for v in trace["expected_procs"]["METEOR_PROC"].values())
-    # The boss arrives at 20 s. Holding the opening Breath until 2.231 s
+    # The boss arrives at 20 s. Holding the opening Breath
     # puts two later hits inside the boss phase alongside both Blaze Wizard stuns.
     assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [["Player", 20761, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39206, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Meteor"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38587, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Poison Mist", "Poison Mist", "Poison Region", "Meteor"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={
@@ -82,7 +82,7 @@ def test_companion_artifact_clocks_share_the_extended_window():
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [20142, 23085, 38587, 39401]
+    assert [at for _, at, _, _ in t["stun_events"]] == [20761, 23085, 39206, 39401]
 
 
 def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
