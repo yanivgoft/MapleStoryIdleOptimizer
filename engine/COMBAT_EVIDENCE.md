@@ -71,13 +71,13 @@ These rules apply to Buffs first and Table order. Average retains the workbook r
 
 ProjectileContainer.CreateProjectile calls GetMaxProjectileCountExt and TrimProjectileCountOfCreature at 0xba9b6b0 and 0xba9b6c8. The latter sorts at 0xba9bbe8 and removes from the front. The comparer at 0xba9d4cc compares the right and left RunningMs fields in that order (offset 0x148, getter 0xba9d65c). The oldest instance leaves first. The model assumes replacement precedes any tick at the exact same time.
 
-* Poison Mist and Flame Haze fog use projectile 53020. Mastery 50215 halves both 800 ms intervals at level 104. Mastery 50245 enables the second source and raises the shared cap to two at level 118. Ground effects assume continued contact across the wave boundary.
+* Poison Mist and Flame Haze fog use projectile 53020. Mastery 50215 halves both 800 ms intervals at level 104. Mastery 50245 enables the second source and raises the shared cap to two at level 118. In Breakthrough a new arrival may enter an existing ground effect.
 * Child 54021 fires after 19.8 seconds. Skill 54022 enables the damage operation with a 500 ms reservation. The model assumes the reservation survives natural fog expiry if the target remains. A normal monster selected before boss spawn disappears at the transition. Kill-based eruptions from 54020 still use a normal-monster rate estimate. No enemy deaths are inferred from boss damage.
 * Flame Haze 54041 burns for 10 seconds on normal monsters or 20 on bosses and ticks every 500 ms. Start time approximates contact with the source event. A burn ends when the target leaves. Ifrit fires every four seconds and queues damage for one second. Its pending attack assumes the original target must still exist.
 
 ### Expected rolls and stack damage
 
-* Ignite 52060 places a wall for 20 seconds. Each wall ticks every second until expiry or a third newer wall arrives. The timeline propagates successful placement probabilities and then the conditional distribution of three subsequent placements. A failed roll leaves the next attack eligible. Fire basics, direct Meteor Shower, Flame Haze burst and Ifrit are candidates. The model assumes a wall remains in range across waves. Passive Meteor and burns cannot trigger this roll.
+* Ignite 52060 places a wall for 20 seconds. Each wall ticks every second until expiry or a third newer wall arrives. The timeline propagates successful placement probabilities and then the conditional distribution of three subsequent placements. A failed roll leaves the next attack eligible. Fire basics, direct Meteor Shower, Flame Haze burst and Ifrit are candidates. In Breakthrough each tick checks the original wall position for overlap. Passive Meteor and burns cannot trigger this roll.
 * Elemental Drain 52020 has a 50% OnHit roll on Poison damage and allows DoTs. It excludes itself and 53033. The simulation rolls on Breath, Mist, fog and timed eruptions. The state ArchMagePoison uses OverrideByFiredCreature with a five-stack cap. Skill 50145 unlocks an additional projectile at level 73. Every two seconds during Creeping Toxin it can seed three stacks with 53033 on an unpoisoned target.
 * Each modeled target tracks stack count, expiry, next tick and source coefficient. Burning Magic and Fervent Drain use the expected product of their bonuses at each stack count. The calculation assumes a successful application refreshes the 20-second lifetime, preserves the one-second tick phase and replaces the damage coefficient. The source hit sees pre-application stacks. A new boss starts clean. Normal waves use one representative target, without tracking each monster's death.
 * Skill 53031 listens for fire hits during a funded 15-second region. Skill 53032 requires own poison and applies a 2-second per-target lock. The timeline tracks poison presence jointly with that lock for fire basics, Meteor Shower, Flame Haze burst and burn, and Ifrit. Damage weighting uses the mean stack bonus at that instant. OnHit.CheckSkillTriggerFlag at 0xb58f7e8–0xb58f81c accepts Dot (1024) with CanTriggerOnDot (262144). Both Ignite 52061 and passive Meteor 54031 have Fire and Dot. Their arrival probabilities enter the same lock as direct hits. Timing treats marginal random arrivals as independent, so repeated ticks from a single wall can be correlated in game more strongly than in the projection. Simultaneous contacts can only trigger one activation. Feedback from Toxin into Ignite and secondary chains between monsters remain unresolved.
@@ -134,7 +134,7 @@ Horn Flute 9051900 applies on summon. The Chapter Boss replacement clears the fi
 Regenerate with `.venv/bin/python data/porting/movement.py <recovery-root>`. The generator joins Dungeon, the map camps, monster-content.csv, CreatureStat and MonsterTier. Tests in test_travel.py cross-check boss positions against all 554 rush keys and basic reach against all class kits.
 
 * Breakthrough uses the nearest modeled normal wave and then the boss center from its 19 s spawn. Time in overlapping stun windows is counted once, assuming independent rolls. The existing phase split still determines when the boss becomes attackable. The wall clock and extension are unchanged.
-* Static encounters use horizontal starting gaps. The player is assumed to follow within basic reach. Vertical gaps, terrain, player dashes, killed waves, collision radii and individual target selection are uncertain. A missing map leaves the old hit timing intact.
+* Static encounters use horizontal starting gaps. The player is assumed to follow within basic reach. Automatic dashes use signed map coordinates where ground limits are available. Vertical separation, manual inputs, collision radii and kills remain uncertain. A missing map leaves the old hit timing intact.
 * The reservation multiplier samples distance at release. Pinpoint Pierce adds its second queue independently. A reserved normal hit cannot transfer to a new boss. Movement changes the damage clock, never the next cast or MP charge. Shadow Spark's explosion remains separate.
 * Cosmic Matter 162030 homes at 12,000 mm/s. The model estimates first center contact and groups the blast with it. Flame Haze 54040 checks every 100 ms at 1,500 mm/s. Its burn starts at estimated overlap. Its stationary burst and mist have separate clocks. Both moving paths assume cast range at release. Rebounds, retargeting, terrain and projectile-origin child attacks need further measurements.
 
@@ -187,8 +187,8 @@ The Flame Haze regression in test_companion_audit.py isolates an Attack window o
 * Projectile 162030 follows SkillTarget at 12000 mm/s with RetargetOnDead.
   UpdatePositionAndUseSkill checks death at 0xba9f49c and calls the closest
   target routine at 0xba9f4d0 and 0xba9f520. HasReachedBounceTarget measures
-  magnitude without Z at 0xbaa14a4. The optimizer follows the selected wave
-  until the phase change, then assumes the new target is on the same axis.
+  magnitude without Z at 0xbaa14a4. The optimizer retains the selected spawn
+  until loss, then searches from the moving projectile on the same axis.
   The range cap, wave selection, continuous motion between stops and exact
   retarget instant are estimates. No new kill rate or pack size is assumed.
 
@@ -245,7 +245,7 @@ on regrant. The Average model retains the steady-state rate.
 * 64010 only damages on tick 500[1]. 64031 queues 1000 ms with speed sync.
   Bahamut 64060 fires every 4 s and 64061 reserves 1500 ms. See test_travel.py.
 * 70285 replaces 74020 with 74021 at level 134. Covering Fire 100[2] is a
-  dash. Arrow Platter uses player distance as a turret position estimate.
+  dash. Arrow Platter anchors at player position on creation.
   72030 permits the explicit 70275 Dot chain. See common/archer.py.
 * TriggerSkill reads TriggerTimeMs[2] at 0xb58cd90 and checks the result at
   0xb58cdc0. 152080 starts immediately with 200 + 1000 ms grant delay.
@@ -401,11 +401,10 @@ Their ground operation requests SamePlatform. Their air operation does
 not. The damage and dash are sibling operations on the same animation
 event. The stun targets the damage operation's victims.
 
-The available target-distance estimate is unsigned and capped at basic
-reach (3500 or 4000 mm at the levels where Rush is available). It lacks
-the player's platform, facing and exact position. Subtracting 2900 mm
-would assume unobstructed motion and miss overshoots. Keep displacement
-out of damage and stun timing until those inputs can be reconstructed.
+Grounded Sol Rush now uses signed positions and the estimated platform
+limits described in [the field guide](../docs/combat/field.md). The
+movement starts at the sibling damage event. An overshoot can reverse
+facing on the next cast. Stun duration still uses the original victims.
 
 ### Buccaneer Sea Serpent’s Rage and Serpent Mark
 

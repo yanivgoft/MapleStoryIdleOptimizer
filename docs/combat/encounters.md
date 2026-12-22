@@ -50,3 +50,5 @@ Music Box triggers are greedy (owner, 2026-12-22): the first contact that can st
 - Compare individual landing times with the union of active intervals. Four successful applications can overlap and give less than four full durations.
 
 See [stun rules](../../tests/golden/test_boss_stun_rules.py) and [companion timing](companions.md). For new observations record chapter, stage, boss arrival, first contact, control start/end and whether the boss survived to the endpoint.
+
+See [Field movement and projectile contacts](field.md) for map bounds, dashes, target loss and camp replacement.
