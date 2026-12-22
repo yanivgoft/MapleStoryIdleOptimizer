@@ -83,6 +83,15 @@ class Motion:
         return min((t for t in self.slots if self.live(t, at)),
                    key=lambda t: abs(self.position(t, at)-x), default=None)
 
+    def overlaps(self, at, center, front, back=None, facing=1):
+        """Horizontal contact at a fixed world position, allowing new arrivals."""
+        back = front if back is None else back
+        def inside(x):
+            return -back <= (x-center)*facing <= front
+        if self.tracks_pack(at):
+            return any(self.live(t, at) and inside(self.position(t, at)) for t in self.slots)
+        return inside(self.target(at))
+
     def tracks_pack(self, at):
         return bool(self.slots) and (self.farming or at < self.split)
 

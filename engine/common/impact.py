@@ -55,6 +55,11 @@ def retained(motion, release, hit):
 
 def landed_time(key, skill, event, split, end, motion=None):
     at = impact_time(key, skill, event)
+    if key == "FLAME_HAZE_BURST" and getattr(motion, "waves", ()):
+        origin = motion.player(event)
+        facing = 1 if motion.target(event) >= origin else -1
+        if not motion.overlaps(at, origin, 5500, 100, facing):
+            return None
     reserved = motion is not None and skill in PER_METRE and key != rules.SPARK_EXPLOSION
     if skill == rules.COSMIC_PROJECTILE and motion is not None:
         at = cosmic_contact(motion, event)
@@ -76,10 +81,18 @@ def haze_contact(motion, event, end):
     """54040 advances 150 mm before each 100 ms check, with 1400 mm forward reach."""
     if motion is None:
         return event
+    moving = bool(getattr(motion, "waves", ()))
+    if moving:
+        origin = motion.player(event)
+        sign = 1 if motion.target(event) >= origin else -1
     for tick in range(1, 20):
         at = event + tick * 100
         if at >= end:
             break
+        if moving:
+            if motion.overlaps(at, origin + sign*150*tick, 1400, 1200, sign):
+                return at
+            continue
         if -1200 <= min(3000, motion.distance(at)) - 150 * tick <= 1400:
             return at
     return None

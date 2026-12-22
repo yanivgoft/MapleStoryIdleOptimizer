@@ -65,5 +65,16 @@ class Field(unittest.TestCase):
         self.assertEqual(cosmic_contact(f.with_casts([]),0),250)
 
 
+    def test_ground_contact(self):
+        from engine.common.persistent import wall_ticks
+        from engine.common.impact import landed_time
+        f = Motion(5000,10000,0,0,waves=((0,1000,1000),(2000,1000,1000))).populate(
+            [(0,1000,1,0),(2000,1000,1,0)])
+        self.assertFalse(f.overlaps(1000,1000,500))
+        self.assertTrue(f.overlaps(2000,1000,500))
+        self.assertEqual(dict(wall_ticks([(0,1.)],3000,motion=f)), {2000:1.})
+        self.assertIsNone(landed_time("FLAME_HAZE_BURST",54040,0,10000,3000,f))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,14 +18,15 @@ def periodic_hits(start, interval, duration, end, delay=0):
 
 def persistent_hits(model, actions, events, split, end):
     """Group casts by projectile ID before trimming the oldest active instance."""
+    timeline = getattr(getattr(model, "content", None), "timeline", None)
+    motion = getattr(timeline, "motion", None)
     groups = defaultdict(list)
     for key in getattr(model, "periodic_counts", {}):
         if key in actions and key != "CREEPING_TOXIN":
             group = "mist" if key in D.MIST_ROWS else key
             for at in events[actions[key]["id"]]:
                 if key == "FLAME_HAZE_DOT":
-                    timeline = getattr(getattr(model, "content", None), "timeline", None)
-                    at = haze_contact(getattr(timeline, "motion", None), at, end)
+                    at = haze_contact(motion, at, end)
                     if at is None:
                         continue
                 groups[group].append((at, key))
@@ -63,7 +64,9 @@ def persistent_hits(model, actions, events, split, end):
                 continue
             delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
-                if key == rules.TARGET_BOUND_DOT and start < split <= hit:
+                if group == "mist" and getattr(motion, "waves", ()) and not motion.overlaps(hit, motion.player(start), 2700):
+                    continue
+                if key == rules.TARGET_BOUND_DOT and (start < split <= hit or not retained(motion, start, hit)):
                     continue
                 if delay and hit - delay < split <= hit:
                     continue
@@ -71,7 +74,7 @@ def persistent_hits(model, actions, events, split, end):
     return result
 
 
-def wall_ticks(attempts, end, arrivals_by_time=None):
+def wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
     """Expected Ignite ticks by time, including replacement by the third newer wall."""
     from bisect import bisect_left, bisect_right
     from .passive import activations
@@ -104,6 +107,8 @@ def wall_ticks(attempts, end, arrivals_by_time=None):
             while idx < len(successes) and successes[idx][0] <= at:
                 remaining -= successes[idx][1]
                 idx += 1
+            if getattr(motion, "waves", ()) and not motion.overlaps(at, motion.target(start), 500):
+                continue
             if remaining > 1e-12:
                 ticks[at] += remaining
                 if arrivals_by_time is not None:
@@ -136,7 +141,7 @@ def ignite_clock(model, actions, events, ticks, split, end):
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
                 for at, key in fire]
     arrivals = defaultdict(list)
-    return wall_ticks(attempts, end, arrivals), arrivals
+    return wall_ticks(attempts, end, arrivals, getattr(timeline, "motion", None)), arrivals
 
 
 def ignite(model, walls, split, base, weight, samples):
