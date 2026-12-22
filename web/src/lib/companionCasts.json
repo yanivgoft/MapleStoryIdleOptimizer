@@ -89,9 +89,9 @@
     {"id": 815440, "name": "Blazing Extinction (Lion)", "events": [1300], "duration": 1400, "cd": 12000, "unlock": 4}
   ],
   "Dawn Warrior": [
-    {"id": 816410, "name": "Celestial Vision3", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
+    {"id": 816410, "name": "Celestial Vision III", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
     {"id": 816420, "name": "Cosmic Matter", "events": [500], "duration": 600, "cd": 15000, "unlock": 1},
     {"id": 816430, "name": "Cosmic Shower", "events": [300], "duration": 700, "cd": 20000, "unlock": 1},
-    {"id": 816440, "name": "Soul Penetration", "events": [1100], "duration": 1200, "cd": 23000, "unlock": 4}
+    {"id": 816440, "name": "Impaling Rays", "events": [1100], "duration": 1200, "cd": 23000, "unlock": 4}
   ]
 }

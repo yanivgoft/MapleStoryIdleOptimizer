@@ -240,18 +240,18 @@
   "dawn_warrior": [
     {"id": 9001, "name": "Elemental Harmony", "events": [0], "duration": 1, "cd": 60000, "mp": 80, "fixed": true, "job": 0, "levelId": 9001, "group": 9001, "unlock": 1, "basic": false, "optional": false},
     {"id": 161010, "name": "Solar Slash", "events": [200], "duration": 1000, "cd": 0, "mp": 15, "fixed": false, "job": 1, "levelId": 161010, "group": 161010, "unlock": 1, "basic": true, "optional": true},
-    {"id": 161020, "name": "Element Soul", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 161020, "group": 161020, "unlock": 15, "basic": false, "optional": false},
+    {"id": 161020, "name": "Soul Elemental", "events": [500], "duration": 800, "cd": 28000, "mp": 10, "fixed": false, "job": 1, "levelId": 161020, "group": 161020, "unlock": 15, "basic": false, "optional": false},
     {"id": 162010, "name": "Celestial Vision", "events": [200], "duration": 1000, "cd": 0, "mp": 25, "fixed": false, "job": 2, "levelId": 162010, "group": 162010, "unlock": 30, "basic": true, "optional": true},
-    {"id": 162020, "name": "Solluna Time", "events": [400], "duration": 800, "cd": 30000, "mp": 50, "fixed": false, "job": 2, "levelId": 162020, "group": 162020, "unlock": 45, "basic": false, "optional": false},
+    {"id": 162020, "name": "Equinox Cycle", "events": [400], "duration": 800, "cd": 30000, "mp": 50, "fixed": false, "job": 2, "levelId": 162020, "group": 162020, "unlock": 45, "basic": false, "optional": false},
     {"id": 162030, "name": "Cosmic Matter", "events": [500], "duration": 600, "cd": 14000, "mp": 45, "fixed": false, "job": 2, "levelId": 162030, "group": 162030, "unlock": 35, "basic": false, "optional": false},
-    {"id": 163010, "name": "Celestial Vision2", "events": [200], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 163010, "group": 163010, "unlock": 60, "basic": true, "optional": true},
+    {"id": 163010, "name": "Celestial Vision II", "events": [200], "duration": 1000, "cd": 0, "mp": 50, "fixed": false, "job": 3, "levelId": 163010, "group": 163010, "unlock": 60, "basic": true, "optional": true},
     {"id": 163020, "name": "Cosmic Shower", "events": [300], "duration": 700, "cd": 22000, "mp": 70, "fixed": false, "job": 3, "levelId": 163020, "group": 163020, "unlock": 69, "basic": false, "optional": false},
-    {"id": 163030, "name": "Loud Rush", "events": [100], "duration": 600, "cd": 26000, "mp": 55, "fixed": false, "job": 3, "levelId": 163030, "group": 163030, "unlock": 63, "basic": false, "optional": false},
-    {"id": 163031, "name": "Silent Move", "events": [100], "duration": 600, "cd": 26000, "mp": 55, "fixed": false, "job": 3, "levelId": 163030, "group": 163030, "unlock": 63, "basic": false, "optional": true},
+    {"id": 163030, "name": "Sol Rush", "events": [100], "duration": 600, "cd": 26000, "mp": 55, "fixed": false, "job": 3, "levelId": 163030, "group": 163030, "unlock": 63, "basic": false, "optional": false},
+    {"id": 163031, "name": "Sol Rush (enhanced)", "events": [100], "duration": 600, "cd": 26000, "mp": 55, "fixed": false, "job": 3, "levelId": 163030, "group": 163030, "unlock": 63, "basic": false, "optional": true},
     {"id": 163040, "name": "True Sight", "events": [500], "duration": 600, "cd": 27000, "mp": 50, "fixed": false, "job": 3, "levelId": 163040, "group": 163040, "unlock": 66, "basic": false, "optional": false},
-    {"id": 164010, "name": "Celestial Vision3", "events": [200], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 164010, "group": 164010, "unlock": 100, "basic": true, "optional": true},
-    {"id": 164030, "name": "Solluna Slash", "events": [200], "duration": 600, "cd": 11000, "mp": 120, "fixed": false, "job": 4, "levelId": 164030, "group": 164030, "unlock": 103, "basic": false, "optional": true},
-    {"id": 164040, "name": "Soul Penetration", "events": [1100], "duration": 1200, "cd": 24000, "mp": 150, "fixed": false, "job": 4, "levelId": 164040, "group": 164040, "unlock": 105, "basic": false, "optional": false},
+    {"id": 164010, "name": "Celestial Vision III", "events": [200], "duration": 1000, "cd": 0, "mp": 130, "fixed": false, "job": 4, "levelId": 164010, "group": 164010, "unlock": 100, "basic": true, "optional": true},
+    {"id": 164030, "name": "Equinox Slash", "events": [200], "duration": 600, "cd": 11000, "mp": 120, "fixed": false, "job": 4, "levelId": 164030, "group": 164030, "unlock": 103, "basic": false, "optional": true},
+    {"id": 164040, "name": "Impaling Rays", "events": [1100], "duration": 1200, "cd": 24000, "mp": 150, "fixed": false, "job": 4, "levelId": 164040, "group": 164040, "unlock": 105, "basic": false, "optional": false},
     {"id": 164070, "name": "Cosmic Burst", "events": [400], "duration": 900, "cd": 19000, "mp": 150, "fixed": false, "job": 4, "levelId": 164070, "group": 164070, "unlock": 115, "basic": false, "optional": false}
   ]
 }
