@@ -48,6 +48,6 @@ def samples(clock, rates, cap, mult):
             # Fractional effective draws approximate multi-target cooldown contention.
             boss.append((at, 1 - (1 - p)**draws))
             count = min(limit, draws * p) * (mult if blood else 1)
-            normal.append((at, min(cap, count) / min(cap, targets)))
+            normal.append((at, min(cap, count) / min(cap, targets) if cap and targets else 0.))
         rows[key] = (rate, rate), (boss, normal)
     return rows
