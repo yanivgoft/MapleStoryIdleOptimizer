@@ -61,8 +61,8 @@
   ],
   "Buccaneer": [
     {"id": 811410, "name": "Hook Bomber", "events": [500], "duration": 1000, "cd": 0, "unlock": 1},
-    {"id": 811420, "name": "Serpent Stone", "events": [400], "duration": 500, "cd": 25000, "unlock": 2},
-    {"id": 811430, "name": "Fist Enrage", "events": [400], "duration": 1000, "cd": 16000, "unlock": 3}
+    {"id": 811420, "name": "Serpent Scale", "events": [400], "duration": 500, "cd": 25000, "unlock": 2},
+    {"id": 811430, "name": "Octopunch", "events": [400], "duration": 1000, "cd": 16000, "unlock": 3}
   ],
   "Corsair": [
     {"id": 812410, "name": "Fusillade", "events": [200], "duration": 1000, "cd": 0, "unlock": 1},
