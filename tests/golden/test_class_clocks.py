@@ -50,6 +50,15 @@ class Clocks(unittest.TestCase):
             self.assertGreater(len(eye.revenge), 2)
             self.assertTrue(all(b-a >= 5000 for a,b in zip(eye.revenge, eye.revenge[1:])))
 
+    def test_blood_money(self):
+        from engine.classes import shadower
+        model = shadower.model(dict(shadower.defaults("Chapter Boss"), level=120, timeline_mode="Timeline"))
+        self.assertEqual(model.skills["BLOOD_MONEY"]["hits"], 1)
+        clock = model.content.timeline
+        _, (hits, _) = model.trigger_samples(clock, 0, clock.duration)["BLOOD_MONEY"]
+        self.assertEqual([at for at,_ in hits], [c.start+800 for c in clock.casts if c.skill == 103030 and c.events])
+        self.assertTrue(0 < hits[0][1] < 1)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

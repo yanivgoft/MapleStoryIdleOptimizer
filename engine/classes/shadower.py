@@ -282,6 +282,9 @@ class _Model(model_mod.ModelBase):
             elif targets == "blood_money":
                 targets = bm_stack_avg * bm_target_mult
             s = dict(cooldown=_lv(t["cooldown"], level), hits=_lv(t["hits"], level), pct=pct, costs_action=t["costs_action"], targets=targets)
+            if key == "BLOOD_MONEY" and self.content.timeline:
+                # 104051 operation 1 specifies one line. Its masteries change the target cap.
+                s["hits"] = 1
             if "icd" in t:
                 s["icd"], s["window"] = _lv(t["icd"], level), t["window"]
             s["mastery_boss"] = 0.0
