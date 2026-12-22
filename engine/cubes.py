@@ -994,6 +994,10 @@ def recommend(gear_rows, pricing, milestones=None, max_cubes=MAX_CUBES, backend=
     base = model.pricing.baseline_dps
     rows = [_normalise_row(r) for r in gear_rows]
     out = []
+    # One request has fixed rates, backend and cube budget. Different
+    # slots may yield identical distributions even after line removal.
+    # Keep stopping decisions local so later gear edits cannot reuse them.
+    decisions = {}
     for idx, state in enumerate(rows):
         if only is not None and not (only(state) if callable(only) else idx in only):
             continue
@@ -1009,8 +1013,15 @@ def recommend(gear_rows, pricing, milestones=None, max_cubes=MAX_CUBES, backend=
             ebases = model.row_exact_bases(state, rows) if model.exact else None
             model.row_companion_notes(state)
         cur = model.current_value(state["lines"], cdr_base, cbase, ebases)
-        trace = model.optimal_stopping_trace(state["rarity"], state["pity"], state["slot"], cur, state["potential_type"], max_cubes, cdr_base, cbase, ebases)
-        prob_any = model.probability_any_better_roll(state["rarity"], state["pity"], state["slot"], cur, state["potential_type"], max_cubes, cdr_base, cbase, ebases)
+        rarity, slot = state["rarity"], state["slot"]
+        tiers = RARITY_ORDER[RARITY_ORDER.index(rarity):]
+        distributions = tuple(tuple(map(tuple, model.roll_distribution(t, slot, cdr_base, cbase, ebases)))
+                              for t in tiers)
+        decision = (rarity, state["pity"], state["potential_type"], cur, distributions)
+        if decision not in decisions:
+            args = (rarity, state["pity"], slot, cur, state["potential_type"], max_cubes, cdr_base, cbase, ebases)
+            decisions[decision] = (model.optimal_stopping_trace(*args), model.probability_any_better_roll(*args))
+        trace, prob_any = decisions[decision]
         # the negative side: the REAL DPS lost by removing one held line (``line_loss``) or the whole row (``row_loss``) while everything else stays = Total x (1 - G_without /
         # G_all), G = the lines' exact combined factor (a step stat makes a line's worth depend on every other line of that stat, so single losses do not add up to the row's)
         g_all = 1.0 + cur / base if base else 1.0

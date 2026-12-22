@@ -146,6 +146,23 @@ def test_results_are_deterministic_across_fresh_pricings():
     assert [(r["current_value"], r["milestone_ev"], r["line_loss"], r["smallest_n"]) for r in a] == [(r["current_value"], r["milestone_ev"], r["line_loss"], r["smallest_n"]) for r in b]
 
 
+def test_duplicate_decisions_reuse_both_chains_without_sharing_output_lists():
+    from unittest.mock import patch
+    pricing = _pricing()
+    m = cubes.CubeModel(pricing)
+    first, bonus = cubes.default_gear()[:2]
+    gear = [first, dict(first), dict(first, pity=1), bonus]
+    kwargs = dict(max_cubes=10, milestones=[10], sort=False, include_trace=True)
+    with patch.object(m, "optimal_stopping_trace", wraps=m.optimal_stopping_trace) as opt, \
+         patch.object(m, "probability_any_better_roll", wraps=m.probability_any_better_roll) as prob:
+        rows = cubes.recommend(gear, pricing, model=m, **kwargs)
+        assert opt.call_count == prob.call_count == 3
+    for i, row in enumerate(rows):
+        assert row == cubes.recommend(gear, pricing, only={i}, **kwargs)[0]
+    assert rows[0]["trace"] is not rows[1]["trace"]
+    assert rows[0]["prob_any"] is not rows[1]["prob_any"]
+
+
 def main():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
