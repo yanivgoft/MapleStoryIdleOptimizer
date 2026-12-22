@@ -270,15 +270,19 @@ class MusicBoxTests(unittest.TestCase):
         from engine.common import music_placement
         # Production may finish both the climb and pipeline candidates.
         refine = music_placement.refine_summon
-        def checked(*args):
+        def checked(*args, **kwargs):
             start = len(trace)
-            winner = refine(*args)
+            winner = refine(*args, **kwargs)
             probes = [row for row in trace[start:] if row[0][0] == "support summon"]
             self.assertLessEqual(len(probes), p.SUMMON_RECHECKS)
             return winner
 
         with patch.object(music_placement, "refine_summon", checked):
             plan = p._choose(night_lord.model, d, trace)
+        closing = [row[0][1] for row in trace if row[0][0] == "closing summon"]
+        if p.FINAL_POLISH:
+            self.assertIn(57000, closing)
+            self.assertLessEqual(len(closing), p.CLOSING_SUMMON_BUILDS)
         self.assertEqual(sum(e[0] == MUSIC_SUMMON for e in plan), 1)
         chosen = night_lord.model(dict(d, timeline_hold=plan))
         attacks = tuple(e for e in plan if e[0] != MUSIC_SUMMON)
