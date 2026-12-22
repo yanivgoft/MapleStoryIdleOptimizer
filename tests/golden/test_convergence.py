@@ -42,7 +42,7 @@ class Totals(unittest.TestCase):
         # The opener now spends five wave-start stones. Serpent Assault
         # and Nautilus contribute most of this specific phase-weighted gap.
         rows = {(e["job"], e["content"]): e["ratio"] for e in DATA["totals"]}
-        self.assertEqual(rows.pop(("buccaneer", "Breakthrough")), 1.5220)
+        self.assertEqual(rows.pop(("buccaneer", "Breakthrough")), 1.5500)          # (1.5220 before the placement pipeline of 2026-12-22)
         ratios = list(rows.values())
         self.assertGreater(min(ratios), 0.65)
         self.assertLess(max(ratios), 1.50)             # (1.45 before the value-window placement of 2026-12-17 lifted the timed side: Ice / Lightning Breakthrough 1.41 -> 1.47)

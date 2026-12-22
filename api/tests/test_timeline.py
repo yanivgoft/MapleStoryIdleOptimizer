@@ -22,8 +22,10 @@ def test_timeline_and_saved_profile():
     # The boss arrives at 20 s. Holding the opening Breath
     # puts two later hits inside the boss phase alongside both Blaze Wizard stuns.
     assert trace["end_ms"] == 42140
-    assert trace["stun_events"] == [["Player", 20142, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38587, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Poison Mist", "Poison Mist", "Creeping Toxin", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    # (re-pinned 2026-12-22 for the placement pipeline: Poison Breath's stun now lands 0.6 s after the boss arrives, the second one overlaps the companion's, and the cast order is searched)
+    assert trace["stun_events"] == [["Player", 20767, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39212, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Flame Haze", "Magic Guard", "Meditation", "Nimble Feet", "Meteor Shower", "Magic Guard", "Poison Mist"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert [c["name"] for c in trace["cast_order"]][:2] == ["Flame Haze", "Poison Breath"]               # (the searched priority order of the skills: shown in the Cast Planner whenever it differs from the table order)
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={

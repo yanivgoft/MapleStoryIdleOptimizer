@@ -19,23 +19,24 @@ class Progression(unittest.TestCase):
         # check_production_levels.py. Workbook fixtures use legacy mechanics.
         from importlib import import_module
         from engine import CLASSES
+        # the pinned Total DPS of the production search; re-pinned 2026-12-22 for the placement pipeline (all 16 classes equal or higher, +0 .. +2.3 %: a better plan, not a model change)
         totals = {
-            "fp_mage": 251551.42570471583,
-            "hero": 195870.67226042098,
-            "ice_lightning_mage": 218234.52747442454,
-            "blaze_wizard": 222631.19726644442,
+            "fp_mage": 254367.50988880763,
+            "hero": 196104.4017945007,
+            "ice_lightning_mage": 218547.00103609942,
+            "blaze_wizard": 227689.16753216978,
             "paladin": 228579.31407794106,
-            "bowmaster": 209680.35029635273,
-            "bishop": 229828.89717027807,
+            "bowmaster": 209798.4847140487,
+            "bishop": 231961.8258832955,
             "dark_knight": 329034.0395277478,
             "marksman": 201533.0770385093,
-            "buccaneer": 162495.6718888643,
-            "corsair": 147250.88153519714,
-            "night_lord": 329598.32057319244,
-            "shadower": 390519.4168586805,
-            "dawn_warrior": 183137.09484032888,
-            "night_walker": 189436.37418921493,
-            "wind_archer": 130350.89000237072,
+            "buccaneer": 162585.40440705416,
+            "corsair": 148456.03511794622,
+            "night_lord": 332946.5291628048,
+            "shadower": 392906.69831365865,
+            "dawn_warrior": 184477.28154749828,
+            "night_walker": 189940.35870437443,
+            "wind_archer": 131782.71295692923,
         }
         self.assertEqual(set(totals), set(CLASSES))
         for name, expected in totals.items():
