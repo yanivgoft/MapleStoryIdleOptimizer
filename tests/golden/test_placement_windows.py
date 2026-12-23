@@ -380,12 +380,14 @@ def test_no_manual_poison_breath_hold_beats_the_search():
 
 
 def test_the_stun_plan_does_not_depend_on_the_boss_normal_emphasis():
-    """All weights retain four boss stuns. Boss-heavy plans delay the second Breath."""
+    """All weights retain four boss stuns (two of the player's Breaths, two of the companion).  Which Breath is held depends on the weighting AND on the potion route (since 2026-12-23 the potion is
+    ranked by the objective, not by Total DPS: the boss-heavy weightings hold Breath #1 at 2.6 s, the 2026-12-22 search held #2 at 21.6 s - both plans keep E = 5.64 and the four stuns); the plan's own
+    gain is measured against the plain rotation under the SAME potion."""
     for choice in ("More Normal", "A Little More Normal", "Equal", "A Little More Boss", "More Boss"):
         inp = owner_setup(boss_normal_weight_choice=choice)
-        model, plain = owner_plan(inp)
-        index = 1 if choice in ("A Little More Boss", "More Boss") else 0
-        assert any(e[0] == BREATH and e[1] == index for e in model.raw_inputs["timeline_hold"]), choice
+        model, _ = owner_plan(inp)
+        plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.content.timeline.potion_threshold))
+        assert any(e[0] == BREATH and e[1] in (0, 1) for e in model.raw_inputs["timeline_hold"]), choice
         actors = [e[0] for e in model.event_info["stun_events"]]
         assert actors.count("Player") == actors.count("Companion") == 2, (choice, actors)
         assert objective(model, branch_totals(plain)) > 1.04, choice

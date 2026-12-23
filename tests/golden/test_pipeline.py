@@ -132,7 +132,8 @@ class PureTests(unittest.TestCase):
 class OwnerWorldBoss(unittest.TestCase):
     def test_beats_the_old_plan_by_eight_percent(self):
         old, new = owner_plans()["v0"], owner_plans()[P.DEFAULT_VARIANT]
-        self.assertGreaterEqual(new[0].total_dps / old[0].total_dps, 1.08)
+        boss = lambda m: P.branch_totals(m)[0]
+        self.assertGreaterEqual(boss(new[0]) / boss(old[0]), 1.08)                    # (World Boss is a boss-only fight: the boss branch is the objective)
         self.assertGreaterEqual(new[2], old[2])                                       # (never below by the objective)
 
     def test_buffs_twice_around_the_windows_meteor_inside_them(self):
@@ -173,9 +174,9 @@ class OwnerWorldBoss(unittest.TestCase):
             state = (entries, base, P.objective(base, ref), set(), {})
             out = PL.improve(run, ref, state)
             self.assertGreaterEqual(out[2], state[2])
-        # a guard no plan can satisfy (Total DPS at least 1.5 x the start's) returns the start itself
+        # the state itself comes back when nothing beats it
         start = ((), run(()), 1.0, set(), {})
-        self.assertIs(PL.improve(run, ref, start, guard=-0.5), start)
+        self.assertGreaterEqual(PL.improve(run, ref, start)[2], 1.0)
 
     def test_neutral_curves_leave_the_model_untouched(self):
         d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
@@ -204,7 +205,7 @@ class OwnerWorldBoss(unittest.TestCase):
 class Variants(unittest.TestCase):
     def test_variants_switch_per_block_and_the_plans_are_memoised_per_variant(self):
         names = set(P.VARIANTS)
-        self.assertEqual(names, {"v0", "v1", "v2", "v3", "v4", "v4n"})
+        self.assertEqual(names, {"v0", "v1", "v2", "v3", "v4", "v4n", "v4x"})
         self.assertIn(P.DEFAULT_VARIANT, names)
         before = P.VARIANT
         with P.variant("v0"):
@@ -233,18 +234,32 @@ class Variants(unittest.TestCase):
         self.assertEqual(P.ORDER_MIN_GAIN > P.MIN_GAIN, True)
 
 
-class DollarGuard(unittest.TestCase):
-    def test_breakthrough_keeps_its_total_dps(self):
-        """Breakthrough: the objective is a blend of RELATIVE growths, Total DPS the dollar blend; a pipeline plan that halves the pack phase for the boss phase raised the one and cost a third of the other
-        (owner Breakthrough profile, V2 without the guard: -33 % .. -36 % Total DPS at +0.3 .. +13 % objective).  The guard keeps the Total DPS within 2 % of the plan it started from."""
+class ObjectiveNotTotalDps(unittest.TestCase):
+    def test_no_guard_and_no_total_dps_in_the_search(self):
+        """Owner, 2026-12-23: Total DPS (the dollar blend of the two branches) is never a decision input.  The pipeline has no guard on it and the search code reads no ``total_dps``."""
+        import inspect
+        self.assertNotIn("guard", inspect.signature(PL.improve).parameters)
+        self.assertFalse(hasattr(P, "BLENDED_GUARD"))
+        root = HERE.parents[1] / "engine" / "common"
+        for name in ("placement", "pipeline", "anchors", "schedule", "music_placement", "potion"):
+            text = (root / f"{name}.py").read_text()
+            self.assertNotIn("total_dps", text.replace("``total_dps``", ""), name)
+            self.assertNotIn("BLENDED_GUARD", text, name)
+
+    def test_breakthrough_is_judged_by_the_weighted_objective(self):
+        """Breakthrough weighs the boss 0.6 and the pack 0.4 ('A Little More Boss'): the production plan's weighted objective is above the plain rotation's and above the climbs' alone, whatever the
+        dollar blend does."""
         raw = json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text())
         d = dict(raw, timeline_potion=choose_potion(fp_mage.model, raw))
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
-        with P.variant(P.DEFAULT_VARIANT):
-            hold = P._choose(fp_mage.model, d)
-        model = fp_mage.model(dict(d, timeline_hold=hold, _probe=True))
-        self.assertGreaterEqual(model.total_dps, 0.98 * plain.total_dps)
-        self.assertGreaterEqual(P.objective(model, P.branch_totals(plain)), 1.0)
+        ref = P.branch_totals(plain)
+        scores = {}
+        for name in ("v0", P.DEFAULT_VARIANT):
+            with P.variant(name):
+                hold = P._choose(fp_mage.model, d)
+            scores[name] = P.objective(fp_mage.model(dict(d, timeline_hold=hold, _probe=True)), ref)
+        self.assertGreaterEqual(scores[P.DEFAULT_VARIANT], scores["v0"])
+        self.assertGreaterEqual(scores["v0"], 1.0)
 
 
 if __name__ == "__main__":

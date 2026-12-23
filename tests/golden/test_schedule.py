@@ -23,6 +23,7 @@ FACTOR_MODE = factor_mode.pin("extended")
 PLACEMENT_VARIANT = factor_mode.pin_variant("v0")       # this script tests the per-skill scheduler as a component of the V0 search (the climbs + the scheduler); the pipeline has its own: test_pipeline.py
 from engine.classes import fp_mage  # noqa: E402
 from engine.common import placement, schedule, timeline as T  # noqa: E402
+from engine.common.potion import choose_potion  # noqa: E402
 from engine.common.placement import objective, branch_totals  # noqa: E402
 from test_placement_windows import SAMPLES, case, check_legal, owner_setup, BREATH  # noqa: E402
 
@@ -67,7 +68,9 @@ def test_owner_meteor_schedule_with_moving_packs():
     climbs, plain = plan_of(inp, False)
     sched, _ = plan_of(inp, True)
     ref = branch_totals(plain)
-    assert objective(sched, ref) > objective(climbs, ref) * 1.001
+    # (before the pipeline of 2026-12-22 and the anchoring sweep of 2026-12-23 the scheduler alone was +0.41 % over the climbs here; both now reach the same plan with the scheduler switched off - 1.0944 either way,
+    # above the 1.0913 of the scheduler search of main 5e4dc71 - so the scheduler is only required never to be below the climbs)
+    assert objective(sched, ref) >= objective(climbs, ref) * (1 - 1e-9)
     assert abs(sched.companion_result["E"] - 5.64) < 1e-9
     assert [e[0] for e in sched.event_info["stun_events"]] == ["Player", "Companion"] * 2
     first = sched.companion_result["pack_stun_events"]
@@ -231,13 +234,19 @@ def test_the_owner_chapter_boss_has_a_plan_across_the_total_mp_range():
 
 def test_the_owner_breakthrough_scheduler_never_lowers_the_climbs():
     """The owner's Breakthrough 39-16 profile at four attack speeds: the scheduler's plan scores at least the climbs' (the objective is a weighted gain, the Total DPS of a plan swings by the discrete
-    third Maelstrom: KNOWN_GAPS)."""
+    third Maelstrom: KNOWN_GAPS).  Both searches run under the SAME first potion (the one the plain rotation chooses): the potion is chosen again after the hold (by the objective since 2026-12-23), which is
+    a second, path-dependent step that is not part of the scheduler's guarantee (at attack speed 62 the two routes end at different potions, 50 and 80)."""
     for a in (53, 54, 62, 66):
         inp = owner_profile("Breakthrough", attack_speed=a)
-        climbs, plain = plan_of(inp, False)
-        sched, _ = plan_of(inp, True)
-        ref = branch_totals(plain)
-        assert objective(sched, ref) >= objective(climbs, ref) * (1 - 1e-9) >= 1 - 1e-9, a
+        seed = dict(inp, timeline_potion=choose_potion(fp_mage.model, inp))
+        holds = {}
+        for scheduler in (False, True):
+            with patch.object(placement, "SCHEDULER", scheduler):
+                placement._CACHE.clear()
+                holds[scheduler] = placement.choose_hold(fp_mage.model, seed)
+        ref = branch_totals(fp_mage.model(dict(seed, timeline_hold=())))
+        climbs, sched = (objective(fp_mage.model(dict(seed, timeline_hold=holds[s])), ref) for s in (False, True))
+        assert sched >= climbs * (1 - 1e-9) >= 1 - 1e-9, (a, climbs, sched)
 
 
 def main():

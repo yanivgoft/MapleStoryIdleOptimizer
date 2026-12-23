@@ -1,0 +1,65 @@
+{
+ "artifacts": [
+  {
+   "key": "book_of_ancient",
+   "star": 1
+  },
+  {
+   "key": "hexagon_necklace",
+   "star": 5
+  },
+  {
+   "key": "sealed_bottle",
+   "star": 1
+  },
+  {
+   "key": "ring_of_cycles",
+   "star": 1
+  },
+  {
+   "key": "chalice",
+   "star": 1
+  }
+ ],
+ "attack_pct": 35416.6,
+ "attack_speed": 68,
+ "basic_attack_damage": 38,
+ "basic_attack_target_increase": 6,
+ "boss_damage": 265.8,
+ "boss_normal_weight_choice": "A Little More Boss",
+ "buff_duration_increase_pct": 23.7,
+ "chapter_stage": "40-2",
+ "companion_choice": "Blaze Wizard",
+ "companion_level": 4,
+ "companion_summon_time_increase_pct": 12,
+ "content_type": "Breakthrough",
+ "crit_damage": 352.3,
+ "crit_rate": 199,
+ "damage": 975.5,
+ "damage_amp": 108.4,
+ "def_pen": 54.5,
+ "defense": 54763,
+ "final_damage": 168.3,
+ "flat_attack": 1446815,
+ "flat_int": 81823,
+ "int_pct": 317.5,
+ "level": 122,
+ "luk": 992,
+ "max_damage": 332.6,
+ "max_enemies_hit": 999,
+ "min_damage": 317.6,
+ "mp_pct_equips": 38.4,
+ "mp_regen": 5,
+ "normal_damage": 295,
+ "skill_cooldown_decrease": 0,
+ "skill_damage": 125.8,
+ "skill_lvl_1st": 0,
+ "skill_lvl_2nd": 52,
+ "skill_lvl_3rd": 63,
+ "skill_lvl_4th": 161,
+ "skill_lvl_all": 67,
+ "status_effect_damage": 96.9,
+ "timeline_mode": "Timeline",
+ "total_mp": 19349,
+ "typed_includes_artifacts": true
+}
