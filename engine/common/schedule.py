@@ -361,7 +361,7 @@ def improve(run, ref, state, trace=None, builds=None, first=None, center=0.0):
             model = run(new)
             score = P.objective(model, ref)
             if trace is not None:
-                trace.append(((label,), estimate, score / best - 1, model.total_dps / base.total_dps - 1))
+                trace.append(((label,), estimate, score / best - 1, P.branch_change(model, base)))
             if score > best * (1 + P.MIN_GAIN) and (winner is None or score > winner[2]):
                 winner = (new, model, score)
                 if first_now:

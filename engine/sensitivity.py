@@ -217,11 +217,11 @@ def resolve_stars(inputs):
 
 
 def _choose_plan(class_module, inputs):
-    """Put the baseline PLAN into ``inputs`` (in place): the first MP-potion moment ``timeline_potion`` and the phase placement ``timeline_hold``, each chosen by the model's own Total DPS unless
+    """Put the baseline PLAN into ``inputs`` (in place): the first MP-potion moment ``timeline_potion`` and the phase placement ``timeline_hold``, each chosen by the placement objective (never by Total DPS) unless
     the inputs already carry one (memoised searches: engine/common/potion.py, placement.py).  The only place that does it: ``_Base`` and ``baseline_plan`` share it."""
     if "timeline_potion" not in inputs:
         from .common.potion import choose_potion
-        inputs["timeline_potion"] = choose_potion(class_module.model, inputs)      # every block compares the same first MP-potion moment (by Total DPS)
+        inputs["timeline_potion"] = choose_potion(class_module.model, inputs)      # every block compares the same first MP-potion moment (by the objective)
     if "timeline_hold" not in inputs:
         from .common.placement import choose_hold
         inputs["timeline_hold"] = choose_hold(class_module.model, inputs)          # every block compares the same phase placement
@@ -265,7 +265,7 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
-        _choose_plan(self.module, self.inputs)             # every block compares the same first MP-potion moment and phase placement (by Total DPS)
+        _choose_plan(self.module, self.inputs)             # every block compares the same first MP-potion moment and phase placement (by the objective)
         from .common.potion import signature
         self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
@@ -367,7 +367,7 @@ class _Base:
     def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False, detail=None):
         """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
         moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
-        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by Total DPS; measured in KNOWN_GAPS "Potion timing chosen by DPS");
+        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by the objective; KNOWN_GAPS "Potion timing chosen by DPS");
         ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``).
         ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events."""
         d = self._block_inputs(overrides, sens)

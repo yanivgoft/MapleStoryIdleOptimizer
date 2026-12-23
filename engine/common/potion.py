@@ -1,10 +1,10 @@
-"""The first MP-potion moment, chosen by the model's own Total DPS (2026-12-17).
+"""The first MP-potion moment, chosen by the model's own weighted objective (2026-12-17 by Total DPS; since 2026-12-23 by the weighted relative growth of the boss and normal branches - Total DPS, the dollar blend, is never a decision input).
 
 The potion restores the pool to full (12 s cooldown) and the player decides WHEN to drink: in the rotation this is a threshold (MP %, 10 % steps from the class floor to 100 %:
 "drink as soon as the pool is at or below it").  The old rule picked the threshold funding the most MP worth of casts - a proxy that ignores which casts land where (Element
 Amplification's Final Damage, MP Eater procs, buffs up at the right time), so a tiny cost change flipped the choice and Total DPS jumped about 1 % either way (FP Mage Chapter Boss:
 skill level 161 .. 181 read 19.06 / 19.03 / 19.09 / 19.28 / 19.22 / 18.95 / 19.18 e9).  Like the placement search (``placement.choose_hold``) the choice is now made with the full model:
-every DISTINCT candidate rotation is built and the best Total DPS wins, a tie keeps the LOWEST threshold (drink as late as possible).
+every DISTINCT candidate rotation is built and the best objective wins, a tie keeps the LOWEST threshold (drink as late as possible).
 
 * Candidates that give the identical rotation for the damage (same casts and the same moments at / above the MP thresholds the model reads: always the case when the pool never runs low) are built once; unlimited MP and content without a
   timeline have nothing to choose.  The candidates are enumerated from a light build that stops right after the ``Timeline`` exists (``TimelineOnly``), not a full model.
@@ -71,9 +71,9 @@ def signature(build, inputs):
 
 def choose_potion(build, inputs, near=None):
     """First-potion threshold (MP %) for these inputs, or None when there is nothing to choose (no timeline, unlimited MP: the fallback rule of ``timeline.rotate_with_potion``
-    then applies).  ``build(inputs)`` -> an evaluated model (``total_dps``).  Memoised per (class, inputs); a ``timeline_hold`` in the inputs is kept (the potion is chosen for that
+    then applies).  ``build(inputs)`` -> an evaluated model (ranked by the placement objective, not by Total DPS).  Memoised per (class, inputs); a ``timeline_hold`` in the inputs is kept (the potion is chosen for that
     placement), without one the hold is ``()``.  ``near`` (a threshold, usually the baseline's choice) = the LOCAL search for bulk pricing (cube / exact-curve probes): start at the
-    candidate rotation of that threshold and climb to a neighbouring one while Total DPS rises - about half the model builds of the full search, a local optimum (measured:
+    candidate rotation of that threshold and climb to a neighbouring one while the objective rises - about half the model builds of the full search, a local optimum (measured:
     the full optimum in 80 - 96 % of the probes, KNOWN_GAPS "Potion timing chosen by DPS"). """
     if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
         return None
@@ -83,6 +83,15 @@ def choose_potion(build, inputs, near=None):
             _CACHE.pop(next(iter(_CACHE)))
         _CACHE[key] = _choose(build, inputs, near)
     return _CACHE[key]
+
+
+def lowest(build, inputs):
+    """The lowest first-potion threshold of the candidate rotations (None when there is nothing to choose): the second seed of the placement search (``placement._seeded``)."""
+    inputs = {k: v for k, v in inputs.items() if k not in ("timeline_potion", "_timeline_only")}
+    if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
+        return None
+    found = _variants(build, inputs)
+    return None if found is None else _groups(found[0], found[1])[0][0]
 
 
 FULL_AFTER_HOLD = True          # the potion is chosen again after a placement hold with the FULL search (2026-12-17, with the scheduler: its plans make the potion landscape bimodal and the local search around the first choice stranded at the wrong peak; +4 % search time)
@@ -98,6 +107,20 @@ def _groups(job, variants):
     for threshold in potion_candidates(job):         # ascending: the first member of a group is its lowest threshold
         groups.setdefault(variants[threshold], []).append(threshold)
     return sorted(groups.values())                   # candidate rotations, by their lowest threshold
+
+
+class _Score:
+    """The score of a potion candidate: the weighted relative growth of the two branches over the FIRST model it is asked about (``placement.objective`` with that model's branch totals as the reference):
+    Total DPS, the dollar blend of the two branches, decides nothing (owner, 2026-12-23).  Candidates of one choice share one reference, so the ranking is the ranking by ``(1 - w) boss / boss0 + w normal / normal0``."""
+
+    def __init__(self):
+        self.ref = None
+
+    def __call__(self, model):
+        from .placement import objective, branch_totals
+        if self.ref is None:
+            self.ref = branch_totals(model)
+        return objective(model, self.ref)
 
 
 ESTIMATE_BAND = 1e-4         # a candidate whose cheap estimate is within this share of the best is always built exactly (the estimate ranks candidates to within ~1e-5 of each other: measured pair error 7.7e-6)
@@ -116,9 +139,10 @@ def _short_list(build, inputs, job, order):
         return list(range(len(order)))
     global ESTIMATES
     est = []
+    score = _Score()
     for g in order:
         ESTIMATES += 1
-        est.append(build(dict(inputs, timeline_potion=g[0], timeline_hold=inputs.get("timeline_hold", ()), _no_sweet_spot=True, _poison_tol=tol)).total_dps)
+        est.append(score(build(dict(inputs, timeline_potion=g[0], timeline_hold=inputs.get("timeline_hold", ()), _no_sweet_spot=True, _poison_tol=tol))))
     # candidates whose estimates are bit-identical are one rotation as far as the damage goes (651 such pairs measured, none with different exact totals): build the lowest only
     first = {}
     for i, value in enumerate(est):
@@ -140,10 +164,11 @@ def _choose(build, inputs, near=None):
     if len(order) == 1:
         return order[0][0]
     totals = {}
+    score = _Score()
 
     def total(i):
         if i not in totals:
-            totals[i] = _build(build, inputs, order[i][0]).total_dps
+            totals[i] = score(_build(build, inputs, order[i][0]))
         return totals[i]
     if near is None:                                 # the full search: every distinct rotation, ties keep the lowest threshold
         pool = _short_list(build, inputs, job, order)

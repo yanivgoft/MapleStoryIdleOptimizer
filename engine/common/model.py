@@ -50,7 +50,7 @@ class ModelBase:
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
         if "timeline_potion" not in inputs and not inputs.get("_sens"):
             from .potion import choose_potion
-            inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs))    # first MP-potion moment, by Total DPS (engine/common/potion.py); None = nothing to choose
+            inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs))    # first MP-potion moment, by the placement objective (engine/common/potion.py); None = nothing to choose
         if "timeline_hold" not in inputs and not inputs.get("_sens"):
             from .placement import choose_hold
             hold = choose_hold(type(self), inputs)               # held long-cooldown skills (phase-aware placement); () when the content has no boss phase / no timeline

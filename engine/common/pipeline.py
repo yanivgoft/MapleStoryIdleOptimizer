@@ -384,7 +384,7 @@ def polish(run, ref, entries, base, best, trace=None, builds=None):
                 model = run(new)
                 score = P.objective(model, ref)
                 if trace is not None:
-                    trace.append(((label,), est, score / best - 1, model.total_dps / base.total_dps - 1))
+                    trace.append(((label,), est, score / best - 1, P.branch_change(model, base)))
                 if score > best * (1 + P.MIN_GAIN) and (winner is None or score > winner[2]):
                     winner = (new, model, score)
             if winner is not None or spent >= builds:
@@ -457,7 +457,7 @@ def margins(run, ref, entries, base, best, trace=None, builds=None):
         model = run(trial)
         score = P.objective(model, ref)
         if trace is not None:
-            trace.append(((f"margin {name}",), 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+            trace.append(((f"margin {name}",), 0.0, score / best - 1, P.branch_change(model, base)))
         if score >= best * (1 - MARGIN_TOL) and score >= floor:
             entries, base, best = trial, model, score
     return entries, base, best
@@ -475,7 +475,7 @@ def buffs_one_by_one(run, ref, search, entries, model, score, trace, full):
         got = run(trial)
         value = P.objective(got, ref)
         if trace is not None:
-            trace.append(((f"buff {a['id']} alone",), 0.0, value / score - 1, got.total_dps / model.total_dps - 1))
+            trace.append(((f"buff {a['id']} alone",), 0.0, value / score - 1, P.branch_change(got, model)))
         if value > score * (1 + P.MIN_GAIN):
             entries, model, score = trial, got, value
     return entries, model, score
@@ -484,10 +484,9 @@ def buffs_one_by_one(run, ref, search, entries, model, score, trace, full):
 LAST = {}                 # the objective after each stage of the last ``improve`` (measurements and tests read it)
 
 
-def improve(run, ref, state, trace=None, guard=None):
+def improve(run, ref, state, trace=None):
     """The pipeline from ``state`` = (entries, base model, objective, tried, proven): attacks, buffs, attacks again on the buffs' windows (the scheduler's true curves), polish, climb; the better of the
-    state and the pipeline's result (never below the start by the objective).  ``guard`` (a share, e.g. 0.02): a result is only kept when its Total DPS is not below the start's by more than that - the
-    objective is a blend of RELATIVE growths, Total DPS the dollar blend, and in blended content (Breakthrough, Hero Dungeon) a plan can raise the one while it halves the other (the pack phase)."""
+    state and the pipeline's result (never below the start by the objective: the weighted relative growth of the boss and normal branches - Total DPS, the dollar blend of the two, decides nothing)."""
     start = state
     entries, base, best = state[:3]
     stages = []
@@ -499,7 +498,7 @@ def improve(run, ref, state, trace=None, guard=None):
         model = run(new)
         score = P.objective(model, ref)
         if trace is not None:
-            trace.append((("attacks",), 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+            trace.append((("attacks",), 0.0, score / best - 1, P.branch_change(model, base)))
         stages.append((new, model, score))
         LAST["attacks"] = score
         # S3: the buffs on the damage that is now placed (all at once; when that is not better, one at a time)
@@ -508,7 +507,7 @@ def improve(run, ref, state, trace=None, guard=None):
             after = run(buffed)
             after_score = P.objective(after, ref)
             if trace is not None:
-                trace.append((("buffs",), 0.0, after_score / score - 1, after.total_dps / model.total_dps - 1))
+                trace.append((("buffs",), 0.0, after_score / score - 1, P.branch_change(after, model)))
             if after_score > score * (1 + P.MIN_GAIN):
                 stages.append((buffed, after, after_score))
             else:
@@ -534,8 +533,7 @@ def improve(run, ref, state, trace=None, guard=None):
             entries, base, best, _, _ = P._climb(run, ref, (entries, base, best, set(), {}), P.MAX_PASSES, P.CLOSING_CLIMB, trace)
             stages.append((entries, base, best))
             LAST["climb"] = best
-    floor = start[1].total_dps * (1 - guard) if guard is not None else 0.0
-    top = max((s for s in stages if s[1].total_dps >= floor), key=lambda s: s[2], default=None)
+    top = max(stages, key=lambda s: s[2], default=None)
     if top is not None and top[2] > start[2] * (1 + P.MIN_GAIN):
         return top[0], top[1], top[2], start[3], start[4]
     return start

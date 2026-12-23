@@ -401,7 +401,9 @@ class Strict(int):
 
 STRICT_REASON = "replay exact"
 MARGIN_REASON = "keeps its hits clear of a window edge"         # the margin moves of the placement pipeline (engine/common/pipeline.py): a floor that is waited for too, so that a cast can start a fraction of a basic attack earlier
-STRICT_REASONS = (STRICT_REASON, MARGIN_REASON)
+ANCHOR_REASON = "its first hit lands at the start of its strongest window"             # the anchoring sweep (engine/common/anchors.py): a plain floor ...
+ANCHOR_EXACT_REASON = "its hits land inside its strongest window"                         # ... and a floor that is waited for
+STRICT_REASONS = (STRICT_REASON, MARGIN_REASON, ANCHOR_EXACT_REASON)
 
 
 def hold_floors(actions, entries, boss_ms=0):

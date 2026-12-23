@@ -37,7 +37,11 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
    proposals again on the true curves; (S4) bounded local moves (+-1 / +-2 basic attacks, ranked by a robust estimate, a cascade across a window edge repaired together with the move) judged by the full model.
    The production search (``DEFAULT_VARIANT`` = "v4", ``VARIANTS``) runs the climbs + the scheduler AND the pipeline from the plain rotation, sends the better plan (both when they are within ``DUAL_MARGIN``)
    through the Old Music Box and companion passes, searches the cast ORDER (a duel always; any other content when the order raises the objective by ``ORDER_MIN_GAIN``) and closes with the pipeline's local moves.
-   Never below the climbs' plan by the objective; ``BLENDED_GUARD`` keeps a pipeline plan's Total DPS within 2 % of the plan it competes with (blended content: the objective is a blend of relative growths).
+   Never below the climbs' plan by the objective.  Total DPS (the dollar blend of the two branches) is never a decision input anywhere in the search (owner, 2026-12-23): plans, variants, stages, potion and summon choices are all ranked by ``objective``.
+6. THE ANCHORING SWEEP (2026-12-23, ``engine/common/anchors.py``; owner: nothing is named, every skill is judged by its own value curve): after the closing polish, for every placeable attack skill and every cast the
+   strongest windows of that skill's OWN value curve (chosen by ABSOLUTE value, not by how steep their edge is) are scanned; the cast start that lands its first hit a small margin inside the window (cast start = anchor
+   minus the skill's real hit delay; the middle of the feasible range when several hits must fit) is judged ON ITS OWN by the full model and kept when the objective rises; a failed move is retried with the skills it shifts
+   moved one / two slots (cascade repair); best promised gain first, until no move helps or ``ANCHOR_BUILDS`` evaluations are spent.  It never ends below the plan it starts from.
 
 The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
@@ -78,9 +82,12 @@ SUMMON_RECHECKS = 8
 CLOSING_SUMMON_BUILDS = 6
 POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
 FINAL_POLISH_BUILDS = 6
+RECENTER_BUILDS = 8      # ... of which this many are kept for the recentering moves (a cast on its plateau's edge moved to the middle)
+SEEDS = 2                # first-potion seeds of a search (``_seeded``): the caller's and the lowest threshold; 1 = the caller's only
+ANCHOR_BUILDS = 36       # full-model evaluations of the anchoring sweep (engine/common/anchors.py): ~6 skills x ~3 windows x 2 casts
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
 PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
-MAX_EVALUATIONS = 2 + CLOSING_SUMMON_BUILDS + 2 * (SUMMON_RECHECKS + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
+MAX_EVALUATIONS = 2 + CLOSING_SUMMON_BUILDS + 2 * (SUMMON_RECHECKS + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + ANCHOR_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -95,25 +102,25 @@ ORDER_MIN_GAIN = 3e-3                    # ... in every other timed content (the
 #   v4  PRODUCTION: v0 and the pipeline each find a plan from the plain rotation; the better one (when they are within ``DUAL_MARGIN`` of each other both) goes through the Old Music Box passes and the companion
 #       timing; the pipeline's local moves close the search.  Never below v0 by the objective: the pipeline's plan is only taken when it beats v0's, and the closing polish only accepts improvements.
 VARIANTS = {
-    "v0": dict(climbs=True, walk=False, pipeline=False, final_polish=False, closing_climb=0, order=False),
-    "v1": dict(climbs=True, walk=True, pipeline=False, final_polish=False, closing_climb=0, order=False),
-    "v2": dict(climbs=False, walk=False, pipeline=True, final_polish=False, closing_climb=8, order=False),
-    "v3": dict(climbs=False, walk=True, pipeline=True, final_polish=False, closing_climb=8, order=False),
-    "v4": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=True),
-    "v4n": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=False),       # v4 without the order search outside PvP (measurement of its effect)
+    "v0": dict(climbs=True, walk=False, pipeline=False, final_polish=False, closing_climb=0, order=False, anchors=False),
+    "v1": dict(climbs=True, walk=True, pipeline=False, final_polish=False, closing_climb=0, order=False, anchors=False),
+    "v2": dict(climbs=False, walk=False, pipeline=True, final_polish=False, closing_climb=8, order=False, anchors=False),
+    "v3": dict(climbs=False, walk=True, pipeline=True, final_polish=False, closing_climb=8, order=False, anchors=False),
+    "v4": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=True, anchors=True),
+    "v4n": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=False, anchors=True),       # v4 without the order search outside PvP (measurement of its effect)
+    "v4x": dict(climbs=True, walk=False, pipeline=True, final_polish=True, closing_climb=0, order=True, anchors=False),       # v4 without the anchoring sweep (the production search of 2026-12-22 with Total DPS no longer a decision input)
 }
 DEFAULT_VARIANT = "v4"
 DUAL_MARGIN = 0.05          # a pipeline plan that leads the climbs' plan by less than this share is not decided yet: both go through the Old Music Box / companion passes (those add a few percent to whichever plan they start from)
-BLENDED_GUARD = 0.02        # the pipeline's plan is only kept when its Total DPS is within this share of the plan it competes with (the objective is a blend of relative growths, Total DPS the dollar blend)
 SCHEDULER = True            # the per-skill scheduler (engine/common/schedule.py) closes the climbs (False = the climbs only; the matrix measurements switch it)
-VARIANT = CLIMBS = WALK = PIPELINE = FINAL_POLISH = CLOSING_CLIMB = ORDER_SEARCH = None
+VARIANT = CLIMBS = WALK = PIPELINE = FINAL_POLISH = CLOSING_CLIMB = ORDER_SEARCH = ANCHORS = None
 
 
 def _apply(name):
-    global VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH
+    global VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH, ANCHORS
     flags = VARIANTS[name]
-    VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH = (name, flags["climbs"], flags["walk"], flags["pipeline"], flags["final_polish"], flags["closing_climb"],
-                                                                                  flags["order"])
+    VARIANT, CLIMBS, WALK, PIPELINE, FINAL_POLISH, CLOSING_CLIMB, ORDER_SEARCH, ANCHORS = (name, flags["climbs"], flags["walk"], flags["pipeline"], flags["final_polish"], flags["closing_climb"],
+                                                                                           flags["order"], flags["anchors"])
 
 
 _apply(os.environ.get("MSI_PLACEMENT_VARIANT", DEFAULT_VARIANT))
@@ -148,8 +155,33 @@ def choose_hold(build, inputs):
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
-        _CACHE[key] = _choose(build, inputs)
+        _CACHE[key] = _seeded(build, inputs)
     return _CACHE[key]
+
+
+def _seeded(build, inputs):
+    """The search from the caller's first MP-potion moment AND from the lowest one (``SEEDS`` = 2; owner decision 2026-12-23: the potion is ranked by the objective, never by Total DPS).  The potion the
+    caller hands over is only the SEED of the search: it is chosen on the plain rotation, where candidates differ by ~1 %, while a placed plan moves the objective by 5 - 10 %, and the search is
+    path dependent (the owner's Breakthrough 39-16 at 62 % attack speed ends 3.5 % lower from the seed the objective picks on the plain rotation (potion 80) than from the lowest one (and 3.1 % below the search of 2026-12-22); the owner's Breakthrough 40-2 profile gains 11 % over the single seed).
+    Each plan is scored with the potion that is chosen AGAIN for it (what ``ModelBase`` plays: ``potion.choose_after_hold``), against one reference (the plain rotation at the caller's seed); the plan
+    of the other seed is returned only when it scores higher, so the result is never below the single-seed search."""
+    entries = _choose(build, inputs)
+    if SEEDS < 2 or inputs.get("_sens") or "timeline_hold" in inputs:
+        return entries
+    from . import potion
+    low = potion.lowest(build, inputs)
+    if low is None or low == inputs.get("timeline_potion"):
+        return entries
+    other = choose_hold(build, dict(inputs, timeline_potion=low))
+    if other == entries:
+        return entries
+    ref = branch_totals(build(dict(inputs, timeline_hold=())))
+
+    def score(held, seed):
+        STATS["builds"] += 1
+        d = dict(inputs, timeline_hold=held, timeline_potion=seed)
+        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d) if held else seed)), ref)
+    return other if score(other, low) > score(entries, inputs.get("timeline_potion")) * (1 + MIN_GAIN) else entries
 
 
 _CLIMBS = {}
@@ -202,6 +234,12 @@ def branch_totals(model):
 def branch_weight(model):
     """The normal-monster time weight the model blends its two branches with (0 in a duel: single target)."""
     return 0.0 if model.monster_type == "pvp" else model.normal_weight
+
+
+def branch_change(model, other):
+    """``(boss, normal)`` relative change of ``model`` over ``other`` (the two branches' own DPS, companion included): the second figure of a search trace row - never the dollar blend of Total DPS."""
+    (b1, n1), (b0, n0) = branch_totals(model), branch_totals(other)
+    return (b1 / b0 - 1 if b0 else 0.0, n1 / n0 - 1 if n0 else 0.0)
 
 
 def objective(model, ref):
@@ -692,7 +730,7 @@ def _search_order(run, entries, base, ref, best, budget, trace=None, min_gain=No
             model = run(trial)
             score = objective(model, ref)
             if trace is not None:
-                trace.append((("order", cand), 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+                trace.append((("order", cand), 0.0, score / best - 1, branch_change(model, base)))
             if score > best * (1 + min_gain):
                 entries, base, best, order, improved = trial, model, score, cand, True
                 t = base.content.timeline
@@ -737,7 +775,7 @@ def _climb(run, ref, state, passes, max_builds, trace=None, stun_builds=0, stun_
                 model = run(trial)
                 score = objective(model, ref)
                 if trace is not None:
-                    trace.append((entry, 0.0, score / best - 1, model.total_dps / base.total_dps - 1))
+                    trace.append((entry, 0.0, score / best - 1, branch_change(model, base)))
                 if score > best * (1 + MIN_GAIN):
                     proven[entry] = score / best - 1
                 else:
@@ -786,7 +824,7 @@ def support_pass(run, ref, entries, trace):
         score = objective(trial, ref)
         if trace is not None:
             trace.append((("companion timing", candidate[-1][0]), 0., score / best - 1,
-                          trial.total_dps / base.total_dps - 1))
+                          branch_change(trial, base)))
         if score > best * (1 + MIN_GAIN):
             best, winner = score, candidate
     return winner
@@ -858,9 +896,9 @@ def _choose(build, inputs, trace=None):
         if PIPELINE:
             # attacks -> buffs -> polish from the plain rotation (and from the stun plan): a second plan next to the climbs' (the pipeline's engine/common/pipeline.py)
             from . import pipeline
-            piped = pipeline.improve(run, ref, plain_state, trace, guard=BLENDED_GUARD)
+            piped = pipeline.improve(run, ref, plain_state, trace)
             if start[0]:
-                piped = better(piped, pipeline.improve(run, ref, start, trace, guard=BLENDED_GUARD))
+                piped = better(piped, pipeline.improve(run, ref, start, trace))
             if not CLIMBS:
                 state = piped
                 candidates = [piped]
@@ -892,6 +930,9 @@ def _choose(build, inputs, trace=None):
         from . import pipeline
         base = run(tuple(entries))
         entries, base, best = pipeline.polish(run, ref, tuple(entries), base, objective(base, ref), trace, builds=FINAL_POLISH_BUILDS)
+        if ANCHORS:
+            from . import anchors
+            entries, base, best = anchors.sweep(run, ref, tuple(entries), base, best, trace)
         if (inputs.get("content_type") == "World Boss" and base.companion_result
                 and base.companion_choice != "None" and base.companion_level >= 1
                 and not inputs.get("_no_music") and base.art_pre.music_box

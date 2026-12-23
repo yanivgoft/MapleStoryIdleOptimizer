@@ -110,7 +110,7 @@ def improve(run, ref, state, trace):
         model = run(candidate)
         score = P.objective(model, ref)
         if trace is not None:
-            trace.append(((label,), 0., score / best - 1, model.total_dps / base.total_dps - 1))
+            trace.append(((label,), 0., score / best - 1, P.branch_change(model, base)))
         if score > best * (1 + P.MIN_GAIN):
             entries, base, best = candidate, model, score
 
@@ -203,7 +203,7 @@ def summon(run, ref, entries, base, trace):
         m = run(candidate)
         score = P.objective(m, ref)
         if trace is not None:
-            trace.append((("Old Music Box summon", at), 0., score / best - 1, m.total_dps / base.total_dps - 1))
+            trace.append((("Old Music Box summon", at), 0., score / best - 1, P.branch_change(m, base)))
         if score > best * (1 + P.MIN_GAIN):
             best, winner, best_at = score, candidate, at
     return winner
@@ -237,7 +237,7 @@ def refine_summon(run, ref, entries, trace, *, closing=False):
         trial = run(candidate)
         score = P.objective(trial, ref)
         if trace is not None:
-            trace.append((("closing summon" if closing else "support summon", at), 0., score / best - 1, trial.total_dps / base.total_dps - 1))
+            trace.append((("closing summon" if closing else "support summon", at), 0., score / best - 1, P.branch_change(trial, base)))
         if score > best * (1 + P.MIN_GAIN):
             best, winner = score, candidate
     return winner
