@@ -189,6 +189,13 @@ class RushReplay(unittest.TestCase):
                 # Omen still grants bats independently of attack rolls.
                 self.assertEqual(bool(revised), job == "night_walker")
 
+    def test_distance_skill_without_lane(self):
+        from engine.classes import marksman
+        for stage in (None, "1-2"):
+            model = marksman.model(dict(marksman.defaults("Breakthrough"), chapter_stage=stage,
+                                        level=150, timeline_hold=(), _no_sweet_spot=True))
+            self.assertNotIn("rush_replay", model.result()["timeline"])
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

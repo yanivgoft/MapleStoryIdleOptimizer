@@ -431,7 +431,7 @@ def project(model, inputs):
                         active = any(start <= at < start + 5000 for start in grants)
                         value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
                     samples.append((at, value))
-                    if replay and at < split and key != SPARK_EXPLOSION:
+                    if replay and t.motion is not None and at < split and key != SPARK_EXPLOSION:
                         speed = PER_METRE.get(a["id"], 0)
                         if speed or (at > event and a["id"] in TARGET_BOUND):
                             travel = int(t.motion.distance(event) * speed / 1000) if speed else 0
