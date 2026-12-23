@@ -304,6 +304,18 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
             score = (1 - w) * (dmg_b + upl_b + ext) / max(1e-6, Teff - tb0) + w * (dmg_n + upl_n) / tb0
         else:
             score = (1 - w) * (dmg_b + upl_b) + w * (dmg_n + upl_n) + ext
+        pb, pn = h.get("player_boss") or 0.0, h.get("player_norm") or 0.0
+        if h.get("growth_summon") and 0 < w < 1 and pb > 0 and pn > 0:
+            # ENGINE ONLY (host key ``growth_summon``, engine/common/companion.py ``GROWTH_SUMMON``; the workbooks and their verify scripts leave it unset and keep the dollar score above, so every
+            # workbook-derived golden stays bit-exact).  Owner, 2026-12-23: the companion's rotation is automatic, only WHEN to summon is chosen, and the score above adds the two phases'
+            # ABSOLUTE damage per second - a pack of 15 monsters is worth ~6x the dollars of the boss, which biases a blended fight (Breakthrough, Hero Dungeon) toward the normal-monster
+            # phase.  The choice is scored like everything else: by the time-weighted RELATIVE growth, each phase's companion DPS over the player's own DPS in that phase.  A fight with one
+            # branch (w 0 or 1) keeps the score above exactly (its argmax is scale-free).
+            if tb0 > 0:
+                c_b, c_n = (dmg_b + upl_b + ext) / max(1e-6, Teff - tb0), (dmg_n + upl_n) / tb0
+            else:
+                c_b, c_n = (dmg_b + upl_b + ext / (1 - w)) / period, (dmg_n + upl_n) / period
+            score = (1 - w) * c_b / pb + w * c_n / pn
         if W <= 0 and E <= 0:
             score = 0.0
         if best is None or score > best[0]:
