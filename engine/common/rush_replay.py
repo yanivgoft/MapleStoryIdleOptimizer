@@ -165,7 +165,35 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
 
 
-def report(model):
+def fastest_clear(plans, evaluate):
+    """Prefer complete runs. Keep the first (DPS winner) on ties or all failures."""
+    winner = plans[0]
+    best = float("inf")
+    for plan in dict.fromkeys(plans):
+        outcome = evaluate(plan)
+        if outcome and outcome["cleared"] and outcome["clear_ms"] < best:
+            best = outcome["clear_ms"]
+            winner = plan
+    return winner
+
+
+def choose_clear(build, inputs, plans):
+    """Replay only finalists, with their own post-hold potion choice."""
+    from .potion import choose_after_hold
+
+    def evaluate(plan):
+        params = dict(inputs, timeline_hold=plan, _no_sweet_spot=True)
+        params.pop("_probe", None)
+        if plan:
+            params["timeline_potion"] = choose_after_hold(build, params)
+        model = build(params)
+        if hasattr(model, "pack_samples"):
+            return report(model, outcome_only=True)
+
+    return fastest_clear(plans, evaluate)
+
+
+def report(model, outcome_only=False):
     stage = model.content.chapter, model.content.stage
     motion = model.content.timeline.motion
     if stage not in STAGES or not motion or not motion.bounds or len(motion.slots) != 57:
@@ -240,9 +268,13 @@ def report(model):
             return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()), triggers,
                             BOSS_HP[stage])
+        if outcome_only:
+            return replay(tracks, attacks)["outcome"]
         result = replay(opening, [h for h in attacks if h.at < END])
         result["outcome"] = replay(tracks, attacks)["outcome"]
         return result
+    if outcome_only:
+        return run(0)
     current, plus = run(0), run(1)
     basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []

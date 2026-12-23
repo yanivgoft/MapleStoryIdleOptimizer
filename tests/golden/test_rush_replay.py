@@ -117,6 +117,14 @@ class RushReplay(unittest.TestCase):
         self.assertFalse(run(2, -501)["cleared"])
         self.assertFalse(run(2, -5000)["cleared"])
 
+    def test_clear_preference(self):
+        from engine.common.rush_replay import fastest_clear
+        times = {"weighted": None, "plain": 24000, "held": 23000, "tie": 23000}
+        def evaluate(plan):
+            return dict(cleared=times[plan] is not None, clear_ms=times[plan])
+        self.assertEqual(fastest_clear(list(times), evaluate), "held")
+        self.assertEqual(fastest_clear(["weighted", "plain"], lambda p: None), "weighted")
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

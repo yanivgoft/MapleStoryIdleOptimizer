@@ -1054,6 +1054,13 @@ def _choose(build, inputs, trace=None):
                 and base.art_pre.music_box.starts and base.art_pre.music_box.bonus):
             from .music_placement import refine_summon
             entries = refine_summon(run, ref, tuple(entries), trace, closing=True)
+    if (VARIANT == DEFAULT_VARIANT and inputs.get("content_type") == "Breakthrough"
+            and not inputs.get("_sens") and not inputs.get("_probe")
+            and getattr(base.content, "chapter", 0) and base.content.chapter >= 20):
+        from .rush_replay import choose_clear
+        plans = [tuple(entries), *map(tuple, finals), ()]
+        if any(plans):
+            return choose_clear(build, inputs, plans)
     return tuple(entries)
 
 
