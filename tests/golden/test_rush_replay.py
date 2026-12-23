@@ -88,6 +88,11 @@ class RushReplay(unittest.TestCase):
         def run(plan):
             return fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50, _probe=True))
         plan = compact_opener(run)
+        from engine.common.rush_replay import opener_with_holds
+        mixed = opener_with_holds(run, plan, ((52030, 0, 3000), (53030, 1, 37807), (54060, 0, 11500)))
+        self.assertIn((53030, 1, 37807), mixed)
+        self.assertIn((54060, 0, 11500), mixed)
+        self.assertNotIn((52030, 0, 3000), mixed)
         model = fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50))
         timeline = model.content.timeline
         self.assertEqual(tuple(c.skill for c in timeline.casts[:6]), model.RUSH_OPENER)

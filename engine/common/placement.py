@@ -1065,8 +1065,10 @@ def _choose(build, inputs, trace=None):
     if (VARIANT == DEFAULT_VARIANT and inputs.get("content_type") == "Breakthrough"
             and not inputs.get("_sens") and not inputs.get("_probe")
             and getattr(base.content, "chapter", 0) and base.content.chapter >= 20):
-        from .rush_replay import choose_clear, compact_opener
-        plans = [tuple(entries), *map(tuple, finals), (), compact_opener(run)]
+        from .rush_replay import choose_clear, compact_opener, opener_with_holds
+        opening = compact_opener(run)
+        plans = [tuple(entries), *map(tuple, finals), (), opening,
+                 opener_with_holds(run, opening, entries)]
         if any(plans):
             return choose_clear(build, inputs, plans)
     return tuple(entries)

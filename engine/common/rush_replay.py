@@ -429,6 +429,24 @@ def compact_opener(run):
     return plan if tuple(c.skill for c in casts[:len(order)]) == order else ()
 
 
+def opener_with_holds(run, opening, plan):
+    """Preserve later optimized floors without delaying any setup cast."""
+    if not opening or not plan:
+        return ()
+    order = run(()).RUSH_OPENER
+    merged = list(opening)
+    floors = {e[0]: e[2] for e in opening}
+    for entry in plan:
+        if not isinstance(entry, (tuple, list)) or len(entry) < 3 or not isinstance(entry[0], int):
+            continue
+        skill, number, at = entry[:3]
+        if number or (skill not in order and at > floors.get(skill, 0)):
+            merged.append(tuple(entry))
+    candidate = tuple(merged)
+    casts = run(candidate).content.timeline.casts
+    return candidate if tuple(c.skill for c in casts[:len(order)]) == order else ()
+
+
 def choose_clear(build, inputs, plans):
     """Replay only finalists, with their own post-hold potion choice."""
     from .potion import choose_after_hold
