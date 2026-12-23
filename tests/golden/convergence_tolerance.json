@@ -19,9 +19,9 @@
    "job": "fp_mage",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0381,
+   "ratio": 1.0689,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
+   "reason": "timed ABOVE Average by 6.9%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +5.0%, METEOR_SHOWER_BURST +3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
   },
   {
    "job": "fp_mage",
@@ -595,9 +595,9 @@
    "job": "buccaneer",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.55,
+   "ratio": 1.5234,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 55.0%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +20.7%, RAGING_SERPENT_ASSAULT +16.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 52.3%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +20.7%, SERPENT_ASSAULT +18.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
@@ -915,7 +915,7 @@
    "job": "night_walker",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1925,
+   "ratio": 1.1922,
    "tol": 0.01,
    "reason": "timed ABOVE Average by 19.2%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +5.2%, MARK_OF_DARKNESS +5.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
@@ -1706,8 +1706,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 0.994,
-   "timed": 3.322,
+   "ratio": 1.0422,
+   "timed": 3.483,
    "averaged": 3.342,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1718,8 +1718,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0513,
-   "timed": 9.685,
+   "ratio": 1.0452,
+   "timed": 9.629,
    "averaged": 9.212,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2832,16 +2832,16 @@
     "content": "Breakthrough",
     "level": 100,
     "ratios": {
-     "ELEMENTAL_DRAIN": 0.7337,
-     "CREEPING_TOXIN": 1.4305
+     "ELEMENTAL_DRAIN": 0.672,
+     "CREEPING_TOXIN": 1.5239
     }
    },
    {
     "content": "Breakthrough",
     "level": 200,
     "ratios": {
-     "ELEMENTAL_DRAIN": 0.8907,
-     "CREEPING_TOXIN": 1.572
+     "ELEMENTAL_DRAIN": 0.9546,
+     "CREEPING_TOXIN": 1.6252
     }
    }
   ]

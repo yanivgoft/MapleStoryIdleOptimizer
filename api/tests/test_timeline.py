@@ -23,9 +23,14 @@ def test_timeline_and_saved_profile():
     # puts two later hits inside the boss phase alongside both Blaze Wizard stuns.
     assert trace["end_ms"] == 42140
     # (re-pinned 2026-12-22 for the placement pipeline: Poison Breath's stun now lands 0.6 s after the boss arrives, the second one overlaps the companion's, and the cast order is searched)
-    assert trace["stun_events"] == [["Player", 20767, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39212, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Flame Haze", "Magic Guard", "Meditation", "Nimble Feet", "Meteor Shower", "Magic Guard", "Poison Mist"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
-    assert [c["name"] for c in trace["cast_order"]][:2] == ["Flame Haze", "Poison Breath"]               # (the searched priority order of the skills: shown in the Cast Planner whenever it differs from the table order)
+    # (re-derived 2026-12-23 on the Codex branch (documented rule, docs/combat/breakthrough.md "Rotation selection and limits"): this preset (flat attack 50,000, Lv 200) removes ~5e-10 of the stage's HP in the
+    # replay, so no plan kills or clears anything and ``rush_replay.fastest_clear`` ranks the candidates by (kills, -escapes, normal HP removed, boss HP removed).  The compact opener WITH the later optimized
+    # holds (17 entries) dominates the weighted winner on both HP measures (boss +2.7 %, normal +1.6 %) and wins; it casts Poison Breath at 1.7 s (stun on the boss at 20.135 s, the second at 38.58 s)
+    # and carries no priority order, so the Cast Planner has no searched order to show)
+    assert trace["stun_events"] == [["Player", 20135, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38580, 705, 1], ["Companion", 39401, 2115, 1]]
+    assert [p["name"] for p in trace["placement"]] == ["Meditation", "Magic Guard", "Nimble Feet", "Poison Breath", "Poison Mist", "Meteor Shower", "Flame Haze", "Magic Guard", "Poison Mist", "Poison Mist",
+                                                       "Meteor Shower", "Flame Haze", "Flame Haze", "Meditation", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert not trace.get("cast_order")
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
     response = client.post(root + "equipment-compare", json=dict(profile, current={}, new={
@@ -84,7 +89,7 @@ def test_companion_artifact_clocks_share_the_extended_window():
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [20761, 23085, 39206, 39401]
+    assert [at for _, at, _, _ in t["stun_events"]] == [20135, 23085, 38580, 39401]            # (the replay-chosen plan of the Codex branch, see test_timeline_and_saved_profile)
 
 
 def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
