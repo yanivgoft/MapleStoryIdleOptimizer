@@ -362,7 +362,7 @@ def player_actions(job, inputs, boss_ms=0):
         yield dict(row, cost=cost, cd=cd, attack=bool(row["basic"] or row["id"] in SOURCES))
 
 
-MUSIC_SUMMON = "music_summon"  # internal hold entry (tag, 0, battle milliseconds)
+MUSIC_SUMMON = "music_summon"  # internal hold entry (tag, 0, battle milliseconds): the companion's summon moment of the plan - set by the Old Music Box passes and, for any companion, by ``placement._summon_pass``
 ORDER = "order"          # a ``timeline_hold`` entry ``("order", (skill ids...))``: the priority order of the non-buff attack skills (engine/common/placement.py, PvP)
 
 
@@ -521,7 +521,7 @@ class Timeline:
         self.capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
         from ..artifacts import resolve_slots
         slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
-        if not self.summon and "old_music_box" in slots:
+        if not self.summon:         # the summon moment of the plan (``placement._summon_pass``; with the Old Music Box ``music_placement.summon``): honoured with or without the box since 2026-12-23
             self.summon = next((e[2] / 1000 for e in inputs.get("timeline_hold") or ()
                                 if isinstance(e, (tuple, list)) and len(e) == 3 and e[0] == MUSIC_SUMMON), 0)
         self.bishop = inputs.get("_bishop")
