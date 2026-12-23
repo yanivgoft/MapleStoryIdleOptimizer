@@ -89,7 +89,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None):
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -129,14 +129,34 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             heappush(clock, time)
             known.add(time)
 
+    cutoff = max(tracks, default=0)
+    lane = None
+    if poison is not None:
+        from .poison import LanePoison, LIFE
+        lane = LanePoison(poison)
+        for seed in poison.seed_times:
+            if seed < min(END, LIFE, motion.split, cutoff):
+                schedule(seed)
+
+    def deal(slot, amount, share=1.):
+        if local and hit.key not in ("COMPANION", "ELEMENTAL_DRAIN"):
+            amount *= lane.ratio(slot, at)
+        useful = min(remaining[slot], amount)
+        row[1] += share
+        row[2] += useful
+        row[3] += amount
+        remaining[slot] -= useful
+        if not remaining[slot]:
+            deaths[slot] = at
+
     mist = Mist(*mist_spec) if mist_spec else None
     if mist:
-        cutoff = clock[-1]
         for start in mist.starts:
             if start < cutoff:
                 schedule(start)
     while clock:
         at = heappop(clock)
+        local = lane is not None and at < min(END, LIFE, motion.split)
         if mist and at > cutoff:
             break
         positions_at = tracks.get(at)
@@ -232,14 +252,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     if remaining[i] <= 0 or i in escaped:
                         continue
                     landed.append(i)
-                    damage = hit.damage * share
-                    useful = min(remaining[i], damage)
-                    row[1] += share
-                    row[2] += useful
-                    row[3] += damage
-                    remaining[i] -= useful
-                    if not remaining[i]:
-                        deaths[i] = at
+                    deal(i, hit.damage * share, share)
                 contacts[hit.key][-1] = tuple(landed)
                 if observed is not None and hit.original is not None:
                     pair = hit.original, hit.key
@@ -258,13 +271,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     cap -= 1
                 contacts[hit.key][-1] = tuple(i for _, i in live[:max(0, cap)])
                 for i in contacts[hit.key][-1]:
-                    useful = min(remaining[i], hit.damage)
-                    row[1] += 1
-                    row[2] += useful
-                    row[3] += hit.damage
-                    remaining[i] -= useful
-                    if not remaining[i]:
-                        deaths[i] = at
+                    deal(i, hit.damage)
                 continue
             goal = live[0][0] if live else origin
             boss = boss_left > 0 and hit.boss_damage > 0 and not failed
@@ -329,13 +336,19 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 continue
             contacts[hit.key][-1] = tuple(i for _, i in live[:cap])
             for _, i in live[:cap]:
-                useful = min(remaining[i], hit.damage)
-                row[1] += 1
-                row[2] += useful
-                row[3] += hit.damage
-                remaining[i] -= useful
-                if not remaining[i]:
-                    deaths[i] = at
+                deal(i, hit.damage)
+        if local:
+            # Same-frame damage reads pre-hit stacks. Apply successful contacts
+            # before seeding empty targets on a coincident Poison Region tick.
+            for key, groups in contacts.items():
+                if key in lane.sources:
+                    for group in groups:
+                        for slot in group:
+                            lane.apply(slot)
+            if at in poison.seed_times:
+                for _, slot in positions_at:
+                    if remaining[slot] > 0 and slot not in escaped:
+                        lane.apply(slot, seed=True)
         if chalice:
             chalice[0].kills.extend(at for _, i in positions_at if deaths[i] == at)
         if mist:
@@ -527,7 +540,8 @@ def report(model, outcome_only=False, clock_only=False):
                 summon = round((model.companion_result or {}).get("s", 0) * 1000)
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice)
+                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
+                            getattr(model, "pack_poison", None))
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks

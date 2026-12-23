@@ -26,6 +26,19 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(field.target(22000), -1000)
         self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
 
+    def test_lane_poison_is_local(self):
+        from engine.common.poison import LanePoison
+        lane = LanePoison(SimpleNamespace(relative=(1, 2, 3, 4, 5, 6), factor=lambda at: 2))
+        lane.apply(0)
+        self.assertEqual(lane.ratio(0, 1), .75)
+        self.assertEqual(lane.ratio(1, 1), .5)
+        lane.apply(0, seed=True)
+        self.assertEqual(lane.stacks[0], (0, .5, 0, .5, 0, 0))
+        for _ in range(30):
+            lane.apply(0)
+        self.assertAlmostEqual(sum(lane.stacks[0]), 1)
+        self.assertGreater(lane.stacks[0][5], .99)
+
     def test_fog_does_not_follow_the_player(self):
         motion = SimpleNamespace(moves=(), bounds=(-6000, 6000), slots=[])
         frames = {0: [(0, 0)], 5000: [(-4000, 0), (0, 1)], 6000: []}

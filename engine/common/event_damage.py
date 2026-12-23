@@ -248,6 +248,7 @@ def project(model, inputs):
     scored = not model.sens and not inputs.get("_probe")
     replay = model.content_type == "Breakthrough" and (scored or model.art_effects.chalice_full)
     if replay:
+        model.pack_poison = poison
         model.pack_samples = {}
         model.pack_triggers = {}
         model.pack_bound = set()

@@ -106,6 +106,8 @@ class Poison:
         factors = [1 + mage_stack_bonus(model.level, n, model.fervent_drain_pct) / 100 for n in range(6)]
         relative = [v / factors[5] for v in factors]
         seed_ratio = model.coeff_pct(80, 21, True, 2) / model.coeff_pct(120, 21, True, 2)
+        self.relative = relative
+        self.seed_times = frozenset(t for t, seed in attempts if seed)
         self.clock = []
         self.empty = [1.]
         self.bonus = [relative[0]]
@@ -283,3 +285,26 @@ class ElementalReset:
 
     def value(self, at):
         return self.amount * self.probability(at)
+
+
+class LanePoison:
+    """Opening wave only. No stack can expire before the 20 s lifetime."""
+    sources = frozenset((*D.POISON_ATTEMPT_ROWS, "POISON_MIST_BURST", "POISON_BREATH"))
+
+    def __init__(self, shared):
+        self.shared = shared
+        self.stacks = {}
+        self.factors = {}
+
+    def apply(self, slot, seed=False):
+        p = self.stacks.get(slot, (1., 0., 0., 0., 0., 0.))
+        if seed:
+            p = (0., p[1], p[2], p[3] + p[0], p[4], p[5])
+        else:
+            p = (p[0]/2, (p[0]+p[1])/2, (p[1]+p[2])/2,
+                 (p[2]+p[3])/2, (p[3]+p[4])/2, p[5]+p[4]/2)
+        self.stacks[slot] = p
+        self.factors[slot] = sum(v*w for v, w in zip(p, self.shared.relative))
+
+    def ratio(self, slot, at):
+        return self.factors.get(slot, self.shared.relative[0]) / self.shared.factor(at)
