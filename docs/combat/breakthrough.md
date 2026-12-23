@@ -83,9 +83,9 @@ no potion search and a six-second summon. Use
 `python3 tests/benchmark_rush.py --plan 32-2 39-2 40-2` to let the optimizer
 select the rotation per stage. The two experiments answer different questions.
 
-## Reproduction examples
+## Historical benchmark before timed Mist Eruption
 
-Using the level 122 FP Mage fixture with level 5 Wind Archer and six extra
+Using the level 122 World Boss fixture with level 5 Wind Archer and six extra
 basic targets, the fixed rotation benchmark projects 200 clears at baseline
 and 201 with another basic target. Eleven stages gain normal kills and
 none lose them. These results are specific to this preset and schedule.
@@ -169,3 +169,65 @@ transfer the hit. Generic on-hit rolls move with the arrivals. Damage
 weights still use the original rotation clock. The replay cannot recover
 a shot already discarded by the upstream phase or range filters. The
 boss and companion clocks are unchanged.
+
+
+## Mist Eruption in the Breakthrough replay
+
+Use the saved FP Mage **Breakthrough** preset with level 4 Blaze Wizard
+when checking the chapter 39 results. The historical benchmark above uses
+a different preset. The two are not interchangeable.
+
+### Game records and client checks
+
+- HeroSkill 54020 unlocks at 103 and grants 54022. Its OnStart operation
+  enables the disabled damage operation on 54021. The coefficient is
+  30000 in tenths of a percent, scaled with graph 12. Mastery 50255 at
+  level 122 adds 1000 per thousand to the skill damage multiplier.
+- Poison Mist creates projectile 53020 with children 54020 and 54021.
+  Mastery 50245 at level 118 enables the same parent on Flame Haze and
+  raises all three instance limits to two. Anchor each field at the
+  simulated caster position on creation. Each lives up to 20 seconds.
+- The OnEnemyDie condition requires the victim inside an owned 53020.
+  ExistCreatureInProjectileArea checks owner, projectile and area at
+  0xb82a36c, 0xb82a3ec and 0xb82a43c. It does not require a killing
+  blow by the player. Multiple deaths share one passive cooldown.
+- FireProjectile.OnBegin passes count 1 and delay 100 ms to
+  ReserveFireProjectile at 0xb348300. Default selection copies the
+  matching owned projectiles at 0xb348578 and 0xb3485f4. Thus one death
+  can fire both fields even when only one contains the dead monster.
+- Child 54020 starts with two fires per instance. Mastery 50225 at level
+  108 grants one more and lowers the shared cooldown from 4000 to 3000 ms.
+  ApplyReduceCoolTime skips values below 4001 ms at 0xb45db38.
+  UpdateProjectileTicked checks the fire limit at 0xbaa2cf4. An empty
+  target list at 0xbaa3244 skips the success increment at 0xbaa36cc
+  and ultimately the fire count increment at 0xbaa39c0.
+- Child 54021 fires separately at 19.8 s if the field still exists.
+  Both children select up to ten targets in a 2700 mm horizontal radius.
+  Skill 54021 reserves 500 ms of delay. A target can leave the field after
+  reservation. Dead and escaped targets lose the hit without replacement.
+
+### Scope and validation
+
+The replay substitutes this clock for both the normal aggregate and the
+precomputed boss expiry samples. It uses the existing per-target skill
+formula and the corresponding normal or boss buff weights at impact.
+Stun, poison stack and secondary proc clocks remain upstream estimates.
+The replay uses the lane priority rule for ties, ignores vertical separation
+and treats simultaneous deaths as a single trigger opportunity. No planner
+priority, aggregate Total DPS or Stat Values formulas changed.
+
+For a fixed-plan check, construct the model with the Breakthrough fixture,
+change chapter_stage, and call rush_replay.report. Repeat with the same
+model and a zero-valued pack_mist damage callback to isolate the effect
+of the eruptions, keeping field placement and all casts identical.
+
+| Stage | Final normal kills without eruption damage | With damage | Boss HP removed with damage |
+| --- | ---: | ---: | ---: |
+| 39-2 | 57 | 57 | 100% |
+| 39-16 | 45 | 51 | 87.65% |
+| 39-18 | 42 | 51 | 79.35% |
+| 39-19 | 39 | 51 | 75.50% |
+
+On 39-19 the opening 20 seconds include six damaging eruptions with 36
+normal contacts and 18.92% of total normal HP removed by the skill.
+These are replay estimates on the saved preset, not live observations.
