@@ -261,3 +261,23 @@ Motion.rush_exit_ms estimates the uninterrupted survivor's center crossing from
 crossing extend the walk. Overlaps count once. Tick spacing, initial offset to
 the first movement update, direction magnitude and collision probe distance
 remain uncalibrated. Do not add a fixed grace period from one observed clear.
+
+### Checking the FP Mage opener
+
+Run `python3 tests/benchmark_rush_opener.py` for a fixed potion (50) and
+the owner's six opening casts followed by normal priority. The benchmark
+isolates movement latency. It does not search again or revise already priced
+damage samples. The optimizer separately tries this sequence when available
+and compares finalists again after potion and summon adjustments. No companion
+casts are reordered. Other plans can still fill gaps with basics when a hold
+sets an earliest start for a skill. A non-strict hold can be overrun by a
+whole basic attack.
+
+For the owner fixture the first Poison Breath starts at 1.630 s. The two
+boss hits occur at 20.117 and 38.276 s. Blaze Wizard hits at 23.341 and
+39.380 s. With the first three pauses the wall estimate is 39.33685 s.
+An extra 43 ms of stationary time still falls short. At 44 ms the fourth
+pause extends the crossing to 41.49585 s. This illustrates the sensitivity
+of the result and does not establish the game's tick length. Both stages
+still lose twelve normals in that experiment. Investigate field placement
+and per-target poison history independently of the fourth stun.
