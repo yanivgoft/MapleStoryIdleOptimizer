@@ -269,6 +269,20 @@ class RushReplay(unittest.TestCase):
         self.assertFalse(hasattr(early, "pack_mist"))
         self.assertNotIn("MIST_ERUPTION", [r["key"] for r in report(early)["rows"]])
 
+    def test_chalice_fifth_kill_and_refresh(self):
+        from engine.common.chalice import Clock
+        clock = Clock(20)
+        clock.kills.extend([1, 2, 3, 4])
+        self.assertEqual(clock.chance(6000), 0)
+        clock.kills.extend([6000, 7000, 8000])
+        self.assertEqual(clock.chance(6000), 0)
+        self.assertEqual(clock.chance(6001), 1)
+        self.assertEqual(clock.chance(41999), 1)
+        self.assertAlmostEqual(clock.chance(42000), 1-.98**2)
+        self.assertAlmostEqual(clock.chance(43000), .02)
+        self.assertEqual(clock.chance(44000), 0)
+        self.assertAlmostEqual(clock.mean(0, 12000), .5)
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)
