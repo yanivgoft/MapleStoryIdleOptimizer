@@ -96,6 +96,15 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(run(())["killed"], 0)
         self.assertEqual(run([(0, 1000, 1)])["killed"], 1)
 
+    def test_live_rolls_and_cooldown(self):
+        hits = [Attack(t, "a", 1, 1, None) for t in [0, 100]]
+        rolls = [(h.at, "a", .5, 200, Attack(h.at, "proc", 10, 1, None)) for h in hits]
+        def damage(extra):
+            return simulate([100, 100], {h.at: [(0, 0), (1, 1)] for h in hits}, -5,
+                            hits, "a", extra, triggers=rolls)["rows"]["proc"][3]
+        self.assertEqual(damage(0), 7.5)
+        self.assertEqual(damage(1), 9.375)
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

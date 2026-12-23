@@ -1,5 +1,6 @@
 """Breakthrough normal waves. Battle milliseconds and horizontal millimetres."""
-from collections import defaultdict
+from collections import defaultdict, deque
+from .damage import q_roll
 from dataclasses import dataclass
 
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED
@@ -57,7 +58,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=()):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=()):
     remaining = list(hp)
     deaths = [None] * len(hp)
     escaped = set()
@@ -67,6 +68,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=()):
     by_time = defaultdict(list)
     for hit in attacks:
         by_time[hit.at].append(hit)
+    rolls = defaultdict(list)
+    locked = defaultdict(deque)
+    for at, source, p, cooldown, effect in triggers:
+        rolls[at].append((source, p, cooldown, effect))
     for at in sorted(tracks):
         positions_at = tracks[at]
         for x, i in positions_at:
@@ -74,7 +79,32 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=()):
                 escaped.add(i)
         if at == SPAWN:
             at_spawn = sum(v == 0 for v in remaining)
-        for hit in by_time[at]:
+        contacts = defaultdict(list)
+        cursors = defaultdict(int)
+        # Resolve direct contacts before same-frame triggered damage.
+        def impacts():
+            yield from by_time[at]
+            for source, p, cooldown, effect in rolls[at]:
+                idx = cursors[source, effect.key]
+                cursors[source, effect.key] += 1
+                count = contacts[source][idx] if idx < len(contacts[source]) else 0
+                queue = locked[effect.key]
+                while queue and queue[0][0] <= at:
+                    queue.popleft()
+                chance = q_roll(p, count) * max(0, 1 - sum(v for _, v in queue))
+                if not chance:
+                    continue
+                queue.append((at + cooldown, chance))
+                if effect.at is None or effect.at >= END:
+                    continue
+                proc = Attack(effect.at, effect.key, effect.damage * chance, effect.cap, effect.area)
+                if effect.at == at:
+                    yield proc
+                else:
+                    by_time[effect.at].append(proc)
+
+        for hit in impacts():
+            contacts[hit.key].append(0)
             cap = hit.cap + (extra if hit.key == basic else 0)
             row = totals[hit.key]
             row[0] += 1
@@ -96,6 +126,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=()):
                 if live[0][0] < origin and motion:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
+            contacts[hit.key][-1] = min(cap, len(live))
             for _, i in live[:cap]:
                 useful = min(remaining[i], hit.damage)
                 row[1] += 1
@@ -116,7 +147,7 @@ def report(model):
         return None
     hp = population(motion, stage)
     basic = model.DATA.DPS_ROW_ORDER[0]
-    attacks, missing, fallback = [], [], []
+    attacks, missing, fallback, triggers = [], [], [], []
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     for key, (_, normal) in model.event_rows.items():
         if normal <= 0:
@@ -136,6 +167,11 @@ def report(model):
             area = FIELDS.get(skill, ())[:2] or None
         if not area:
             fallback.append(key)
+        if key in model.pack_triggers:
+            for at, source, p, cooldown, arrival, w in model.pack_triggers[key]:
+                if at < END:
+                    triggers.append((at, source, p, cooldown, Attack(arrival, key, unit*w, int(cap), area)))
+            continue
         for at, w in hits:
             if 0 <= at < END and w > 0:
                 attacks.append(Attack(at, key, unit * w, int(cap), area))
@@ -145,10 +181,15 @@ def report(model):
             attacks.append(Attack(at, ally, value, limit, None))
     if getattr(model, "pack_ally", None):
         fallback.append(ally)
-    tracks = positions(motion, (h.at for h in attacks))
+    times = {h.at for h in attacks}
+    for at, _, _, _, hit in triggers:
+        times.add(at)
+        if hit.at is not None and hit.at < END:
+            times.add(hit.at)
+    tracks = positions(motion, times)
     def run(extra):
         return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra, motion,
-                        model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()))
+                        model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()), triggers)
     current, plus = run(0), run(1)
     basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []

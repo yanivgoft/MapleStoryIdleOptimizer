@@ -246,6 +246,7 @@ def project(model, inputs):
     replay = model.content_type == "Breakthrough" and not model.sens and not inputs.get("_probe")
     if replay:
         model.pack_samples = {}
+        model.pack_triggers = {}
     probe_rows = {}
     impact_samples = {}
     passives = getattr(model, "timed_passives", {})
@@ -258,6 +259,7 @@ def project(model, inputs):
         a = actions.get(key)
         samples = []
         pack = [] if replay else None
+        triggers = [] if replay else None
         if key in projected:
             # Weights count activations or probability mass. The existing
             # ledger already prices the lines and target caps of each activation.
@@ -390,9 +392,9 @@ def project(model, inputs):
             boss = sum(w for _, w in samples) * 1000 / (model.trifling_rate * max(1, base - split))
             normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, pack=pack, motion=t.motion, **passives[key])
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, **passives[key])
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
-            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples, pack=pack)
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack)
         else:
             if a is None:
                 unmapped.append(key)
@@ -461,6 +463,8 @@ def project(model, inputs):
         if replay and rows[key][1] > 0:
             normal_hits = pack or [(at, w) for at, w in samples if at < split]
             if normal_hits:
+                if triggers:
+                    model.pack_triggers[key] = triggers
                 model.pack_samples[key] = (a["id"] if a else None, normal_hits)
         if samples:
             impact_samples[key] = (samples, rows[key])
