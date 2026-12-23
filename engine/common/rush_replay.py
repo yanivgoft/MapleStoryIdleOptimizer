@@ -14,7 +14,7 @@ END = 20000
 
 @dataclass(frozen=True)
 class Attack:
-    at: int
+    at: int | None
     key: str
     damage: float
     cap: int
@@ -134,12 +134,17 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             contacts[hit.key].append(0)
             cap = hit.cap + (extra if hit.key == basic else 0)
             row = totals[hit.key]
-            row[0] += 1
+            if hit.damage:
+                row[0] += 1
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
             goal = live[0][0] if live else origin
             boss = boss_left > 0 and hit.boss_damage > 0 and not failed
             if boss:
-                goal = motion.target(at)
+                anchor = goal = motion.target(at)
+                if live and hit.area and hit.area[0] == hit.area[1]:
+                    # Keep the boss inside while closing on the lead survivor.
+                    radius = hit.area[0]
+                    goal = min(anchor + radius, max(anchor - radius, live[0][0]))
             elif live and hit.area and (at < SPAWN or boss_death is not None):
                 front, rear = hit.area
                 if rear and front == rear:
@@ -153,11 +158,20 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 continue
             if hit.area:
                 front, rear = hit.area
-                if motion and (goal if boss else live[0][0]) < origin:
+                if boss:
+                    # Both facings may include the boss. Prefer one that also
+                    # covers the furthest progressed surviving normal.
+                    if abs(anchor - origin) <= min(front, rear) + 1e-8:
+                        face_left = any(origin - front <= x < origin - rear for x, _ in live)
+                    else:
+                        face_left = anchor < origin
+                else:
+                    face_left = motion and live[0][0] < origin
+                if face_left:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
             if boss:
-                if hit.area and not origin - rear - 1e-8 <= goal <= origin + front + 1e-8:
+                if hit.area and not origin - rear - 1e-8 <= anchor <= origin + front + 1e-8:
                     continue
                 boss_left = max(0, boss_left - hit.boss_damage)
                 if not boss_left:
@@ -321,6 +335,8 @@ def report(model, outcome_only=False):
     basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []
     for key, (events, hits, useful, raw) in current.pop("rows").items():
+        if not events:
+            continue
         if key == ally:
             name = model.companion_choice + " (companion)"
         elif key == basic:
