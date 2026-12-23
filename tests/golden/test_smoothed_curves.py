@@ -475,7 +475,12 @@ def _exact_replay_of_the_baseline():
         _t, be, ne = base.block(dict(overrides, timeline_hold=exact, timeline_potion=pot), sens, rechoose=False)
         ratios.append((bs / base.boss_only, be / base.boss_only, ne / base.normal_only))
     assert min(r[0] for r in ratios) < 0.97, ratios
-    assert all(r[1] > 0.99 and r[2] > 0.97 for r in ratios), ratios
+    # The exact replay's own loss was 0.8 % boss / 1.7 % pack at +1 point (0.9922 / 0.9829) before e0331e0.  Since the offline integer boss clock (16 mm steps on the 100 ms AI
+    # gate, docs/combat/breakthrough.md "Offline movement timing") a faster caster's Poison Breath stuns land at another phase of the boss's walk and its later impacts a step off, so the same replay reads
+    # 0.9804 / 0.9748 at +1 and 0.9891 at +2 (V0 plan, chapter 38-2): the floor is 0.975 (boss) instead of 0.99, the pack's 0.97 holds.  The claim the test defends is relative and still holds with margin:
+    # the exact replay stays at least 3 points above the start replay at every speed.
+    assert all(r[1] > 0.975 and r[2] > 0.97 for r in ratios), ratios
+    assert all(r[1] - r[0] > 0.03 for r in ratios), ratios
 
 
 def test_a_warm_start_is_never_below_the_plan_it_starts_from_and_a_light_search_returns_a_plan():

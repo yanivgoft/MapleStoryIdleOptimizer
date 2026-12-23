@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from dataclasses import replace
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -411,9 +412,15 @@ class TravelTests(unittest.TestCase):
         motion = estimate(stage, [dict(basic=True, id=134010)], 20000,
                           [("player", 20000, 2000, 1), ("companion", 21000, 2000, 1)], [])
         self.assertEqual(motion.distance(1000), 3500)
-        self.assertEqual(motion.distance(20000), 3874)
-        self.assertEqual(motion.distance(23000), 3874)
-        self.assertEqual(motion.distance(24000), 3199)
+        # Since e0331e0 (offline integer walking steps, docs/combat/breakthrough.md "Offline movement timing") the boss walks 576 mm in its first second
+        # (16 mm steps on the 100 ms AI gate), not the continuous 675 mm: the boss is that much farther from the player.  3874 / 3874 / 3199 were the continuous clock's.
+        self.assertTrue(motion.rush_ticks)
+        self.assertEqual(motion.distance(20000), 3973)
+        self.assertEqual(motion.distance(23000), 3973)
+        self.assertEqual(motion.distance(24000), 3333)
+        self.assertEqual(motion.boss_clock.distance(20000), 576)
+        continuous = replace(motion, rush_ticks=False)
+        self.assertEqual([continuous.distance(t) for t in (20000, 23000, 24000)], [3874, 3874, 3199])
         self.assertGreater(motion.distance(31000), motion.distance(30000))
         self.assertEqual(list(pauses([("a", 0, 10, .5), ("b", 0, 10, .5)], 0)), [(0, 10, .75)])
 

@@ -59,15 +59,27 @@ class StunSkip(unittest.TestCase):
             self.assertLessEqual(steps[0], 2.0 + 1e-9)                                     # never more than the skill's stun length
 
     def test_timed_impacts_the_skipped_cast_is_removed_where_it_landed(self):
-        """Timeline: the vectors with skip k and k+1 differ only in the seconds of the k-th cast, and later casts differ later."""
+        """Timeline: the vectors with skip k and k+1 differ only in the seconds of the k-th cast, and later casts differ later.
+
+        Since e0331e0 (the offline integer boss clock, docs/combat/breakthrough.md "Offline movement timing") a removed stun also moves the boss's walk by a 16 mm step, so a LATER projectile can land a
+        few milliseconds off (skip 1 -> 2: 12 ms of the last cast's stun cross from second 33 to second 34).  The invariant is therefore stated on the CUMULATIVE stun (skipping a cast never adds stun
+        before any time) and the bins that carry the removed cast are the ones that differ by more than one clock tick (TICK = the 100 ms AI gate); stun that moves is net zero."""
+        TICK = 0.1
         v = [self.run_skip("Timeline", k) for k in (0, 1, 2, 3)]
         windows = []
         for a, b in zip(v, v[1:]):
-            diff = [i for i, (x, y) in enumerate(zip(a, b)) if abs(x - y) > 1e-12]
-            self.assertTrue(diff and all(x >= y - 1e-12 for x, y in zip(a, b)), "skipping a cast never adds stun")
-            self.assertLessEqual(diff[-1] - diff[0], 2, "a 2 s stun touches at most 3 one-second bins")
-            self.assertEqual(diff, list(range(diff[0], diff[-1] + 1)))
-            windows.append(diff)
+            moved = [i for i, (x, y) in enumerate(zip(a, b)) if abs(x - y) > TICK]
+            cumulative_a, cumulative_b = 0.0, 0.0
+            for x, y in zip(a, b):
+                cumulative_a, cumulative_b = cumulative_a + x, cumulative_b + y
+                self.assertGreaterEqual(cumulative_a, cumulative_b - 1e-9, "skipping a cast never adds stun before any time")
+            self.assertTrue(moved and all(x >= y - TICK for x, y in zip(a, b)), "skipping a cast never adds stun (beyond one clock tick of a shifted later impact)")
+            self.assertLessEqual(moved[-1] - moved[0], 2, "a 2 s stun touches at most 3 one-second bins")
+            self.assertEqual(moved, list(range(moved[0], moved[-1] + 1)))
+            small = [(x - y) for x, y in zip(a, b) if 1e-12 < abs(x - y) <= TICK]
+            self.assertTrue(all(abs(d) <= TICK for d in small))                                    # a shifted impact moves at most one tick of stun ...
+            self.assertAlmostEqual(sum(a) - sum(b), sum(x - y for x, y in zip(a, b) if abs(x - y) > TICK), places=9)      # ... and the total is exactly the removed cast's stun
+            windows.append(moved)
         self.assertTrue(all(w1[-1] < w2[0] for w1, w2 in zip(windows, windows[1:])), windows)
 
     def test_skipping_every_cast_equals_a_skill_without_stun(self):
