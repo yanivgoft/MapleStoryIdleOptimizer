@@ -350,7 +350,11 @@ def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (
     g_empty = runner.ratio(state({}), reference)
 
     def growth(plus):
-        return runner.ratio(state(plus), reference)
+        g = runner.ratio(state(plus), reference)
+        if any(k in S.LEVEL_KEYS for k in plus):
+            # owner decision 2026-12-23: a skill level that costs more MP can make an MP-starved rotation cast fewer skills; the caster would not take it, so the levels are worth 0 at worst
+            g = max(g, runner.ratio(state({k: v for k, v in plus.items() if k not in S.LEVEL_KEYS}), reference))
+        return g
 
     out = {}
     for name, items in sides.items():
@@ -360,12 +364,14 @@ def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (
         for i, (stat, val) in enumerate(items):
             key = key_of(stat)
             gain = (g_side - growth(points_of(items, skip={i}))) * total if (key is not None and val) else 0.0
-            rows.append(dict(stat=stat, value=val, gain=gain))
+            rows.append(dict(stat=stat, value=val, gain=max(0.0, gain) if key in S.LEVEL_KEYS else gain))      # (a skill level line worth < 0 is worth 0: owner, 2026-12-23)
         for i, r in enumerate(rows):
             r["first"] = True if i == 0 else (r["stat"] != none_stat and not any(_same(rows[j]["stat"], r["stat"]) for j in range(i)))
             key = key_of(r["stat"])
             same = {j for j, o in enumerate(rows) if _same(o["stat"], r["stat"])}
             r["group"] = (g_side - growth(points_of(items, skip=same))) * total if (key is not None and r["value"] and r["first"]) else (r["gain"] if r["first"] else 0.0)
+            if key in S.LEVEL_KEYS:
+                r["group"] = max(0.0, r["group"])
             r["factor"] = 1 + r["group"] / total if r["first"] else 1
         pct = (g_side - g_empty) * 100
         out[name] = dict(rows=rows, total_gain=pct / 100 * total, pct=pct)

@@ -30,7 +30,7 @@ row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch
   worn one by ``t - remove(t, a)`` (63.99: -4.01); ``LineRunner`` / ``CubeModel`` / ``equipment_exact`` / the Stat values row only ever hand it totals.
 * ``RECORDS`` (Cooldown Decrease, Buff Duration, Max MP %, Companion Summoning Time, skill levels): a player with more of the stat can always play the plan of a player with less (hold
   casts back, spend less MP), so the response is the running maximum of the knots (the envelope: a search failure can only be a dip) interpolated linearly between the knots; flat past the
-  last knot and below the first.  Skill levels keep the raw curve when its trend is negative (an MP-starved rotation: every level raises every MP cost, ``negative_ok``).  Every knot is one model
+  last knot and below the first.  Skill levels follow the same envelope (owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss).  Every knot is one model
   run of the ONE changed stat with the Sensitivity block-only terms (``LineRunner``), the potion chosen again; knots are computed on demand (a curve only needs the knots below the queried total).
 
 Everything the smoother computes is stored in a process-wide memo keyed by (class, character, stat), so the Stat values stream, the cube pricing and Equipment compare of one character
@@ -45,15 +45,15 @@ ENABLED = True                 # False = one raw model run per total everywhere 
 
 class Spec:
     """One stat's smoothing rule.  ``RECORDS``: the window of knots around the typed total (``below`` / ``above`` in the stat's own units, ``step`` apart, the grid anchored at the typed total and
-    floored at 0), whether the knots keep the baseline potion, and whether a negative trend is real (skill levels of an MP-starved rotation).  ``STEP``: ``points`` = the totals (effective points
+    floored at 0), and whether the knots keep the baseline potion (a negative trend is worth 0 for every stat, skill levels included: the envelope).  ``STEP``: ``points`` = the totals (effective points
     above the typed one) whose OPTIMUM is measured, ``extra`` = the totals (effective points from the typed one, 0 = the baseline's own search) whose placement search is one start of every optimum,
     ``climb`` = a warm start (``placement.climb_from``) from the best start at every point; a total at which the winning plan LOSES a stun against the baseline is an ``edge`` (not a sample), so the
     grid grows by ``grow`` points (each with a search of its own) until ``min_valid`` totals are valid or ``cap`` points above the typed total are reached (then every total counts, as before).
     ``ANALYTIC``: ``probe`` = the effective points of the finite difference of the closed-form rows."""
 
-    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, negative_ok=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0, probe=8.0):
+    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0, probe=8.0):
         self.method, self.below, self.above, self.step = method, float(below), float(above), float(step)
-        self.fixed_potion, self.negative_ok = fixed_potion, negative_ok
+        self.fixed_potion = fixed_potion
         self.points, self.extra, self.climb = tuple(float(p) for p in points), tuple(float(e) for e in extra), climb
         self.min_valid, self.cap, self.grow, self.probe = int(min_valid), float(cap), float(grow), float(probe)
 
@@ -61,7 +61,7 @@ class Spec:
 STEP_REFERENCE = Spec(STEP, points=(6, 12, 18, 24, 30), extra=(-6, 6, 12, 18, 24, 30))     # the search-based estimator: opt-in, tests only (``LineRunner.step_reference``)
 SPECS = {
     "attack_speed": Spec(ANALYTIC, probe=8),
-    "skill_lvl_all": Spec(RECORDS, below=12, above=24, step=12, negative_ok=True),
+    "skill_lvl_all": Spec(RECORDS, below=12, above=24, step=12),
     "skill_cooldown_decrease": Spec(RECORDS, below=6, above=4.5, step=1.5),
     "buff_duration_increase_pct": Spec(RECORDS, below=20, above=30, step=10),
     "mp_pct_equips": Spec(RECORDS, below=30, above=30, step=15),
@@ -293,30 +293,13 @@ class StatSmoother:
         return hit
 
     def _records(self, upto):
-        """(running maxima of the boss / normal ratios over the knots ``0..upto``) - or the raw ratios when the trend is negative and the stat allows it."""
+        """Running maxima of the boss / normal ratios over the knots ``0..upto``: a stat never reads as a loss (a falling trend, e.g. the skill levels of an MP-starved rotation, is flat)."""
         series = self._series(upto)
-        if self.spec.negative_ok and self._negative_trend():
-            return series
         env, best = [], [0.0, 0.0]
         for v in series:
             best = [max(best[0], v[0]), max(best[1], v[1])]
             env.append(tuple(best))
         return env
-
-    def _negative_trend(self):
-        hit = self._fit_cache.get("neg")
-        if hit is None:
-            series = self._series(len(self.xs) - 1)
-            n = len(self.xs)
-            mx = sum(self.xs) / n
-            sxx = sum((x - mx) ** 2 for x in self.xs)
-            slopes = []
-            for br in (0, 1):
-                my = sum(v[br] for v in series) / n
-                slopes.append(sum((x - mx) * (v[br] - my) for x, v in zip(self.xs, series)) / sxx if sxx > 0 else 0.0)
-            w = self.w
-            hit = self._fit_cache["neg"] = ((1 - w) * slopes[0] + w * slopes[1]) < 0
-        return hit
 
     def ratios(self, x):
         """``(boss ratio, normal ratio)`` of the smoothed response at the total ``x`` over the typed total's."""

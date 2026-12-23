@@ -521,7 +521,8 @@ def _gain_fields(base, new_total, new_boss, new_normal):
 
 
 def _level_average(base, key, cur, new, spec, probes=None):
-    """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size)."""
+    """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size); never below the
+    no-change value (ratio 1, gain 0, ``units_per_1pct`` None): a negative average reads as 0 (owner, 2026-12-23)."""
     per_level = []
     for amount in (LEVEL_PROBES if probes is None else probes):
         probe = cur + amount * (new - cur)
@@ -539,7 +540,8 @@ def _level_average(base, key, cur, new, spec, probes=None):
                                  sens, rechoose=False)
             r = max(r, base.weighted_ratio(b, n))
         per_level.append((r - 1) / amount)
-    mean = 1 + sum(per_level) / len(per_level)
+    # owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss
+    mean = max(1.0, 1 + sum(per_level) / len(per_level))
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
