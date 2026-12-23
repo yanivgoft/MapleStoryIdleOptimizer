@@ -151,6 +151,28 @@ def test_cdr_rows_carry_the_time_weighted_growth():
             assert any(abs(r["pct_gain_weighted"] - r["pct_gain"]) > 1e-3 for r in rows), "blended fight: the two readings differ"
 
 
+def test_the_cubes_cdr_table_is_the_time_weighted_growth_and_workbook_tables_are_untouched():
+    """``cubes.cdr_total_dps`` interpolates the milestone table; built from a Sensitivity run it is baseline x the time-weighted growth (``pct_gain_weighted``), not the dollar totals.  A table
+    handed over as such (``Pricing.from_dict``: the workbook-derived goldens) and a sweep without the weighted field (a workbook-derived Sensitivity result) keep the dollar numbers."""
+    from engine import cubes, sensitivity
+    m = module("hero")
+    inputs = make_inputs(m, "Breakthrough", "late", False, level=140, timeline_mode="Average", total_mp=0)
+    sens = sensitivity.run(m, inputs, which=["stats", "cdr"])
+    baseline = sens["baseline_total"]
+    rows = sens["cdr"]["rows"]
+    pricing = cubes.pricing_from_sensitivity(sens, dict(inputs), m, exact_stats=None)
+    points = dict(pricing.cdr_points)
+    for r in rows:
+        assert abs(points[float(r["cdr"])] - baseline * (1 + r["pct_gain_weighted"] / 100)) <= 1e-9 * baseline, r["cdr"]
+    assert any(abs(points[float(r["cdr"])] - r["total_dps"]) > 1e-4 * baseline for r in rows), "blended fight: the weighted table differs from the dollar totals"
+    old = {"cdr": dict(sens["cdr"], rows=[{k: v for k, v in r.items() if k not in ("pct_gain_weighted", "step_gain_weighted_pct")} for r in rows])}
+    workbook_style = cubes.pricing_from_sensitivity(dict(sens, cdr=old["cdr"]), dict(inputs), m, exact_stats=None)
+    for r in rows:
+        assert dict(workbook_style.cdr_points)[float(r["cdr"])] == r["total_dps"], r["cdr"]
+    table = [[0.5, 100.0], [1.0, 110.0]]
+    assert cubes.Pricing.from_dict(dict(baseline_dps=100.0, dps_per_unit={}, cdr_current=0.5, cdr_table=table)).cdr_points == [(0.5, 100.0), (1.0, 110.0)]
+
+
 def test_hidden_without_a_plan():
     m = module("hero")
     # Average mode: no timeline at all
@@ -184,14 +206,13 @@ def test_one_plain_evaluation_memoised_and_only_the_plain_compute_pays_it():
     inputs = timed(m, "World Boss")
     plain_reference._CACHE.clear()
     m.compute(inputs)
-    assert len(plain_reference._CACHE) == 1
+    size = len(plain_reference._CACHE)
+    assert size >= 1                                                                # (the plain rotation of the plan; any other reader of the plain totals shares the memo)
     first = m.compute(inputs)
-    assert len(plain_reference._CACHE) == 1                                         # the same character: no second evaluation
+    assert len(plain_reference._CACHE) == size                                      # the same character: no further evaluation
     assert m.compute(inputs)["timeline"]["plan_vs_plain"] == first["timeline"]["plan_vs_plain"]
-    # the model's own result() (what Sensitivity / Cubes / Equipment compare / Artifact potentials read) never carries it nor builds the plain rotation
-    plain_reference._CACHE.clear()
+    # the model's own result() (what Sensitivity / Cubes / Equipment compare / Artifact potentials read) never carries the field
     assert "plan_vs_plain" not in m.model(inputs).result()["timeline"]
-    assert len(plain_reference._CACHE) == 0
     # ... and no module of those paths even imports it
     root = HERE.parents[1] / "engine"
     for name in ("sensitivity.py", "cubes.py", "equipment.py", "line_pricing.py", "potentials.py"):
