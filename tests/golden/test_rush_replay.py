@@ -26,6 +26,26 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(field.target(22000), -1000)
         self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
 
+    def test_fourth_stun_boundary_at_fixed_impacts(self):
+        # Diagnostic only. No extra startup delay is assumed in production.
+        from engine.common.movement import Motion, pauses
+        from engine.data.movement import CENTERS
+        from engine.data.stage_geometry import RUSHES
+        from engine.data.lanes import INDEX, LAYOUTS
+        for stage in ((39, 19), (40, 2)):
+            bounds = LAYOUTS[INDEX[(*stage, 1)]][0]
+            for delay, lands in ((0, False), (43, False), (44, True)):
+                events = [("startup", 19000, delay, 1), ("p", 20117, 705, 1),
+                          ("c", 23341, 2115, 1), ("p", 38276, 705, 1)]
+                def lane(rows):
+                    return Motion(500, 20000, 0, CENTERS[stage], RUSHES[stage][2],
+                                  stops=tuple(pauses(rows, 19000)), bounds=bounds)
+                before = lane(events)
+                self.assertEqual(before.target(39380) > bounds[0], lands)
+                after = lane(events + [("c", 39380, 2115, 1)])
+                self.assertAlmostEqual(after.rush_exit_ms() - before.rush_exit_ms(),
+                                       2115 if lands else 0)
+
     def test_compact_breakthrough_opener(self):
         import json
         from engine.classes import fp_mage

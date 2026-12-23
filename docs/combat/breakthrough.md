@@ -281,3 +281,16 @@ pause extends the crossing to 41.49585 s. This illustrates the sensitivity
 of the result and does not establish the game's tick length. Both stages
 still lose twelve normals in that experiment. Investigate field placement
 and per-target poison history independently of the fourth stun.
+
+### Tick ordering and the last projectile
+
+BattleField.GetBattleTickMs (0xb8363dc) attempts a lookup before falling
+back to BattleStaticData.get_BattleTickMs (0xafea54c). UpdateCreatures
+(0xb837554) passes the supplied delta to BattleCreatureContainer. Neither
+establishes a fixed 50 ms step for Breakthrough. Both visible paths in
+UpdateTickInternal (0xb837910) call UpdatePlayers, UpdateCreatures and then
+UpdateProjectiles in that order. If the wall check and a projectile impact
+occur in those respective passes of one tick, the wall check runs first.
+This does not establish which pass applies the BW stun or the tick phase.
+The 44 ms result holds impact times fixed. Rounding just the wall clock
+up to the next tick would not be a validated correction.
