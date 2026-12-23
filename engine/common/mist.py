@@ -20,6 +20,7 @@ class Mist:
         self.starts = tuple(starts)
         self.damage = damage
         self.key = RULE["row"]
+        self.radius = RULE["radius"]
         self.capacity = 2 if level >= 118 else 1
         self.limit, self.cooldown = (3, 3000) if level >= 108 else (2, 4000)
         self.ready = 0

@@ -225,6 +225,35 @@ class RushReplay(unittest.TestCase):
             self.assertEqual(hits, [(800, [1]), (800, [2])][-count:])
             self.assertEqual(len(list(m.fire(19800, [], None))), count-1)
 
+    def test_mist_reserves_living_victims_and_hits_boss_once(self):
+        motion = SimpleNamespace(moves=(), slots=[], bounds=(-5000, 5000),
+                                 split=SPAWN, target=lambda at: 0)
+        tracks = {0: [(0, 0)], 100: [(0, 1), (100, 2)], 200: [(0, 1), (100, 2)],
+                  600: [(0, 1), (100, 2), (110, 3)], SPAWN: [], 19800: [], 20300: [], 21000: []}
+        attacks = [Attack(0, "a", 1, 1, None), Attack(200, "a", 1, 1, None)]
+        result = simulate([1, 1, 10, 10], tracks, -5000, attacks, "a", motion=motion,
+                          boss_hp=100, mist_spec=(122, [0], lambda at, boss: 40 if boss else 10))
+        self.assertEqual(result["deaths_ms"], [0, 200, 600, None])
+        self.assertEqual(result["rows"]["MIST_ERUPTION"], [1, 1, 10, 10])
+        self.assertAlmostEqual(result["outcome"]["boss_fraction"], .4)
+
+    def test_mist_owner_replay_and_unlock(self):
+        import json
+        from engine.classes import fp_mage
+        from engine.common.rush_replay import report
+        preset = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_inputs.json").read_text())
+        preset.update(timeline_hold=(), timeline_potion=None, _no_sweet_spot=True)
+        model = fp_mage.model(preset)
+        result = report(model)
+        self.assertNotIn("Mist Eruption", result["omitted"])
+        row = next(r for r in result["rows"] if r["key"] == "MIST_ERUPTION")
+        self.assertTrue(row["area_known"])
+        self.assertGreater(row["useful_damage"], 0)
+        self.assertEqual(result, report(model))
+        early = fp_mage.model(dict(preset, level=102))
+        self.assertFalse(hasattr(early, "pack_mist"))
+        self.assertNotIn("MIST_ERUPTION", [r["key"] for r in report(early)["rows"]])
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

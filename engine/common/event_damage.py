@@ -125,7 +125,7 @@ def project(model, inputs):
     timed_taken = getattr(model, "timed_taken", None)
     timed_factor = getattr(model, "timed_factor", None)
 
-    def impact_weight(at, *, drain=False):
+    def impact_weight(at, *, drain=False, mist_boss=None):
         effects = [(k, v) for k, _, v in t.active(at)]
         skill_weakness = any(k == "Weakness" and v for k, v in effects)
         if peach:
@@ -143,7 +143,7 @@ def project(model, inputs):
             weight *= timer_factor(pre, at, sum(v for k, v in effects if k == "Attack"))
         if poison and not drain:
             weight *= poison.factor(at)
-        boss = at >= split
+        boss = at >= split if mist_boss is None else mist_boss
         if timed_taken:
             spans, amount, mean = timed_taken
             # The parent hit precedes its debuff. Replace only the mean
@@ -158,16 +158,17 @@ def project(model, inputs):
                          else model.normal_damage + model.art_normal_damage)
                 weight *= 1 + (amount * marked - mean) / (100 + bonus + model.monster_dmg_bonus)
         if critical:
-            weight *= critical.factor(at, boss and model.monster_type != "normal", key == basic)
+            weight *= critical.factor(at, boss and model.monster_type != "normal", mist_boss is None and key == basic)
         if horn:
             weight *= horn.factor(at)
         if candle:
-            weight *= candle.factor(at, candle_bucket if boss else None)
+            bucket = candle_bucket if mist_boss is None else candle.boss_bucket(model, MIST["row"])
+            weight *= candle.factor(at, bucket if boss else None)
         if boss and lava:
             weight *= lava.factor(at, sum(v for k, v in effects if k == "Weakness"), skill_weakness, drain)
         elif boss and mitigation:
             weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
-        if any(a * 1000 <= at < b * 1000 for a, b in windows):
+        if mist_boss is not False and any(a * 1000 <= at < b * 1000 for a, b in windows):
             weight *= content.down_multiplier(model.content_type) * (1 + status)
         elif boss and model.content_type == "Breakthrough":
             unaffected = 1 - periodic
@@ -297,7 +298,13 @@ def project(model, inputs):
             bd = model.mist_boss_hit
             samples.extend((at, impact_weight(at)) for at in ticks[key] if at >= split)
             boss = sum(w for _, w in samples) * 1000 / max(1, base - split)
-            # Keep the normal-monster kill estimate until deaths are timed.
+            if replay and hasattr(model, "mist_units"):
+                starts = sorted(at for skill, needs in MIST["normal_kill_casts"]
+                                if needs is None or model.unlocked(needs) for at in events[skill])
+                def eruption_damage(at, is_boss):
+                    return model.mist_units[0 if is_boss else 1] * impact_weight(at, mist_boss=is_boss)
+                model.pack_mist = (model.level, starts, eruption_damage)
+            # The aggregate DPS ledger retains its estimate. Replay replaces both branches.
             normal = funded if any(at < (split or end) for skill, needs in MIST["normal_kill_casts"]
                                    if needs is None or model.unlocked(needs) for at in events[skill]) else 0.
             if split or model.monster_type == "normal":

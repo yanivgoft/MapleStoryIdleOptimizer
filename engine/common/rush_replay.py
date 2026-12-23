@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
 from .factors import operation_value
+from .mist import Mist
 from heapq import heappush, heappop
 from ..data.dashes import AREAS as FIELDS
 
@@ -86,7 +87,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=()):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None):
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -125,8 +126,16 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             heappush(clock, time)
             known.add(time)
 
+    mist = Mist(*mist_spec) if mist_spec else None
+    if mist:
+        cutoff = clock[-1]
+        for start in mist.starts:
+            if start < cutoff:
+                schedule(start)
     while clock:
         at = heappop(clock)
+        if mist and at > cutoff:
+            break
         positions_at = tracks.get(at)
         if positions_at is None:
             positions_at = sorted((motion.position(t, at), t.slot) for t in motion.slots if t.born <= at)
@@ -137,6 +146,29 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             failed = True
         if at == SPAWN:
             at_spawn = sum(v == 0 for v in remaining)
+        if mist and at in mist.starts:
+            live = [x for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            if boss_left and at >= motion.split and not failed:
+                goal = motion.target(at)
+            elif live:
+                goal = min(live[-1], live[0] + mist.radius)
+            else:
+                goal = origin
+            origin = walk(origin, goal, last, at, motion, haste)
+            last = at
+            for _ in range(mist.starts.count(at)):
+                mist.place(at, origin, schedule)
+        if mist and at in mist.pending:
+            live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            boss_x = motion.target(at) if boss_left and at >= motion.split and not failed else None
+            for arrival, targets in mist.fire(at, live, boss_x):
+                if not targets or arrival >= cutoff:
+                    continue
+                normal = mist.damage(arrival, False) if any(i >= 0 for i in targets) else 0
+                boss_value = mist.damage(arrival, True) if -1 in targets else 0
+                by_time[arrival].append(Attack(arrival, mist.key, normal, len(targets), None,
+                                               boss_value, tuple((i, 1.) for i in targets)))
+                schedule(arrival)
         contacts = defaultdict(list)
         cursors = defaultdict(int)
         # Resolve direct contacts before same-frame triggered damage.
@@ -182,6 +214,12 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if hit.reserved:
                 landed = []
                 for i, share in hit.reserved:
+                    if i == -1:
+                        if boss_left and not failed:
+                            boss_left = max(0, boss_left - hit.boss_damage)
+                            if not boss_left:
+                                boss_death = at
+                        continue
                     if remaining[i] <= 0 or i in escaped:
                         continue
                     landed.append(i)
@@ -268,6 +306,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 remaining[i] -= useful
                 if not remaining[i]:
                     deaths[i] = at
+        if mist:
+            mist.deaths(at, (x for x, i in positions_at if deaths[i] == at), schedule)
         if observed is not None:
             for key, counts in contacts.items():
                 if (at, key) not in shifted:
@@ -333,7 +373,11 @@ def report(model, outcome_only=False):
     conditional = {}
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
+    mist_spec = getattr(model, "pack_mist", None)
+    eruption = Mist(*mist_spec).key if mist_spec else None
     for key, (_, normal) in model.event_rows.items():
+        if key == eruption:
+            continue
         if normal <= 0:
             continue
         skill, hits = model.pack_samples.get(key, (None, ()))
@@ -378,7 +422,7 @@ def report(model, outcome_only=False):
     end = min(60000, model.event_info["end_ms"])
     duration = model.fight_duration - motion.split / 1000
     for key, (samples, (boss, _)) in model.impact_samples.items():
-        if boss <= 0:
+        if key == eruption or boss <= 0:
             continue
         impacts = [(at, w) for at, w in samples if at >= motion.split and w > 0]
         if not impacts:
@@ -403,7 +447,7 @@ def report(model, outcome_only=False):
     def run(extra):
         def replay(frames, hits, observed=None):
             return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound)
+                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec)
         hits = attacks
         frames = tracks
         if conditional:

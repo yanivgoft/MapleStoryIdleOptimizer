@@ -444,7 +444,14 @@ class _Model(model_mod.ModelBase):
                 fog_casts_per_s = (fight.non_buff_casts(fog_eff_cd) / self.fight_duration) if fight.fixed_duration_active else 1 / fog_eff_cd
                 rate += s["hits"] * fog_casts_per_s
             if self.content.timeline and key == "MIST_ERUPTION":
-                self.mist_boss_hit = hd * self.branch_multipliers(key, s)[0] * self.timing_factors(key)[0]
+                boss_mult, normal_mult = self.branch_multipliers(key, s)
+                self.mist_boss_hit = hd * boss_mult * self.timing_factors(key)[0]
+                if self.content_type == "Breakthrough":
+                    # One target, one eruption. Replay prices buffs and stun at impact.
+                    rb, rn = self.ramp_rows.get(key, (1, 1)) if self.ramp_rows else (1, 1)
+                    unit = hd * self.mp_steady_factor(key)
+                    self.mist_units = (unit * boss_mult * self.ramp_b * rb,
+                                       unit * normal_mult * self.ramp_n * rn / max(1, self.enemies_hit(key)))
             if self.content.timeline and s.get("icd"):
                 # Retain the ledger denominator, including fractional final casts.
                 self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
