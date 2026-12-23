@@ -26,7 +26,7 @@ export interface RunState {
   rows: CubeRow[]; // in arrival order (rank them with rankRows): the rows carried over from an earlier run for the same key (`kept`), then this run's
   /** `rowKey`s of the rows in `rows` that this run did NOT calculate: carried over from an earlier run with the same `key` (inputs + gear), still valid but not refreshed */
   kept: string[];
-  baseline: number | null; // Total DPS the EVs are measured against
+  baseline: number | null; // the DPS the EVs are measured against (the pricing's baseline; never shown)
   notes: string[];
   status: RequestStatus; // error / 501 / 422 of a failed chunk
   key: string | null; // JSON of what this run was computed for (inputs + gear): compare with the current one to show "outdated"

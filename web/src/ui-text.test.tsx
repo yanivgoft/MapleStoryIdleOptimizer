@@ -61,7 +61,7 @@ describe("the guard itself", () => {
   it("flags the forbidden words (whole words, any case) and ignores ordinary ones", () => {
     for (const bad of ["Open the Excel file", "the workbook", "an Inputs sheet", "the engine", "the Sensitivity tab", "a golden test", "a snapshot", "the model", "ArtifactsInput", "PotentialCubes", "spreadsheet", "verify script"])
       expect(violations(bad).length, bad).toBeGreaterThan(0);
-    for (const ok of ["the inputs you type", "modelling", "Model of the game".replace("Model", "Pattern"), "sheets".replace("sheets", "pages"), "Total DPS"]) expect(violations(ok.replace("modelling", "calculation")), ok).toEqual([]);
+    for (const ok of ["the inputs you type", "modelling", "Model of the game".replace("Model", "Pattern"), "sheets".replace("sheets", "pages"), "Boss DPS"]) expect(violations(ok.replace("modelling", "calculation")), ok).toEqual([]);
     expect(violations("the model")).toHaveLength(1);
     expect(violations("a modelled skill")).toHaveLength(1);
   });

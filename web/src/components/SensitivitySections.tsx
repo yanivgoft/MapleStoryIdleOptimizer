@@ -1,5 +1,5 @@
 import "./sensitivity.css";
-import type { CdrPart, CompanionsPart, SummonPart } from "../lib/sensitivity";
+import type { CdrPart, CdrRow, CompanionsPart, SummonPart } from "../lib/sensitivity";
 import { gainPct, signedPct, sig, sortCompanions } from "../lib/sensitivity";
 
 /** Companion comparison: every companion at the chosen comparison level, best first. */
@@ -76,6 +76,12 @@ export function SummonTable({ part }: { part: SummonPart }) {
   );
 }
 
+/** The two percentages of a CDR row: the time-weighted growth (older cached answers carry only the dollar blend of the two branches: its relative numbers stand in). */
+export function shown(r: CdrRow, baseline = 0): { pct: number; step: number | null } {
+  if (r.pct_gain_weighted !== undefined) return { pct: r.pct_gain_weighted, step: r.step_gain_weighted_pct === undefined || r.step_gain_weighted_pct === 0 ? null : r.step_gain_weighted_pct };
+  return { pct: r.pct_gain, step: r.step_gain === 0 || !(baseline > 0) ? null : (r.step_gain / baseline) * 100 };
+}
+
 /** Skill Cooldown Decrease milestones (absolute seconds): a step function in fixed-duration content. */
 export function CdrTable({ part }: { part: CdrPart }) {
   return (
@@ -90,13 +96,16 @@ export function CdrTable({ part }: { part: CdrPart }) {
           </tr>
         </thead>
         <tbody>
-          {part.rows.map((r) => (
-            <tr key={r.cdr} className={r.cdr === part.current_cdr ? "current" : ""}>
-              <td className="num">{r.cdr}</td>
-              <td className={`num${r.pct_gain < 0 ? " neg" : ""}`}>{signedPct(r.pct_gain)}</td>
-              <td className={`num${r.step_gain < 0 ? " neg" : ""}`}>{r.step_gain === 0 || !(part.baseline_total > 0) ? "–" : signedPct((r.step_gain / part.baseline_total) * 100)}</td>
-            </tr>
-          ))}
+          {part.rows.map((r) => {
+            const v = shown(r, part.baseline_total);
+            return (
+              <tr key={r.cdr} className={r.cdr === part.current_cdr ? "current" : ""}>
+                <td className="num">{r.cdr}</td>
+                <td className={`num${v.pct < 0 ? " neg" : ""}`}>{signedPct(v.pct)}</td>
+                <td className={`num${v.step !== null && v.step < 0 ? " neg" : ""}`}>{v.step === null ? "–" : signedPct(v.step)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

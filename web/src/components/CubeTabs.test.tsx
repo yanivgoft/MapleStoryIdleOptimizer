@@ -138,12 +138,12 @@ describe("Cubes tab", () => {
   it("ranked recommendations: every row, the columns, verdict chips with their reason, EV at the chosen milestone", () => {
     const html = cubesView({ run: doneRun, cubes: 200, countText: "200", onCsv: noop });
     expect((html.match(/data-verdict="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
-    for (const h of ["Worth now (gain over the same gear without these lines)", "Loss if removed (% of Total DPS)", "Cubes until rolling pays off", "Cubes for 50% chance of an upgrade", "Cubes for 75% chance of an upgrade", "Average gain after 200 cubes", "Worth rolling?"]) expect(html).toContain(h);
+    for (const h of ["Worth now (gain over the same gear without these lines)", "Loss if removed (% DPS, time-weighted)", "Cubes until rolling pays off", "Cubes for 50% chance of an upgrade", "Cubes for 75% chance of an upgrade", "Average gain after 200 cubes", "Worth rolling?"]) expect(html).toContain(h);
     for (const old of ["Cubes to positive EV: ", "N for 50%: ", "N for 75%: ", "EV @ 200 cubes: "]) expect(html).toContain(`title="${old}`); // the old wording stays in the tooltips
     expect(html).toMatch(/data-verdict="(yes|maybe|marginal|no)"/);
     expect(html).toMatch(/<button type="button" class="verdict (yes|maybe|marginal|no)"/);
     expect(html).toContain("Download CSV");
-    expect(html).not.toContain("Total DPS now");                                   // the only absolute DPS is the Calculator's Total DPS
+    expect(html).not.toMatch(/total\s+dps/i);                                       // the only absolute DPS figures are the Calculator's boss / normal-monster DPS
     expect(html).toContain("no cube count up to 1000 has a positive average gain"); // the legend lives in the About block
     expect(html).toContain("Some Skill Cooldown Decrease values are above the table");
     expect(html).not.toContain("changed since this was calculated");
@@ -208,7 +208,7 @@ describe("Equipment compare tab", () => {
     const html = view();
     expect(html).toContain("New vs current");
     expect(html).toContain("The new equip is better");
-    expect(html).toContain(`+${fx.equipment.result.delta_pct.toFixed(2)}% of Total DPS`);
+    expect(html).toContain(`+${fx.equipment.result.delta_pct.toFixed(2)}% DPS`);
     expect(html).toContain('aria-label="Current equip result"');
     expect(html).toContain('aria-label="New equip result"');
     const dup = compareEquip({ current: { attack: 0, lines: [{ stat: "Damage %", value: 5 }, { stat: "Damage %", value: 6 }] }, new: { attack: 0, lines: [] } }, fx.equipment.result.rate_by_stat, fx.equipment.result.baseline_total);

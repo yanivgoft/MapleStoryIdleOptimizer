@@ -49,6 +49,7 @@ import {
   type GearRowState,
 } from "../lib/cubes";
 import { CubesRunner, IDLE_RUN, type RunState } from "../lib/cubesRunner";
+import { WEIGHTED_NOTE } from "../lib/dpsView";
 import { ProgressBar } from "./ProgressBar";
 import { groupedStatChoices } from "../lib/statGroups";
 import type { RequestStatus } from "../lib/liveRequest";
@@ -289,8 +290,8 @@ export function CubeResults({
             <th scope="col" className="num" title={WORTH_NOW_TEXT}>
               Worth now (gain over the same gear without these lines)
             </th>
-            <th scope="col" className="num" title={LOSS_IF_REMOVED_TEXT}>
-              Loss if removed (% of Total DPS)
+            <th scope="col" className="num" title={`${LOSS_IF_REMOVED_TEXT} ${WEIGHTED_NOTE}`}>
+              Loss if removed (% DPS, time-weighted)
             </th>
             <th scope="col" className="num" title="Cubes to positive EV: the smallest number of cubes after which the average gain (keeping the best result so far) is positive">
               Cubes until rolling pays off
@@ -301,7 +302,7 @@ export function CubeResults({
             <th scope="col" className="num" title="N for 75%: cubes needed for a 75% chance that at least one reroll beats your current lines">
               Cubes for 75% chance of an upgrade
             </th>
-            <th scope="col" className="num" title={`EV @ ${cubes} cubes: the expected gain in % of Total DPS from spending up to ${cubes} cubes, stopping at the best moment`}>
+            <th scope="col" className="num" title={`EV @ ${cubes} cubes: the expected gain in % DPS (time-weighted) from spending up to ${cubes} cubes, stopping at the best moment. ${WEIGHTED_NOTE}`}>
               Average gain after {cubes} {cubes === 1 ? "cube" : "cubes"}
             </th>
             <th scope="col" title="A plain rule on the average gain at your cube count; see About this tab below">
@@ -571,15 +572,18 @@ export function CubesAbout({ meta }: { meta: CubesMeta }) {
       </p>
       <p>
         <strong>How to read the table.</strong> &quot;Worth now&quot; is what the lines you entered add on top of the same gear without them (a 5% Final Damage line reads 5%, two of
-        them 10.25%). &quot;Loss if removed&quot; is what you would lose of your Total DPS today if those lines were taken out (a 5% Final Damage line = 4.76% of today&apos;s
+        them 10.25%). &quot;Loss if removed&quot; is what you would lose of your DPS today if those lines were taken out (a 5% Final Damage line = 4.76% of today&apos;s
         DPS; hover it to see each line on its own). &quot;Average gain&quot; is the
-        average DPS gained by spending your cubes, as a % of Total DPS: you keep the best result so far and stop at the best moment, and a cube always re-rolls all
+        average DPS gained by spending your cubes, as a % of your DPS today: you keep the best result so far and stop at the best moment, and a cube always re-rolls all
         3 lines. &quot;Cubes until rolling pays off&quot; is the first cube count with a positive average gain. &quot;Cubes for 50% / 75% chance of an upgrade&quot;
         is how many cubes it takes for at least one reroll to have beaten your current lines with that probability.
       </p>
       <p>
+        <strong>Time-weighted.</strong> {WEIGHTED_NOTE}
+      </p>
+      <p>
         <strong>Worth rolling?</strong> A plain rule on the average gain at your cube count; it does not know what a cube costs you. <strong>Yes</strong> = at least
-        +1% Total DPS, <strong>Maybe</strong> = +0.1% to +1%, <strong>Marginal</strong> = positive but under +0.1%, <strong>No</strong> = no cube count up to{" "}
+        +1% DPS, <strong>Maybe</strong> = +0.1% to +1%, <strong>Marginal</strong> = positive but under +0.1%, <strong>No</strong> = no cube count up to{" "}
         {meta.max_cubes} has a positive average gain (you are at or near the best this slot can roll). Press a chip to see its reason.
       </p>
     </AboutTab>

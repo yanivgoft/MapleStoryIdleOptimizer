@@ -84,8 +84,8 @@ button[type="submit"] { background: var(--accent); color: var(--accent-ink); bor
 .big { font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .mid { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sub { display: flex; gap: 14px; flex-wrap: wrap; color: var(--ink2); font-size: 0.9rem; margin-top: 4px; align-items: center; }
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.split .card { margin-bottom: 12px; }
+.dps-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.weights-note { color: var(--muted); font-size: 0.85rem; }
 .pill { border-radius: 10px; padding: 1px 8px; font-size: 0.75rem; border: 1px solid var(--line); }
 .pill.on { color: var(--ok); border-color: var(--ok); }
 .pill.off { color: var(--muted); }

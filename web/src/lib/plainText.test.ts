@@ -20,8 +20,8 @@ describe("tiny percentages never use exponent notation", () => {
     expect(pctLabel(0)).toBe("0.00%");
     expect(pctLabel(1.234, true)).toBe("+1.23%");
     expect(pctLabel(-2)).toBe("-2.00%");
-    expect(equipVerdict({ better: "new", delta_pct: 0.000012 })).toBe("The new equip is better: <0.01% of Total DPS.");
-    expect(equipVerdict({ better: "current", delta_pct: -0.000012 })).toContain("loses <0.01% of Total DPS");
+    expect(equipVerdict({ better: "new", delta_pct: 0.000012 })).toBe("The new equip is better: <0.01% DPS.");
+    expect(equipVerdict({ better: "current", delta_pct: -0.000012 })).toContain("loses <0.01% DPS");
     expect(equipVerdict({ better: "new", delta_pct: 0.000012 })).not.toMatch(/e-/);
   });
 });

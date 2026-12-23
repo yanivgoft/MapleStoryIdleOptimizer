@@ -640,12 +640,6 @@ export function bucketTotals(result: ComputeResult | null | undefined): { key: s
     .filter((x) => Math.abs(x.value) > 1e-12);
 }
 
-/** Total DPS with the artifacts vs without them: absolute and relative (null when the baseline is missing / zero). */
-export function dpsDelta(withArtifacts: number, without: number | null | undefined): { abs: number; pct: number | null } | null {
-  if (without === null || without === undefined || !Number.isFinite(without)) return null;
-  return { abs: withArtifacts - without, pct: without > 0 ? (withArtifacts / without - 1) * 100 : null };
-}
-
 /** The compute request without artifacts (for the "vs no artifacts" comparison). */
 export function withoutArtifacts(inputs: Record<string, unknown>): Record<string, unknown> {
   const { artifacts: _drop, ...rest } = inputs;

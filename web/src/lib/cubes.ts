@@ -88,17 +88,17 @@ export interface CubeRow {
   rarity: string;
   pity: number;
   lines: [string, number][];
-  current_value: number; // DPS (not shown: the only absolute figure of the app is the Calculator's Total DPS)
-  /** "Worth now": what the row's lines ADD on top of the same gear without them, in % of that gear's DPS (a 5% Final Damage line reads 5%, two of them 10.25%).  The EV fields below are in % of TODAY's Total DPS. */
+  current_value: number; // DPS (not shown: the only absolute figures of the app are the Calculator's boss / normal-monster DPS)
+  /** "Worth now": what the row's lines ADD on top of the same gear without them, in % of that gear's DPS (a 5% Final Damage line reads 5%, two of them 10.25%).  The EV fields below are in % of TODAY's DPS (the time-weighted growth, lib/dpsView.ts WEIGHTED_NOTE). */
   current_value_pct: number;
   smallest_n: number | null; // first cube count with positive EV, null = never within max_cubes
   n_for_50pct: number | null; // cubes for a 50% / 75% chance that at least one reroll beats the current value
   n_for_75pct: number | null;
   milestone_ev: Record<string, number>; // EV (DPS) per cube count, keys are the milestones
-  milestone_ev_pct: Record<string, number>; // EV as % of the current Total DPS
-  /** EV as % of the current Total DPS after n cubes for EVERY n = 0..max_cubes (index n = n cubes, ~6 significant digits); absent in old cached rows / mock fixtures */
+  milestone_ev_pct: Record<string, number>; // EV as % of the current DPS (time-weighted)
+  /** EV as % of the current DPS (time-weighted) after n cubes for EVERY n = 0..max_cubes (index n = n cubes, ~6 significant digits); absent in old cached rows / mock fixtures */
   ev_pct_by_cubes?: number[];
-  /** What taking out ALL the row's lines takes off TODAY's Total DPS, in % of the current Total DPS ("Loss if removed"; a 5% Final Damage line = 4.76%).  Absent in old cached rows / mock fixtures. */
+  /** What taking out ALL the row's lines takes off TODAY's DPS, in % of the current DPS ("Loss if removed"; a 5% Final Damage line = 4.76%).  Absent in old cached rows / mock fixtures. */
   row_loss_pct?: number;
   /** The same for one held line while the others stay (3 entries, null for an empty line); absent in old cached rows / mock fixtures. */
   line_loss_pct?: (number | null)[];
@@ -329,7 +329,7 @@ export function chunk<T>(items: T[], size: number): T[][] {
 
 /** Rows per request of a Calculate run: 3 rows = 11 requests for the whole 32-row sheet (the API allows 20 per minute for cube calls), so that no single request is long: the heaviest
  *  class (FP Mage with Icy Soul Rock and a companion, whose model build is ~0.1 s and every Max MP % / Skill Cooldown Decrease / Buff Duration line is priced on the real model with the
- *  MP potion chosen by Total DPS) needs a few seconds of server time per row.  The first chunk also builds the shared pricing. */
+ *  MP potion chosen by the model's own score) needs a few seconds of server time per row.  The first chunk also builds the shared pricing. */
 export const CUBES_CHUNK_ROWS = 3;
 
 /** Parse a line / pity / attack input: blank = null, otherwise a non-negative number (the API's own bounds are re-checked server side). */
@@ -387,7 +387,7 @@ function milestoneFloor(record: Record<string, number>, n: number): number | nul
   return best;
 }
 
-/** EV as % of Total DPS after exactly `n` cubes: from the full per-count curve when the row has one, else from the preset milestones (the largest one not above n). */
+/** EV in % DPS after exactly `n` cubes: from the full per-count curve when the row has one, else from the preset milestones (the largest one not above n). */
 export function evPctAt(row: CubeRow, n: number): number {
   const curve = row.ev_pct_by_cubes;
   if (curve && curve.length > 0) return curve[Math.max(0, Math.min(Math.floor(n), curve.length - 1))] ?? 0;
@@ -395,7 +395,7 @@ export function evPctAt(row: CubeRow, n: number): number {
   return key === null ? 0 : row.milestone_ev_pct[String(key)] ?? 0;
 }
 
-/** EV in DPS after `n` cubes: derived from the % and the baseline Total DPS when the row has the full curve, else from the milestone values. */
+/** EV in DPS after `n` cubes: derived from the % and the baseline DPS when the row has the full curve, else from the milestone values. */
 export function evAt(row: CubeRow, n: number, baseline?: number | null): number {
   if (row.ev_pct_by_cubes && row.ev_pct_by_cubes.length > 0 && baseline) return (evPctAt(row, n) / 100) * baseline;
   const key = milestoneFloor(row.milestone_ev, n);
@@ -415,14 +415,14 @@ export interface Worth {
   why: string;
 }
 
-/** EV at the chosen cube count, in % of Total DPS, at which rolling is a clear yes / a maybe. */
+/** EV at the chosen cube count, in % DPS, at which rolling is a clear yes / a maybe. */
 export const WORTH_YES_PCT = 1;
 export const WORTH_MAYBE_PCT = 0.1;
 
 /**
  * "Worth rolling?" - a plain rule on the API's fields, for exactly `n` cubes:
  *  - `smallest_n` null: no cube count up to the maximum has a positive expected gain -> No (this line set is at or near the best the slot can roll);
- *  - expected gain at `n` cubes (EV, kept only when better: you never accept a worse roll) of at least 1% Total DPS -> Yes;
+ *  - expected gain at `n` cubes (EV, kept only when better: you never accept a worse roll) of at least 1% DPS -> Yes;
  *  - at least 0.1% -> Maybe (worth it only when cubes are cheap or the slot is your weakest one);
  *  - otherwise Marginal (a positive but tiny expected gain).
  * The rule knows nothing about what a cube costs you; it ranks, you decide.
@@ -432,11 +432,11 @@ export function worthRolling(row: CubeRow, n: number): Worth {
     return { verdict: "no", label: "No", why: "No number of cubes gives a positive average gain: the current lines are at or near the best this slot can roll." };
   }
   const pct = evPctAt(row, n);
-  if (pct >= WORTH_YES_PCT) return { verdict: "yes", label: "Yes", why: `On average +${pct.toFixed(2)}% Total DPS after ${n} cubes (rule: at least ${WORTH_YES_PCT}%).` };
+  if (pct >= WORTH_YES_PCT) return { verdict: "yes", label: "Yes", why: `On average +${pct.toFixed(2)}% DPS after ${n} cubes (rule: at least ${WORTH_YES_PCT}%).` };
   if (pct >= WORTH_MAYBE_PCT) {
-    return { verdict: "maybe", label: "Maybe", why: `On average +${pct.toFixed(2)}% Total DPS after ${n} cubes (between ${WORTH_MAYBE_PCT}% and ${WORTH_YES_PCT}%).` };
+    return { verdict: "maybe", label: "Maybe", why: `On average +${pct.toFixed(2)}% DPS after ${n} cubes (between ${WORTH_MAYBE_PCT}% and ${WORTH_YES_PCT}%).` };
   }
-  return { verdict: "marginal", label: "Marginal", why: `On average only +${pct.toFixed(3)}% Total DPS after ${n} cubes (under ${WORTH_MAYBE_PCT}%); the first positive gain comes after ${row.smallest_n} cubes.` };
+  return { verdict: "marginal", label: "Marginal", why: `On average only +${pct.toFixed(3)}% DPS after ${n} cubes (under ${WORTH_MAYBE_PCT}%); the first positive gain comes after ${row.smallest_n} cubes.` };
 }
 
 export type CubeSort = "ev" | "smallest_n" | "slot";
@@ -492,7 +492,7 @@ export function formatLossPct(p: number | null | undefined): string {
   return `${abs >= 10 ? p.toFixed(1) : abs >= 1 ? p.toFixed(2) : abs >= 0.01 ? p.toFixed(3) : p.toExponential(1)}%`;
 }
 
-/** The hover text of a row's "Loss if removed": each held line's own loss, in % of today's Total DPS only ("Damage % 12: 1.20%"); empty when the row carries no per-line numbers. */
+/** The hover text of a row's "Loss if removed": each held line's own loss, in % of today's DPS only ("Damage % 12: 1.20%"); empty when the row carries no per-line numbers. */
 export function lineLossText(row: CubeRow): string {
   const losses = row.line_loss_pct;
   if (!losses) return "";
@@ -541,7 +541,7 @@ export function potentialExplainer(meta: CubesMeta | null): string[] {
 }
 
 /**
- * The result as CSV, in % of Total DPS only: the API's csv_columns without the absolute-DPS ones ("CurrentValue", "EV@n"); what is left is Slot, PotentialType,
+ * The result as CSV, in % DPS only: the API's csv_columns without the absolute-DPS ones ("CurrentValue", "EV@n"); what is left is Slot, PotentialType,
  * Rarity, Pity, CurrentValue%, SmallestNPositive, NFor50PctChance, NFor75PctChance and EV%@n for each preset milestone.
  */
 export function cubesCsv(rows: CubeRow[], milestones: number[], columns: string[]): string {

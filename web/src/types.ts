@@ -79,8 +79,8 @@ export interface SkillResult {
   key: string;
   name: string;
   dps: number;
-  share: number; // of total DPS (dollars), 0..1
-  phase_share?: number; // each phase's own share, weighted by the phase's time share: what the app shows
+  share: number; // of the dollar blend of the two branches (not shown by the app), 0..1
+  phase_share?: number; // each phase's own share, weighted by the phase's time share (the app computes its shares from boss_dps / normal_dps itself)
   boss_dps: number;
   normal_dps: number;
   unlocked: boolean;
@@ -143,6 +143,9 @@ export interface ComputeResult {
     placement?: {skill: number; name: string; cast: number; natural_ms: number | null; start_ms: number; impact_ms: number; reason: string; note: string}[];
     /** PvP cast-order search (engine/common/placement.py): the non-buff attack skills in priority order with the time of their first cast; no DPS figure */
     cast_order?: {skill: number; name: string; first_ms: number | null}[];
+    /** What following this plan buys over casting everything on cooldown (engine/common/plain_reference.py): the relative change, in %, of the boss-only and the normal-only DPS; a side is null when
+     *  the plain rotation has no DPS there; absent without a plan (Average mode, nothing held, plan equal to the plain rotation) */
+    plan_vs_plain?: {boss_pct: number | null; normal_pct: number | null};
     stun_events: [string, number, number, number][];
     /** the stun windows before the boss arrives (Breakthrough / Hero Dungeon normal-monster phase) or through a whole duel, same shape as ``stun_events`` */
     pack_stun_events?: [string, number, number, number][];
@@ -152,10 +155,14 @@ export interface ComputeResult {
     down_windows: [number, number][]; expected_rows: string[]; basic_rate: number;
     snapshot_speed?: number; ally_impacts?: [number, number][]; player_events: [number, number, number[]][];
   };
+  /** The dollar blend of the two branches below.  Internal: the app never shows it (it shows `boss_dps` / `normal_dps`, see lib/dpsView.ts). */
   total_dps: number;
   player_dps: number;
   boss_dps: number;
   normal_dps: number;
+  /** The time weights of the two branches (absent in older answers: `derived.normal_weight` carries the normal one): both strictly between 0 and 1 = a blended fight (Breakthrough, Hero Dungeon),
+   *  (1, 0) a boss fight or a PvP duel, (0, 1) a fight against normal monsters only */
+  weights?: {boss: number; normal: number};
   player_boss_dps: number;
   player_normal_dps: number;
   skills: SkillResult[];

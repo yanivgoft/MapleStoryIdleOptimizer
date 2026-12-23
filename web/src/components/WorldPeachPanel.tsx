@@ -6,7 +6,7 @@ export function WorldPeachPanel({world: w, saved}: {world: WorldPeach; saved: nu
   const gains = w.window_gains;
   const start = Math.min(selected, gains.length - 1);
   const best = gains.indexOf(Math.max(...gains));
-  // Only Total DPS is shown as an absolute number in the app: every other amount is a % (here of the player's DPS with regular Peach only).
+  // Only the Calculator's boss / normal-monster DPS are shown as absolute numbers in the app: every other amount is a % (here of the player's DPS with regular Peach only).
   const delta = (gain: number) => w.regular_only > 0 ? (100 * gain / w.regular_only).toFixed(2) + "%" : "—";
   const outcomes = [
     ["Regular Peach only", w.regular_only],
@@ -18,7 +18,7 @@ export function WorldPeachPanel({world: w, saved}: {world: WorldPeach; saved: nu
     <h4>World Boss dispel</h4>
     <p>The score is the best case: Peach removes Defence Up. In the game the choice is random (50% each when both buffs are present) and cannot be re-rolled
       inside a fight, so you reach the best case by resetting the fight until it lands, the same “fish for the one outcome you need” rule used for Chalice procs.
-      The random average is shown for comparison only and does not enter the Total DPS.
+      The random average is shown for comparison only and does not enter the DPS shown.
       Both outcomes apply Weakness. Removing Defence Up also avoids about {(saved / 1000).toFixed(2)} s
       of extra defence, which otherwise cuts modeled damage by {((1 - w.defense_factor) * 100).toFixed(2)}% while active.</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="World Boss Peach outcomes table"><table aria-label="World Boss Peach outcomes">

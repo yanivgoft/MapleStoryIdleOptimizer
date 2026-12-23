@@ -1,6 +1,8 @@
-// GUARD (user rule): the ONLY absolute DPS figure in the whole app is the Total DPS of the Calculator's results summary, shown exactly once.  Everywhere else a
-// DPS amount is a % (of the current Total DPS).  Every tab / section is rendered with the fixtures; the visible text AND every attribute (title, aria-label, data-*)
-// must contain no absolute DPS: neither the formatted form (12.3Qa, 12,300,000,000,000,000) of any DPS-like number of that tab's fixtures, nor "<number> DPS".
+// GUARD (owner rule, 2026-12-23): the ONLY absolute DPS figures in the whole app are the boss DPS and the normal-monster DPS of the Calculator's results summary (both where the
+// content blends the two, one figure in a boss fight / pack fight / PvP), each shown exactly once.  The dollar blend `total_dps` is never shown and the words "Total DPS" appear
+// nowhere (rendered text, aria, titles, CSV headers, source).  Everywhere else a DPS amount is a % (of its own branch, or the time-weighted growth).  Every tab / section is
+// rendered with the fixtures; the visible text AND every attribute (title, aria-label, data-*) must contain no absolute DPS: neither the formatted form (12.3Qa, 12,300,000,000,000,000)
+// of any DPS-like number of that tab's fixtures, nor "<number> DPS".
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { ALL, WITH_STAT_VALUES, fixtureFor } from "./test/fixtures";
@@ -17,6 +19,9 @@ import { emptyArtifacts, normalizeSlots, setLine, setStar } from "./lib/artifact
 import { formatFull, formatNumber } from "./lib/format";
 import type { ArtifactSchema, ArtifactsState, ComputeResult, FormState } from "./types";
 import { Results } from "./components/Results";
+import { CastPlanner } from "./components/CastPlanner";
+import { dpsView, type DpsKind } from "./lib/dpsView";
+import { KINDS, asKind } from "./test/dpsVariants";
 import { ArtifactsPanel } from "./components/ArtifactsPanel";
 import { ArtifactTableView } from "./components/ArtifactTable";
 import { CompanionsView } from "./components/CompanionsPanel";
@@ -68,6 +73,7 @@ function expectNoAbsolute(label: string, html: string, fixtures: unknown[], allo
     }
   }
   expect(html.match(NUMBER_DPS)?.[0], `${label}: a number followed by DPS`).toBeUndefined();
+  expect(html.match(/total\s+dps/i)?.[0], `${label}: the words Total DPS`).toBeUndefined();
   expect(html.match(/\d{1,3}(?:,\d{3}){2,}/)?.[0], `${label}: a full number with thousands separators`).toBeUndefined();
 }
 
@@ -83,21 +89,70 @@ describe("the guard itself", () => {
   });
 });
 
-describe("Calculator results: Total DPS is the only absolute DPS and appears exactly once", () => {
-  it.each(ALL.map((c) => [c.info.id, c] as const))("%s", (id, c) => {
-    const html = strip(renderToString(<Results result={c.result} busy={false} stale={false} />));
-    const total = formatNumber(c.result.total_dps);
-    expect(count(html, total), `${id}: the Total DPS figure`).toBe(1);
-    expect(html).toContain("Total DPS updated"); // the live region carries no number
-    expectNoAbsolute(id, html, [c.result], new Map([[total, 1]]));
+/** Which DPS figures each kind of fight shows (boss DPS / normal-monster DPS), by the result's own weights. */
+const SHOWN: Record<DpsKind, ("boss" | "normal")[]> = { boss: ["boss"], blended: ["boss", "normal"], pack: ["normal"], duel: ["boss"] };
+
+describe("Calculator results: the boss DPS and the normal-monster DPS are the only absolute DPS, each shown exactly once", () => {
+  const cases = ALL.flatMap((c) => KINDS.map((k) => [c.info.id, k, c] as const));
+  it.each(cases)("%s / %s", (id, kind, c) => {
+    const result = asKind(c.result, kind);
+    expect(dpsView(result).shown).toEqual(SHOWN[kind]);
+    const html = strip(renderToString(<Results result={result} busy={false} stale={false} />));
+    const shown = new Map<string, number>();
+    for (const b of SHOWN[kind]) {
+      const text = formatNumber(b === "boss" ? result.boss_dps : result.normal_dps);
+      shown.set(text, (shown.get(text) ?? 0) + 1);
+    }
+    for (const [text, n] of shown) expect(count(html, text), `${id}/${kind}: the figure ${text}`).toBe(n);
+    // the figure of a branch that does not count is not shown, and neither is the dollar blend of the two
+    const hidden = SHOWN[kind].includes("boss") ? result.normal_dps : result.boss_dps;
+    if (!shown.has(formatNumber(hidden))) expect(count(html, formatNumber(hidden)), `${id}/${kind}: the branch that does not count`).toBe(0);
+    if (!shown.has(formatNumber(result.total_dps))) expect(count(html, formatNumber(result.total_dps)), `${id}/${kind}: the dollar blend`).toBe(0);
+    expect(html).toContain("DPS updated"); // the live region carries no number
+    expect(html.match(/<div class="label">[^<]*DPS/g)?.length, `${id}/${kind}: one label per figure`).toBe(SHOWN[kind].length);
+    expectNoAbsolute(`${id}/${kind}`, html, [result], shown);
     // the Advanced block holds no DPS entry either (an Attack stat is not DPS)
     const adv = html.split("Advanced: calculation details")[1] ?? "";
     expect(adv).not.toMatch(/(dps|damage uplift)/i);
   });
+  it("the figures are labelled by what they are", () => {
+    const c = ALL[0];
+    const text = (k: DpsKind) => strip(renderToString(<Results result={asKind(c.result, k)} busy={false} stale={false} />));
+    expect(text("boss")).toContain("Boss DPS");
+    expect(text("boss")).not.toContain("Normal monsters DPS");
+    expect(text("pack")).toContain("Normal monsters DPS");
+    expect(text("pack")).not.toContain("Boss DPS");
+    expect(text("duel")).toContain("PvP DPS");
+    const both = text("blended");
+    expect(both).toContain("Boss DPS");
+    expect(both).toContain("Normal monsters DPS");
+  });
   it("busy / stale render still shows no second figure", () => {
     const c = ALL[0];
-    const html = strip(renderToString(<Results result={c.result} busy stale />));
-    expect(count(html, formatNumber(c.result.total_dps))).toBe(1);
+    const result = asKind(c.result, "blended");
+    const html = strip(renderToString(<Results result={result} busy stale />));
+    expect(count(html, formatNumber(result.boss_dps))).toBe(1);
+    expect(count(html, formatNumber(result.normal_dps))).toBe(1);
+  });
+  it("what following the plan buys is a % per branch, no DPS amount", () => {
+    const timeline = {
+      end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [], stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+      plan_vs_plain: { boss_pct: 12.8, normal_pct: -1.5 },
+    };
+    const html = strip(renderToString(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={timeline} view={dpsView(asKind(ALL[0].result, "blended"))} />));
+    expect(html).toContain("Compared with casting everything on cooldown: Boss +12.8%, Normal monsters");
+    expect(html).not.toMatch(NUMBER_DPS);
+    expect(html).not.toMatch(/total\s+dps/i);
+  });
+});
+
+describe("the words Total DPS are nowhere in the app's source (texts, labels, aria, help, CSV headers, messages)", () => {
+  const files = import.meta.glob(["./**/*.ts", "./**/*.tsx"], { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+  it("no user-facing source file mentions it", () => {
+    const sources = Object.entries(files).filter(([f]) => !/\.test\.tsx?$|\/test\/|\/fixtures\//.test(f));
+    expect(sources.length).toBeGreaterThan(50);
+    const hits = sources.filter(([, text]) => /total\s+dps/i.test(text)).map(([f]) => f);
+    expect(hits).toEqual([]);
   });
 });
 
@@ -112,7 +167,7 @@ describe("every other tab shows no absolute DPS", () => {
       renderToString(<StatValuesView result={sens.result} status={IDLE} meta={sens.meta} open={["companions", "summon_time", "cdr"]} onOpenHelp={noop} />),
     );
     expectNoAbsolute(`${id}/stat values`, stat, [sens.result]);
-    expect(stat).not.toContain("Total DPS now");
+    expect(stat).not.toMatch(/total\s+dps/i);
     // the better-luck gains (p75 / p90 of the chance artifacts) carry absolute DPS in the data too: only their % is shown
     const luck = (sens.result.artifacts?.rows ?? []).filter((r) => r.gain_p75 && r.gain_p90);
     if (luck.length) expect(stat).toContain(">p75<");
@@ -147,7 +202,7 @@ describe("every other tab shows no absolute DPS", () => {
       ),
     );
     expectNoAbsolute(`${id}/cubes`, cubesHtml, [cubes.cubes.result]);
-    expect(cubesHtml).not.toContain("Total DPS now");
+    expect(cubesHtml).not.toMatch(/total\s+dps/i);
 
     if (c.schema.artifacts_modelled) {
       const art = c.schema.artifacts as ArtifactSchema;
@@ -186,6 +241,7 @@ describe("every other tab shows no absolute DPS", () => {
     expect(header).not.toContain("CurrentValue");
     expect(header.filter((h) => /^EV@/.test(h))).toEqual([]);
     expect(header).toContain("CurrentValue%");
+    expect(lines.join("\n")).not.toMatch(/total\s+dps/i);
     expect(header.filter((h) => /^EV%@/.test(h)).length).toBe(meta.milestones.length);
     for (const l of lines.slice(1)) expect(l.split(",").length, l).toBe(header.length);
     const nums = new Set<number>();

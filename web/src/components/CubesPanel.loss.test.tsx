@@ -1,4 +1,4 @@
-// The results table's two numbers: "Worth now" (what the lines add over the same gear without them) and "Loss if removed" (what leaving them out costs of today's Total DPS).
+// The results table's two numbers: "Worth now" (what the lines add over the same gear without them) and "Loss if removed" (what leaving them out costs of today's DPS).
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { cubesFixture } from "../test/cubesFixture";
@@ -6,6 +6,7 @@ import { IDLE_STATUS } from "../lib/liveRequest";
 import { IDLE_RUN, type RunState } from "../lib/cubesRunner";
 import { LOSS_IF_REMOVED_TEXT, WORTH_NOW_TEXT, formatEvPct, formatLossPct, type CubeRow, type CubesState } from "../lib/cubes";
 import { CubeResults, CubesView } from "./CubesPanel";
+import { WEIGHTED_NOTE } from "../lib/dpsView";
 import { HOW_TO_USE } from "../content/help";
 
 const strip = (h: string) => h.replace(/<!-- -->/g, "");
@@ -25,9 +26,9 @@ describe("Cubes results table: worth now and loss if removed", () => {
   it("two columns with their own header and tooltip; a 5% Final Damage line reads 5% worth now and 4.76% loss if removed", () => {
     const html = strip(renderToString(<CubeResults rows={[fd]} meta={meta} cubes={100} sort="ev" />));
     expect(html).toContain("Worth now (gain over the same gear without these lines)");
-    expect(html).toContain("Loss if removed (% of Total DPS)");
+    expect(html).toContain("Loss if removed (% DPS, time-weighted)");
     expect(html).toContain(`title="${WORTH_NOW_TEXT}"`);
-    expect(html).toContain(`title="${LOSS_IF_REMOVED_TEXT.replace(/'/g, "&#x27;")}"`);
+    expect(html).toContain(`title="${`${LOSS_IF_REMOVED_TEXT} ${WEIGHTED_NOTE}`.replace(/'/g, "&#x27;")}"`);
     const cells = [...html.matchAll(/<td class="num"[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
     expect(cells[0]).toBe(formatEvPct(5)); // "+5.00%"
     expect(cells[0]).toBe("+5.00%");
@@ -49,7 +50,7 @@ describe("Cubes results table: worth now and loss if removed", () => {
     const text = html.replace(/<[^>]+>/g, " ");
     expect(text).not.toMatch(/\d(\.\d+)?\s?[KMBT]\b(?!\w)/);   // no 8.6K / 1.2M style amounts
     for (const r of rows) if (Math.abs(r.current_value) >= 10000) expect(text).not.toContain(String(Math.round(r.current_value)));
-    expect(html).not.toContain("Total DPS now");
+    expect(html).not.toMatch(/total\s+dps/i);
   });
   it("the About block and the Help text define the two numbers in plain words", () => {
     const html = view();

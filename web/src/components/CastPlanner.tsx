@@ -1,9 +1,22 @@
 import { WorldPeachPanel } from "./WorldPeachPanel";
 import { allies, kits } from "../lib/skillNames";
+import { type DpsView } from "../lib/dpsView";
+import { signedPct } from "../lib/sensitivity";
 
 type Inputs = Record<string, unknown>;
-type Props = {timeline?: import("../types").ComputeResult["timeline"]; classId: string; inputs: Inputs; duration: number; summonAt?: number};
+type Props = {timeline?: import("../types").ComputeResult["timeline"]; classId: string; inputs: Inputs; duration: number; summonAt?: number;
+  /** which DPS figures count in this fight (lib/dpsView.ts): decides which of the plan's gains are told; both when absent */
+  view?: DpsView};
 const seconds = (ms: number) => Number((ms / 1000).toFixed(3));
+
+/** What following the plan buys over casting everything on cooldown: the boss and the normal-monster DPS each change on their own (a plan can trade one for the other), one number when a single branch counts. */
+export function planGainText(plan: NonNullable<NonNullable<Props["timeline"]>["plan_vs_plain"]>, view?: DpsView): string | null {
+  const parts: string[] = [];
+  const kind = view?.kind;
+  if (kind !== "pack" && plan.boss_pct != null) parts.push(`${kind === "duel" ? "PvP" : "Boss"} ${signedPct(plan.boss_pct)}`);
+  if ((kind === undefined || kind === "blended" || kind === "pack") && plan.normal_pct != null) parts.push(`Normal monsters ${signedPct(plan.normal_pct)}`);
+  return parts.length ? `Compared with casting everything on cooldown: ${parts.join(", ")}.` : null;
+}
 
 /** The server's scored rotation (``timeline`` of the compute result): activation times, impacts, stuns, MP potions, Peach / Lava / artifact timings. */
 export function CastPlanner(props: Props) {
@@ -26,9 +39,12 @@ export function CastPlanner(props: Props) {
   held.forEach(p => addManual(label(p.skill, p.name), `cast ${p.cast} at ${left(p.start_ms)} s left`));
   (t?.cast_order ?? []).forEach((c, i) => addManual(label(c.skill, c.name), `number ${i + 1} in the order above`));
   const manual = Array.from(manualBy, ([name, how]) => ({name, how}));
+  const planGain = t?.plan_vs_plain ? planGainText(t.plan_vs_plain, props.view) : null;
   const used = new Set((t?.player_events ?? []).map(e => e[0]));
   const auto = [...new Set(kit.filter(k => !k.basic && used.has(k.id) && !manualBy.has(k.name)).map(k => k.name))];
   return <>
+    {planGain && <p className="note plan-vs-plain" data-testid="plan-vs-plain" title="The relative change of the DPS of each part of the fight when you follow the scored rotation below instead of casting every skill the moment it is ready.">
+      <strong>{planGain}</strong> Follow the scored rotation below to get it.</p>}
     {t && <details className="sec cast-plan">
       <summary>Scored rotation · counts down from {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
       <p>Times are the time left on the countdown, like the timer in the game (it starts at {seconds(t.end_ms)} s). Player times show activation and events. Companion times show the first event.
@@ -45,7 +61,7 @@ export function CastPlanner(props: Props) {
       </details>}
       {held.length > 0 && <details>
         <summary>Held casts · {held.length}</summary>
-        <p>These delays improve the rotation score. In mixed fights, Boss / Normal emphasis determines how much each phase counts, so Total DPS can move in the opposite direction.</p>
+        <p>These delays improve the rotation score. In mixed fights, Boss / Normal emphasis determines how much each phase counts, so the boss DPS and the normal-monster DPS can move in opposite directions.</p>
         <ul>{held.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
       </details>}
       {!!t.cast_order?.length && <details open>
