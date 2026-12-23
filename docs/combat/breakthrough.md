@@ -63,7 +63,7 @@ then fewer escapes and greater normal HP removal. Among plans that kill
 every normal, prefer greater boss HP removal. Otherwise retain the weighted
 winner. Ties preserve the earlier candidate. This is a bounded comparison using
 expected damage. A clear is not a probability or a guarantee. Candidate
-generation, Total DPS and Stat Values still use the phase weight. The
+generation, the boss and normal-monster DPS and Stat Values still use the phase weight. The
 +1 comparison holds the selected rotation fixed.
 
 The engine retains unmapped projectile times, persistent field estimates,
@@ -214,7 +214,7 @@ formula and the corresponding normal or boss buff weights at impact.
 Stun, poison stack and secondary proc clocks remain upstream estimates.
 The replay uses the lane priority rule for ties, ignores vertical separation
 and treats simultaneous deaths as a single trigger opportunity. No planner
-priority, aggregate Total DPS or Stat Values formulas changed.
+priority, the aggregate boss and normal-monster DPS or Stat Values formulas changed.
 
 For a fixed-plan check, construct the model with the Breakthrough fixture,
 change chapter_stage, and call rush_replay.report. Repeat with the same
