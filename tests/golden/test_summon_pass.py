@@ -3,8 +3,8 @@
 
 The companion model scores its three candidate summon moments in closed form and cannot see what runs through the LEADER's rotation (Bishop's buff, the haste companions: ``support_plan``).  The pass
 judges each distinct candidate moment by a full build with ``placement.objective`` (never Total DPS), through the hold tag ``MUSIC_SUMMON`` - honoured with or without the Old Music Box - and, for a companion
-that changes the leader's rotation, moves one cast to the summon (``support_pass``, what World Boss always did).  The owner's Breakthrough 40-2 (Blaze Wizard Lv4 fixture; Bishop Lv4 is the regression: the
-incumbent summon at 6 s, the forced 20 s probe +0.4 %, the incumbent with a cast aligned to it +9 %).
+that changes the leader's rotation, moves one cast to the summon (``support_pass``, what World Boss always did).  On the owner's 40-2 fixture the fifth-kill Chalice clock
+changes the rotation. Compare the aligned Bishop plan against both the incumbent and the late summon.
 
     python3 tests/golden/test_summon_pass.py        (also pytest-collectable)
 """
@@ -62,12 +62,16 @@ class Bishop(unittest.TestCase):
         _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False)
 
     def test_the_pass_reaches_the_forced_probe_and_more(self):
-        """Bishop's support starts with the summon; the closed-form score keeps 6 s, the full model prefers 20 s: the owner asks for +1.04 % (his forced probe), the fixture reads +1.8 % (objective, boss up and
-        pack down: the 0.6 / 0.4 weights decide)."""
-        self.assertGreater(score(self.seed, self.on), score(self.seed, self.off) * 1.0104)
-        self.assertEqual([e[2] for e in tags(self.on)], [20000])
-        self.assertAlmostEqual(summon_of(self.seed, self.on), 20.0)
-        self.assertEqual(self.on[:len(self.off)], self.off)                                                    # the plan's own floors are untouched: the tag is the only addition
+        """The late summon gets Chalice but loses more player damage than it gains."""
+        chosen = score(self.seed, self.on)
+        self.assertGreater(chosen, score(self.seed, self.off) * 1.0104)
+        self.assertEqual(tags(self.on), [])
+        self.assertAlmostEqual(summon_of(self.seed, self.on), 6.0)
+        self.assertTrue(any(len(e) == 4 and e[3] == "align with companion summon" for e in self.on))
+        for plan in (self.off, self.on):
+            late = plan + ((MUSIC_SUMMON, 0, 20000),)
+            self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
+            self.assertGreater(chosen, score(self.seed, late))
 
     def test_the_alignment_is_never_below_the_summon_alone_and_never_below_the_incumbent(self):
         self.assertGreaterEqual(score(self.seed, self.on), score(self.seed, self.tag_only) * (1 - 1e-9))
