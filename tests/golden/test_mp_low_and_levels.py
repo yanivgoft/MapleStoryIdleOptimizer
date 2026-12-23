@@ -29,24 +29,59 @@ def test_very_low_total_mp_never_crashes():
                 assert r["total_dps"] >= 0, (cid, ct, mp)
 
 
-def test_skill_level_rows_are_averaged_probes_with_mp():
+def test_skill_level_rows_are_never_negative_and_the_smooth_cases_stay_positive():
+    """Owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that reads as 0 (an MP-starved caster would not take the level) - never a loss.  Every row
+    is >= 0 by construction (``units_per_1pct`` None at exactly 0); where MP is not binding (Chapter Hunt, Breakthrough with 19,349 Total MP) the rows stay strictly positive."""
     m = _mod("fp_mage")
-    # (Breakthrough, 12000) read negative once the placement search arrived (fixed by the DPS-driven potion timing, engine/common/potion.py); since the objective-ranked potion / two-seed search of 2026-12-23
-    # the plan landscape of Breakthrough at 6,000 - 12,000 Total MP is rough (a +5 .. +20 level character pays the higher MP costs of every skill: the carried plan loses 1 - 4 %, a fresh search lands
-    # on a different peak) and a row there can read slightly negative - the pre-2026-12-23 engine read -0.20 % of the baseline at 6,000 Total MP, and +0.1 % at 12,000, the new one the reverse: bounded below here
-    smooth = {("Chapter Hunt", 3000), ("Chapter Hunt", 6000), ("Breakthrough", 3000)}
-    for ct, mp in sorted(smooth | {("Breakthrough", 12000)}):
+    smooth = {("Chapter Hunt", 3000), ("Chapter Hunt", 6000), ("Breakthrough", 19349)}
+    for ct, mp in sorted(smooth | {("Breakthrough", 3000), ("Breakthrough", 6000), ("Breakthrough", 12000)}):
         d = make_inputs(m, ct, "late", False, level=122, skill_lvl_4th=161, skill_lvl_all=63, timeline_mode="Timeline", total_mp=mp)
         r = S.run(m, d, which="stats")
         row = {x["key"]: x for x in r["stats"]["rows"]}
         for key in ("skill_lvl_4th", "skill_lvl_all"):
+            x = row[key]
+            assert x["dps_gain"] >= 0 and x["pct_gain"] >= 100 and x["new_total"] >= r["baseline_total"], (ct, mp, key, x["dps_gain"])
+            assert (x["units_per_1pct"] is None) == (x["dps_gain"] == 0), (ct, mp, key)
             if (ct, mp) in smooth:
-                assert row[key]["dps_gain"] > 0 and row[key]["units_per_1pct"] > 0, (ct, mp, key, row[key]["dps_gain"])
-            else:
-                assert row[key]["dps_gain"] > -0.0015 * r["baseline_total"], (ct, mp, key, row[key]["dps_gain"] / r["baseline_total"])
+                assert x["dps_gain"] > 0 and x["units_per_1pct"] > 0, (ct, mp, key, x["dps_gain"])
     # no MP entered: the original single-step row (unchanged)
     d = make_inputs(m, "Breakthrough", "late", False, level=122, skill_lvl_4th=161, skill_lvl_all=63, timeline_mode="Timeline")
     assert {x["key"]: x for x in S.run(m, d, which="stats")["stats"]["rows"]}["skill_lvl_4th"]["dps_gain"] > 0
+
+
+def test_the_owner_breakthrough_reads_zero_at_6000_mp_and_is_unchanged_at_19349():
+    """The owner's Breakthrough 40-2 (Blaze Wizard Lv4, 'A Little More Boss'): before the clamp the 4th-job row read -0.211 % and the all-skills row -0.112 % at 6,000 Total MP (a +5 .. +20 level character pays
+    more MP for every skill); now both are exactly 0 (gain 0, 100 %, no units per 1 %, the branch totals of the baseline).  At 19,349 Total MP nothing is clamped: +0.225 % / +0.390 %."""
+    import json
+    m = _mod("fp_mage")
+    fixture = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
+    entries = {key: (label, kind) for key, label, kind in S.stat_entries(S.sens_specs.get("fp_mage"), True)}
+    for mp, expect in ((6000, (0.0, 0.0)), (19349, (0.225, 0.390))):
+        base = S._Base(dict(fixture, total_mp=mp), class_module=m)
+        for key, want in zip(("skill_lvl_4th", "skill_lvl_all"), expect):
+            row = S.stat_row(base, key, *entries[key])
+            if want == 0.0:
+                assert row["dps_gain"] == 0 and row["pct_gain"] == 100 and row["units_per_1pct"] is None, (mp, key, row["pct_gain"])
+                assert row["new_boss_total"] == base.boss_only and row["new_normal_total"] == base.normal_only and row["boss_ratio"] == row["normal_ratio"] == 1.0, (mp, key)
+            else:
+                assert abs(row["pct_gain"] - 100 - want) < 0.03 and row["units_per_1pct"] > 0, (mp, key, row["pct_gain"] - 100)
+
+
+def test_an_equipment_skill_level_line_is_never_worth_less_than_nothing():
+    """Equipment compare prices the lines on the real model: in the owner's Breakthrough 40-2 at 8,000 Total MP a 4th-job level line (+6 / +12) cost the MP-starved rotation 0.95 % / 1.37 % of its DPS
+    before the owner's decision of 2026-12-23 (an MP-starved caster would not take the level): every such line, and the side that wears it, now reads 0 - never a loss; where MP is not binding (19,349) the
+    same lines are priced exactly as before (positive)."""
+    import json
+    from engine import equipment, line_pricing as LP
+    m = _mod("fp_mage")
+    fixture = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
+    stat = "Skill Level Bonus \u2014 4th Job"
+    for mp, starved in ((8000, True), (19349, False)):
+        out = LP.equipment_exact(m, dict(fixture, total_mp=mp), {"attack": 0, "lines": [(stat, 6)]}, {"attack": 0, "lines": [(stat, 12)]}, equipment.STAT_TO_SWEEP_KEY)
+        for side in ("current", "new"):
+            row = out[side]["rows"][1]
+            assert row["gain"] >= 0 and row["group"] >= 0 and out[side]["pct"] >= 0, (mp, side, row, out[side]["pct"])
+            assert (row["gain"] == 0 and out[side]["pct"] == 0) == starved, (mp, side, row["gain"], out[side]["pct"])
 
 
 def test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights():
@@ -67,10 +102,12 @@ def test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights():
 
 
 def main():
-    for fn in (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_averaged_probes_with_mp, test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights):
+    fns = (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_never_negative_and_the_smooth_cases_stay_positive, test_the_owner_breakthrough_reads_zero_at_6000_mp_and_is_unchanged_at_19349,
+           test_an_equipment_skill_level_line_is_never_worth_less_than_nothing, test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights)
+    for fn in fns:
         fn()
         print(f"ok: {fn.__name__}")
-    print("OK: 3 checks")
+    print(f"OK: {len(fns)} checks")
 
 
 if __name__ == "__main__":

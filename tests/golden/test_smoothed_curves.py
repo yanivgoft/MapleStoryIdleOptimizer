@@ -248,12 +248,16 @@ def test_a_records_curve_is_monotone_lazy_and_independent_of_the_query_order():
     close(sm_a.growth(10.0, 40.0), sm_a.growth(10.0, 22.0))                    # flat past the last knot (22 = typed + above)
 
 
-def test_negative_trend_is_kept_only_where_the_stat_allows_it():
+def test_a_falling_trend_is_worth_zero_for_every_stat_skill_levels_included():
+    """Owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 (the caster would not take the level), never a loss: the curve of
+    every stat, ``skill_lvl_all`` included, is the running maximum of its knots (before: ``negative_ok`` kept the raw falling curve of the skill levels)."""
     falling = lambda x: (100.0 - 0.5 * x, 100.0 - 0.5 * x)
-    keep, _ = _smoother(falling, 20.0, SM.Spec(SM.RECORDS, 12, 36, 12, negative_ok=True))
-    assert keep.growth(20.0, 44.0) < 1.0                                       # an MP-starved rotation: more levels really lose
-    clamp, _ = _smoother(falling, 20.0, SM.Spec(SM.RECORDS, 12, 36, 12))
-    assert clamp.growth(20.0, 44.0) >= 1.0                                    # any other stat: a player never plays worse with more
+    for spec in (SM.Spec(SM.RECORDS, 12, 36, 12), SM.SPECS["skill_lvl_all"]):
+        clamp, _ = _smoother(falling, 20.0, spec)
+        assert clamp.growth(20.0, 44.0) >= 1.0                                 # more of the stat: never a loss
+        assert clamp.growth(8.0, 20.0) >= 1.0                                  # removing a worn line: never a gain (a line worth < 0 is worth 0)
+        assert abs(clamp.growth(20.0, 44.0) - 1.0) < 1e-12 and abs(clamp.growth(8.0, 20.0) - 1.0) < 1e-12
+    assert not hasattr(SM.SPECS["skill_lvl_all"], "negative_ok")
 
 
 # ---- the ANALYTIC Attack Speed curve: synthetic rows ---------------------------------------------------------------------------------------------------------------
@@ -629,8 +633,6 @@ def test_every_noisy_stat_curve_is_non_decreasing_where_it_must_be():
         typed = sm.typed
         xs = [max(0.0, typed - sm.spec.below - 5 + 0.5 * i * sm.spec.step / 2) for i in range(0, int((sm.spec.below + sm.spec.above + 12) / (sm.spec.step / 2)) + 2)]
         g = [sm.growth(typed, x) for x in xs]
-        if key == "skill_lvl_all" and sm._negative_trend():
-            continue
         assert all(b >= a - 1e-12 for a, b in zip(g, g[1:])), (key, g)
         assert min(g) > 0
 

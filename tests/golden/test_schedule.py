@@ -241,7 +241,8 @@ def test_the_owner_breakthrough_scheduler_never_lowers_the_climbs():
         seed = dict(inp, timeline_potion=choose_potion(fp_mage.model, inp))
         holds = {}
         for scheduler in (False, True):
-            with patch.object(placement, "SCHEDULER", scheduler):
+            # (the main search alone: the chip search and the summon pass that follow it in ``choose_hold`` judge their plans with the potion chosen again, not at the seed potion this test compares at)
+            with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "CHIP", False), patch.object(placement, "SUMMON_PASS", False):
                 placement._CACHE.clear()
                 holds[scheduler] = placement.choose_hold(fp_mage.model, seed)
         ref = branch_totals(fp_mage.model(dict(seed, timeline_hold=())))

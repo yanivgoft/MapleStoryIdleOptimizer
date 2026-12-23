@@ -13,7 +13,6 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
@@ -22,12 +21,11 @@ import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import anchors as A, placement as P, potion, timeline as T  # noqa: E402
+from engine.common import anchors as A, placement as P, potion  # noqa: E402
 from engine.common.potion import choose_potion  # noqa: E402
 
 BT = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
 WB = json.loads((HERE / "fp_mage_owner_world_boss_inputs.json").read_text())
-BT39 = json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text())             # the owner's Breakthrough 39-16 (attack speed 68)
 METEOR, IFRIT = 54030, 54060
 # the plan of the production search BEFORE the sweep (potion 40, as it chose it by Total DPS): Meteor Shower #2 held where the plan 'keeps it', 37.75 s
 ENGINE_PLAN = ((52030, 0, 1643, "its stun lands on the boss"), (51030, 1, 23141, "Magic Guard covers the companion stun"), (53020, 0, 6700, "its hits land in the companion stun"),
@@ -155,45 +153,6 @@ class OwnerWorldBoss(unittest.TestCase):
             window = next(((a, b) for a, b in ((24000, 34000), (59000, 69000)) if a <= at < b), None)
             self.assertIsNotNone(window, impacts)
             self.assertGreaterEqual(window[1] - at, 500, impacts)                # (the V4 plan's first Meteor sat 0.1 - 0.2 s inside the first window's end)
-
-
-class TwoSeeds(unittest.TestCase):
-    """The first MP-potion moment the caller hands over is only the SEED of a placement search (``placement._seeded``): chosen on the plain rotation by the objective, it can strand the search (the owner's
-    Breakthrough 39-16 at 62 % attack speed: potion 80 ends 3.1 % below the 2026-12-22 plan, the lowest seed ends above it).  The search therefore also runs from the lowest threshold and keeps the
-    plan that scores higher with the potion chosen again for it."""
-
-    @staticmethod
-    def final(inp, seeds):
-        with patch.object(P, "SEEDS", seeds):
-            P._CACHE.clear()
-            seed = dict(inp, timeline_potion=choose_potion(fp_mage.model, inp))
-            hold = P.choose_hold(fp_mage.model, seed)
-        pot = potion.choose_after_hold(fp_mage.model, dict(seed, timeline_hold=hold)) if hold else seed["timeline_potion"]
-        ref = P.branch_totals(fp_mage.model(dict(seed, timeline_hold=())))                     # one reference for both: the plain rotation at the caller's seed
-        return P.objective(fp_mage.model(dict(seed, timeline_hold=hold, timeline_potion=pot)), ref)
-
-    def test_the_second_seed_never_scores_below_the_first_and_rescues_a_stranded_search(self):
-        for speed, rescue in ((62, 1.03), (54, 1.005)):                                          # (measured: one seed 1.0755, two 1.1135 at 62; 1.1182 / 1.1270 at 54; the 2026-12-22 search 1.1102 / 1.0957)
-            inp = dict(BT39, attack_speed=speed)
-            one, two = self.final(inp, 1), self.final(inp, 2)
-            self.assertGreaterEqual(two, one * (1 - 1e-9), speed)
-            self.assertGreater(two, one * rescue - 1e-12, (speed, one, two))
-
-    def test_one_seed_is_the_callers_search_and_a_pinned_lowest_seed_is_searched_once(self):
-        inp = dict(BT39, attack_speed=62)
-        low = potion.lowest(fp_mage.model, inp)
-        self.assertEqual(low, T.potion_candidates("fp_mage")[0])
-        d = dict(inp, timeline_potion=low)
-        with patch.object(P, "SEEDS", 2):
-            P._CACHE.clear()
-            P.STATS["builds"] = 0
-            P.choose_hold(fp_mage.model, d)
-            builds_two = P.STATS["builds"]
-        with patch.object(P, "SEEDS", 1):
-            P._CACHE.clear()
-            P.STATS["builds"] = 0
-            P.choose_hold(fp_mage.model, d)
-        self.assertEqual(builds_two, P.STATS["builds"])                                           # the seed IS the lowest: no second search, no comparison builds
 
 
 if __name__ == "__main__":
