@@ -5,6 +5,9 @@ const percent = (x: number) => (100 * x).toFixed(2) + "%";
 
 export function RushReplay({ data, left }: { data: Replay; left: (ms: number) => number }) {
   const next = data.plus_one;
+  const outcome = (x: Replay["outcome"]) => x.clear_ms != null
+    ? `Clear · ${left(x.clear_ms)} s left`
+    : x.escaped ? "Missed a monster" : "No clear projected";
   const last = Math.max(-1, ...data.deaths_ms.map(ms => ms ?? -1));
   return <details>
     <summary>Breakthrough · {data.killed} of {data.spawned} normal monsters defeated in the first 20 s (estimate)</summary>
@@ -23,7 +26,17 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
         </tbody>
       </table>
     </div>
-    <p>The comparison replays the same casts and expected proc damage with one more target per basic attack. Damage beyond remaining HP is excluded.</p>
+    <div className="table-wrap">
+      <table><thead><tr><th>Full rotation estimate</th><th>Current</th><th>+1 basic target</th></tr></thead>
+        <tbody>
+          <tr><th>Normals defeated</th><td>{data.outcome.killed}</td><td>{next.outcome.killed}</td></tr>
+          <tr><th>Boss HP removed</th><td>{percent(data.outcome.boss_fraction)}</td><td>{percent(next.outcome.boss_fraction)}</td></tr>
+          <tr><th>Result</th><td>{outcome(data.outcome)}</td><td>{outcome(next.outcome)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>One escape fails the run. Totals continue through the scheduled rotation to show potential damage.
+      The comparison keeps casts fixed and adjusts Final Attack and Meteor chances for living targets. Damage beyond remaining HP is excluded.</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Normal damage by skill">
       <table><thead><tr><th>Skill</th><th>Targets per impact</th><th>Pack HP removed</th><th>Overkill</th></tr></thead>
         <tbody>{[...data.rows].sort((a, b) => b.hp_fraction - a.hp_fraction).map(row =>

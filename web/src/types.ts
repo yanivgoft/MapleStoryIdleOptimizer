@@ -1,3 +1,8 @@
+type RushOutcome = {
+  boss_fraction: number; boss_death_ms: number | null; clear_ms: number | null;
+  killed: number; escaped: number; cleared: boolean; normal_fraction: number;
+};
+
 // Types mirroring the engine's JSON (see src/fixtures/*.json, dumped from engine/classes/fp_mage.py).
 import type { CubeTrack, CubesState } from "./lib/cubes";
 import type { EquipState } from "./lib/equipment";
@@ -126,7 +131,8 @@ export interface ComputeResult {
     rush_replay?: {
       spawned: number; killed: number; escaped: number; killed_at_spawn: number;
       spawn_ms: number; escaped_slots: number[]; deaths_ms: (number | null)[]; removed_fraction: number; basic_hits: number; omitted: string[];
-      plus_one: { killed: number; killed_at_spawn: number; escaped: number; removed_fraction: number; basic_hits: number };
+      outcome: RushOutcome;
+      plus_one: { outcome: RushOutcome; killed: number; killed_at_spawn: number; escaped: number; removed_fraction: number; basic_hits: number };
       rows: {key: string; name: string; mean_targets: number; hp_fraction: number;
         raw_damage: number; useful_damage: number; area_known: boolean}[];
     };

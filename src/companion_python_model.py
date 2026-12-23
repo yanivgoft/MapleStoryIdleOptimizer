@@ -741,8 +741,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         # player uplift
         pl = h["player_boss"] if branch == "b" else h["player_norm"]
 
-        if branch == "n" and Wn > 0 and h.get("pack_ally") is not None:
-            # Keep individual normal contacts in the same damage units as
+        replay = h.get("pack_ally" if branch == "n" else "boss_ally")
+        if replay is not None and tb0 > 0:
+            # Keep individual timed contacts in the same damage units as
             # the branch ledger. Untimed procs have no reservation clock.
             per_unit = h["unit"] * core * (1 + pct / 100) * extra
             for row in rows:
@@ -751,22 +752,20 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                     continue
                 if not ct_ok(row) or not br_ok(row, branch):
                     continue
-                targets = tbasic if kind == "basic" else tgt_n(row)
+                targets = 1 if branch == "b" else (tbasic if kind == "basic" else tgt_n(row))
                 ratio = rc["bdR"] if kind == "basic" else skratio * rc["sdR"] * hp_f(row, .5)
                 value = per_unit * ratio * row["lines"] * row["pct"]
                 if targets < 1 or value <= 0:
                     continue
                 for at in row["impacts"]:
-                    if at >= Wn:
-                        continue
                     if kind == "dot":
                         count = int(min(W - at, row["dur"]) / row["tick"] + 1e-9)
                         contacts = (at + i * row["tick"] for i in range(1, count + 1))
                     else:
                         contacts = (at,)
                     for t in contacts:
-                        if t < Wn - 1e-9:
-                            h["pack_ally"].append((round((s + t) * 1000), value * watch_count([t], branch), int(targets)))
+                        if (t < Wn - 1e-9) == (branch == "n") and t < W - 1e-9:
+                            replay.append((round((s + t) * 1000), value * watch_count([t], branch), int(targets)))
 
         def player_ratio(at_interval=None):
             rp = ratios("p", branch)

@@ -520,7 +520,8 @@ def project(model, inputs):
             # This pass pins the selected summon. Keep contacts off the
             # shared host so comparisons cannot append to this replay.
             model.pack_ally = []
-            host = dict(host, pack_ally=model.pack_ally)
+            model.boss_ally = []
+            host = dict(host, pack_ally=model.pack_ally, boss_ally=model.boss_ally)
         model.companion_result = companion.run(host, model.companion_choice, model.companion_level,
                                                model.summon_time_inc, pin=None if reselect else (cr["s"], cr["E"]))
         cr = model.companion_result

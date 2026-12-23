@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 from .damage import q_roll
 from dataclasses import dataclass
 
-from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED
+from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_motion import NIMBLE, RUN_BONUS
 from ..data.dashes import AREAS as FIELDS
 
@@ -18,6 +18,7 @@ class Attack:
     damage: float
     cap: int
     area: tuple | None
+    boss_damage: float = 0
 
 
 def population(motion, stage):
@@ -58,7 +59,10 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=()):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0):
+    boss_left = boss_hp
+    boss_death = None
+    failed = False
     remaining = list(hp)
     deaths = [None] * len(hp)
     escaped = set()
@@ -77,6 +81,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         for x, i in positions_at:
             if x <= wall and remaining[i] > 0:
                 escaped.add(i)
+        if boss_left and at >= motion.split and motion.target(at) <= wall:
+            failed = True
         if at == SPAWN:
             at_spawn = sum(v == 0 for v in remaining)
         contacts = defaultdict(list)
@@ -110,22 +116,34 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             row[0] += 1
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
             goal = live[0][0] if live else origin
-            if live and hit.area and at < SPAWN:
+            boss = boss_left > 0 and hit.boss_damage > 0 and not failed
+            if boss:
+                goal = motion.target(at)
+            elif live and hit.area and (at < SPAWN or boss_death is not None):
                 front, rear = hit.area
                 if rear and front == rear:
                     goal += min(rear, live[-1][0] - goal)
-            if motion:
+            if motion and hit.key != "COMPANION":
                 origin = walk(origin, goal, last, at, motion, haste)
                 last = at
-            elif at < SPAWN and hit.area:
+            elif not motion and at < SPAWN and hit.area:
                 origin = goal
-            if not live or cap <= 0:
+            if cap <= 0 or (not live and not boss):
                 continue
             if hit.area:
                 front, rear = hit.area
-                if live[0][0] < origin and motion:
+                if motion and (goal if boss else live[0][0]) < origin:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
+            if boss:
+                if hit.area and not origin - rear - 1e-8 <= goal <= origin + front + 1e-8:
+                    continue
+                boss_left = max(0, boss_left - hit.boss_damage)
+                if not boss_left:
+                    boss_death = at
+                cap -= 1
+            if not hit.damage:
+                continue
             contacts[hit.key][-1] = min(cap, len(live))
             for _, i in live[:cap]:
                 useful = min(remaining[i], hit.damage)
@@ -135,7 +153,14 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 remaining[i] -= useful
                 if not remaining[i]:
                     deaths[i] = at
-    return dict(killed=sum(v == 0 for v in remaining), escaped=len(escaped),
+    outcome = {}
+    if boss_hp:
+        cleared = boss_death is not None and not any(remaining) and not failed
+        outcome = dict(boss_fraction=1 - boss_left / boss_hp, boss_death_ms=boss_death,
+                       cleared=cleared, clear_ms=max(boss_death, *deaths) if cleared else None,
+                       killed=len(hp) - deaths.count(None), escaped=len(escaped),
+                       normal_fraction=1 - sum(remaining) / sum(hp))
+    return dict(outcome=outcome, killed=sum(v == 0 for v in remaining), escaped=len(escaped),
                 killed_at_spawn=at_spawn, removed_fraction=1 - sum(remaining) / sum(hp),
                 deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
 
@@ -186,10 +211,38 @@ def report(model):
         times.add(at)
         if hit.at is not None and hit.at < END:
             times.add(hit.at)
-    tracks = positions(motion, times)
+    end = min(60000, model.event_info["end_ms"])
+    duration = model.fight_duration - motion.split / 1000
+    for key, (samples, (boss, _)) in model.impact_samples.items():
+        if boss <= 0:
+            continue
+        impacts = [(at, w) for at, w in samples if at >= motion.split and w > 0]
+        if not impacts:
+            continue
+        unit = boss * duration / sum(w for _, w in impacts)
+        skill = model.pack_samples.get(key, (None,))[0]
+        area = AREAS.get(skill)
+        if key in getattr(model, "periodic_counts", {}):
+            area = FIELDS.get(skill, ())[:2] or None
+        cap = max(1, int(model.row_targets.get(key, 1)))
+        _, _, _, b, n = model.ledger.pairs.get(key, (0, 0, False, 0, 0))
+        splash = unit * n / (b * model.fight.cap_targets(cap)) if b and area else 0
+        for at, w in impacts:
+            if at < end:
+                attacks.append(Attack(at, key, splash*w, cap, area, unit*w))
+    for at, value, _ in getattr(model, "boss_ally", ()):
+        if motion.split <= at < end:
+            attacks.append(Attack(at, ally, 0, 1, None, value))
+    tracks = positions(motion, times | {h.at for h in attacks} | {end})
+    opening = {at: rows for at, rows in tracks.items() if at <= END}
     def run(extra):
-        return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra, motion,
-                        model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()), triggers)
+        def replay(frames, hits):
+            return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
+                            model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()), triggers,
+                            BOSS_HP[stage])
+        result = replay(opening, [h for h in attacks if h.at < END])
+        result["outcome"] = replay(tracks, attacks)["outcome"]
+        return result
     current, plus = run(0), run(1)
     basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []
@@ -197,7 +250,7 @@ def report(model):
         if key == ally:
             name = model.companion_choice + " (companion)"
         elif key == basic:
-            name = actions.get(model.pack_samples[key][0], model.DATA.SKILL_NAMES[key])
+            name = actions.get(model.pack_samples.get(key, (None,))[0], model.DATA.SKILL_NAMES[key])
         else:
             name = model.DATA.SKILL_NAMES[key]
         rows.append(dict(key=key, name=name, events=events, hits=hits, mean_targets=hits / events,
@@ -205,6 +258,6 @@ def report(model):
                          area_known=key not in fallback))
     return dict(**current, spawned=len(hp), rows=rows, omitted=missing,
                 basic_hits=basic_hits, spawn_ms=SPAWN,
-                plus_one=dict(killed=plus["killed"], killed_at_spawn=plus["killed_at_spawn"],
+                plus_one=dict(outcome=plus["outcome"], killed=plus["killed"], killed_at_spawn=plus["killed_at_spawn"],
                               escaped=plus["escaped"], basic_hits=plus["rows"].get(basic, [0, 0])[1],
                               removed_fraction=plus["removed_fraction"]))

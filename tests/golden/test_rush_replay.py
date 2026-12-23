@@ -105,6 +105,18 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(damage(0), 7.5)
         self.assertEqual(damage(1), 9.375)
 
+    def test_boss_priority_splash_and_exit(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        def run(cap, x):
+            hit = Attack(SPAWN, "a", 10, cap, (500, 500), 100)
+            return simulate([10], {SPAWN: [(x, 0)]}, -5000, [hit], "a",
+                            motion=motion, boss_hp=100)["outcome"]
+        self.assertEqual(run(1, -100)["boss_death_ms"], SPAWN)
+        self.assertFalse(run(1, -100)["cleared"])
+        self.assertEqual(run(2, -100)["clear_ms"], SPAWN)
+        self.assertFalse(run(2, -501)["cleared"])
+        self.assertFalse(run(2, -5000)["cleared"])
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)
@@ -112,6 +124,7 @@ class RushReplay(unittest.TestCase):
                                       level=150, timeline_hold=(), _no_sweet_spot=True))
             score = model.total_dps
             replay = model.result()["timeline"]["rush_replay"]
+            self.assertGreater(replay["outcome"]["boss_fraction"], 0, job)
             self.assertEqual(model.total_dps, score)
             self.assertEqual(replay["spawned"], 57)
             self.assertGreater(replay["basic_hits"], 0, job)
