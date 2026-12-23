@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
 from .factors import operation_value
+from .impact import TARGET_BOUND, PER_METRE
 from ..data.dashes import AREAS as FIELDS
 
 SPAWN = 19000
@@ -21,6 +22,7 @@ class Attack:
     area: tuple | None
     boss_damage: float = 0
     reserved: tuple = ()
+    release: int | None = None
 
 
 def population(motion, stage):
@@ -92,8 +94,12 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
     last = origin = 0
     at_spawn = None
     by_time = defaultdict(list)
+    launches = defaultdict(list)
     for hit in attacks:
-        by_time[hit.at].append(hit)
+        if hit.release is None:
+            by_time[hit.at].append(hit)
+        else:
+            launches[hit.release].append(hit)
     rolls = defaultdict(list)
     locked = defaultdict(deque)
     for at, source, p, cooldown, effect in triggers:
@@ -112,6 +118,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         # Resolve direct contacts before same-frame triggered damage.
         def impacts():
             yield from by_time[at]
+            yield from launches[at]
             for source, p, cooldown, effect in rolls[at]:
                 idx = cursors[source, effect.key]
                 cursors[source, effect.key] += 1
@@ -139,16 +146,20 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     by_time[effect.at].append(proc)
 
         for hit in impacts():
-            contacts[hit.key].append(())
+            launching = hit.release is not None
+            if not launching:
+                contacts[hit.key].append(())
             cap = hit.cap + (extra if hit.key == basic else 0)
             row = totals[hit.key]
-            if hit.damage:
+            if hit.damage and not launching:
                 row[0] += 1
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
             if hit.reserved:
+                landed = []
                 for i, share in hit.reserved:
                     if remaining[i] <= 0 or i in escaped:
                         continue
+                    landed.append(i)
                     damage = hit.damage * share
                     useful = min(remaining[i], damage)
                     row[1] += share
@@ -157,6 +168,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     remaining[i] -= useful
                     if not remaining[i]:
                         deaths[i] = at
+                contacts[hit.key][-1] = tuple(landed)
                 continue
             goal = live[0][0] if live else origin
             boss = boss_left > 0 and hit.boss_damage > 0 and not failed
@@ -176,6 +188,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             elif not motion and at < SPAWN and hit.area:
                 origin = goal
             if cap <= 0 or (not live and not boss):
+                if launching:
+                    row[0] += 1
                 continue
             if hit.area:
                 front, rear = hit.area
@@ -191,6 +205,13 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if face_left:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
+            if launching:
+                targets = tuple((i, 1.) for _, i in live[:cap])
+                if targets:
+                    by_time[hit.at].append(replace(hit, release=None, reserved=targets))
+                else:
+                    row[0] += 1
+                continue
             if boss:
                 if hit.area and not origin - rear - 1e-8 <= anchor <= origin + front + 1e-8:
                     continue
@@ -261,6 +282,10 @@ def report(model, outcome_only=False):
     basic = model.DATA.DPS_ROW_ORDER[0]
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
+    releases = defaultdict(deque)
+    for key, release, arrival in model.event_info["delayed_hits"]:
+        if 0 <= release < arrival < motion.split:
+            releases[key, arrival].append(release)
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     for key, (_, normal) in model.event_rows.items():
         if normal <= 0:
@@ -289,14 +314,17 @@ def report(model, outcome_only=False):
             continue
         for at, w in hits:
             if 0 <= at < END and w > 0:
-                attacks.append(Attack(at, key, unit * w, int(cap), area))
+                release = None
+                if (skill in TARGET_BOUND or skill in PER_METRE) and releases[key, at]:
+                    release = releases[key, at].popleft()
+                attacks.append(Attack(at, key, unit * w, int(cap), area, release=release))
     ally = "COMPANION"
     for at, value, limit in getattr(model, "pack_ally", ()):
         if 0 <= at < END:
             attacks.append(Attack(at, ally, value, limit, None))
     if getattr(model, "pack_ally", None):
         fallback.append(ally)
-    times = {h.at for h in attacks}
+    times = {h.at for h in attacks} | {h.release for h in attacks if h.release is not None}
     for at, _, _, _, hit in triggers:
         times.add(at)
         if hit.at is not None and hit.at < END:

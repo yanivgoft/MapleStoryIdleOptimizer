@@ -117,6 +117,15 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(result["deaths_ms"], [0, 1000, None])
         self.assertAlmostEqual(result["rows"]["proc"][2], 10)
 
+    def test_reserved_projectile_does_not_hit_replacements(self):
+        tracks = {0: [(0, 0), (10, 1)], 50: [(0, 0), (10, 1)],
+                  100: [(0, 0), (1, 2), (10, 1)]}
+        hits = [Attack(100, "basic", 10, 1, None, release=0), Attack(50, "other", 10, 1, None)]
+        for extra, deaths in [(0, [50, None, None]), (1, [50, 100, None])]:
+            result = simulate([10]*3, tracks, -100, hits, "basic", extra)
+            self.assertEqual(result["deaths_ms"], deaths)
+            self.assertEqual(result["rows"]["basic"][1], extra)
+
     def test_live_rolls_and_cooldown(self):
         hits = [Attack(t, "a", 1, 1, None) for t in [0, 100]]
         rolls = [(h.at, "a", .5, 200, Attack(h.at, "proc", 10, 1, None)) for h in hits]
