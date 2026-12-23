@@ -176,6 +176,21 @@ class Motion:
         return min((w for w in self.waves if w[0] <= at),
                    key=lambda w: self.wave_distance(w, at), default=None)
 
+    def rush_exit_ms(self):
+        """Continuous boss center crossing, assuming survival. Same stops as target()."""
+        if not self.bounds or self.speed <= 0:
+            return None
+        crossing = 19000 + 1000 * (self.boss - self.bounds[0]) / self.speed
+        # pauses() has already split overlaps into disjoint intervals.
+        for start, end, probability in self.stops:
+            if start >= crossing:
+                break
+            moving = 1 - probability
+            if moving and crossing - start <= moving * (end - start):
+                return start + (crossing - start) / moving
+            crossing += (end - start) * probability
+        return crossing
+
     def target(self, at):
         if self.tracks_pack(at):
             target = self.closest(at)

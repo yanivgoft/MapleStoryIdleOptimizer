@@ -13,6 +13,19 @@ from types import SimpleNamespace
 
 
 class RushReplay(unittest.TestCase):
+    def test_rush_wall_clock(self):
+        from engine.common.movement import Motion, pauses
+        def lane(*events):
+            stops = tuple(pauses(events, 19000))
+            return Motion(500, 20000, 0, 1000, 1000, stops=stops, bounds=(-1000, 2000))
+        self.assertEqual(lane().rush_exit_ms(), 21000)
+        field = lane(("p", 20000, 600, 1), ("c", 20300, 700, 1),
+                     ("p", 22000, 1000, 1), ("c", 23000, 500, 1))
+        self.assertEqual(field.rush_exit_ms(), 22000)
+        self.assertGreater(field.target(21999), -1000)
+        self.assertEqual(field.target(22000), -1000)
+        self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
+
     def test_late_basics_use_damage_areas(self):
         from engine.data.rush_hp import AREAS
         from engine.common.timeline import PLAYERS

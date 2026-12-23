@@ -246,3 +246,18 @@ for unscheduled rows. The companion keeps the expected value at summon,
 even after expiry. Stun or support gains credited to the companion still
 depend on the player's damage. The +1 replay builds its own death clock.
 Other modes keep their existing kill-rate or phase estimates.
+
+### Rush exit audit
+
+In the recovered client, RushModeAiImpl.Update (0xaff3cc0) records the initial
+position and blocks movement on the first update (0xaff3dd0). Subsequent updates
+probe for a platform collision from current X minus direction X to current X
+plus direction X / 5 (0xaff3e58). A wall flag at 0xaff3e68 leads to death and
+RushDefence.IncDefenceMissCount at 0xaff3f14. This is a spatial check. The
+planner duration by itself cannot establish whether an impact landed.
+
+Motion.rush_exit_ms estimates the uninterrupted survivor's center crossing from
+19 s, using the same expected movement as target(). Only stops that begin before
+crossing extend the walk. Overlaps count once. Tick spacing, initial offset to
+the first movement update, direction magnitude and collision probe distance
+remain uncalibrated. Do not add a fixed grace period from one observed clear.
