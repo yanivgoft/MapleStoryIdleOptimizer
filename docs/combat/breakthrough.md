@@ -294,3 +294,24 @@ occur in those respective passes of one tick, the wall check runs first.
 This does not establish which pass applies the BW stun or the tick phase.
 The 44 ms result holds impact times fixed. Rounding just the wall clock
 up to the next tick would not be a validated correction.
+
+### Offline movement timing (supersedes the unknown default tick above)
+
+BattleConstant..cctor loads four words at 0x243d400 into static offsets
+0x38 to 0x44 (490, 25, 100, 3). CreateOfflineBattleSystemAsync reads
++0x3c at 0xc2b79dc and passes 25 ms as battleTickMs. UpdateBattleTickState
+at 0xb8377f0 checks currentTimeMs modulo the 100 ms value at +0x40.
+BattleCreature.UpdateTick calls AI on this gate (0xb10b44c) but calls
+TransformController.UpdateTick with the incoming delta on both paths
+(0xb10b49c and 0xb10b52c). MovingUpdateData stores it at +0x18.
+UpdateByTargetPosition passes that value to TryWalkInternal at 0xbe6340c.
+The latter multiplies direction by milliseconds and speed, then divides
+twice by 1000 using signed integer division (0xbe65fb4 through 0xbe66020,
+0xbeed150). With horizontal direction magnitude 1000 the default step
+at 675 mm/s is 16 mm, yielding 640 mm/s over many steps.
+
+RushClock assumes the first AI update coincides with spawn, no mode override,
+flat movement, and the given stun intervals. It samples the pre-transform
+position on AI checks. The default wall proxy is still the center. Use a
+200 mm probe as a sensitivity case for direction magnitude 1000. Actual
+Rush direction, same-tick status ordering and server overrides are unresolved.
