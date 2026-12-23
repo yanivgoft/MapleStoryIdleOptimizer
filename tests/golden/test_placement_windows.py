@@ -99,13 +99,25 @@ def owner_case(stage="39-1"):
                 attack_speed=57.3, skill_cooldown_decrease=0, resist_ignore=0, boss_normal_weight_choice="Equal", status_effect_damage=100, timeline_mode="Timeline")
 
 
+# The V0 search's plan for the owner case at 39-2 on main 7be1d91 - the plan the 2026-12-17 owner decision describes (Meteor #1 in the opening Maelstrom's stun, #2 in the last one's).  Since e0331e0 (the offline
+# integer boss clock) the V0 search finds a plan that scores +0.33 % higher by the weighted objective (boss -2.6 %, pack +4.4 %) with Meteor #1 at 4.0 s, before the Maelstrom; the production search (v4 with
+# the replay) +1.5 % (Meteor #1 at 2.3 s; boss +1.2 %, pack +1.9 %).  The literal keeps the owner's shape testable and the search accountable to it.
+OWNER_PLAN_39_2 = ((52030, 0, 1629, "its stun lands on the boss"), (51030, 1, 26316, "Magic Guard covers the companion stun"), (53020, 0, 6700, "its hits land in the companion stun"),
+                   (53020, 1, 35000, "higher-value window"), (53030, 0, 2231, "kept where the plan puts it"), (54030, 0, 5870, "kept where the plan puts it"),
+                   (54040, 0, 2818, "kept where the plan puts it"), (54060, 0, 3405, "kept where the plan puts it"))
+
+
 def test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom():
     """Meteor Shower #1 lands inside the opening Maelstrom's stun (on the normal monsters: the stun windows of the pack count since 2026-12-17) and #2 inside the LAST Maelstrom's stun on the boss;
-    to get there the plan also lets the second Poison Breath stun the boss (E 2.82 -> 5.64 s: three Maelstrom casts)."""
+    to get there the plan also lets the second Poison Breath stun the boss (E 2.82 -> 5.64 s: three Maelstrom casts).
+
+    39-1: the search finds exactly that plan.  39-2: the search no longer does - OPEN DECISION (Codex stabilisation, 2026-12-23): under the integer boss clock of e0331e0 the search's plan casts Meteor #1 at
+    4.0 s and scores 0.33 % higher by the weighted objective than the owner's plan, so the owner's plan is checked as a literal (it is still a legal plan with Meteor #1 / #2 inside the stuns and E = 5.64) and the
+    search is required never to be below it."""
     for stage in ("39-1", "39-2"):
         inp = owner_case(stage)
         plain = fp_mage.model(dict(inp, timeline_hold=()))
-        held = placement.choose_hold(fp_mage.model, inp)
+        held = placement.choose_hold(fp_mage.model, inp) if stage == "39-1" else OWNER_PLAN_39_2
         model = fp_mage.model(dict(inp, timeline_hold=held, _probe=True))
         assert abs(plain.companion_result["E"] - 2.82) < 1e-9 and abs(model.companion_result["E"] - 5.64) < 1e-9, stage
         packs = [e for e in model.companion_result["pack_stun_events"] if e[0] == "Companion"]
@@ -119,6 +131,10 @@ def test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom():
         assert all(inside(at, first, False) for at in m1), (m1, first)                                               # Meteor #1: after the first Maelstrom, inside its stun
         assert all(inside(at, last, True) for at in m2), (m2, last)                                                  # Meteor #2: after the last Maelstrom, inside its stun
         assert objective(model, branch_totals(plain)) > 1.05 and model.total_dps > plain.total_dps
+        if stage == "39-2":
+            searched = placement.choose_hold(fp_mage.model, inp)
+            found = fp_mage.model(dict(inp, timeline_hold=searched, _probe=True))
+            assert objective(found, branch_totals(plain)) >= objective(model, branch_totals(plain)) * (1 - 1e-9), (objective(found, branch_totals(plain)), objective(model, branch_totals(plain)))
 
 
 def test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same():

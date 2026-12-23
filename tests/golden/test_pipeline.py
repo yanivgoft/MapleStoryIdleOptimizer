@@ -246,20 +246,49 @@ class ObjectiveNotTotalDps(unittest.TestCase):
             self.assertNotIn("total_dps", text.replace("``total_dps``", ""), name)
             self.assertNotIn("BLENDED_GUARD", text, name)
 
-    def test_breakthrough_is_judged_by_the_weighted_objective(self):
-        """Breakthrough weighs the boss 0.6 and the pack 0.4 ('A Little More Boss'): the production plan's weighted objective is above the plain rotation's and above the climbs' alone, whatever the
-        dollar blend does."""
-        raw = json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text())
+    def breakthrough_scores(self, stage):
+        raw = dict(json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text()), chapter_stage=stage)
         d = dict(raw, timeline_potion=choose_potion(fp_mage.model, raw))
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
         ref = P.branch_totals(plain)
-        scores = {}
+        holds, scores = {}, {}
         for name in ("v0", P.DEFAULT_VARIANT):
             with P.variant(name):
-                hold = P._choose(fp_mage.model, d)
-            scores[name] = P.objective(fp_mage.model(dict(d, timeline_hold=hold, _probe=True)), ref)
+                holds[name] = P._choose(fp_mage.model, d)
+            scores[name] = P.objective(fp_mage.model(dict(d, timeline_hold=holds[name], _probe=True)), ref)
+        return d, holds, scores
+
+    def test_breakthrough_below_chapter_20_is_judged_by_the_weighted_objective(self):
+        """Breakthrough weighs the boss 0.6 and the pack 0.4 ('A Little More Boss'): below chapter 20 there is no replay (``rush_replay.STAGES``), the production plan's weighted objective is above the plain
+        rotation's and above the climbs' alone, whatever the dollar blend does."""
+        _d, _holds, scores = self.breakthrough_scores("19-16")
         self.assertGreaterEqual(scores[P.DEFAULT_VARIANT], scores["v0"])
         self.assertGreaterEqual(scores["v0"], 1.0)
+
+    def test_breakthrough_from_chapter_20_follows_the_documented_clear_rule(self):
+        """Owner-level design of the Codex branch (docs/combat/breakthrough.md "Rotation selection and limits"): for chapter >= 20 the production plan is the one ``rush_replay.fastest_clear`` picks among the
+        polished candidate, the finalists, the natural rotation and the compact opener - the quickest projected full clear, else (every plan kills the boss, none clears) more normal kills, fewer escapes, more normal
+        HP removed - so 'production >= v0 by the weighted objective' is NOT an invariant there any more.  Pinned on the owner's 39-16 fixture, where no plan clears (3 normals escape in every one): the
+        production plan beats the v0 plan (54 kills / 3 escaped against 52 / 5) and the natural rotation (no boss kill) in the documented ranking, and still scores above the plain rotation by the weighted objective (measured 1.239 against v0's 1.317: the
+        replay picks the plan with 0.16 % more normal HP removed, the boss dying 1.7 s later)."""
+        from engine.common import rush_replay as RR
+        from engine.common.potion import choose_after_hold
+        d, holds, scores = self.breakthrough_scores("39-16")
+        production, v0 = holds[P.DEFAULT_VARIANT], holds["v0"]
+
+        def outcome(plan):
+            params = dict(d, timeline_hold=plan, _no_sweet_spot=True)
+            params.pop("_probe", None)
+            if plan:
+                params["timeline_potion"] = choose_after_hold(fp_mage.model, params)
+            return RR.report(fp_mage.model(params), outcome_only=True)
+        results = [outcome(plan) for plan in (production, v0, ())]
+        self.assertTrue(all(r and not r["cleared"] for r in results), results)                                       # no plan clears (3 .. 38 normals escape) ...
+        self.assertTrue(results[0]["boss_death_ms"] is not None and results[1]["boss_death_ms"] is not None, results)   # ... the production and the v0 plan kill the boss (the natural rotation does not): the 'boss kills' ranking
+        self.assertEqual(RR.fastest_clear([production, v0, ()], outcome), production)
+        self.assertGreater(scores[P.DEFAULT_VARIANT], 1.0)
+        self.assertGreaterEqual(results[0]["killed"], results[1]["killed"])
+        self.assertLessEqual(results[0]["escaped"], results[1]["escaped"])
 
 
 if __name__ == "__main__":

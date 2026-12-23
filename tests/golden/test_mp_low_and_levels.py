@@ -49,39 +49,67 @@ def test_skill_level_rows_are_never_negative_and_the_smooth_cases_stay_positive(
     assert {x["key"]: x for x in S.run(m, d, which="stats")["stats"]["rows"]}["skill_lvl_4th"]["dps_gain"] > 0
 
 
-def test_the_owner_breakthrough_reads_zero_at_6000_mp_and_is_unchanged_at_19349():
-    """The owner's Breakthrough 40-2 (Blaze Wizard Lv4, 'A Little More Boss'): before the clamp the 4th-job row read -0.211 % and the all-skills row -0.112 % at 6,000 Total MP (a +5 .. +20 level character pays
-    more MP for every skill); now both are exactly 0 (gain 0, 100 %, no units per 1 %, the branch totals of the baseline).  At 19,349 Total MP nothing is clamped: +0.225 % / +0.390 %."""
+def _owner_rows(mp):
     import json
     m = _mod("fp_mage")
     fixture = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
     entries = {key: (label, kind) for key, label, kind in S.stat_entries(S.sens_specs.get("fp_mage"), True)}
-    for mp, expect in ((6000, (0.0, 0.0)), (19349, (0.225, 0.390))):
-        base = S._Base(dict(fixture, total_mp=mp), class_module=m)
-        for key, want in zip(("skill_lvl_4th", "skill_lvl_all"), expect):
-            row = S.stat_row(base, key, *entries[key])
-            if want == 0.0:
-                assert row["dps_gain"] == 0 and row["pct_gain"] == 100 and row["units_per_1pct"] is None, (mp, key, row["pct_gain"])
-                assert row["new_boss_total"] == base.boss_only and row["new_normal_total"] == base.normal_only and row["boss_ratio"] == row["normal_ratio"] == 1.0, (mp, key)
+    base = S._Base(dict(fixture, total_mp=mp), class_module=m)
+    return base, {key: S.stat_row(base, key, *entries[key]) for key in ("skill_lvl_4th", "skill_lvl_all")}, entries
+
+
+def test_the_owner_breakthrough_never_reads_negative_and_19349_mp_is_unclamped():
+    """The owner's Breakthrough 40-2 (Blaze Wizard Lv4, 'A Little More Boss'): before the clamp the rows read -0.211 % / -0.112 % at 6,000 Total MP; whether the REAL model is negative there depends on the plan the
+    search finds (the replay-chosen Breakthrough plans of chapter >= 20 moved it: the all-skills row reads +0.07 %), so the real rows are only required to be >= 0 (exactly 0 reads as 100 %, no units per 1 %); the
+    clamp itself is pinned on a forced loss below.  At 19,349 Total MP nothing is clamped: +0.225 % / +0.390 %."""
+    for mp in (6000, 19349):
+        base, rows, _ = _owner_rows(mp)
+        for key, row in rows.items():
+            assert row["dps_gain"] >= 0 and row["pct_gain"] >= 100 and (row["units_per_1pct"] is None) == (row["dps_gain"] == 0), (mp, key, row["pct_gain"])
+            assert row["new_boss_total"] >= base.boss_only and row["new_normal_total"] >= base.normal_only, (mp, key)
+    base, rows, _ = _owner_rows(19349)
+    for key, want in zip(("skill_lvl_4th", "skill_lvl_all"), (0.225, 0.390)):
+        assert abs(rows[key]["pct_gain"] - 100 - want) < 0.03 and rows[key]["units_per_1pct"] > 0, (key, rows[key]["pct_gain"] - 100)
+
+
+def test_a_forced_loss_of_a_skill_level_probe_reads_exactly_zero():
+    """The clamp of ``_level_average`` on a probe that loses damage (an MP-starved rotation casting fewer skills), independent of the plan the search finds: every probe (+5 / +10 / +20 levels, carried and
+    replanned) is forced to -3 % -> the row is the no-change value (gain 0, 100 %, no units per 1 %, the baseline's branch totals); forced +1 % probes are averaged as before (positive, not clamped)."""
+    from unittest.mock import patch
+    base, _rows, entries = _owner_rows(6000)
+    for key in ("skill_lvl_4th", "skill_lvl_all"):
+        for factor, expect in ((0.97, "zero"), (1.01, "positive")):
+            scaled = lambda *a, **k: (base.total * factor, base.boss_only * factor, base.normal_only * factor)
+            with patch.object(base, "block_rel", scaled), patch.object(base, "block", scaled), patch.object(S, "baseline_plan", lambda module, raw: (None, ())):
+                row = S.stat_row(base, key, *entries[key])
+            if expect == "zero":
+                assert row["dps_gain"] == 0 and row["pct_gain"] == 100 and row["units_per_1pct"] is None, (key, row["pct_gain"])
+                assert row["new_total"] == base.total and row["new_boss_total"] == base.boss_only and row["new_normal_total"] == base.normal_only, key
+                assert row["boss_ratio"] == row["normal_ratio"] == 1.0, key
             else:
-                assert abs(row["pct_gain"] - 100 - want) < 0.03 and row["units_per_1pct"] > 0, (mp, key, row["pct_gain"] - 100)
+                assert row["dps_gain"] > 0 and row["pct_gain"] > 100 and row["units_per_1pct"] > 0, (key, row["pct_gain"])
 
 
 def test_an_equipment_skill_level_line_is_never_worth_less_than_nothing():
-    """Equipment compare prices the lines on the real model: in the owner's Breakthrough 40-2 at 8,000 Total MP a 4th-job level line (+6 / +12) cost the MP-starved rotation 0.95 % / 1.37 % of its DPS
-    before the owner's decision of 2026-12-23 (an MP-starved caster would not take the level): every such line, and the side that wears it, now reads 0 - never a loss; where MP is not binding (19,349) the
-    same lines are priced exactly as before (positive)."""
+    """Equipment compare prices the lines on the real model: in the owner's Breakthrough 40-2 at 8,000 Total MP a 4th-job level line (+6 / +12) can cost the MP-starved rotation DPS (-0.95 % / -1.37 % of the
+    DPS before the owner's decision of 2026-12-23: an MP-starved caster would not take the level).  Whatever the plan the search finds, the priced lines and the side that wears them are never below 0, the floor
+    only RAISES a negative price to exactly 0 (compared with the unfloored run, ``LEVEL_KEYS`` emptied) and leaves every non-negative price exactly as it was."""
     import json
+    from unittest.mock import patch
     from engine import equipment, line_pricing as LP
     m = _mod("fp_mage")
     fixture = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
     stat = "Skill Level Bonus \u2014 4th Job"
-    for mp, starved in ((8000, True), (19349, False)):
-        out = LP.equipment_exact(m, dict(fixture, total_mp=mp), {"attack": 0, "lines": [(stat, 6)]}, {"attack": 0, "lines": [(stat, 12)]}, equipment.STAT_TO_SWEEP_KEY)
+    for mp in (8000, 19349):
+        args = (m, dict(fixture, total_mp=mp), {"attack": 0, "lines": [(stat, 6)]}, {"attack": 0, "lines": [(stat, 12)]}, equipment.STAT_TO_SWEEP_KEY)
+        floored = LP.equipment_exact(*args)
+        with patch.object(S, "LEVEL_KEYS", ()):
+            raw = LP.equipment_exact(*args)
         for side in ("current", "new"):
-            row = out[side]["rows"][1]
-            assert row["gain"] >= 0 and row["group"] >= 0 and out[side]["pct"] >= 0, (mp, side, row, out[side]["pct"])
-            assert (row["gain"] == 0 and out[side]["pct"] == 0) == starved, (mp, side, row["gain"], out[side]["pct"])
+            f, r = floored[side], raw[side]
+            assert f["rows"][1]["gain"] >= 0 and f["rows"][1]["group"] >= 0 and f["pct"] >= 0, (mp, side)
+            for name, a, b in (("gain", f["rows"][1]["gain"], r["rows"][1]["gain"]), ("pct", f["pct"], r["pct"])):
+                assert (a == 0) if b < 0 else (a == b), (mp, side, name, a, b)
 
 
 def test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights():
@@ -102,7 +130,7 @@ def test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights():
 
 
 def main():
-    fns = (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_never_negative_and_the_smooth_cases_stay_positive, test_the_owner_breakthrough_reads_zero_at_6000_mp_and_is_unchanged_at_19349,
+    fns = (test_very_low_total_mp_never_crashes, test_skill_level_rows_are_never_negative_and_the_smooth_cases_stay_positive, test_the_owner_breakthrough_never_reads_negative_and_19349_mp_is_unclamped, test_a_forced_loss_of_a_skill_level_probe_reads_exactly_zero,
            test_an_equipment_skill_level_line_is_never_worth_less_than_nothing, test_attack_speed_row_is_a_positive_smoothed_value_in_timed_fights)
     for fn in fns:
         fn()

@@ -61,17 +61,18 @@ class Bishop(unittest.TestCase):
         _, cls.on = plan(BISHOP)
         _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False)
 
-    def test_the_pass_reaches_the_forced_probe_and_more(self):
-        """The late summon gets Chalice but loses more player damage than it gains."""
+    def test_the_pass_keeps_the_incumbent_when_no_candidate_scores_higher(self):
+        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock, docs/combat/breakthrough.md "Offline movement timing") the pass found +1.8 % here (the summon at 20 s, or
+        Poison Breath aligned to the 6 s summon at 5.4 s: +2.1 %).  Under the new clock the incumbent (6 s summon, chosen by the replay) scores 1.272 and every candidate scores lower - the best aligned cast 1.211,
+        the late summon (20 s, with or without an aligned cast) 1.169 - so the pass keeps it: no tag, the 6 s summon, the plan of the pass-off search (a tie keeps the incumbent)."""
         chosen = score(self.seed, self.on)
-        self.assertGreater(chosen, score(self.seed, self.off) * 1.0104)
+        self.assertEqual(self.on, self.off)
         self.assertEqual(tags(self.on), [])
         self.assertAlmostEqual(summon_of(self.seed, self.on), 6.0)
-        self.assertTrue(any(len(e) == 4 and e[3] == "align with companion summon" for e in self.on))
         for plan in (self.off, self.on):
             late = plan + ((MUSIC_SUMMON, 0, 20000),)
             self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
-            self.assertGreater(chosen, score(self.seed, late))
+            self.assertGreater(chosen, score(self.seed, late))                                                    # the late summon gets Chalice but loses more player damage than it gains
 
     def test_the_alignment_is_never_below_the_summon_alone_and_never_below_the_incumbent(self):
         self.assertGreaterEqual(score(self.seed, self.on), score(self.seed, self.tag_only) * (1 - 1e-9))

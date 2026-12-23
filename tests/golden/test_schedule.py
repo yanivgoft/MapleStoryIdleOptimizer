@@ -54,7 +54,9 @@ def owner_profile(content, **over):
 
 def plan_of(inp, scheduler):
     """(the model under the plan the app computes, the plain rotation under the same potion): with the scheduler switched on / off (a fresh search each time)."""
-    with patch.object(placement, "SCHEDULER", scheduler):
+    # (the main search alone: the chip search and the summon pass that follow it in ``choose_hold`` judge their plans with the potion chosen again, so two searches that agree on the main search can end at
+    # different potions and differ by ~0.1 % of the objective - the scheduler's own claim is the main search's; since e0331e0 (the integer boss clock) the full ``choose_hold`` of the owner setup differs that way)
+    with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "CHIP", False), patch.object(placement, "SUMMON_PASS", False):
         placement._CACHE.clear()
         model = fp_mage.model(dict(inp, _probe=True))
     plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.raw_inputs.get("timeline_potion")))
