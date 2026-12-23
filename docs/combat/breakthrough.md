@@ -80,6 +80,21 @@ no potion search and a six-second summon. Use
 `python3 tests/benchmark_rush.py --plan 32-2 39-2 40-2` to let the optimizer
 select the rotation per stage. The two experiments answer different questions.
 
+## Reproduction examples
+
+Using the level 122 FP Mage fixture with level 5 Wind Archer and six extra
+basic targets, the fixed rotation benchmark projects 201 clears with either
+target cap. Twelve stages gain kills and one loses a kill. These results
+are specific to this preset and schedule.
+
+- 38-14 goes from 51 to 53 kills. Six escapes become four, so both runs fail.
+- 39-18 goes from 12 to 11. Slot 11 receives 0.6127% of its HP from the
+  expected Meteor proc at 14.945 s in the original run and 0.5857% with
+  the extra target. More earlier rolls change the chance the proc is ready.
+  At 14.991 s the two accumulated estimates are 100.0222% and 99.9952%.
+  This is a threshold effect from averaging randomized hits. It cannot
+  establish a lower live clear probability for the higher target cap.
+
 ## Client evidence for base health and the loss condition
 
 The recovered ARM64 client exposes the creature and tier fields at offsets
