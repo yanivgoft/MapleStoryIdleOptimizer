@@ -164,7 +164,15 @@ def choose_hold(build, inputs):
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
-        _CACHE[key] = _summon_pass(build, inputs, _chip(build, inputs, _choose(build, inputs)))
+        initial = _choose(build, inputs)
+        final = _summon_pass(build, inputs, _chip(build, inputs, initial))
+        if (initial != final and inputs.get("content_type") == "Breakthrough"
+                and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
+            # Potion and summon refinement score weighted DPS. Restore the
+            # earlier finalist if its lane replay strictly improves the result.
+            from .rush_replay import choose_clear
+            final = choose_clear(build, inputs, [final, initial])
+        _CACHE[key] = final
     return _CACHE[key]
 
 
