@@ -89,7 +89,7 @@ class Alignment(unittest.TestCase):
         _, on = plan(inp)
         self.assertEqual(tag_only, off)
         self.assertEqual(tags(on), [])
-        self.assertTrue(any(len(e) == 4 and e[3] == "align with companion summon" for e in on), on)
+        self.assertTrue(any(len(e) in (4, 5) and e[3] == "align with companion summon" for e in on), on)           # (a 5th element "pin" = the closing pinned sweep kept the cast where the alignment put it)
         self.assertGreater(score(seed, on), score(seed, off) * 1.01)
         self.assertAlmostEqual(summon_of(seed, on), 6.0)
 

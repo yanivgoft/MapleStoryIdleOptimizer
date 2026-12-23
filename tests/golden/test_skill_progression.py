@@ -19,7 +19,7 @@ class Progression(unittest.TestCase):
         # check_production_levels.py. Workbook fixtures use legacy mechanics.
         from importlib import import_module
         from engine import CLASSES
-        # the pinned Total DPS of the production search; re-pinned 2026-12-22 for the placement pipeline (all 16 classes equal or higher, +0 .. +2.3 %: a better plan, not a model change); re-pinned 2026-12-23 for the anchoring sweep and the objective-ranked potion / two-seed search (4 classes moved: FP Mage +0.003 %, Night Lord +0.03 %, Shadower +0.59 %, Dawn Warrior +0.10 %; a different plan, not a model change; Total DPS pins the engine here, it decides nothing)
+        # the pinned Total DPS of the production search; re-pinned 2026-12-22 for the placement pipeline (all 16 classes equal or higher, +0 .. +2.3 %: a better plan, not a model change); re-pinned 2026-12-23 for the anchoring sweep and the objective-ranked potion / two-seed search (4 classes moved: FP Mage +0.003 %, Night Lord +0.03 %, Shadower +0.59 %, Dawn Warrior +0.10 %; a different plan, not a model change; Total DPS pins the engine here, it decides nothing); re-pinned 2026-12-23 for the closing pinned sweep (1 class moved: Shadower +0.315 %, a different plan, not a model change)
         totals = {
             "fp_mage": 254375.42090486284,
             "hero": 196104.4017945007,
@@ -33,7 +33,7 @@ class Progression(unittest.TestCase):
             "buccaneer": 162585.40440705416,
             "corsair": 148456.03511794622,
             "night_lord": 333046.235245304,
-            "shadower": 395212.5762019983,
+            "shadower": 396457.5198857815,
             "dawn_warrior": 184658.08351934055,
             "night_walker": 189940.35870437443,
             "wind_archer": 131782.71295692923,

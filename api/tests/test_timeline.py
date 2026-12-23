@@ -28,8 +28,10 @@ def test_timeline_and_saved_profile():
     # holds (17 entries) dominates the weighted winner on both HP measures (boss +2.7 %, normal +1.6 %) and wins; it casts Poison Breath at 1.7 s (stun on the boss at 20.135 s, the second at 38.58 s)
     # and carries no priority order, so the Cast Planner has no searched order to show)
     assert trace["stun_events"] == [["Player", 20135, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38580, 705, 1], ["Companion", 39401, 2115, 1]]
-    assert [p["name"] for p in trace["placement"]] == ["Meditation", "Magic Guard", "Nimble Feet", "Poison Breath", "Poison Mist", "Meteor Shower", "Flame Haze", "Magic Guard", "Poison Mist", "Poison Mist",
-                                                       "Meteor Shower", "Flame Haze", "Flame Haze", "Meditation", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    # (re-derived 2026-12-23 for the closing pinned sweep: the replay rule now also ranks the swept plan, which wins on the same HP measures; stuns, snapshot speed and ally impacts are unchanged.  The sweep moved
+    # Poison Mist #1 by the field scan (Mist Eruption: its field fires where the monsters and the boss stand) and Meteor Shower #2 to 39.7 s, inside the last Blaze boss stun; 14 notes instead of 15)
+    assert [p["name"] for p in trace["placement"]] == ["Meditation", "Magic Guard", "Nimble Feet", "Poison Breath", "Meteor Shower", "Flame Haze", "Magic Guard", "Poison Mist", "Meteor Shower",
+                                                       "Flame Haze", "Flame Haze", "Meditation", "Meteor Shower", "Poison Mist"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert not trace.get("cast_order")
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
