@@ -186,7 +186,8 @@ ELEMENTAL_DECREASE = dict(duration_ms=7000, chance=((82, 0.5), (72, 0.25)))
 MIST_ROWS = ("POISON_MIST_DOT", "FLAME_HAZE_FOG")            # rows sharing one persistent mist area (a new cast replaces the oldest: 1 area, 2 once Flame Haze's fog is unlocked)
 FLAME_HAZE_DOT_MS = dict(normal=10000, boss=20000)          # the burn's lifetime by target at contact (Flame Haze 54041)
 IFRIT_TICK_DELAY_MS = 1000                                  # Ifrit's queued damage lands this long after each tick
-MIST_ERUPTION = dict(row="MIST_ERUPTION", fire_ms=19800, reserve_ms=500,   # child skill 54021 fires once at 19.8 s of an undisturbed mist, damage reserved for 500 ms
+MIST_ERUPTION = dict(row="MIST_ERUPTION", fire_ms=19800, reserve_ms=500, trigger_ms=100,
+                     duration=20000, radius=2700, targets=10,   # child skill 54021 fires once at 19.8 s of an undisturbed mist, damage reserved for 500 ms
                      normal_kill_casts=((53020, None), (54040, "FLAME_HAZE_FOG")))   # casts (skill id, row that must be unlocked) whose normal-phase presence means normal monsters are being killed
 POISON_ATTEMPT_SKILLS = (52030, 53020)                      # direct casts that apply a poison stack
 POISON_ATTEMPT_ROWS = (*MIST_ROWS, "MIST_ERUPTION")         # timed rows whose ticks also apply one

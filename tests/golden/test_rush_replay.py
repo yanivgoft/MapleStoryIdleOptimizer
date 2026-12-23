@@ -196,6 +196,35 @@ class RushReplay(unittest.TestCase):
                                         level=150, timeline_hold=(), _no_sweet_spot=True))
             self.assertNotIn("rush_replay", model.result()["timeline"])
 
+    def test_mist_shared_clock_and_separate_expiry(self):
+        from engine.common.mist import Mist
+        for level, limit, cooldown in [(103, 2, 4000), (108, 3, 3000), (122, 3, 3000)]:
+            mist = Mist(level, (), None)
+            due = set()
+            mist.place(0, 0, due.add)
+            mist.deaths(1, [2701], due.add)
+            self.assertEqual(due, {19800})
+            for j in range(limit + 1):
+                at = 10 + j * cooldown
+                mist.deaths(at, [2700, 0], due.add)
+                mist.deaths(at+1, [0], due.add)
+                self.assertNotIn(at+101, due)
+                hits = list(mist.fire(at+100, [(0, 1)], None))
+                self.assertEqual(hits, [(at+600, [1])] if j < limit else [])
+            self.assertEqual(list(mist.fire(19800, [], 0)), [(20300, [-1])])
+
+    def test_mist_field_replacement_and_overlap(self):
+        from engine.common.mist import Mist
+        for level, count in [(117, 1), (118, 2)]:
+            m = Mist(level, (), None)
+            due = set()
+            m.place(0, 0, due.add)
+            m.place(100, 6000, due.add)
+            m.deaths(200, [6000], due.add)
+            hits = list(m.fire(300, [(0, 1), (6000, 2)], None))
+            self.assertEqual(hits, [(800, [1]), (800, [2])][-count:])
+            self.assertEqual(len(list(m.fire(19800, [], None))), count-1)
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)
