@@ -22,11 +22,14 @@ def main():
     if not args.plan:
         preset.update(timeline_hold=(), timeline_potion=None, timeline_summon=6)
     writer = csv.writer(sys.stdout)
-    labels = ["Killed", "Escaped", "Basic contacts", "HP removed percent"]
+    labels = ["Killed at 20s", "Escaped at 20s", "Basic contacts", "HP removed percent",
+              "Final normal kills", "Final escapes", "Boss HP removed percent", "Clear ms"]
     writer.writerow(["Stage", *labels, *(k + " +1" for k in labels)])
 
     def values(row):
-        return row["killed"], row["escaped"], row["basic_hits"], round(row["removed_fraction"] * 100, 4)
+        outcome = row["outcome"]
+        return (row["killed"], row["escaped"], row["basic_hits"], round(row["removed_fraction"] * 100, 4),
+                outcome["killed"], outcome["escaped"], round(outcome["boss_fraction"] * 100, 4), outcome["clear_ms"])
 
     for stage in args.stages or [f"{c}-{p}" for c, p in STAGES]:
         data = dict(preset, content_type="Breakthrough", chapter_stage=stage, _no_sweet_spot=True)

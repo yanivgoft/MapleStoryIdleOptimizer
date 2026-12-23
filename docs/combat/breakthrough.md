@@ -12,46 +12,64 @@ Run `python3 data/porting/rush_hp.py <recovery-root>` to refresh the compact
 table. The input joins the trial rows of Balance/monster-content.csv to
 CreatureStat and MonsterTier. Estimated HP equals base MaxHp times the
 tier ratio divided by 1000. This conversion still needs a live HP check.
-Do not extrapolate it to boss health or shield expiry.
+Bosses use their own creature and tier records. Shields are outside this estimate.
 
 All 418 supported trials have 19 normal waves of three, one each second
 starting at zero. Each wave has its own HP value. Positions use the existing
 horizontal motion model, including expected stun pauses and different speeds.
 Reaching the left boundary counts as an escape. The replay measures the
 first 20 seconds, excluding hits at exactly 20 s. The boss spawns at 19 s.
-Normal impacts stop at the engine's phase transition if that happens earlier
-than the replay cutoff. Survivors continue moving until the cutoff.
+A second result continues through the scheduled rotation, capped at 60 s.
+Boss contacts start at the estimated in-range transition. If that transition
+falls before 20 s, the first table also includes normal splash from those hits.
 
 ## Damage and positioning
 
 1. Reuse the scored rotation's normal impact times and their damage weights.
    Divide each row's normal damage by the target multiplier originally
    charged and allocate it to impacts in proportion to their weights.
-2. Re-sort living enemies by distance to the exit at impact. The first
-   eligible one receives priority. For a directional rectangle assume the
-   player stands at the front facing incoming enemies. For a symmetric area
-   move inside as far as useful while retaining the first target. At boss
-   spawn stop repositioning for normal enemies. Keep the final origin for
-   remaining normal rectangles. This is an ideal positioning assumption.
+2. Re-sort living enemies by distance to the exit at each impact. Aim at
+   the leader before boss contact. For symmetric areas, move into the pack
+   while retaining the priority target. Base run speed is 2000 mm/s. Add
+   unlocked sticky HeroSkill and HeroSkillMastery bonuses, with graph 22
+   where present. Both shared haste skills grant 10% while their watched
+   AttackSpeed operation is active. Assume casts without CanMoveWhileUse
+   prevent walking until release. Replay scheduled dash displacement.
 3. Apply the class target cap including mastery and target bonuses. Remove
-   each victim immediately at zero HP. Same-time operations use damage row
-   order, then companion contacts. Count only remaining HP as useful damage.
-4. Repeat with one extra basic target. Do not change proc probabilities,
-   stuns, MP, skill order or companion behavior between the two runs.
+   victims at zero HP. Resolve direct contacts in row order, followed by
+   companion contacts and immediate triggered attacks. Exclude overkill.
+4. Repeat with one extra basic target. Keep the schedule, stun estimates,
+   MP and summon fixed. Recalculate generic Final Attack and Meteor chance
+   from actual source contacts, including zero hits. Reserve expected
+   cooldown mass at trigger time, even for a later projectile arrival.
+   Storm Bringer, bat attacks and Triumph Feather get one correction pass
+   using observed source counts. Same-frame repeated sources use their
+   maximum count in that pass. Omen grants its own bats. Other linked
+   effects, including poison chains, keep their original expected weights.
+5. Give the boss first claim on a target slot. Face survivors if the boss
+   remains in range. Use the normal-to-boss ledger multiplier ratio per
+   target for splash in a known area. Unknown boss areas and companion
+   boss hits receive no splash credit. Continue scheduled attacks after
+   the boss dies where a normal equivalent exists. One escape fails the
+   run. Continue counting potential damage after a miss for diagnosis.
 
-The replay is an estimate separate from Total DPS, the planner and Stat
-Values. Damage fractions use the total starting HP of all 57 enemies.
-Asterisked skills use target caps without verified rectangles. Persistent
-effects approximate their coverage at impact. The engine still supplies
-original projectile arrival times and expected chance damage. The model
-does not simulate separate target debuffs, random rolls, physical walking
-time, vertical hitboxes, or retarget every queued operation after a kill.
-Companion basic, direct and periodic contacts use the selected summon.
-Untimed companion procs and support uplift are excluded. Player damage
-without a normal hit schedule is listed as omitted, including the FP Mage
-kill-based Mist Eruption estimate. These limitations can bias clears in
-either direction. Keep the phase weight until the boss and surviving
-monsters are simulated together through the actual end of the encounter.
+## Rotation selection and limits
+
+The production planner compares the polished candidate, its finalists
+and the natural rotation with their post-hold potion choices. The quickest
+projected full clear wins. Retain the weighted winner on a tie with that
+winner or when no candidate clears. This is a bounded comparison using
+expected damage. A clear is not a probability or a guarantee. Candidate
+generation, Total DPS and Stat Values still use the phase weight. The
++1 comparison holds the selected rotation fixed.
+
+The engine keeps the original projectile times, persistent field estimates,
+boss-phase passive expectations and scheduled end. It does not recast after
+a kill or extend the rotation to chase survivors. Walking uses the next
+impact position, without vertical collision or pathfinding. Untimed damage,
+individual debuff histories, shield overrides and companion support uplift
+can change borderline results. The UI lists omitted normal rows. Asterisks
+mark target-cap estimates without verified normal rectangles.
 
 ## Checks
 
@@ -74,7 +92,7 @@ and 0xbfaf8a4). StatData.GetPlus at 0xb5bab30 and 0xb5bb6e0 reads the
 same stat key. The ordinary ratio path loads the tier value at 0xb5baaf4.
 The product at 0xb5ba484 is divided at 0xb5ba488 by d8, loaded from
 0x243b020 as a double equal to 1000. Overrides can replace the ratio.
-This verifies the base arithmetic, not final server HP or rounding.
+Final server HP and rounding still need live verification.
 
 For 20-2 the first wave uses creature 200010 and tier 10200026. Base 20
 times 2214903909470 / 1000 gives 44298078189.4. The boss uses creature
