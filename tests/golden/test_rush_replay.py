@@ -21,6 +21,14 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(AREAS[134010], (5200, 100))
         self.assertEqual(AREAS[44010], (5000, 1000))
 
+    def test_health_inputs(self):
+        from engine.data.rush_hp import BOSS_HP
+        self.assertEqual(STAGES.keys(), BOSS_HP.keys())
+        self.assertEqual(STAGES[20, 2][2], 20 * 2214903909470 / 1000)
+        self.assertEqual(BOSS_HP[20, 2], 20 * 16611779321025 / 1000)
+        for stage, hp in BOSS_HP.items():
+            self.assertGreater(hp, max(STAGES[stage][1:]))
+
     def test_waves(self):
         self.assertEqual(len(STAGES), 418)
         for ch, part in STAGES:

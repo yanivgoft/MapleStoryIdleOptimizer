@@ -61,3 +61,27 @@ for the 418-stage comparison with the saved FP Mage fixture, no holds,
 no potion search and a six-second summon. Use
 `python3 tests/benchmark_rush.py --plan 32-2 39-2 40-2` to let the optimizer
 select the rotation per stage. The two experiments answer different questions.
+
+## Client evidence for base health and the loss condition
+
+The recovered ARM64 client exposes the creature and tier fields at offsets
+0x18 and 0x28 in StatCalculationInput (0xb59768c and 0xb59769c).
+CalculateCreatureBaseStat loads them at 0xb5b3a60 and 0xb5b3a68 and passes
+them as x3 and x5 at 0xb5b3b50 and 0xb5b3b58. The next helper forwards
+them at 0xb5b4f28 and 0xb5b4f1c. In the helper at 0xb5b694c, the creature
+stat and tier ratio dictionaries both use offset 0x18 (getters 0xbf9d698
+and 0xbfaf8a4). StatData.GetPlus at 0xb5bab30 and 0xb5bb6e0 reads the
+same stat key. The ordinary ratio path loads the tier value at 0xb5baaf4.
+The product at 0xb5ba484 is divided at 0xb5ba488 by d8, loaded from
+0x243b020 as a double equal to 1000. Overrides can replace the ratio.
+This verifies the base arithmetic, not final server HP or rounding.
+
+For 20-2 the first wave uses creature 200010 and tier 10200026. Base 20
+times 2214903909470 / 1000 gives 44298078189.4. The boss uses creature
+200020 and tier 10200029, giving 332235586420.5. The generator matches
+every RushDefence stage to one 19-second boss and nineteen normal waves.
+All 418 conditions have Values [1] and TimeLimitMs [60000].
+IncDefenceMissCount compares the incremented count with the positive
+failure threshold at 0xb10150c–0xb101518. IsUserWin checks elimination
+and remaining spawns at 0xb1016f0 and 0xb10170c. A projected boundary
+crossing is still an estimate of the client's actual miss event.
