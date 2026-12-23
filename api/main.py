@@ -14,7 +14,7 @@ POST /api/classes/{id}/cubes            inputs + ``gear`` (+ ``only``) -> cube o
                                         (cubes / cubes/prepare / equipment-compare / artifact-potentials also take the optional ``pool_hint`` the server's earlier answers carried as ``pool``: api/hint.py;
                                         a character's stat rows are made once for all of them: api/pool.py, api/README.md "Shared character pool")
 POST /api/classes/{id}/cubes/prepare    the same body -> NDJSON stream: the pricing the first ``/cubes`` request would build, with progress (the next ``/cubes`` requests are quick)
-POST /api/classes/{id}/equipment-compare  inputs + ``current`` / ``new`` equips -> Total DPS gain of each, delta (engine.equipment.compare)
+POST /api/classes/{id}/equipment-compare  inputs + ``current`` / ``new`` equips -> % DPS gain of each, delta (engine.equipment.compare)
 POST /api/classes/{id}/artifact-potentials  inputs + ``potentials`` -> DPS gain per artifact potential line (engine.potentials)
 """
 import asyncio
@@ -511,8 +511,8 @@ def create_app(settings=None):
         try:
             result = run(pricing, entry, clean, parsed)
         except ValueError as exc:
-            if str(exc) == "Total DPS is 0":
-                return invalid([{"field": "", "message": "Total DPS is 0 for these inputs, so there is nothing to compare against"}])
+            if str(exc) == features.ZERO_DPS:
+                return invalid([{"field": "", "message": "DPS is 0 for these inputs, so there is nothing to compare against"}])
             log.error('{"event": "%s_failed", "class": "%s"}', what.replace(" ", "_"), class_id, exc_info=exc)
             return JSONResponse(status_code=500, content={"detail": "computation failed for these inputs"})
         except Exception as exc:                       # noqa: BLE001
