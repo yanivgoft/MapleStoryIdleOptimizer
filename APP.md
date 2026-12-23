@@ -39,6 +39,12 @@ npm run dev            # http://localhost:5173, uses VITE_API_URL (default http:
 #                         the Stat values tab shows each stat-values class's fixed fixture, the cube tabs serve real-engine fixtures, equipment / potential edits are recomputed)
 ```
 
+## What the Calculator shows as DPS
+
+The web app never shows one "Total DPS": that number is the dollar blend of the boss phase and the normal-monster phase, and a cast among 15 normal monsters is worth far more dollars than the same cast on the boss.  The Calculator shows the **boss DPS** and the **normal-monster DPS** separately
+where the content counts both (Breakthrough, Hero Dungeon) and one figure otherwise ("Boss DPS" in a boss fight, "Normal monsters DPS" against normal monsters only, "PvP DPS" in a duel).  Skill rows are shares of their own phase ("Boss share" / "Normal share"), every other DPS amount (stat values, artifacts,
+cubes, equipment, companions) is a time-weighted % change, and the Scored rotation says what following the plan buys over casting everything on cooldown ("Boss +X%, Normal monsters +Y%").  The API still returns `total_dps` (an internal field) plus the optional `weights` and `timeline.plan_vs_plain` that tell the client what to show (`api/README.md` "DPS display rule").
+
 ## Tests
 
 ```bash
