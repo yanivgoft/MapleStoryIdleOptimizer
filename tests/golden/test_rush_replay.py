@@ -223,7 +223,22 @@ class RushReplay(unittest.TestCase):
             m.deaths(200, [6000], due.add)
             hits = list(m.fire(300, [(0, 1), (6000, 2)], None))
             self.assertEqual(hits, [(800, [1]), (800, [2])][-count:])
-            self.assertEqual(len(list(m.fire(19800, [], None))), count-1)
+            self.assertEqual(len(list(m.fire(19800, [(0, 1)], None))), count-1)
+
+    def test_mist_empty_fire_spends_cooldown_but_preserves_charge(self):
+        from engine.common.mist import Mist
+        mist = Mist(108, (), None)
+        due = set()
+        mist.place(0, 0, due.add)
+        mist.deaths(1, [0], due.add)
+        self.assertFalse(list(mist.fire(101, [], None)))
+        mist.deaths(500, [0], due.add)
+        self.assertNotIn(600, due)
+        for i in range(1, 4):
+            at = 1 + i * 3000
+            mist.deaths(at, [0], due.add)
+            targets = list(mist.fire(at + 100, [(0, j) for j in range(12)], 100))
+            self.assertEqual(targets, [(at + 600, [-1, *range(9)])])
 
     def test_mist_reserves_living_victims_and_hits_boss_once(self):
         motion = SimpleNamespace(moves=(), slots=[], bounds=(-5000, 5000),

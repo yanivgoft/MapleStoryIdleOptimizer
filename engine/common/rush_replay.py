@@ -307,7 +307,11 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if not remaining[i]:
                     deaths[i] = at
         if mist:
-            mist.deaths(at, (x for x, i in positions_at if deaths[i] == at), schedule)
+            fallen = [x for x, i in positions_at if deaths[i] == at]
+            if boss_death == at:
+                fallen.append(motion.target(at))
+            if fallen:
+                mist.deaths(at, fallen, schedule)
         if observed is not None:
             for key, counts in contacts.items():
                 if (at, key) not in shifted:
@@ -374,7 +378,7 @@ def report(model, outcome_only=False):
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     mist_spec = getattr(model, "pack_mist", None)
-    eruption = Mist(*mist_spec).key if mist_spec else None
+    eruption = Mist.key if mist_spec else None
     for key, (_, normal) in model.event_rows.items():
         if key == eruption:
             continue

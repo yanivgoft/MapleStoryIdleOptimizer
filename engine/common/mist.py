@@ -16,11 +16,12 @@ class Field:
 
 
 class Mist:
+    key = RULE["row"]
+    radius = RULE["radius"]
+
     def __init__(self, level, starts, damage):
         self.starts = tuple(starts)
         self.damage = damage
-        self.key = RULE["row"]
-        self.radius = RULE["radius"]
         self.capacity = 2 if level >= 118 else 1
         self.limit, self.cooldown = (3, 3000) if level >= 108 else (2, 4000)
         self.ready = 0
@@ -54,8 +55,12 @@ class Mist:
         for field, triggered in self.pending.pop(at, ()):
             if field not in self.fields or at >= field.start + RULE["duration"]:
                 continue
-            if triggered:
-                field.remaining -= 1
             targets = [-1] if boss_x is not None and field.contains(boss_x) else []
             targets.extend(i for x, i in live if field.contains(x))
+            # UpdateProjectileTicked skips the fire counter on an empty
+            # target list. The earlier passive activation still spent its ICD.
+            if not targets:
+                continue
+            if triggered:
+                field.remaining -= 1
             yield at + RULE["reserve_ms"], targets[:RULE["targets"]]
