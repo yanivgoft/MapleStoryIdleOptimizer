@@ -285,14 +285,24 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
 
 
 def fastest_clear(plans, evaluate):
-    """Prefer complete runs. Keep the first (DPS winner) on ties or all failures."""
+    """Prefer fast clears. If only one objective is met, improve the other."""
     winner = plans[0]
-    best = float("inf")
-    for plan in dict.fromkeys(plans):
-        outcome = evaluate(plan)
-        if outcome and outcome["cleared"] and outcome["clear_ms"] < best:
-            best = outcome["clear_ms"]
-            winner = plan
+    results = [(plan, evaluate(plan)) for plan in dict.fromkeys(plans)]
+    clears = [(plan, r["clear_ms"]) for plan, r in results if r and r["cleared"]]
+    if clears:
+        return min(clears, key=lambda pair: pair[1])[0]
+    first = results[0][1]
+    if not first:
+        return winner
+    if first["boss_death_ms"] is not None:
+        # All eligible candidates kill the boss. Rank by normals, without
+        # granting an advantage for overkill on an already dead boss.
+        winners = [(plan, r) for plan, r in results if r and r["boss_death_ms"] is not None]
+        return max(winners, key=lambda item: (item[1]["killed"], -item[1]["escaped"],
+                                               item[1]["normal_fraction"]))[0]
+    if first["normal_fraction"] == 1 and not first["escaped"]:
+        winners = [(plan, r) for plan, r in results if r and r["normal_fraction"] == 1 and not r["escaped"]]
+        return max(winners, key=lambda item: item[1]["boss_fraction"])[0]
     return winner
 
 

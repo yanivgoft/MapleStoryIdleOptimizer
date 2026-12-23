@@ -57,13 +57,16 @@ falls before 20 s, the first table also includes normal splash from those hits.
 
 The production planner compares the polished candidate, its finalists
 and the natural rotation with their post-hold potion choices. The quickest
-projected full clear wins. Retain the weighted winner on a tie with that
-winner or when no candidate clears. This is a bounded comparison using
+projected full clear wins. If no plan clears, preserve the objective the
+weighted winner already met. Among boss kills, prefer more normal kills,
+then fewer escapes and greater normal HP removal. Among plans that kill
+every normal, prefer greater boss HP removal. Otherwise retain the weighted
+winner. Ties preserve the earlier candidate. This is a bounded comparison using
 expected damage. A clear is not a probability or a guarantee. Candidate
 generation, Total DPS and Stat Values still use the phase weight. The
 +1 comparison holds the selected rotation fixed.
 
-The engine keeps the original projectile times, persistent field estimates,
+The engine retains unmapped projectile times, persistent field estimates,
 boss-phase passive expectations and scheduled end. It does not recast after
 a kill or extend the rotation to chase survivors. Walking uses the next
 impact position, without vertical collision or pathfinding. Untimed damage,
@@ -83,17 +86,15 @@ select the rotation per stage. The two experiments answer different questions.
 ## Reproduction examples
 
 Using the level 122 FP Mage fixture with level 5 Wind Archer and six extra
-basic targets, the fixed rotation benchmark projects 201 clears with either
-target cap. Twelve stages gain kills and one loses a kill. These results
-are specific to this preset and schedule.
+basic targets, the fixed rotation benchmark projects 200 clears at baseline
+and 201 with another basic target. Eleven stages gain normal kills and
+none lose them. These results are specific to this preset and schedule.
 
-- 38-14 goes from 51 to 53 kills. Six escapes become four, so both runs fail.
-- 39-18 goes from 12 to 11. Slot 11 receives 0.6127% of its HP from the
-  expected Meteor proc at 14.945 s in the original run and 0.5857% with
-  the extra target. More earlier rolls change the chance the proc is ready.
-  At 14.991 s the two accumulated estimates are 100.0222% and 99.9952%.
-  This is a threshold effect from averaging randomized hits. It cannot
-  establish a lower live clear probability for the higher target cap.
+- 38-13 goes from 55 kills to 57 and clears at 30.855 s elapsed.
+- 39-18 stays at 11 kills. Extra contacts still increase useful damage.
+- With planning enabled, the fallback change raises normal kills at 39-2
+  from 39 to 46 without losing the boss kill. The +1 replay defeats 48.
+  At 40-2 both objectives are missed so the weighted plan remains.
 
 ## Client evidence for base health and the loss condition
 

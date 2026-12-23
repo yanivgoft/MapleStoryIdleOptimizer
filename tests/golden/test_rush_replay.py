@@ -167,6 +167,15 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(fastest_clear(list(times), evaluate), "held")
         self.assertEqual(fastest_clear(["weighted", "plain"], lambda p: None), "weighted")
 
+    def test_improve_remaining_objective(self):
+        from engine.common.rush_replay import fastest_clear
+        def outcome(boss, normals):
+            return dict(cleared=False, boss_death_ms=25000 if boss == 1 else None,
+                        killed=normals, escaped=57-normals, normal_fraction=normals/57, boss_fraction=boss)
+        cases = [outcome(1, 52), outcome(1, 55), outcome(.95, 57), outcome(.80, 57)]
+        self.assertEqual(fastest_clear([0, 1, 2], cases.__getitem__), 1)
+        self.assertEqual(fastest_clear([3, 1, 2], cases.__getitem__), 2)
+
     def test_conditional_procs_without_contacts(self):
         from engine.common.passive import revised_hits
         for job in ("bishop", "night_walker", "wind_archer"):
