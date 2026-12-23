@@ -231,3 +231,18 @@ of the eruptions, keeping field placement and all casts identical.
 On 39-19 the opening 20 seconds include six damaging eruptions with 36
 normal contacts and 18.92% of total normal HP removed by the skill.
 These are replay estimates on the saved preset, not live observations.
+
+## Chalice and companion inheritance
+
+For timed Breakthrough stages with recovered lanes, the fifth normal death
+activates Chalice after that frame. Its own killing hit receives no credit.
+The 30 s window scales with Buff Duration Increase. Each subsequent normal
+kill independently refreshes it with probability 0.02, including kills during
+the guaranteed window. After expiry the expected active fraction is
+1 − 0.98^n for n later kills still inside the window. No stacking.
+
+The player uses the probability at each timed impact and the phase mean
+for unscheduled rows. The companion keeps the expected value at summon,
+even after expiry. Stun or support gains credited to the companion still
+depend on the player's damage. The +1 replay builds its own death clock.
+Other modes keep their existing kill-rate or phase estimates.

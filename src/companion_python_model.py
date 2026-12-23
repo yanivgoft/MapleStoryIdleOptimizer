@@ -713,6 +713,9 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         return dict(fdR=fdR, atk=atk, crR=crR, mxR=mxR, dfR=dfR, tkR=tkR, pcR=pcR, sdR=sdR, bdR=bdR, asd=asd)
 
     out = {}
+    chalice = h["chalice_full"]
+    if h.get("chalice_at"):
+        chalice *= h["chalice_at"](round(s * 1000))
     for branch in ("b", "n"):
         hit, dot, ech, stn = coef_sums(branch)
         procs_d = proc_damage(branch)
@@ -723,11 +726,11 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
             rhoA = h["avgbuff_snap"](h["charm_val"] * charm, rc["atk"]) / h["avgbuff"]
         rhoD = (1 + (h["agg_damage_avg"] - h["hex_avg"] + h["hex_snap"](stacks_hex)) / 100) / (1 + h["agg_damage_avg"] / 100)
         if branch == "b":
-            rhoF = (1 + (h["agg_fd_boss_only"] - h["chalice_avg_boss"] + h["chalice_full"]) / 100) / (1 + h["agg_fd_boss_only"] / 100)
+            rhoF = (1 + (h["agg_fd_boss_only"] - h["chalice_avg_boss"] + chalice) / 100) / (1 + h["agg_fd_boss_only"] / 100)
             extra, pct = h["extra_boss"], h["boss_pct"]
             BAS = BAB
         else:
-            rhoF = (1 + (h["agg_fd_norm_only"] - h["chalice_avg_norm"] + h["chalice_full"]) / 100) / (1 + h["agg_fd_norm_only"] / 100)
+            rhoF = (1 + (h["agg_fd_norm_only"] - h["chalice_avg_norm"] + chalice) / 100) / (1 + h["agg_fd_norm_only"] / 100)
             extra, pct = h["extra_norm"], h["norm_pct"]
             BAS = BAN
         rhoH = (1 + h["horn_full"] / 100) / (1 + h["horn_avg"] / 100)

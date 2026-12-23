@@ -7,6 +7,7 @@ from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
 from .factors import operation_value
 from .mist import Mist
+from .chalice import Clock, ratio
 from heapq import heappush, heappop
 from ..data.dashes import AREAS as FIELDS
 
@@ -87,7 +88,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None):
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -203,6 +204,12 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     by_time[effect.at].append(proc)
 
         for hit in impacts():
+            if chalice and hit.release is None:
+                proc, effects, summon = chalice
+                ally = hit.key == "COMPANION"
+                probability = proc.chance(summon if ally else at)
+                hit = replace(hit, damage=hit.damage * ratio(effects, False, probability, ally),
+                              boss_damage=hit.boss_damage * ratio(effects, True, probability, ally))
             launching = hit.release is not None
             if not launching:
                 contacts[hit.key].append(())
@@ -306,6 +313,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 remaining[i] -= useful
                 if not remaining[i]:
                     deaths[i] = at
+        if chalice:
+            chalice[0].kills.extend(at for _, i in positions_at if deaths[i] == at)
         if mist:
             fallen = [x for x, i in positions_at if deaths[i] == at]
             if boss_death == at:
@@ -366,7 +375,7 @@ def choose_clear(build, inputs, plans):
     return fastest_clear(plans, evaluate)
 
 
-def report(model, outcome_only=False):
+def report(model, outcome_only=False, clock_only=False):
     stage = model.content.chapter, model.content.stage
     motion = model.content.timeline.motion
     if stage not in STAGES or not motion or not motion.bounds or len(motion.slots) != 57:
@@ -379,7 +388,7 @@ def report(model, outcome_only=False):
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     mist_spec = getattr(model, "pack_mist", None)
     eruption = Mist.key if mist_spec else None
-    for key, (_, normal) in model.event_rows.items():
+    for key, (_, normal) in getattr(model, "_rush_rows", model.event_rows).items():
         if key == eruption:
             continue
         if normal <= 0:
@@ -425,7 +434,7 @@ def report(model, outcome_only=False):
             times.add(hit.at)
     end = min(60000, model.event_info["end_ms"])
     duration = model.fight_duration - motion.split / 1000
-    for key, (samples, (boss, _)) in model.impact_samples.items():
+    for key, (samples, (boss, _)) in getattr(model, "_rush_impacts", model.impact_samples).items():
         if key == eruption or boss <= 0:
             continue
         impacts = [(at, w) for at, w in samples if at >= motion.split and w > 0]
@@ -450,8 +459,13 @@ def report(model, outcome_only=False):
     windows = movement_windows(model)
     def run(extra):
         def replay(frames, hits, observed=None):
-            return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec)
+            chalice = None
+            if model.art_effects.chalice_full:
+                summon = round((model.companion_result or {}).get("s", 0) * 1000)
+                chalice = Clock(model.fight.bdi), model.art_effects, summon
+            result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
+                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice)
+            return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks
         if conditional:
@@ -467,12 +481,14 @@ def report(model, outcome_only=False):
             added = {h.at for h in hits} - tracks.keys()
             if added:
                 frames = tracks | positions(motion, added)
+        if clock_only:
+            return replay(frames, hits)
         if outcome_only:
             return replay(frames, hits)["outcome"]
         result = replay({at: v for at, v in frames.items() if at <= END}, [h for h in hits if h.at < END])
         result["outcome"] = replay(frames, hits)["outcome"]
         return result
-    if outcome_only:
+    if outcome_only or clock_only:
         return run(0)
     current, plus = run(0), run(1)
     basic_hits = current["rows"].get(basic, [0, 0])[1]

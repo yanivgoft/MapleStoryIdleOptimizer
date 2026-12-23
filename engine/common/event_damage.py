@@ -245,7 +245,8 @@ def project(model, inputs):
         from .passive import bat_contacts
         bats = bat_contacts(model, t, split, end)
     # Only retain additional contacts for a scored Breakthrough replay.
-    replay = model.content_type == "Breakthrough" and not model.sens and not inputs.get("_probe")
+    scored = not model.sens and not inputs.get("_probe")
+    replay = model.content_type == "Breakthrough" and (scored or model.art_effects.chalice_full)
     if replay:
         model.pack_samples = {}
         model.pack_triggers = {}
@@ -616,3 +617,8 @@ def project(model, inputs):
         info.update(snapshot_speed=speed, snapshot_attack_bonus=attack, snapshot_final_factor=final,
                     ally_impacts=[(c.skill, round(cr["s"] * 1000) + c.events[0]) for c in ally if c.events])
     model.event_info = info
+    if replay and model.art_effects.chalice_full:
+        from .chalice import apply
+        apply(model, basic, unmapped)
+        if not scored:
+            del model.pack_samples

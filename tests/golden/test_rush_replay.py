@@ -283,6 +283,31 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(clock.chance(44000), 0)
         self.assertAlmostEqual(clock.mean(0, 12000), .5)
 
+    def test_chalice_snapshot_and_artifact_pricing(self):
+        import json
+        from engine.classes import fp_mage
+        preset = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_inputs.json").read_text())
+        without = [a for a in preset["artifacts"] if a["key"] != "chalice"]
+        for stage, expected in (("32-2", 1), ("39-19", 0), ("50-2", 0)):
+            x = dict(preset, chapter_stage=stage, timeline_hold=(), timeline_potion=None,
+                     timeline_summon=6, _no_sweet_spot=True)
+            model = fp_mage.model(x)
+            plain = fp_mage.model(dict(x, artifacts=without))
+            clock = model.event_info["chalice"]
+            self.assertEqual(clock["snapshot"], expected)
+            self.assertEqual(clock["duration_ms"], 37110)
+            for k in ("dmg_n", "dmg_b"):
+                self.assertAlmostEqual(model.companion_result[k] / plain.companion_result[k],
+                                       1 + .18 * expected)
+            block = fp_mage.model(dict(x, _sens={"want_comp_host": True}))
+            self.assertAlmostEqual(block.total_dps/model.total_dps, 1)
+            if stage == "50-2":
+                self.assertIsNone(clock["first_ms"])
+                self.assertAlmostEqual(model.total_dps/plain.total_dps, 1)
+            else:
+                self.assertGreater(model.total_dps, plain.total_dps)
+                self.assertEqual(clock["first_ms"] < 6000, bool(expected))
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)
