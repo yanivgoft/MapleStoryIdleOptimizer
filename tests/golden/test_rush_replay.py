@@ -126,6 +126,16 @@ class RushReplay(unittest.TestCase):
             self.assertEqual(result["deaths_ms"], deaths)
             self.assertEqual(result["rows"]["basic"][1], extra)
 
+    def test_individual_arrivals_and_proc_clock(self):
+        motion = SimpleNamespace(moves=(), slots=[], bounds=(-5000, 5000))
+        tracks = {0: [(0, 0), (1234, 1)], 999: []}
+        hit = Attack(200, "basic", 1, 2, (2000, 0), release=0, per_metre=100, fixed=10)
+        rolls = [(200, "basic", 1, 100, Attack(250, "proc", 9, 1, None))]
+        result = simulate([10, 10], tracks, -5000, [hit], "basic", motion=motion,
+                          triggers=rolls, bound={"proc"})
+        self.assertEqual(result["deaths_ms"], [60, 183])
+        self.assertEqual(result["rows"]["basic"][:2], [1, 2])
+
     def test_live_rolls_and_cooldown(self):
         hits = [Attack(t, "a", 1, 1, None) for t in [0, 100]]
         rolls = [(h.at, "a", .5, 200, Attack(h.at, "proc", 10, 1, None)) for h in hits]

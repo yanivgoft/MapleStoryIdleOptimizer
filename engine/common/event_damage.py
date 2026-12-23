@@ -10,7 +10,8 @@ from .lava import Lava
 from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
-from .impact import landed_time, boss_followup
+from .impact import landed_time, boss_followup, PER_METRE, TARGET_BOUND
+from ..data.timeline_rules import SPARK_EXPLOSION
 from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
@@ -248,6 +249,7 @@ def project(model, inputs):
         model.pack_samples = {}
         model.pack_triggers = {}
         model.pack_bound = set()
+        model.pack_launches = defaultdict(list)
         model.pack_conditional = {}
     probe_rows = {}
     impact_samples = {}
@@ -429,6 +431,11 @@ def project(model, inputs):
                         active = any(start <= at < start + 5000 for start in grants)
                         value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
                     samples.append((at, value))
+                    if replay and at < split and key != SPARK_EXPLOSION:
+                        speed = PER_METRE.get(a["id"], 0)
+                        if speed or (at > event and a["id"] in TARGET_BOUND):
+                            travel = int(t.motion.distance(event) * speed / 1000) if speed else 0
+                            model.pack_launches[key, at].append((event, at - event - travel, speed))
                     if at != event:
                         delayed.append((key, event, at))
             # The ledger contains the aggregate for one cast, including channels.
@@ -469,7 +476,6 @@ def project(model, inputs):
                     model.pack_conditional[key] = (ticks if key == "TRIUMPH_FEATHER" else None,
                                                    {at: impact_weight(at) for at, _ in normal_hits})
                 if triggers:
-                    from .impact import TARGET_BOUND
                     if triggers[0][-1] in TARGET_BOUND:
                         model.pack_bound.add(key)
                     model.pack_triggers[key] = triggers

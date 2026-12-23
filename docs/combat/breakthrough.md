@@ -149,3 +149,22 @@ Retain the source contacts through the delay. Assume rolls in lane priority
 order. The first successful roll on zero-based victim j has probability
 p × (1 − p)^j before the cooldown adjustment. A dead or escaped victim
 loses its share. Expected damage still approximates discrete outcomes.
+
+## Operation reservation and travel
+
+The recovered OperationController.ReserveOperation takes a target list
+index. At 0xb228148 it loads DelayMs and DistanceDelayMs together from
+0x60 and 0x64. At 0xb228304 it calls MVector3.DistanceWithoutZ. The
+multiply, signed division by 1000 and addition at 0xb22830c–0xb22832c
+give the additional delay in milliseconds. GetDamageR.ProcessDamage
+reads the reserved creature at 0xb349244 and checks IsDead at 0xb349254.
+QueueDelayMs is separate. AddOperationToQueueInternal reads its two
+elements from 0x58 at 0xb472cec–0xb472d10.
+
+For mapped direct normal rows, reserve the living slots inside the
+release rectangle. Use horizontal distance to each slot and keep fixed
+delays. Equal arrival times share one group. Losing a target does not
+transfer the hit. Generic on-hit rolls move with the arrivals. Damage
+weights still use the original rotation clock. The replay cannot recover
+a shot already discarded by the upstream phase or range filters. The
+boss and companion clocks are unchanged.
