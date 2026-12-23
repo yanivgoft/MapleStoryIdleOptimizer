@@ -80,7 +80,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None):
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -174,6 +174,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 remaining[i] -= useful
                 if not remaining[i]:
                     deaths[i] = at
+        if observed is not None:
+            for key, counts in contacts.items():
+                observed[at, key] = max(counts)
     outcome = {}
     if boss_hp:
         cleared = boss_death is not None and not any(remaining) and not failed
@@ -222,6 +225,7 @@ def report(model, outcome_only=False):
     hp = population(motion, stage)
     basic = model.DATA.DPS_ROW_ORDER[0]
     attacks, missing, fallback, triggers = [], [], [], []
+    conditional = {}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     for key, (_, normal) in model.event_rows.items():
         if normal <= 0:
@@ -241,6 +245,8 @@ def report(model, outcome_only=False):
             area = FIELDS.get(skill, ())[:2] or None
         if not area:
             fallback.append(key)
+        if key in model.pack_conditional:
+            conditional[key] = unit, int(cap), area
         if key in model.pack_triggers:
             for at, source, p, cooldown, arrival, w in model.pack_triggers[key]:
                 if at < END:
@@ -286,14 +292,28 @@ def report(model, outcome_only=False):
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)
     def run(extra):
-        def replay(frames, hits):
+        def replay(frames, hits, observed=None):
             return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            windows, triggers,
-                            BOSS_HP[stage])
+                            windows, triggers, BOSS_HP[stage], observed)
+        hits = attacks
+        frames = tracks
+        if conditional:
+            from .passive import revised_hits
+            observed = {}
+            replay(opening, [h for h in attacks if h.at < END], observed)
+            hits = [h for h in attacks if h.key not in conditional or h.boss_damage]
+            for key, samples in revised_hits(model, observed):
+                if key not in conditional:
+                    continue
+                unit, cap, area = conditional[key]
+                hits.extend(Attack(at, key, unit*w, cap, area) for at, w in samples if w and at < END)
+            added = {h.at for h in hits} - tracks.keys()
+            if added:
+                frames = tracks | positions(motion, added)
         if outcome_only:
-            return replay(tracks, attacks)["outcome"]
-        result = replay(opening, [h for h in attacks if h.at < END])
-        result["outcome"] = replay(tracks, attacks)["outcome"]
+            return replay(frames, hits)["outcome"]
+        result = replay({at: v for at, v in frames.items() if at <= END}, [h for h in hits if h.at < END])
+        result["outcome"] = replay(frames, hits)["outcome"]
         return result
     if outcome_only:
         return run(0)

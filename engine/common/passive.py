@@ -108,7 +108,7 @@ def storm_hits(starts, attacks, rules, cooldown):
                 yield at, mass * p
 
 
-def storm_bringer(model, t, split, base, end, weight, samples, pack=None):
+def storm_bringer(model, t, split, base, end, weight, samples, pack=None, contacts=None):
     chance, cooldown, targets, basic = model.storm_roll
     from ..data.timeline_rules import SOURCES
     attacks = []
@@ -123,7 +123,11 @@ def storm_bringer(model, t, split, base, end, weight, samples, pack=None):
             for source in ((key, "PINPOINT_PIERCE_ARROW2") if c.skill == rules.PINPOINT else (key,)):
                 at = landed_time(source, c.skill, event, split, end, t.motion)
                 if at is not None:
-                    attacks.append((at, basic if c.basic else targets[key]))
+                    n = basic if c.basic else targets[key]
+                    if contacts is not None and at < split:
+                        name = model.DATA.DPS_ROW_ORDER[0] if c.basic else source
+                        n = contacts.get((at, name), n)
+                    attacks.append((at, n))
     attacks.sort()
     scales, counts = [], {}
     for branch in ("boss", "normal"):
@@ -150,7 +154,7 @@ def orbital_window(at, duration):
     return at >= 1200 and (at - 1200) % 30000 < duration
 
 
-def bat_contacts(model, t, split, end):
+def bat_contacts(model, t, split, end, contacts=None):
     """Time the first bat contact. The ledger includes subsequent bounces."""
     from .impact import cosmic_contact
     chance, basic_targets, cooldown = model.bat_roll
@@ -167,7 +171,10 @@ def bat_contacts(model, t, split, end):
                 at = landed_time(key, c.skill, event, split, end, t.motion)
                 if at is not None:
                     n = basic_targets if c.basic else model.DATA.DAMAGE_SKILLS[key]["targets"]
-                    attacks.append((at, model.fight.cap_targets(n)))
+                    n = model.fight.cap_targets(n)
+                    if contacts is not None and at < split:
+                        n = contacts.get((at, key), n)
+                    attacks.append((at, n))
     attacks.sort()
     result = {}
     for branch in ("boss", "normal"):
@@ -229,3 +236,25 @@ def serpent_windows(clock, level, split, end, duration, boss_factor):
         elif at < stop:
             spans.append((at, stop))
     return tuple(spans)
+
+def revised_hits(model, contacts):
+    """Reprice conditional normal branches using prior replay contact counts."""
+    from .feather import feather
+    t = model.content.timeline
+    split = t.motion.split
+    base = round(model.fight_duration * 1000)
+    end = model.event_info["end_ms"]
+    bats = None
+    for key, (ticks, weights) in model.pack_conditional.items():
+        def weight(at):
+            return weights.get(at, 1.)
+        pack = []
+        if key == "TRIUMPH_FEATHER":
+            feather(model, t, ticks, split, base, end, weight, [], pack, contacts)
+        elif key == "STORM_BRINGER":
+            storm_bringer(model, t, split, base, end, weight, [], pack, contacts)
+        else:
+            if bats is None:
+                bats = bat_contacts(model, t, split, end, contacts)["normal"]
+            pack = [(at, p * weight(at)) for at, p in bats]
+        yield key, pack

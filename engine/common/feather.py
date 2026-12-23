@@ -53,7 +53,7 @@ def rolls(attacks, rules, split):
                 yield at, hits * width, False
 
 
-def feather(model, t, ticks, split, base, end, weight, samples, pack=None):
+def feather(model, t, ticks, split, base, end, weight, samples, pack=None, live=None):
     contacts = [(at, "BAHAMUT") for at in ticks["BAHAMUT"]]
     for c in t.casts:
         key = "BIG_BANG" if c.basic else rules.FEATHER_TRIGGERS.get(c.skill)
@@ -72,6 +72,9 @@ def feather(model, t, ticks, split, base, end, weight, samples, pack=None):
         width = model.enemies_hit("TRIUMPH_FEATHER") if normal else 1
         attacks = [(at, model.enemies_hit(key) if at < split or normal else 1)
                    for at, key in contacts if not normal or not split or at < split]
+        if normal and live is not None:
+            attacks = [(at, live.get((at, key), model.enemies_hit(key)))
+                       for at, key in contacts if at < split]
         weighted = []
         counts[branch] = 0.
         for release, p, volley in rolls(attacks, model.feather_rules, split):

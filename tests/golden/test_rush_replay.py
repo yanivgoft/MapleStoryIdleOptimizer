@@ -136,6 +136,19 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(fastest_clear(list(times), evaluate), "held")
         self.assertEqual(fastest_clear(["weighted", "plain"], lambda p: None), "weighted")
 
+    def test_conditional_procs_without_contacts(self):
+        from engine.common.passive import revised_hits
+        for job in ("bishop", "night_walker", "wind_archer"):
+            module = import_module("engine.classes." + job)
+            model = module.model(dict(module.defaults("Breakthrough"), chapter_stage="20-2",
+                                      level=150, timeline_hold=(), _no_sweet_spot=True))
+            observed = {(at, key): 0 for key, (_, hits) in model.pack_samples.items() for at, _ in hits}
+            self.assertTrue(model.pack_conditional)
+            for key, revised in revised_hits(model, observed):
+                self.assertLess(sum(w for _, w in revised), sum(w for _, w in model.pack_samples[key][1]))
+                # Omen still grants bats independently of attack rolls.
+                self.assertEqual(bool(revised), job == "night_walker")
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

@@ -36,7 +36,7 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
       </table>
     </div>
     <p>One escape fails the run. Totals continue through the scheduled rotation to show potential damage.
-      The comparison keeps casts fixed and adjusts Final Attack and Meteor chances for living targets. Damage beyond remaining HP is excluded.</p>
+      The comparison keeps casts fixed and adjusts supported passive chances for living targets. Damage beyond remaining HP is excluded.</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Normal damage by skill">
       <table><thead><tr><th>Skill</th><th>Targets per impact</th><th>Pack HP removed</th><th>Overkill</th></tr></thead>
         <tbody>{[...data.rows].sort((a, b) => b.hp_fraction - a.hp_fraction).map(row =>
@@ -56,7 +56,7 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
         </table>
       </div>
     </details>
-    <p>Assumes continuous movement toward the leading monster, stepping into the pack for two-sided attacks.
+    <p>Assumes movement between unrestricted casts toward the leading monster, stepping into the pack for two-sided attacks.
       Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
     <p>This estimate is separate from Total DPS and stat pricing. It excludes untimed damage and companion effects without a hit schedule.
       {data.omitted.length > 0 && <> Omitted player rows include {data.omitted.join(", ")}.</>}</p>

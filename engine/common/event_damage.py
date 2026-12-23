@@ -247,6 +247,7 @@ def project(model, inputs):
     if replay:
         model.pack_samples = {}
         model.pack_triggers = {}
+        model.pack_conditional = {}
     probe_rows = {}
     impact_samples = {}
     passives = getattr(model, "timed_passives", {})
@@ -463,6 +464,9 @@ def project(model, inputs):
         if replay and rows[key][1] > 0:
             normal_hits = pack or [(at, w) for at, w in samples if at < split]
             if normal_hits:
+                if key in ("SHADOW_BAT", "BAT_EXPLOSION", "TRIUMPH_FEATHER", "STORM_BRINGER"):
+                    model.pack_conditional[key] = (ticks if key == "TRIUMPH_FEATHER" else None,
+                                                   {at: impact_weight(at) for at, _ in normal_hits})
                 if triggers:
                     model.pack_triggers[key] = triggers
                 model.pack_samples[key] = (a["id"] if a else None, normal_hits)
