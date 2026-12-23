@@ -413,5 +413,79 @@ class RushReplay(unittest.TestCase):
             self.assertAlmostEqual(sum(r["hp_fraction"] for r in replay["rows"]), replay["removed_fraction"])
 
 
+class WaveMemo(unittest.TestCase):
+    """``engine/common/wave_memo.py``: the monster tracks of the replay are remembered across replays without changing a number."""
+
+    @staticmethod
+    def lane(pack_stuns=()):
+        stage = SimpleNamespace(content_type="Breakthrough", chapter=39, stage=2)
+        return estimate(stage, [dict(basic=True, id=134010)], 20000, [("player", 20000, 2000, 1)], list(pack_stuns))
+
+    @staticmethod
+    def original(motion, times):
+        """The rows ``rush_replay.positions`` built before the memo: one ``Motion.position`` per slot."""
+        tracks = {}
+        for at in sorted(set(times) | {SPAWN, END}):
+            tracks[at] = sorted((motion.position(t, at), t.slot) for t in motion.slots if t.born <= at)
+        return tracks
+
+    def setUp(self):
+        from engine.common import wave_memo
+        self.memo = wave_memo
+        self.saved = wave_memo.MAX_STORES, wave_memo.MAX_ROWS
+        wave_memo.clear()
+
+    def tearDown(self):
+        self.memo.MAX_STORES, self.memo.MAX_ROWS = self.saved
+        self.memo.clear()
+
+    def test_rows_are_bit_identical_to_motion_position_cold_and_warm(self):
+        from engine.common.rush_replay import positions
+        times = list(range(0, 21000, 125)) + [19000, 20000, 20001, 12345]
+        for stuns in ((), (("companion", 7004, 4500, 1),), (("companion", 7004, 4500, .5), ("player", 3008, 1500, 1))):
+            motion = self.lane(stuns)
+            self.assertTrue(motion.slots)
+            expected = self.original(motion, times)
+            for _ in range(2):                                                            # cold, then from the memo
+                got = positions(motion, times)
+                self.assertEqual(got, expected)
+                for at, row in expected.items():
+                    self.assertEqual([type(x) for x, _ in got[at]], [type(x) for x, _ in row])
+        self.assertGreater(self.memo.rows(), 0)
+
+    def test_geometry_is_shared_between_motions_with_the_same_waves_and_pack_stops_only(self):
+        from engine.common.rush_replay import positions
+        a, b, c = self.lane(), self.lane(), self.lane((("companion", 7004, 4500, 1),))
+        self.assertIsNot(a, b)
+        positions(a, [1000, 2000])
+        rows = self.memo.rows()
+        positions(b, [1000, 2000])                                                         # the same geometry: nothing new is remembered
+        self.assertEqual(self.memo.rows(), rows)
+        positions(c, [1000, 2000])                                                         # another pack stop: another geometry
+        self.assertGreater(self.memo.rows(), rows)
+        self.assertEqual(len(self.memo._STORES), 2)
+        self.assertEqual(positions(c, [1000, 2000]), self.original(c, [1000, 2000]))
+
+    def test_memory_is_bounded_and_results_stay_exact_after_eviction(self):
+        from engine.common.rush_replay import positions
+        self.memo.MAX_STORES, self.memo.MAX_ROWS = 3, 300
+        times = list(range(0, 20000, 100))
+        motions = [self.lane((("companion", 3000 + 100 * i, 4500, 1),)) for i in range(8)]
+        for motion in motions * 2:
+            self.assertEqual(positions(motion, times), self.original(motion, times))
+            self.assertLessEqual(len(self.memo._STORES), 3)
+            self.assertLessEqual(self.memo.rows(), 300 + len(times) + 2)                    # (the store being filled may overshoot by its own rows; it is evicted by the next lookup)
+
+    def test_concurrent_replays_agree(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from engine.common.rush_replay import positions
+        motion = self.lane((("companion", 7004, 4500, 1),))
+        times = list(range(0, 21000, 50))
+        expected = self.original(motion, times)
+        with ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(lambda _: positions(motion, times), range(16)))
+        self.assertTrue(all(r == expected for r in results))
+
+
 if __name__ == "__main__":
     unittest.main()

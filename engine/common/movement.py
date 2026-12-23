@@ -54,6 +54,12 @@ class Motion:
     rush_ticks: bool = False
 
     @cached_property
+    def track_layout(self):
+        """The distinct waves of the slots and the memo key of their positions (``engine/common/wave_memo.py``): computed once per motion."""
+        from .wave_memo import layout
+        return layout(self)
+
+    @cached_property
     def boss_clock(self):
         from .rush_clock import RushClock
         return RushClock(self.speed, self.stops)

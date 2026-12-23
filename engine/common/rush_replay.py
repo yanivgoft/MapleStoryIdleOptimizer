@@ -40,17 +40,10 @@ def population(motion, stage):
 
 
 def positions(motion, times):
-    """Share tracks between counterfactuals. A faster wave can pass a slower one."""
-    tracks = {}
-    for at in sorted(set(times) | {SPAWN, END}):
-        live = []
-        for target in motion.slots:
-            if target.born > at:
-                continue
-            x = motion.position(target, at)
-            live.append((x, target.slot))
-        tracks[at] = sorted(live)
-    return tracks
+    """Share tracks between counterfactuals. A faster wave can pass a slower one.  The rows are those of ``Motion.position`` per slot, sorted (``wave_memo.tracks`` remembers the wave positions
+    of a geometry across replays: the same numbers, computed once)."""
+    from .wave_memo import tracks
+    return tracks(motion, times, SPAWN, END)
 
 
 def movement_windows(model):
