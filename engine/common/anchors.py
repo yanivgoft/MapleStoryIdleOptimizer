@@ -22,7 +22,7 @@ Only accepted improvements change the plan: the result is never below the plan i
 """
 from . import placement as P, schedule as S
 from .pipeline import _estimate
-from .timeline import ANCHOR_REASON, ANCHOR_EXACT_REASON
+from .timeline import ANCHOR_REASON, ANCHOR_EXACT_REASON, FIELD_REASON
 
 TOP_WINDOWS = 3          # strongest windows tried per cast
 PLATEAU_TOL = 0.03       # a window = the contiguous start cells whose value is within this share of its peak
@@ -37,6 +37,7 @@ MIN_COOLDOWN_MS = 2500   # a skill cast on cooldown more often than this is not 
 MAX_CASTS = 6            # ... nor one with more casts than this in the fight
 SLOTS = (-1, 1, -2, 2)   # the repaired skill's moves, in basic attacks
 REPAIRS = 2              # skills repaired together with one failed move
+FIELD_DELTAS = (300, 600, 900, 1200, 1500)      # the field scan's offsets of a cast time, each earlier and later (the rotation snaps them to its own slots: duplicates are not judged)
 
 
 def windows(V, lo, hi):
@@ -63,20 +64,33 @@ def windows(V, lo, hi):
     return out
 
 
-def candidates(search, skill, j, cast, G):
-    """``[(own gain, cast start ms, label)]`` for cast ``j`` of ``skill`` (a ``schedule.Skill``): the start of every strong window of its own value curve and, in a wide one, its middle; the own gain is the
-    objective gain the cast's own hits promise there over where they are now (``MIN_DELTA`` and up)."""
+def candidates(search, skill, j, cast, G, chain=False):
+    """``[(own gain, cast start ms, label, chain)]`` for cast ``j`` of ``skill`` (a ``schedule.Skill``): the start of every strong window of its own value curve and, in a wide one, its middle; the own gain is the
+    objective gain the cast's own hits promise there over where they are now (``MIN_DELTA`` and up).  ``chain`` (the second sweep) adds the moves PAST the cooldown limit of the next cast - it is pushed by the
+    cooldown - and the start that puts the next cast at the start / in the middle of ITS strongest window (flagged ``chain`` in the last element)."""
     V = skill.value(search, j, G)
     casts = search.casts_of[skill.id]
     lo = (casts[j - 1].start + skill.cd) // P.GRID_MS if j else 0
-    hi = ((casts[j + 1].start - skill.cd) // P.GRID_MS if j + 1 < len(casts) else (search.end - 500 - skill.lead) // P.GRID_MS)
+    end = (search.end - 500 - skill.lead) // P.GRID_MS
+    hi = hi0 = ((casts[j + 1].start - skill.cd) // P.GRID_MS if j + 1 < len(casts) else end)
     cell = min(len(V) - 1, cast.start // P.GRID_MS)
     here = V[cell]
+    if chain and j + 1 < len(casts):
+        # THE CHAIN (2026-12-23): a cast moved past ``hi`` pushes the later casts of its skill by the cooldown - Meteor Shower's first cast in the first Blaze stun (6 s) puts the second at 39.1 s, inside the last
+        # Blaze stun.  Beyond ``hi`` the curve is the gain of the whole chain (``_Search.gain`` of the rigid push), the later casts' hits included.
+        V = list(V)
+        for g in range(hi + 1, min(end, len(V) - 1) + 1):
+            starts = [x.start for x in casts]
+            starts[j] = g * P.GRID_MS
+            for k in range(j + 1, len(starts)):
+                starts[k] = max(starts[k], starts[k - 1] + skill.cd)
+            V[g] = here + search.gain({skill.id: starts})
+        hi = min(end, len(V) - 1)
     out = []
     for peak, a, b in windows(V, lo, hi):
         if peak - here < MIN_DELTA:
             if a <= cell <= b and (b - a) * P.GRID_MS >= 4 * P.GRID_MS and min(cell - a, b - cell) * P.GRID_MS < RECENTER_MS and abs((a + b) // 2 * P.GRID_MS - cast.start) >= MIN_MOVE_MS:
-                out.append((0.0, ((a + b) // 2) * P.GRID_MS, "its hits in the middle of its window"))          # (on the plateau, but at its edge: a jitter of a tenth of a second loses a hit)
+                out.append((0.0, ((a + b) // 2) * P.GRID_MS, "its hits in the middle of its window", False))          # (on the plateau, but at its edge: a jitter of a tenth of a second loses a hit)
             continue
         picks = [(a + max(1, MARGIN_MS // P.GRID_MS), "its first hit at the start of its strongest window")]
         if (b - a) * P.GRID_MS >= 3 * MARGIN_MS + 2 * P.GRID_MS:
@@ -84,7 +98,32 @@ def candidates(search, skill, j, cast, G):
         for g, label in picks:
             at = g * P.GRID_MS
             if abs(at - cast.start) >= MIN_MOVE_MS and at + skill.lead < search.end - P.GRID_MS * 5 and V[g] - here >= MIN_DELTA / 2:
-                out.append((V[g] - here, at, label))
+                out.append((V[g] - here, at, label, g > hi0))
+    # BACK-PROPAGATION along the cooldown chain: the cast after this one at the start of ITS strongest window sets this cast ``cooldown`` earlier (Meteor Shower's second cast at 39.0 s in the last Blaze stun asks
+    # for the first at 6.0 s, in the first one): the plateau of this cast's own chain curve starts later (6.8 s) and puts the second one off its window
+    if chain and j + 1 < len(casts):
+        nxt = skill.value(search, j + 1, G)
+        later = casts[j + 1]
+        there = nxt[min(len(nxt) - 1, later.start // P.GRID_MS)]
+        for peak, a, b in windows(nxt, 0, min(end, len(nxt) - 1)):
+            if peak - there < MIN_DELTA:
+                continue
+            picks = [(a + max(1, MARGIN_MS // P.GRID_MS), "its next cast at the start of its strongest window")]
+            if (b - a) * P.GRID_MS >= 3 * MARGIN_MS + 2 * P.GRID_MS:
+                picks.insert(0, ((a + b) // 2, "its next cast in the middle of its strongest window"))
+            for g, label in picks:
+                at_next = g * P.GRID_MS
+                at = at_next - skill.cd
+                if at // P.GRID_MS < lo or at < 1 or abs(at - cast.start) < MIN_MOVE_MS or at + skill.lead >= search.end - P.GRID_MS * 5:
+                    continue
+                starts = [x.start for x in casts]
+                starts[j] = at
+                starts[j + 1] = max(at_next, at + skill.cd)
+                for k in range(j + 2, len(starts)):
+                    starts[k] = max(starts[k], starts[k - 1] + skill.cd)
+                gain = search.gain({skill.id: starts})
+                if gain >= MIN_DELTA:
+                    out.append((gain, at, label, True))
     return out
 
 
@@ -92,7 +131,7 @@ def _sig(casts, end):
     return tuple((c.skill, c.start) for c in casts if c.start < end)
 
 
-def _jobs(search, tried, fails=None, recenter=False):
+def _jobs(search, tried, fails=None, recenter=False, chain=False):
     """Every (own gain, skill id, cast number, anchor ms, label) worth a full-model build, largest promised gain first, then the recentering moves (gain 0).  Stunning skills are not moved by their own hits (their value is the stun they land,
     which only the full model sees; the stun alignment placed them); a skill cast on cooldown is not anchored."""
     G = search.end // P.GRID_MS + 2
@@ -100,48 +139,101 @@ def _jobs(search, tried, fails=None, recenter=False):
     jobs = []
     for a in P.placeable(search.t):
         casts = search.casts_of.get(a["id"], ())
-        if a["id"] in stun or a["id"] not in search.owned or a["cd"] < MIN_COOLDOWN_MS or not 0 < len(casts) <= MAX_CASTS:
+        if a["id"] in stun or a["id"] in P.FROZEN or a["id"] not in search.owned or a["cd"] < MIN_COOLDOWN_MS or not 0 < len(casts) <= MAX_CASTS:
             continue
         skill = S.Skill(search, a)
         for j, cast in enumerate(casts):
             if j >= len(search.owned[a["id"]]):
                 continue
-            for gain, at, label in candidates(search, skill, j, cast, G):
+            for gain, at, label, is_chain in candidates(search, skill, j, cast, G, chain):
                 if (a["id"], j, at) not in tried and (gain == 0.0) == recenter:
-                    jobs.append((gain, a["id"], j, at, label))
+                    jobs.append((gain, a["id"], j, at, label, is_chain))
     fails = fails or {}
     # a skill whose anchors keep failing is one whose own hits do not tell its value (a damage-over-time skill cut off by the fight's end, a poison stack the next skill needs ...): its promise counts for less
     jobs.sort(key=lambda x: (-round(x[0] / (1 + fails.get(x[1], 0)), 6), x[1], x[2], x[3]))
     return jobs                      # (the recentering moves all promise 0: skill, cast order)
 
 
-def sweep(run, ref, entries, base, best, trace=None, builds=None):
+def sweep(run, ref, entries, base, best, trace=None, builds=None, pinned=False):
     """The anchoring sweep from the plan ``entries`` (evaluated model ``base``, objective ``best``): returns ``(entries, model, objective)``, never below the plan it starts from.  Coordinate descent: the
     candidate (skill, cast, anchor) with the largest promised gain is judged first by the full model; the first that raises the objective is adopted and the candidates are read again from the new plan; the
-    sweep ends when none does or the builds are spent."""
+    sweep ends when none does or the builds are spent.  ``pinned`` = the CLOSING sweep (2026-12-23, ``placement._pinned``; the first sweep is unchanged): every move holds the other casts where they are (``_Search.moved``), the
+    candidates include the moves along the cooldown chain, and the field scan closes it."""
     state = [entries, base, best]
     start = tuple(state)
-    budget = [P.ANCHOR_BUILDS if builds is None else builds]
-    reserve = min(budget[0], P.RECENTER_BUILDS)
+    budget = [(P.PIN_BUILDS if pinned else P.ANCHOR_BUILDS) if builds is None else builds]
+    reserve = 0 if pinned else min(budget[0], P.RECENTER_BUILDS)
     tried = set()
     fails = {}
-    for recenter in (False, True):                  # the moves that promise a gain first, the recentering moves with the builds they have reserved
+    for recenter in ((False,) if pinned else (False, True)):                  # the moves that promise a gain first, the recentering moves with the builds they have reserved
         while budget[0] > (0 if recenter else reserve):
             search = P.search_of(state[1], ref)
-            jobs = _jobs(search, tried, fails, recenter)
+            jobs = _jobs(search, tried, fails, recenter, pinned)
             if not jobs:
                 break
-            gain, skill_id, j, at, label = jobs[0]
+            gain, skill_id, j, at, label, is_chain = jobs[0]
             tried.add((skill_id, j, at))
             spent = budget[0]
-            if not _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget, trace):
+            if not _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget, trace, pinned, is_chain):
                 fails[skill_id] = fails.get(skill_id, 0) + spent - budget[0]
-    return tuple(state) if state[2] >= start[2] else start        # (a recentering that cost a hair is only kept with the gains that paid for it)
+    got = tuple(state) if state[2] >= start[2] else start        # (a recentering that cost a hair is only kept with the gains that paid for it)
+    return field_scan(run, ref, got, trace) if pinned else got
 
 
-def _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget, trace):
+def field_skills(model):
+    """The skills whose casts make a row that only a full build sees: ``{row: skill ids}`` of the class's ``FIELD_ROWS`` that this model has (``event_info["expected_rows"]``: no scored impacts, so no value curve)."""
+    rows = getattr(model, "FIELD_ROWS", {})
+    present = set(model.event_info.get("expected_rows", ())) if getattr(model, "event_info", None) else set()
+    return {row: ids for row, ids in rows.items() if row in present}
+
+
+def field_scan(run, ref, state, trace=None, builds=None):
+    """The FIELD SCAN (2026-12-23): a row the probe cannot see - FP Mage's Mist Eruption fires 19.8 s after a Poison Mist / Flame Haze cast at the monsters (and the boss) standing in its field then, so the cast
+    time that is worth most is a knife edge against the boss's walk and its stun windows - has no value on the curves.  Every cast of the skills behind such a row is moved ``FIELD_DELTAS`` earlier and later (the
+    PINNED move: every other cast stays where it is), each move alone and pinned, the ones that give another rotation are judged by the FULL model, smallest offset first, at most ``FIELD_BUILDS`` builds; the best that raises the objective is
+    adopted.  Returns ``(entries, model, objective)``, never below the plan it was given."""
+    entries, base, best = state
+    sources = {skill for ids in field_skills(base).values() for skill in ids} - set(P.FROZEN)
+    if not sources:
+        return state
+    budget = P.FIELD_BUILDS if builds is None else builds
+    search = P.search_of(base, ref)
+    current = _sig(search.t.casts, search.end)
+    seen = {current}
+    names = search.curves.probe["names"]
+    jobs = []
+    for skill in sorted(sources):
+        for j, cast in enumerate(search.casts_of.get(skill, ())):
+            for delta in FIELD_DELTAS:
+                for sign in (-1, 1):
+                    floor = cast.start + sign * delta
+                    if 1 <= floor < search.end - P.GRID_MS:
+                        jobs.append((delta, skill, j, floor))
+    jobs.sort()
+    winner = None
+    for delta, skill, j, floor in jobs:
+        if budget <= 0:
+            break
+        entry = (skill, j, floor, FIELD_REASON)
+        for plan in ((P.merge(entries, entry), search.moved(entries, entry, "anchors")) if P.pins_on("anchors") else (P.merge(entries, entry),)):
+            sig = _sig(search.casts_under(plan), search.end)
+            if sig in seen or budget <= 0:
+                continue
+            seen.add(sig)
+            budget -= 1
+            model = run(plan)
+            score = P.objective(model, ref)
+            if trace is not None:
+                trace.append(((f"field scan {names.get(skill, skill)} cast {j + 1} {floor - search.casts_of[skill][j].start:+d} ms",), 0.0, score / best - 1, P.branch_change(model, base)))
+            if score > best * (1 + P.MIN_GAIN) and (winner is None or score > winner[2]):
+                winner = (plan, model, score)
+    return winner if winner is not None else state
+
+
+def _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget, trace, pinned=False, is_chain=False):
     """Cast ``j`` of ``skill_id`` anchored at ``at`` (a plain floor, then a waited-for one when the rotation lands the first late), then the cascade repairs of the move: the first plan that raises the
-    objective is adopted (``state`` = [entries, model, objective])."""
+    objective is adopted (``state`` = [entries, model, objective]).  The SECOND sweep (``pinned``) judges the PINNED move - every other cast stays where it is, the slot the move frees takes a basic attack - and,
+    for a move along the cooldown chain, the move alone as well; the better of the two forms that raises the objective is adopted."""
     entries, base, best = state
     current = _sig(search.t.casts, search.end)
     name = search.curves.probe["names"].get(skill_id, skill_id)
@@ -154,26 +246,49 @@ def _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget,
         if trace is not None:
             trace.append(((text,), est, score / best - 1, P.branch_change(model, base)))
         if score > best * (1 + P.MIN_GAIN) or (gain == 0.0 and score >= best * (1 - RECENTER_TOL) and _sig(model.content.timeline.casts, search.end) != current):
-            state[:] = [plan, model, score]
-            return True
-        return False
+            return plan, model, score
+        return None
 
     plain_lands = None
     for reason in (ANCHOR_REASON, ANCHOR_EXACT_REASON):
         if budget[0] <= 0:
             return False
-        trial = P.merge(entries, (skill_id, j, at, reason))
+        entry = (skill_id, j, at, reason)
+        trial = P.merge(entries, entry)
         moved = search.casts_under(trial)
-        sig = _sig(moved, search.end)
         landed = [c.start for c in moved if c.skill == skill_id and c.start < search.end]
         lands = landed[j] if j < len(landed) else None
         if reason == ANCHOR_REASON:
             plain_lands = lands
-        if sig in seen or (reason == ANCHOR_EXACT_REASON and plain_lands is not None and abs(plain_lands - at) <= EXACT_MS):
-            continue                        # (the same rotation as one already judged; or the plain floor already lands it)
-        seen.add(sig)
-        if judge(trial, f"anchor {name} cast {j + 1}: {label}", gain):
+        if reason == ANCHOR_EXACT_REASON and plain_lands is not None and abs(plain_lands - at) <= EXACT_MS:
+            continue                        # (the plain floor already lands it)
+        if pinned:
+            forms = [(search.moved(entries, entry, "anchors"), f"anchor {name} cast {j + 1}, others pinned: {label}")]
+            if is_chain:
+                forms.append((trial, f"anchor {name} cast {j + 1}: {label}"))
+        else:
+            sig = _sig(moved, search.end)
+            if sig in seen:
+                continue                    # (the same rotation as one already judged)
+            seen.add(sig)
+            forms = [(trial, f"anchor {name} cast {j + 1}: {label}")]
+        winners = []
+        for plan, text in forms:
+            if budget[0] <= 0:
+                break
+            if pinned:
+                psig = _sig(search.casts_under(plan), search.end)
+                if psig in seen:
+                    continue                # (the same rotation as one already judged)
+                seen.add(psig)
+            got = judge(plan, text, gain)
+            if got:
+                winners.append(got)
+        if winners:
+            state[:] = list(max(winners, key=lambda w: w[2]))
             return True
+        if pinned:
+            continue
         # cascade repair: the move shifted other skills' hits - the worst-hit ones a slot or two earlier / later together with it, the pair judged
         for est, pair, why in _anchor_repairs(search, entries, skill_id, moved, trial):
             psig = _sig(search.casts_under(pair), search.end)
@@ -182,7 +297,9 @@ def _judge_anchor(run, ref, state, search, skill_id, j, at, label, gain, budget,
             if psig in seen:
                 continue
             seen.add(psig)
-            if judge(pair, f"anchor {name} cast {j + 1} + {why}", est):
+            got = judge(pair, f"anchor {name} cast {j + 1} + {why}", est)
+            if got:
+                state[:] = list(got)
                 return True
     return False
 

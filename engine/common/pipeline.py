@@ -305,7 +305,7 @@ def local_moves(search, entries, tried):
     seen = {current}
     found = []
     for a in t.actions:
-        if a["basic"] or not a["cd"]:
+        if a["basic"] or not a["cd"] or a["id"] in P.FROZEN:
             continue
         casts = [c for c in t.casts if c.skill == a["id"] and c.start < search.end]
         for j, c in enumerate(casts):
@@ -416,6 +416,8 @@ def margin_moves(search, entries):
     t, c = search.t, search.curves
     out = []
     for a in P.placeable(t):
+        if a["id"] in P.FROZEN:
+            continue
         owned = search.owned.get(a["id"], ())
         casts = [x for x in t.casts if x.skill == a["id"] and x.start < search.end]
         for j, cast in enumerate(casts):

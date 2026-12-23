@@ -148,6 +148,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         if time >= end:
             break
         wake = min(end, check, ice_tick, pulse)
+        deferred = None
         for row in actions:
             group = row.get("group", row["id"])
             at = ready.get(group, 0)
@@ -165,9 +166,13 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                     waits = isinstance(floors[done], Strict)
             if time < at:
                 wake = min(wake, at)
-                if waits and at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0):
-                    time = wake                  # a replayed cast time: wait for it instead of starting a basic attack that would run past it
-                    break
+                if waits:
+                    if isinstance(floors[done], Pin):
+                        deferred = at if deferred is None else min(deferred, at)       # a pinned cast (``Pin``): only a BASIC attack that would run PAST it waits (one that ends exactly at it fits), a lower-priority skill that is ready now still casts
+                        continue
+                    if at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0):
+                        time = wake              # a replayed cast time: wait for it instead of starting a basic attack that would run past it
+                        break
                 continue
             if "gate" in row and not gate.allows(row, time):
                 continue
@@ -181,6 +186,13 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
                 continue
+            if deferred is not None and not row["cd"]:
+                # a pinned cast (``Pin``) is due within the length of this basic attack: wait for it if the basic would run PAST it (one that ends exactly at it fits); the length is the one the cast below computes
+                after = min(capacity, mp - cost + (eater * capacity if eater and row.get("attack") else 0)) if capacity else 0
+                pace = 100 * (actions_per_second(speed, agile[1]) - 1) if agile and (not capacity or 100 * after >= agile[0] * capacity) else speed
+                if deferred - time < max(1, int(row["duration"] / (1 + speed_at(pace, windows.values(), time) / 100) + .5)):
+                    time = wake
+                    break
             if capacity:
                 mp -= cost
                 if eater and row.get("attack"):
@@ -399,18 +411,27 @@ class Strict(int):
     took the gap and every later cast, the boss's first stun with them, moved half a second: -39 % of the boss branch)."""
 
 
+class Pin(Strict):
+    """A floor that holds a cast where the plan has it while ANOTHER skill is moved (``placement.pinned``, owner 2026-12-23: 'moving Meteor could just put a basic attack in that slot').  Like ``Strict`` it is
+    waited for instead of starting a basic attack that would run past it, but it never blocks a lower-priority skill that is ready now: the pin of a high-priority skill whose cast came later than a lower-priority
+    one's in the plan (Magic Guard at 0.74 s, Infinity at 0.37 s) must not delay that one."""
+
+
+PIN_REASON = "kept at its time while another skill moves"
+PIN_TAG = "pin"                  # 5th element of an entry: a Pin floor that keeps the entry's own reason (a held cast keeps the text of why it was held)
+FIELD_REASON = "its field fires where the monsters and the boss stand"       # the field scan (engine/common/anchors.py): a plain floor
 STRICT_REASON = "replay exact"
 MARGIN_REASON = "keeps its hits clear of a window edge"         # the margin moves of the placement pipeline (engine/common/pipeline.py): a floor that is waited for too, so that a cast can start a fraction of a basic attack earlier
 ANCHOR_REASON = "its first hit lands at the start of its strongest window"             # the anchoring sweep (engine/common/anchors.py): a plain floor ...
 ANCHOR_EXACT_REASON = "its hits land inside its strongest window"                         # ... and a floor that is waited for
-STRICT_REASONS = (STRICT_REASON, MARGIN_REASON, ANCHOR_EXACT_REASON)
+STRICT_REASONS = (STRICT_REASON, MARGIN_REASON, ANCHOR_EXACT_REASON, PIN_REASON)
 
 
 def hold_floors(actions, entries, boss_ms=0):
     """``{cooldown group: (earliest start of its 1st, 2nd, ... cast)}`` from the internal input ``timeline_hold`` (engine/common/placement.py): a tuple of ``(skill id, cast number, earliest
     start ms[, reason])`` entries; a bare skill id (the first, boss-arrival-only placement) means 'the first cast waits for the boss'.  A missing cast number has no floor."""
     group_of = {a["id"]: a.get("group", a["id"]) for a in actions}
-    floors, strict = {}, set()
+    floors, strict, pins = {}, set(), set()
     for entry in entries or ():
         if isinstance(entry, (tuple, list)) and entry and entry[0] == ORDER:
             continue
@@ -419,12 +440,17 @@ def hold_floors(actions, entries, boss_ms=0):
             continue
         row = floors.setdefault(group_of[skill], {})
         if int(at) >= row.get(number, 0):
-            if isinstance(entry, (tuple, list)) and len(entry) > 3 and entry[3] in STRICT_REASONS:
+            if isinstance(entry, (tuple, list)) and len(entry) > 4 and entry[4] == PIN_TAG:
                 strict.add((group_of[skill], number))
+                pins.add((group_of[skill], number))
+            elif isinstance(entry, (tuple, list)) and len(entry) > 3 and entry[3] in STRICT_REASONS:
+                strict.add((group_of[skill], number))
+                (pins.add if entry[3] == PIN_REASON else pins.discard)((group_of[skill], number))
             else:
                 strict.discard((group_of[skill], number))
+                pins.discard((group_of[skill], number))
         row[number] = max(row.get(number, 0), int(at))
-    return {group: tuple(Strict(row.get(i, 0)) if (group, i) in strict else row.get(i, 0) for i in range(max(row) + 1)) for group, row in floors.items()}
+    return {group: tuple((Pin if (group, i) in pins else Strict)(row.get(i, 0)) if (group, i) in strict else row.get(i, 0) for i in range(max(row) + 1)) for group, row in floors.items()}
 
 
 class Timeline:

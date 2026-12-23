@@ -45,6 +45,15 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
 7. AFTER THE SEARCH (``choose_hold``, 2026-12-23): ``_chip`` climbs the plan briefly under the other potion rotations that can differ (the potion a caller hands over is only the search's seed), and ``_summon_pass`` judges
    the companion's candidate summon moments - and, for a companion that changes the leader's rotation, one cast moved to the summon - by full builds with ``objective`` (the companion model's own score is closed form and
    cannot see the leader's support effects).  Both are bounded, memoised with the plan and never below the plan they start from.
+8. PINNED MOVES, CHAINS, FIELD SKILLS (2026-12-23, ``_pinned`` = the LAST stage of ``choose_hold``; owner: 'each skill is placed individually: moving Meteor puts a basic attack in that slot'): a move of one skill that
+   leaves every other cast to the greedy rotation frees a slot that the NEXT READY skill takes (the opening Poison Mist slid from 3.1 s to 2.3 s when only Meteor's floor moved; the boss-phase Mist Eruption fell
+   by 57 %).  ``_Search.moved`` is the move with every other non-basic cast HELD at its start (``timeline.Pin``: waited for only by a basic attack that would run past it, never blocking a skill that is ready now).
+   ``_pinned`` runs the anchoring sweep once more from the plan that is final after the chip search and the summon pass (``anchors.sweep(pinned=True)``, at the potion chosen again for that plan): every move of
+   it is the pinned form, it also moves a cast past the cooldown limit of its neighbour (the later casts are pushed by the cooldown: Meteor #2 at 39.0 s in the last Blaze stun asks for #1 at 6.0 s in the
+   first one) and a FIELD SCAN closes it (``anchors.field_scan``: the casts of the skills behind a row only a full build sees - ``FIELD_ROWS``, Mist Eruption <- Poison Mist, Flame Haze - in steps of 0.3 s, judged by
+   full builds); a duration skill's coverage of its lifetime is already on the value curve (its DoT ticks belong to its cast).  Why last and not inside ``_choose``: a pin is potion dependent (a pin that holds nothing at
+   one potion can hold a cast at the potion that is chosen again) and a plan that is better at the seed potion can end below another one after the chip search; as the last stage it only ADDS to the plan the search
+   already returned - accepted only when the plan scores higher with the potion chosen again for it, so the result is never below the plan before it (``PINS`` = False reproduces it exactly).
 
 The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
@@ -53,7 +62,7 @@ from bisect import bisect_right
 from contextlib import contextmanager
 
 from .memokey import builder_id, inputs_json
-from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, hold_floors, rotate_with_potion, order_of, apply_order, movable
+from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, PIN_REASON, PIN_TAG, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
 
@@ -86,6 +95,13 @@ CLOSING_SUMMON_BUILDS = 6
 POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
 FINAL_POLISH_BUILDS = 6
 RECENTER_BUILDS = 8      # ... of which this many are kept for the recentering moves (a cast on its plateau's edge moved to the middle)
+CLEAR_RULE = True        # Breakthrough chapter >= 20 ends in ``rush_replay.choose_clear`` (the Codex replay rule); False = the weighted winner stays (measurement only)
+PIN_BUILDS = 36          # full-model evaluations of the second, pinned anchoring sweep (``anchors.sweep(pinned=True)``)
+PIN_ROUNDS = 1           # rounds of the closing stage (``_pinned``): a round = the pinned sweep (+ field scan); with more than one, ``PIN_POLISH_BUILDS`` polish builds sit between two rounds.  2 measured: owner +0.52 % more, classes +0.13 %, +35 % builds, but a sharper plan (KNOWN_GAPS "Pinned moves")
+PIN_POLISH_BUILDS = 12   # ... full-model evaluations of the polish between two rounds (the pipeline's local moves, as after the Old Music Box / companion passes)
+FIELD_BUILDS = 16        # full-model evaluations of the field scan (``anchors.field_scan``): the cast times of the skills behind a row that only a full build sees (Mist Eruption)
+FROZEN = frozenset()     # skill ids the polish, the sweep and the field scan do not move (measurement of a fixed shape, e.g. the owner's Meteor casts; never set in production)
+PINS = True              # the closing pinned sweep (``_pinned``): its single-skill moves hold every other non-basic cast at its start (``_Search.moved``, timeline.Pin): the freed slot takes a basic attack; False = no such stage
 SUMMON_PASS = True       # the full-model summon pass after the plan (``_summon_pass``); False = off
 SUMMON_BUILDS = 6        # full-model evaluations of the candidate summon moments of one plan
 SUMMON_ALL = False      # measurement: also judge single-branch contents with a companion that keeps the leader's rotation (skipped: the closed-form choice is the objective there)
@@ -96,7 +112,7 @@ CHIP_ALTERNATIVES = 2    # other potion rotations a plan is tried under
 ANCHOR_BUILDS = 36       # full-model evaluations of the anchoring sweep (engine/common/anchors.py): ~6 skills x ~3 windows x 2 casts
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
 PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
-MAX_EVALUATIONS = 2 + CLOSING_SUMMON_BUILDS + 2 * (SUMMON_RECHECKS + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + ANCHOR_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
+MAX_EVALUATIONS = PIN_ROUNDS * (PIN_BUILDS + FIELD_BUILDS + PIN_POLISH_BUILDS) + 2 + CLOSING_SUMMON_BUILDS + 2 * (SUMMON_RECHECKS + SUPPORT_BUILDS + MUSIC_BUILDS + MUSIC_SUMMON_BUILDS) + MAX_BUILDS + 2 * STUN_BUILDS + STUN_PATH_BUILDS + SEED_BUILDS + SCHED_BUILDS + 2 * PIPELINE_BUILDS + FINAL_POLISH_BUILDS + ANCHOR_BUILDS + 1     # the most full-model builds one ``_choose`` makes outside PvP (the plain rotation, the climbs, the stun tries, the seed, the scheduler, the pipeline from the plain rotation and from the stun plan, both candidates through the Old Music Box and companion passes, the closing polish)
 NOT_PLACED = ("Chapter Hunt",)           # continuous content: no timeline
 NO_WAITING = ("PvP",)                    # a duel: nobody waits (the opponent acts, the duel can end early) - only the ORDER of the casts is searched there
 ORDER_BUILDS = 40                        # full-model evaluations of the cast-order search (swap / move-to-front local search)
@@ -148,7 +164,7 @@ def variant(name):
 
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -165,13 +181,14 @@ def choose_hold(build, inputs):
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
         initial = _choose(build, inputs)
-        final = _summon_pass(build, inputs, _chip(build, inputs, initial))
-        if (initial != final and inputs.get("content_type") == "Breakthrough"
+        settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
+        final = _pinned(build, inputs, settled)
+        if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
                 and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
             # Potion and summon refinement score weighted DPS. Restore the
             # earlier finalist if its lane replay strictly improves the result.
             from .rush_replay import choose_clear
-            final = choose_clear(build, inputs, [final, initial])
+            final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
         _CACHE[key] = final
     return _CACHE[key]
 
@@ -211,6 +228,56 @@ def _chip(build, inputs, entries):
                 best, winner = got, plan
     STATS["chips"] += winner != entries
     return winner
+
+
+def _pinned(build, inputs, entries):
+    """The CLOSING PINNED SWEEP (owner, 2026-12-23: 'each skill is placed individually: moving Meteor puts a basic attack in that slot'): the anchoring sweep once more from the plan that is final after the chip search
+    and the summon pass, every move of it in its pinned form (``_Search.moved``: every other non-basic cast held where it is, ``timeline.Pin``), the moves along the cooldown chain of a skill (Meteor #2 in the last
+    Blaze boss stun asks for #1 in the first pack stun) and the field scan (the cast times of the skills behind a row only a full build sees: Mist Eruption <- Poison Mist, Flame Haze).  It runs at the potion chosen
+    again for the incoming plan against ONE reference (the plain rotation at the caller's seed, like ``_chip``), at most ``PIN_BUILDS`` + ``FIELD_BUILDS`` builds, and its result replaces the plan only when it scores higher
+    with the potion chosen again for IT (a pin is potion dependent): never below the plan it starts from, the stages before it are unchanged (``PINS`` = False).  Skipped like the sweep it repeats (no timeline,
+    duel, Chapter Hunt, Average mode, Sensitivity blocks that carry their own plan, a variant without the anchoring sweep)."""
+    if (not PINS or not ANCHORS or not FINAL_POLISH or inputs.get("_sens") or "timeline_hold" in inputs
+            or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode"))):
+        return entries
+    from . import anchors, potion
+    entries = tuple(entries)
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=entries))
+    memo = {}
+
+    def run(plan):
+        if plan not in memo:
+            STATS["builds"] += 1
+            memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+        return memo[plan]
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    STATS["builds"] += 1
+    base = run(entries)
+    if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
+        return entries
+    ref = branch_totals(plain)
+    from . import pipeline
+    state = (entries, base, objective(base, ref))
+    for number in range(max(1, PIN_ROUNDS)):
+        before = state
+        state = anchors.sweep(run, ref, *state, None, pinned=True)
+        if number + 1 < PIN_ROUNDS and PIN_POLISH_BUILDS:
+            state = pipeline.polish(run, ref, *state, None, builds=PIN_POLISH_BUILDS)         # (a polish move opens moves for the next sweep: traced at Breakthrough 38-13, +0.5 % then +0.8 %)
+        if state[2] <= before[2] * (1 + MIN_GAIN):
+            state = before
+            break
+    plan = state[0]
+    if plan == entries:
+        return entries
+
+    def score(candidate):
+        STATS["builds"] += 1
+        d = dict(inputs, timeline_hold=candidate)
+        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
+    if score(plan) > score(entries) * (1 + MIN_GAIN):
+        STATS["pinned"] += 1
+        return plan
+    return entries
 
 
 def _summon_pass(build, inputs, entries):
@@ -528,6 +595,34 @@ class _Search:
         actions = apply_order(t.actions, order_of(entries))
         return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
 
+    def moved(self, entries, entry, who="", keep=()):
+        """``entries`` with the single-skill move ``entry`` = ``(skill, cast number, floor, reason)`` - and every OTHER non-basic cast of this plan held at the start it has now (``timeline.PIN_REASON``).  The
+        owner's model (2026-12-23): 'each skill is placed individually; moving Meteor just puts a basic attack in that slot'.  Without the pins a move frees a slot that the next READY skill takes
+        (the opening Poison Mist slid from 3.1 s to 2.3 s when only Meteor's floor was moved, and Mist Eruption fell by 57 %); the move changes that one skill, the rest of the rotation stays where
+        it is and only what a pin cannot hold (a cooldown chain, an MP / potion moment, an animation lock) moves.  A pin is waited for only by a basic attack that would run past it and never blocks a
+        skill that is ready now (``timeline.Pin``).  Casts at 0 and the cast being moved get no pin (nor do the ``keep`` casts, ``(skill, cast number)`` pairs: the moves already in ``entries``); an entry of the plan for a pinned cast is replaced by its pin."""
+        if not pins_on(who):
+            return merge(entries, entry)
+        t, end = self.t, self.end
+        group_of = {a["id"]: a.get("group", a["id"]) for a in t.actions}
+        seen, per_skill, pins = {}, {}, {}
+        skill, number = entry[0], entry[1]
+        for c in sorted(t.casts, key=lambda c: c.start):
+            if c.basic or c.skill not in group_of or c.start >= end:
+                continue
+            g = group_of[c.skill]
+            n = seen.get(g, 0)
+            seen[g] = n + 1
+            j = per_skill.get(c.skill, 0)
+            per_skill[c.skill] = j + 1
+            if (c.skill, j) == (skill, number) or (c.skill, j) in keep or c.start <= 0:
+                continue
+            pins[(c.skill, n)] = (c.skill, n, int(c.start), PIN_REASON, PIN_TAG)
+        old = {(e[0], e[1]): e for e in entries if len(e) > 3 and isinstance(e[0], int)}
+        pins = {k: (v[0], v[1], v[2], old[k][3], PIN_TAG) if k in old and old[k][3] != PIN_REASON else v for k, v in pins.items()}      # (a held cast keeps the reason it was held for)
+        kept = tuple(e for e in entries if not (len(e) > 1 and (e[0], e[1]) in pins) and (e[0], e[1]) != (skill, number))
+        return kept + tuple(pins.values()) + (entry,)
+
     def rotation(self, entries, casts=None):
         """The exact rotation under ``entries`` (cheap: nothing is scored) as {skill: starts of its casts before the fight's end}."""
         casts = self.casts_under(entries) if casts is None else casts
@@ -799,6 +894,11 @@ def search_of(base, ref):
     return search
 
 
+def pins_on(who):
+    """Whether the stage ``who`` (the closing sweep and its field scan, "anchors") tries the pinned form of its moves (``PINS`` True, or a collection naming the stages: measurement).  The polish stays unpinned: a polish with pins found worse local optima."""
+    return bool(PINS) and (not isinstance(PINS, (set, frozenset, tuple)) or who in PINS)
+
+
 def merge(entries, entry):
     """``entries`` with ``entry`` replacing any entry of the same (skill, cast)."""
     return tuple(e for e in entries if (e[0], e[1]) != (entry[0], entry[1])) + (entry,)
@@ -1062,7 +1162,7 @@ def _choose(build, inputs, trace=None):
                 and base.art_pre.music_box.starts and base.art_pre.music_box.bonus):
             from .music_placement import refine_summon
             entries = refine_summon(run, ref, tuple(entries), trace, closing=True)
-    if (VARIANT == DEFAULT_VARIANT and inputs.get("content_type") == "Breakthrough"
+    if (CLEAR_RULE and VARIANT == DEFAULT_VARIANT and inputs.get("content_type") == "Breakthrough"
             and not inputs.get("_sens") and not inputs.get("_probe")
             and getattr(base.content, "chapter", 0) and base.content.chapter >= 20):
         from .rush_replay import choose_clear, compact_opener, opener_with_holds
@@ -1168,6 +1268,8 @@ def describe(model, entries):
         if not isinstance(entry, (tuple, list)) or len(entry) < 4:
             continue
         skill, number, floor, reason = entry[:4]
+        if reason == PIN_REASON:
+            continue                                         # (a pin only keeps a cast where it is while another skill moves: the move is the note)
         casts = [c for c in t.casts if c.skill == skill and c.start < info["end_ms"]]
         if number >= len(casts):
             continue

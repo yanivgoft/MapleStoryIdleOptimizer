@@ -46,6 +46,8 @@ class _Model(model_mod.ModelBase):
     DATA = D
     # Infinity, Meditation, Magic Guard, Creeping Toxin, Nimble Feet, Poison Breath
     RUSH_OPENER = (54050, 52040, 51030, 53030, 9000, 52030)
+    # rows only a full build sees (they have no scored impacts on the probe's value curves) -> the casts that make them: Mist Eruption comes from the fields of Poison Mist and Flame Haze's fog (the anchoring sweep scans their cast times)
+    FIELD_ROWS = {"MIST_ERUPTION": (53020, 54040)}
     EARLY_UNLOCK = {"IGNITE": 35, "POISON_BREATH": 38, "ELEMENTAL_DRAIN": 50,
                     "POISON_MIST_BURST": 63, "POISON_MIST_DOT": 63, "CREEPING_TOXIN": 69}
 
