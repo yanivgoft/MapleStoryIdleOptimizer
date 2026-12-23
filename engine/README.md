@@ -22,6 +22,7 @@ engine/
     model.py         `Inputs` (missing / None reads as 0) + `ModelBase`, the base of every class's `_Model`: level / content / skill-level prelude (`read_content`), `unlocked`,
                      `gated`, `coeff_pct`, `timing_factors`, `branch_multipliers`, `haste`, the companion run (`begin_companion` / `run_companion`) and the whole `result()` dict
                      (a class only supplies `row_dps(key)` and `derived_extra()`)
+    plain_reference.py  what following the cast plan buys: `timeline.plan_vs_plain` {boss_pct, normal_pct} over the plain rotation (`timeline_hold=()`), ONE memoised extra evaluation, called by `ModelBase.compute_result` only
     classapi.py      `make(...)` -> a class module's `fields` / `schema` / `defaults`, `artifact_schema`, the shared `INCOMING_HIT_RATE` field
     status.py        Status Effect / KO timeline pass 2: `build_groups`, `solve_groups`
     sens.py          (also) `COMMON_STATS` / `stat_list` and `standard_stat_to_key` that the `engine/sens_specs/<class>.py` files build their stat tables from
@@ -87,7 +88,7 @@ and `artifacts.rows.arwens_glass_shoes_summon_time_increase_pct`.  Golden: artif
 glass shoes"), but the workbooks (and so the engine's historical behaviour) add each LIVE artifact's effect on top of the typed value, which counted every equipped artifact twice.  The flag is an optional boolean of the engine inputs
 (outside the schema fields like `artifacts`; **engine default False = exactly the workbook convention**, so every workbook-pinned golden stays bit-exact; the API fills it **True** when a request omits it, `api/validation.py`).
 When True, `ModelBase.__init__` first calls `typed_artifacts.strip(model_class, inputs)`: it derives the character WITHOUT the equipped artifacts' effects from the typed values (the exact inverse of how each effect composes into
-its typed stat, table in the module docstring) and the pipeline then runs unchanged, adding the effects back live.  So Total DPS of an equipped artifact is the DPS implied by the typed stats, and every equip toggle of Sensitivity is
+its typed stat, table in the module docstring) and the pipeline then runs unchanged, adding the effects back live.  So the DPS of an equipped artifact is the DPS implied by the typed stats, and every equip toggle of Sensitivity is
 a what-if on that stripped base (removing = the model without the artifact, adding = with it).  Where it lives: ONE place, `ModelBase.__init__` (all 15 classes: `compute` / `model`); `sensitivity._Base` strips once and clears the flag
 (its blocks never strip again; the stat table's Current / New columns keep showing the TYPED numbers: `_Base.typed_inputs`), `cubes.pricing_from_sensitivity` strips its `inputs` the same way (so cubes pricing, Equipment compare,
 Artifact potentials and the Companions tab - which all price through `sensitivity._Base` / `class_module.model` - share it).  Inverses: additive buckets `B = max(0, T - a)` (Arwen's Glass Shoes -> `companion_summon_time_increase_pct`,
@@ -109,7 +110,8 @@ the engine's own composition of the verified per-artifact effects.  Nothing in a
 or a "(none)" slot changes nothing; adding the 5th never lowers DPS for non-negative artifacts; and the Sensitivity equip-toggle row of the 5th artifact (adding to 4 equipped) equals the engine's own 5-slot minus
 4-slot total to 1e-12 (FP-Mage, Hero), as does the row of a SIXTH what-if on top of 5 equipped (the toggle builds its equipped set directly: `engine/sensitivity.py` `_toggle_sens` has no slot cap, by design).
 
-Result: `total_dps`, `player_dps`, `boss_dps` / `normal_dps` (every row's boss-only / normal-only branch summed, companion included),
+Result: `total_dps` (the dollar blend of the two branches: internal, the app never shows it), `player_dps`, `boss_dps` / `normal_dps` (every row's boss-only / normal-only branch summed, companion included: the two figures the app shows),
+`weights` (`{boss, normal}`, the branches' time weights: both strictly between 0 and 1 = a blended fight, `{1, 0}` a boss fight or a PvP duel, `{0, 1}` normal monsters only), and for a timed fight with a non-empty plan `timeline.plan_vs_plain` (`{boss_pct, normal_pct}`, the plan's boss-only / normal-only DPS over the plain rotation, `common/plain_reference.py`, added by `ModelBase.compute_result` = what every class's `compute` returns),
 `player_boss_dps` / `player_normal_dps`, `skills` (per damage row: key, name, dps, share of total, boss_dps, normal_dps, unlocked), `companion`
 (None or dps / boss_dps / normal_dps / share / damage / uplift / best_candidate / summon_time_s / window_s / details), `engine_on` (Status
 Effect / KO timeline engine active) and `engine` (its cast counts and timing factors), `derived` (ATTACK, STAT_DAMAGE, actions/s, cast rate,

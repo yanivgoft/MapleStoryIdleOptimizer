@@ -37,18 +37,18 @@
     {
      "stat": "Attack (flat)",
      "value": 1500.0,
-     "gain": 32538255246440.887,
+     "gain": 32289921195992.777,
      "first": true,
-     "group": 32538255246440.887,
-     "factor": 1.0012404906057644
+     "group": 32289921195992.777,
+     "factor": 1.0012404906057646
     },
     {
      "stat": "Damage %",
      "value": 14.0,
-     "gain": 340461808443348.7,
+     "gain": 337863382090241.4,
      "first": true,
-     "group": 340461808443348.7,
-     "factor": 1.012979788614871
+     "group": 337863382090241.4,
+     "factor": 1.0129797886148713
     },
     {
      "stat": "Critical Rate %",
@@ -83,7 +83,7 @@
      "factor": 1
     }
    ],
-   "total_gain": 372577724014795.25,
+   "total_gain": 369734186934709.06,
    "pct": 1.4204177914793892
   },
   "new": {
@@ -91,33 +91,33 @@
     {
      "stat": "Attack (flat)",
      "value": 2200.0,
-     "gain": 51433803938488.414,
+     "gain": 51041257848794.75,
      "first": true,
-     "group": 51433803938488.414,
+     "group": 51041257848794.75,
      "factor": 1.0019608657600472
     },
     {
      "stat": "Final Damage %",
      "value": 6.0,
-     "gain": 1601107408697548.0,
+     "gain": 1588887654288260.2,
      "first": true,
-     "group": 1601107408697548.0,
+     "group": 1588887654288260.2,
      "factor": 1.0610407252714107
     },
     {
      "stat": "Min Damage %",
      "value": 15.0,
-     "gain": 698310505768348.2,
+     "gain": 692980955211302.1,
      "first": true,
-     "group": 698310505768348.2,
+     "group": 692980955211302.1,
      "factor": 1.0266224361371359
     },
     {
      "stat": "Damage %",
      "value": 5.0,
-     "gain": 132228080062597.23,
+     "gain": 131218906876838.9,
      "first": true,
-     "group": 132228080062597.23,
+     "group": 131218906876838.9,
      "factor": 1.0050410721132275
     },
     {
@@ -137,13 +137,13 @@
      "factor": 1
     }
    ],
-   "total_gain": 2428658140504863.5,
+   "total_gain": 2410122465846266.5,
    "pct": 9.259032437638082
   },
   "delta_pct": 7.8386146461586925,
-  "delta_dps": 2056080416490068.2,
+  "delta_dps": 2040388278911557.5,
   "better": "new",
-  "baseline_total": 2.6230150470499896e+16,
+  "baseline_total": 2.602996028018099e+16,
   "evaluations": 10,
   "exact": true,
   "class_id": "buccaneer",
@@ -151,32 +151,32 @@
   "crit_priced_as_crit_damage": false,
   "timeline": false,
   "rate_by_stat": {
-   "Main Stat (flat)": 469742692027.24097,
-   "Main Stat %": 71887077243449.58,
-   "Attack (flat)": 21692170166.712936,
-   "Min Damage %": 44262825633650.89,
-   "Max Damage %": 44262825633650.89,
-   "Damage %": 24318700603095.086,
-   "Critical Rate %": 55761374299536.88,
-   "Critical Damage %": 55761374299536.88,
-   "Boss Monster Damage %": 60878217022699.9,
+   "Main Stat (flat)": 466157585686.6577,
+   "Main Stat %": 71338430460394.73,
+   "Attack (flat)": 21526614127.27681,
+   "Min Damage %": 43925008910196.766,
+   "Max Damage %": 43925008910196.766,
+   "Damage %": 24133098720730.082,
+   "Critical Rate %": 55335799915355.51,
+   "Critical Damage %": 55335799915355.51,
+   "Boss Monster Damage %": 60878115737537.61,
    "Normal Monster Damage %": 0.0,
-   "Defense Penetration %": 63844844855180.36,
+   "Defense Penetration %": 63357576905390.516,
    "Defense (flat)": 0.0,
-   "Skill Level Bonus \u2014 1st Job": 1386224187101.0037,
-   "Skill Level Bonus \u2014 2nd Job": 13625856266828.658,
-   "Skill Level Bonus \u2014 3rd Job": 35246850943949.71,
-   "Skill Level Bonus \u2014 4th Job": 56969212281030.02,
-   "Skill Level Bonus \u2014 All Skills": 108630143368725.75,
-   "Final Damage %": 262301504704999.2,
-   "Basic Attack Damage %": 61821537114321.32,
-   "Skill Damage %": 78503233779209.38,
-   "Attack Speed %": 48519217356906.734,
+   "Skill Level Bonus \u2014 1st Job": 1375805339150.7117,
+   "Skill Level Bonus \u2014 2nd Job": 13522342475660.57,
+   "Skill Level Bonus \u2014 3rd Job": 34976156234379.754,
+   "Skill Level Bonus \u2014 4th Job": 56180158363946.01,
+   "Skill Level Bonus \u2014 All Skills": 107437707902617.3,
+   "Final Damage %": 260299602801815.94,
+   "Basic Attack Damage %": 61362018853976.81,
+   "Skill Damage %": 77896498098164.47,
+   "Attack Speed %": 48154549678939.87,
    "Max MP %": 0.0,
    "Max MP (flat)": 0.0,
-   "Skill Cooldown Decrease (seconds)": 862487195151410.6,
-   "Buff Duration Increase %": 92811794052843.44,
-   "Companion Summoning Time Increase %": 34549178246585.105
+   "Skill Cooldown Decrease (seconds)": 836527747289511.5,
+   "Buff Duration Increase %": 83128043416278.88,
+   "Companion Summoning Time Increase %": 34299371087040.242
   }
  }
 }

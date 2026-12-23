@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * Equip-toggle ranking of the stat-values result (`SensitivityResult.artifacts.rows`): what each artifact is worth in total DPS, best first.  Equipped ones are
+ * Equip-toggle ranking of the stat-values result (`SensitivityResult.artifacts.rows`): what each artifact is worth in DPS (time-weighted growth), best first.  Equipped ones are
  * marked (their gain is the value of keeping them: same % in both directions), no-DPS-effect artifacts and locked ones are greyed.  Self-contained (imports its own
  * stylesheet), so the Artifacts tab can reuse it as `<EquipRanking rows={sensitivity.artifacts.rows} />`.
  */

@@ -1070,16 +1070,27 @@ def cdr_rows(base):
     (the previous total is computed first when it is not known yet)."""
     totals = {}
 
-    def total_at(i):
+    def block_at(i):
         if i not in totals:
-            totals[i] = base.block({"skill_cooldown_decrease": CDR_SWEEP_VALUES[i]}, {}, rebuild=True, full_search=True, local=True)[0]       # (a milestone table: the potion is searched around the baseline's choice)
+            totals[i] = base.block({"skill_cooldown_decrease": CDR_SWEEP_VALUES[i]}, {}, rebuild=True, full_search=True, local=True)       # (a milestone table: the potion is searched around the baseline's choice)
         return totals[i]
+
+    def total_at(i):
+        return block_at(i)[0]
+
+    def growth_at(i):
+        """The time-weighted growth over the baseline at milestone ``i`` (bug 9: the two branches' own ratios blended by the time weights)."""
+        _total, boss, normal = block_at(i)
+        return base.weighted_ratio(boss, normal)
 
     def one(cdr):
         i = CDR_SWEEP_VALUES.index(cdr)
         total = total_at(i)
+        # ``pct_gain`` / ``step_gain`` are the workbook's table (the dollar blend of the two branches: parity with the Excel golden); ``pct_gain_weighted`` / ``step_gain_weighted_pct`` are the
+        # same two numbers as the time-weighted growth, which is what the app shows (2026-12-23: the dollar blend is never shown; they are equal in a fight with one branch)
         return dict(cdr=cdr, total_dps=total, step_gain=(total - total_at(i - 1)) if i > 0 else 0.0,
-                    pct_gain=(0 if base.total == 0 else (total - base.total) / base.total * 100))
+                    pct_gain=(0 if base.total == 0 else (total - base.total) / base.total * 100),
+                    pct_gain_weighted=(growth_at(i) - 1) * 100, step_gain_weighted_pct=(growth_at(i) - growth_at(i - 1)) * 100 if i > 0 else 0.0)
 
     def finish(rows):
         return dict(baseline_total=base.total, current_cdr=_num(base.inputs.get("skill_cooldown_decrease")), rows=rows,

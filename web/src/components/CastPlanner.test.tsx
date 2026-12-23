@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CastPlanner } from "./CastPlanner";
+import { dpsView, type DpsKind } from "../lib/dpsView";
+import { asKind } from "../test/dpsVariants";
+import { fixtureFor } from "../test/fixtures";
 
 test("passive estimates distinguish wave hits from alternate target scenarios", () => {
   const timeline = {
@@ -168,4 +171,27 @@ test("an earlier summon can win outside Music Box", () => {
   expect(html).toContain("summon at 35 s left");
   expect(html).toContain("without a Music Box bonus");
   expect(html).not.toContain("snapshots +0.0%");
+});
+
+test("what following the plan buys: both branches in a blended fight, one number in a single-branch one, nothing without it", () => {
+  const timeline = {
+    end_ms: 40000, boss_ms: 19000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
+    stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
+  };
+  type Plan = {boss_pct: number | null; normal_pct: number | null};
+  const view = (kind: DpsKind) => dpsView(asKind(fixtureFor("fp_mage").result, kind));
+  const html = (kind?: DpsKind, plan: Plan | null = {boss_pct: 12.78, normal_pct: -1.513}) =>
+    renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={40} timeline={{...timeline, plan_vs_plain: plan ?? undefined}} view={kind ? view(kind) : undefined} />);
+  expect(html("blended")).toContain("Compared with casting everything on cooldown: Boss +12.8%, Normal monsters −1.51%.");
+  expect(html("boss")).toContain("Compared with casting everything on cooldown: Boss +12.8%.");
+  expect(html("boss")).not.toContain("Normal monsters");
+  expect(html("pack")).toContain("Compared with casting everything on cooldown: Normal monsters −1.51%.");
+  expect(html("pack")).not.toContain("Boss +");
+  expect(html("duel")).toContain("Compared with casting everything on cooldown: PvP +12.8%.");
+  expect(html(undefined)).toContain("Boss +12.8%, Normal monsters");          // (without a view both are told)
+  expect(html("blended", {boss_pct: 3, normal_pct: null})).toContain("Boss +3.00%.");
+  expect(html("blended", {boss_pct: 3, normal_pct: null})).not.toContain("Normal monsters");
+  expect(html("blended", null)).not.toContain("Compared with casting everything on cooldown");   // no plan (Average mode, nothing held): no line
+  expect(html("blended", {boss_pct: null, normal_pct: null})).not.toContain("Compared with casting everything on cooldown");
+  expect(html("blended")).not.toMatch(/\d\s*(k|M|B)?\s*DPS/);
 });

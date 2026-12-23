@@ -79,7 +79,7 @@ export function CompanionsView({ schema, state, onState, result, status, support
             )}
             {summary ? (
               <p className="note" data-testid="best-summary">
-                Best companion for {state.contentType}: <strong>{summary.best.name}</strong> at level {summary.best.level} ({gainPct(summary.best.gain!.pct_gain)} of Total DPS without a companion)
+                Best companion for {state.contentType}: <strong>{summary.best.name}</strong> at level {summary.best.level} ({gainPct(summary.best.gain!.pct_gain)} DPS over having no companion)
                 {summary.chosen && summary.chosen.name !== summary.best.name && summary.chosen.gain
                   ? `; you use ${summary.chosen.name} (rank ${summary.chosen.gain.rank_position} of ${summary.owned}, ${gainPct(summary.chosen.gain.pct_gain)}).`
                   : summary.chosen

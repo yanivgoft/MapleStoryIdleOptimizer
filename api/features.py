@@ -32,6 +32,7 @@ except Exception:                                        # noqa: BLE001
 CUBES_UNSUPPORTED = "cube recommendations are not available for this class yet"
 EQUIPMENT_UNSUPPORTED = "equipment compare is not modelled for this class yet"
 POTENTIALS_UNSUPPORTED = "artifact potentials are not modelled for this class yet"
+ZERO_DPS = "DPS is 0"                # the marker of a character that does no damage: the API turns it into a 422 (the app shows no dollar total, so the words are plain)
 
 # class id -> {"cubes": {...}, "equipment": {...}, "potentials": {...}, "cubes_sub_stat_pct": {...}} stat -> sweep key maps (None / missing = the engine's default tables,
 # which are FP-Mage's).  The maps live in the class's Sensitivity spec (``SensSpec.stat_to_key``, engine/sens_specs/<class>.py); a class with maps is listed here.
@@ -486,7 +487,7 @@ class PricingService:
         return hint
 
     def _stub(self, ctx):
-        """A ``sensitivity`` result carrying what the pricing reads of the stats part (the rates, the Total DPS), built from a seeded context."""
+        """A ``sensitivity`` result carrying what the pricing reads of the stats part (the rates, the baseline DPS), built from a seeded context."""
         return {"baseline_total": ctx["total_dps"], "normal_weight": ctx.get("normal_weight"), "content_type": ctx.get("content_type"),
                 "stats": {"rows": [{"key": k, "dps_gain": v} for k, v in ctx["rates"].items()]}}
 
@@ -670,7 +671,7 @@ def run_equipment(service, entry, clean, current, new):
     ctx = service.rates_context(entry, clean)
     total = ctx["total_dps"]
     if not total or total <= 0:
-        raise ValueError("Total DPS is 0")
+        raise ValueError(ZERO_DPS)
     from engine.line_pricing import equipment_exact
     mapping = _map(entry.id, "equipment") or equipment.STAT_TO_SWEEP_KEY
     out = equipment_exact(entry.module, clean, current, new, mapping, runner=service.equipment_runner(entry, clean))
@@ -688,7 +689,7 @@ def run_potentials(service, entry, clean, state):
     ctx = service.rates_context(entry, clean)
     total = ctx["total_dps"]
     if not total or total <= 0:
-        raise ValueError("Total DPS is 0")
+        raise ValueError(ZERO_DPS)
     slots = [s["key"] for s in (clean.get("artifacts") or []) if s.get("key") and s["key"] != "(none)"]
     state = {k: dict(v) for k, v in state.items()}
     for s in clean.get("artifacts") or []:                    # an equipped artifact's Star Level is its slot's (the equip slot picker carries it on the web)

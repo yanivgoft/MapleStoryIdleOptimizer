@@ -59,7 +59,7 @@ export interface EquipRow {
 export interface EquipSideResult {
   rows: EquipRow[]; // the fixed Attack line + 5 dropdown lines
   total_gain: number; // DPS
-  pct: number; // % of Total DPS
+  pct: number; // % DPS (time-weighted growth)
 }
 export interface EquipResult {
   timeline?: boolean;
@@ -121,5 +121,5 @@ export function pctLabel(v: number, signed = false): string {
 export function equipVerdict(r: Pick<EquipResult, "better" | "delta_pct">): string {
   if (r.better === "equal") return "Both equips are worth the same.";
   const pct = Math.abs(r.delta_pct);
-  return r.better === "new" ? `The new equip is better: ${pctLabel(pct, true)} of Total DPS.` : `Your current equip is better: the new one loses ${pctLabel(pct)} of Total DPS.`;
+  return r.better === "new" ? `The new equip is better: ${pctLabel(pct, true)} DPS.` : `Your current equip is better: the new one loses ${pctLabel(pct)} DPS.`;
 }

@@ -158,6 +158,10 @@
   "player_dps": 1.0159934207290595e+17,
   "boss_dps": 1.1122402236291165e+17,
   "normal_dps": 4323846500186637.5,
+  "weights": {
+   "boss": 1.0,
+   "normal": 0.0
+  },
   "player_boss_dps": 1.0159934207290595e+17,
   "player_normal_dps": 0.0,
   "skills": [

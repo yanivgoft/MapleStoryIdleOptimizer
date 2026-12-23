@@ -58,7 +58,7 @@ export const HOW_TO_USE: HelpSection = {
           <strong>Type the values your in-game preset page shows</strong> (see "Which stats to type" below).  The result updates a moment after you stop typing.
         </li>
         <li>
-          <strong>Read the result</strong>: Total DPS, the boss / normal-monster split, each skill's share of it and, when a companion is chosen, its share.
+          <strong>Read the result</strong>: the boss DPS and the normal-monster DPS, side by side where the content has both (Breakthrough, Hero Dungeon) and one figure in a boss fight, a pack fight or PvP; each skill's share of its own DPS and, when a companion is chosen, its share.  The Scored rotation below it says what following the plan buys over casting everything on cooldown.
         </li>
         <li>
           <strong>See what to improve next</strong> on Companions, Artifacts, Stat values, Cubes and Equipment compare, and keep your setup on Profiles.
@@ -75,19 +75,19 @@ export const HOW_TO_USE: HelpSection = {
         </li>
         <li>
           <strong>Artifacts</strong> - one table with every artifact: set each artifact's star level (Not unlocked, 0-5; Legendary artifacts go up to 7) and, per artifact, up to three potential lines (rarity + stat; the third line only
-          for Legendary artifacts) with the % of Total DPS each line and the artifact's potential total would add.  Stars and lines are the same for every content type.  The artifacts you have <strong>equipped</strong> are
+          for Legendary artifacts) with the % DPS each line and the artifact's potential total would add.  Stars and lines are the same for every content type.  The artifacts you have <strong>equipped</strong> are
           chosen per content type in the <strong>Equipped artifacts</strong> section of the Calculator; in the table the rows equipped in the current content type carry an "equipped" marker.  Filter the table by
           name or show only unlocked / equipped artifacts.  Below it: what the equipped artifacts do in the calculation and the artifact ranking (% DPS gain if equipped).  "Not unlocked" counts as star 0 once the artifact is equipped.
         </li>
         <li>
-          <strong>Stat values</strong> - how much of each stat you need for 1% more Total DPS.
+          <strong>Stat values</strong> - how much of each stat you need for 1% more DPS.
         </li>
         <li>
           <strong>Cubes</strong> - enter the potential and bonus-potential lines of your equipment slots, Necklace 2 included (each line's stat list shows only what that piece can roll) and press Calculate: for each slot, how many cubes until rolling is expected to pay off, and whether it is
           worth rolling.  The numbers on your Calculator tab already contain the lines you wear, so a worn line is priced by what you would lose without it and a roll by what you would gain
           by swapping it in for the worn lines, both worked out on your whole character (a Critical Rate line past 100%, a Min Damage line above your Max Damage, a Summoning Time line that gives a 2nd stun
           and the like are worth what they really do).  Enter the lines you wear so they can be taken out.  Two numbers describe the lines you wear: <strong>Worth now</strong> is what they add on top of the same gear
-          without them (a 5% Final Damage line reads 5%, two of them 10.25%), <strong>Loss if removed</strong> is what you would lose of today&apos;s Total DPS if they were taken out (a 5% Final Damage line = 4.76% of
+          without them (a 5% Final Damage line reads 5%, two of them 10.25%), <strong>Loss if removed</strong> is what you would lose of today&apos;s DPS if they were taken out (a 5% Final Damage line = 4.76% of
           today&apos;s DPS; hover it for each line on its own).  The cubes CSV&apos;s <code>CurrentValue%</code> column is the Worth now number.  Choose the <strong>track to calculate</strong> next to the Calculate button -
           Potential (the default), Bonus Potential or Both: only that track is calculated, which is faster; rows of the other track that you calculated earlier for the same inputs stay in the table, dimmed and
           marked &quot;not recalculated&quot;.
@@ -114,8 +114,12 @@ export const GLOSSARY: HelpSection = {
   body: (
     <dl className="help-glossary help-fields">
       <div>
-        <dt>Total DPS</dt>
-        <dd>Your estimated damage per second over a whole fight in the selected content type (boss and normal-monster damage are blended where the content has both).</dd>
+        <dt>DPS</dt>
+        <dd>Your estimated damage per second over the fight in the selected content type.  Where the content has both a boss phase and a normal-monster phase (Breakthrough, Hero Dungeon) the Calculator shows the boss DPS and the normal-monster DPS separately: a cast among many normal monsters is worth far more damage than the same cast on the boss, so adding the two would say nothing.  In a boss fight, a pack fight or PvP there is one figure.</dd>
+      </div>
+      <div>
+        <dt>% DPS (time-weighted)</dt>
+        <dd>Every percentage outside those figures (a stat, an artifact, a cube line, an equip, a companion) is how much the boss DPS and the normal-monster DPS each grow, blended by the content&apos;s time weights (the Boss / Normal emphasis in Breakthrough and Hero Dungeon).  In a boss fight, a pack fight or PvP it is the growth of that one DPS.</dd>
       </div>
       <div>
         <dt>Content type</dt>
@@ -123,7 +127,7 @@ export const GLOSSARY: HelpSection = {
       </div>
       <div>
         <dt>Stat values</dt>
-        <dd>What one more step of each stat is worth for your build: the % of Total DPS it adds, and how many units of the stat give +1% DPS.</dd>
+        <dd>What one more step of each stat is worth for your build: the % DPS it adds (time-weighted), and how many units of the stat give +1% DPS.</dd>
       </div>
       <div>
         <dt>pp</dt>
@@ -139,7 +143,7 @@ export const GLOSSARY: HelpSection = {
       </div>
       <div>
         <dt>EV (expected value)</dt>
-        <dd>The average result over many tries.  On the Cubes tab: the average gain (in % of Total DPS) after a number of cubes when you keep a roll only if it is better than what you have.</dd>
+        <dd>The average result over many tries.  On the Cubes tab: the average gain (in % DPS) after a number of cubes when you keep a roll only if it is better than what you have.</dd>
       </div>
       <div>
         <dt>Pity</dt>
@@ -230,7 +234,7 @@ export const CONVENTIONS: HelpSection = {
       <h4>Reading the Stat values tab</h4>
       <ul>
         <li>
-          <strong>Units per +1% DPS: lower is better.</strong>  It is how many units of that stat give +1% Total DPS, so a smaller number means each unit is worth more.  "n/a" means one step gives no gain at all.
+          <strong>Units per +1% DPS: lower is better.</strong>  It is how many units of that stat give +1% DPS, so a smaller number means each unit is worth more.  "n/a" means one step gives no gain at all.
         </li>
         <li>
           Units differ between stats (+1 flat INT is not +1 percentage point): multiply the units shown by their in-game cost per unit to compare upgrades.  One step is a marginal number measured at your current stats; the Cubes and Equipment compare tabs price whole lines by removing / replacing them on your whole character instead.
@@ -249,7 +253,7 @@ export const LIMITATIONS: ReactNode[] = [
     <strong>MP and cast timing.</strong> Your DPS and equipment comparisons use individual casts (a timeline) in every fixed-length fight.
     The calculator estimates enemies in range and incoming hits. It assumes the first knockdown starts 24 seconds into World Boss and 21 seconds into Enhancement Dungeon. World Boss repeats it 35 seconds later if time allows.
     Enter your Total MP, the MP % of your equipment and your MP recovery per second. Total MP is required: until you type yours a typical placeholder is used and the result says so. Icy Soul Rock's crit damage bonuses follow your simulated MP. You start full and an MP potion (full restore, 12 s cooldown) is used
-    at the best moment. The MP sweet spot under the Total DPS is the Total MP after which more MP adds no DPS.
+    at the best moment. The MP sweet spot under the DPS figures is the Total MP after which more MP adds no DPS.
     Scored rotation shows the times used in your result as a COUNTDOWN, like the timer in the game (EXP Dungeon assumes all five bonus kills for a total of 42 seconds). It also says which skills can stay on full auto and which have to be set to manual: a skill whose cast the plan holds later, or puts in a set order, is cast by hand; the rest fire as soon as they are ready. The companion always casts by itself.
     Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt averages a long steady state of the same rotation.
   </>,

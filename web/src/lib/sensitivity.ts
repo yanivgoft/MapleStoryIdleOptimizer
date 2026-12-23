@@ -18,7 +18,7 @@ export interface StatRow {
   new: number;
   baseline_total: number;
   new_total: number;
-  dps_gain: number; // "DPS per +1": total DPS gained by ONE step of the stat
+  dps_gain: number; // "DPS per +1": the DPS (dollar blend of the two branches, never shown) gained by ONE step of the stat
   pct_gain: number; // "100 + gain" convention (100 = no change)
   units_per_1pct: number | null; // units of the stat for +1% DPS; LOWER = more valuable per unit; null = n/a
   boss_ratio: number;
@@ -134,7 +134,10 @@ export interface CdrRow {
   cdr: number;
   total_dps: number;
   step_gain: number;
-  pct_gain: number; // already a percentage (7.2 = +7.2%)
+  pct_gain: number; // already a percentage (7.2 = +7.2%); the dollar blend of the two branches, which the app does not show (see `pct_gain_weighted`)
+  /** the same two numbers as the time-weighted growth (what the app shows; absent in answers cached before 2026-12-23): % over the baseline, and the % points gained over the previous milestone */
+  pct_gain_weighted?: number;
+  step_gain_weighted_pct?: number;
 }
 
 export interface CdrPart {

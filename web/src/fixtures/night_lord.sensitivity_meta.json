@@ -562,8 +562,8 @@
  ],
  "metric": {
   "units_per_1pct": "units of the stat needed for +1% DPS (1 / (% gain of one step - 100)); LOWER = more valuable per unit; null = n/a (no gain)",
-  "dps_gain": "total DPS gained by ONE step of the stat (the 'DPS per +1')",
-  "pct_gain": "new total / baseline total x 100 (100 = no change)",
+  "dps_gain": "the DPS gained by ONE step of the stat (the 'DPS per +1'; the dollar blend of the two branches, never shown as such)",
+  "pct_gain": "the time-weighted growth x 100 (100 = no change): the boss and the normal-monster DPS each grow on their own and the content's time weights blend the two ratios",
   "equip": "artifacts are ranked by % gain among unlocked ones; no_dps_effect artifacts do not change the model"
  }
 }

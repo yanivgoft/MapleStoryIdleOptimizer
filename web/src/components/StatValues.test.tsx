@@ -119,8 +119,8 @@ describe("tab view states", () => {
     strip(renderToString(<StatValuesView result={fx.result} status={IDLE} meta={fx.meta} open={[]} {...over} />));
   it("full result: content type, stat table, artifact ranking, three collapsed sections", () => {
     const html = view();
-    expect(html).not.toContain(formatNumber(fx.result.baseline_total)); // the Total DPS figure lives on the Calculator only
-    expect(html).not.toContain("Total DPS now");
+    expect(html).not.toContain(formatNumber(fx.result.baseline_total)); // the DPS figures live on the Calculator only
+    expect(html).not.toMatch(/total\s+dps/i);
     expect(html).toContain("Units per +1% DPS");
     expect(html).toContain("Artifact ranking (% DPS gain if equipped)");
     expect(html).toContain("About this tab");

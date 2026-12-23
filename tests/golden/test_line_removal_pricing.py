@@ -100,7 +100,7 @@ def test_a_companion_summoning_time_line_is_priced_by_removal_on_the_whole_model
     cur, replace = value_of_row(model, rows, boots)
     g_own = growth(fp_mage, w, dict(inp, companion_summon_time_increase_pct=0), inp)           # growth without the line -> with it
     close(cur, T * (1 - 1 / g_own))
-    assert cur / T > 0.10                                                                  # a big line (the companion-only model said about a third of it)
+    assert cur / T > 0.08                                                                  # a big line (the companion-only model said about a third of it; 0.141 until 2026-12-23, when the summon time is chosen by the time-weighted growth: without the line the companion now summons at 11.4 s instead of 6 s, a plan worth +5.2 % weighted, so the line adds 0.0997 of the total)
     for cand in (5.0, 8.0, 20.0):
         g_c = growth(fp_mage, w, dict(inp, companion_summon_time_increase_pct=0), dict(inp, companion_summon_time_increase_pct=cand))
         close(replace([(cubes.COMPANION_STAT, cand)]), T * (g_c / g_own - 1))

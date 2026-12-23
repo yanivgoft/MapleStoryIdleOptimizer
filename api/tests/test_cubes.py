@@ -558,7 +558,7 @@ def test_equipment_zero_total_dps_is_422():
     svc.cached_rates = lambda *a: True
     svc.rates_context = lambda entry, clean: {"rates": {}, "total_dps": 0.0, "crit_rate_total": 0, "ring_of_cycles_equipped": False, "book_of_ancient_equipped": False}
     r = c.post(EQUIP, json=CASE)
-    assert r.status_code == 422 and "Total DPS is 0" in r.json()["errors"][0]["message"]
+    assert r.status_code == 422 and "DPS is 0 for these inputs" in r.json()["errors"][0]["message"]
 
 
 # ---- artifact potentials ---------------------------------------------------------------------------------------------------------------------

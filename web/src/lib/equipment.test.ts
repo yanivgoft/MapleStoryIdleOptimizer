@@ -62,7 +62,7 @@ describe("equipment state", () => {
   });
   it("verdict wording", () => {
     expect(equipVerdict({ better: "equal", delta_pct: 0 })).toContain("same");
-    expect(equipVerdict({ better: "new", delta_pct: 1.234 })).toBe("The new equip is better: +1.23% of Total DPS.");
+    expect(equipVerdict({ better: "new", delta_pct: 1.234 })).toBe("The new equip is better: +1.23% DPS.");
     expect(equipVerdict({ better: "current", delta_pct: -2 })).toContain("loses 2.00%");
   });
 });

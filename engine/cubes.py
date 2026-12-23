@@ -371,8 +371,9 @@ class Pricing:
     ``dps_per_unit``  {stat name: DPS gained per +1 unit}: potential-line stat names; unlisted / ``"(none)"`` = 0.  Class-specific rules (Main Stat Per Level x level, Critical
                       Rate at the 100% cap priced as Critical Damage, ...) are already baked in - ``dps_per_unit_table`` builds it from Sensitivity rates.
     ``cdr_current``   Inputs Skill Cooldown Decrease (s), already includes the CDR on the gear.
-    ``cdr_table``     [(cdr seconds, Total DPS)] from the CDR milestone sweep (None = linear +1 s rate); the (cdr_current, baseline_dps) point is added.
-    ``cdr_exact``     optional callable(cdr) -> Total DPS, used once per value when a row's CDR baseline falls below the table's first step (None = +1 s rate).
+    ``cdr_table``     [(cdr seconds, DPS)] from the CDR milestone sweep (None = linear +1 s rate); the (cdr_current, baseline_dps) point is added.  From ``pricing_from_sensitivity`` the DPS is
+                      baseline x the time-weighted growth (``_cdr_points``); a table given as such (workbook-derived goldens) is the workbook's dollar totals.
+    ``cdr_exact``     optional callable(cdr) -> DPS (the same unit as the table), used once per value when a row's CDR baseline falls below the table's first step (None = +1 s rate).
     ``companion``     optional CompanionPricing (None = linear rate of ``dps_per_unit["Companion Summoning Time Increase %"]``).
     ``exact``         optional {stat name (``EXACT_STATS``): ExactCurve}: those stats are priced on the real model at every achievable total (``cdr_table`` /
                       ``cdr_exact`` / the linear rate are then not used for them).
@@ -1138,6 +1139,14 @@ def dps_per_unit_table(rates, level=0, crit_rate_total=0.0, ring_of_cycles_equip
     return table
 
 
+def _cdr_points(cdr, baseline):
+    """``[(cdr seconds, baseline dollars x the time-weighted growth)]`` of a CDR milestone sweep (2026-12-23, owner: the dollar blend ``total_dps`` of the boss and the normal-monster
+    branch is never a decision input): a row's ``pct_gain_weighted`` is the growth of the boss and the normal-monster DPS blended by the time weights, so the interpolation of
+    ``Pricing.cdr_total_dps`` (and ``cdr_factor``, a ratio of two of its values) runs on the same measure as every other stat.  A milestone sweep without it (a workbook-derived Sensitivity
+    result, which has only the workbook's dollar totals) keeps those totals: the workbook-derived goldens stay independent."""
+    return [(r["cdr"], baseline * (1 + r["pct_gain_weighted"] / 100) if r.get("pct_gain_weighted") is not None else r["total_dps"]) for r in cdr["rows"]]
+
+
 def sweep_rates(sens_result):
     """{sweep key: DPS gain of one +1 step} = the Sensitivity sheet's column H, from an ``engine.sensitivity.run(...)`` result with the ``stats`` part."""
     return {r["key"]: r["dps_gain"] for r in sens_result["stats"]["rows"]}
@@ -1197,13 +1206,13 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
         standin = (baseline - cur_blend + companion.at(0)["comp_blend_dps"]) * (companion.factor(20, 0) - 1) / 20
     table = dps_per_unit_table(rates, level, crit_rate_total, bool(ring_of_cycles_equipped), bool(book_of_ancient_equipped), standin, stat_to_key,
                                sub_stat_pct_lines=sub_stat_pct_lines, input_values=inputs, **main_keys)
-    cdr_table = [(r["cdr"], r["total_dps"]) for r in cdr["rows"]] if cdr else None
+    cdr_table = _cdr_points(cdr, baseline) if cdr else None
     cdr_current = cdr["current_cdr"] if cdr else 0.0
     if lines_mode and spec is not None:
         return _lines_pricing(sens_result, dict(inputs, timeline_hold=plan), class_module, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, table, baseline, level, comp_present, cdr_table, cdr_current, smooth)
     runner = _block_runner(inputs, class_module) if inputs is not None else None
     if cdr_exact == "auto":
-        cdr_exact = (lambda cdr: runner("skill_cooldown_decrease", cdr)[0]) if runner is not None else None
+        cdr_exact = (lambda cdr: baseline * runner.growth("skill_cooldown_decrease", cdr)) if runner is not None else None       # (the time-weighted growth in baseline dollars, like ``_cdr_points``)
     exact = None
     if exact_stats == "auto" and runner is not None and spec is not None:
         exact = _exact_curves(inputs, runner, spec, stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY, sens_result.get("normal_weight", 0.0), cdr_current if cdr else None)
@@ -1317,9 +1326,18 @@ def _block_runner(inputs, class_module):
     re-solved and the summon time searched again = a plain ``compute``), the evaluated main model built lazily on the first call."""
     state = {}
 
-    def run(key, value):
+    def base():
         if "base" not in state:
             from . import sensitivity
             state["base"] = sensitivity._Base(inputs, class_module=class_module)
-        return state["base"].block({key: value}, {}, rebuild=True, full_search=True)
+        return state["base"]
+
+    def run(key, value):
+        return base().block({key: value}, {}, rebuild=True, full_search=True)
+
+    def growth(key, value):
+        """The time-weighted growth over the main model of the same run (``_Base.weighted_ratio`` of its two branches)."""
+        _total, boss, normal = run(key, value)
+        return base().weighted_ratio(boss, normal)
+    run.growth = growth
     return run

@@ -31,10 +31,10 @@ describe("render smoke (server-side), FP-Mage", () => {
     expect(form("fp_mage", "Breakthrough")).toContain("Boss/Normal Emphasis");
     expect(wb).toContain('for="f-level"');
   });
-  it("renders results: total, breakdown, companion, engine flag", () => {
+  it("renders results: the boss DPS, breakdown, companion, engine flag", () => {
     const html = strip(renderToString(<Results result={fp.result} busy={false} stale={false} />));
-    expect(html).toContain("Total DPS");
-    expect(html).toContain(formatNumber(fp.result.total_dps));
+    expect(html).toContain("Boss DPS");                                     // (the fixture is a Chapter Boss result: one figure)
+    expect(html).toContain(formatNumber(fp.result.boss_dps));
     expect(html).toContain("Companion damage: Blaze Wizard");
     expect(html).toContain("Companion buffs to you");
     expect(html).toContain("Basic Attack");
@@ -114,7 +114,7 @@ describe("render smoke, every class", () => {
   });
   it.each(ALL.map((c) => [c.info.id, c] as const))("%s: results", (_id, c) => {
     const html = strip(renderToString(<Results result={c.result} busy={false} stale={false} />));
-    expect(html).toContain(formatNumber(c.result.total_dps));
+    expect(html).toContain(formatNumber(c.result.boss_dps));
     expect(html).toContain("<svg");
     for (const s of c.result.skills.filter((x) => x.unlocked)) expect(html, s.key).toContain(esc(s.name));
     expect(html).toContain("Companion damage: Blaze Wizard");
@@ -187,17 +187,20 @@ describe("class picker", () => {
 
 describe("results details", () => {
   const hero = fixtureFor("hero").result;
-  it("'Updating...' only while busy; the live region is one tiny sr-only total", () => {
+  it("'Updating...' only while busy; the live region is one tiny sr-only message", () => {
     const idle = strip(renderToString(<Results result={hero} busy={false} stale={false} />));
     const busy = strip(renderToString(<Results result={hero} busy stale={false} />));
     expect(idle).not.toContain("Updating...");
     expect(busy).toContain("Updating...");
     expect((idle.match(/aria-live/g) ?? []).length).toBe(1);
-    expect(idle).toMatch(/<span class="sr-only" aria-live="polite" role="status">Total DPS /);
+    expect(idle).toMatch(/<span class="sr-only" aria-live="polite" role="status">DPS updated</);
   });
-  it("normal-monster column says why it is empty", () => {
+  it("a boss fight shows one figure, with no empty normal-monster placeholder", () => {
     const boss = { ...hero, normal_dps: 0, derived: { ...hero.derived, monster_type: "boss" } };
-    expect(strip(renderToString(<Results result={boss} busy={false} stale={false} />))).toContain("n/a (boss fight)");
-    expect(strip(renderToString(<Results result={{ ...boss, derived: { ...boss.derived, monster_type: "pvp" } }} busy={false} stale={false} />))).toContain("n/a (PvP)");
+    const html = strip(renderToString(<Results result={boss} busy={false} stale={false} />));
+    expect(html).toContain("Boss DPS");
+    expect(html).not.toContain("Normal monsters DPS");
+    expect(html).not.toContain("n/a");
+    expect(strip(renderToString(<Results result={{ ...boss, derived: { ...boss.derived, monster_type: "pvp" } }} busy={false} stale={false} />))).toContain("PvP DPS");
   });
 });

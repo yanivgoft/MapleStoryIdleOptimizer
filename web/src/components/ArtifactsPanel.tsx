@@ -6,7 +6,8 @@ import { arrived, type SensPart } from "../lib/sensitivity";
 import { SensProgress } from "./SensProgress";
 import { buildInputs } from "../lib/schemaForm";
 import { formatNumber } from "../lib/format";
-import { artifactStarsExtra, artifactsAvailable, breakdown, bucketTotals, currentSlots, dpsDelta, equippedKeys, withoutArtifacts } from "../lib/artifacts";
+import { artifactStarsExtra, artifactsAvailable, breakdown, bucketTotals, currentSlots, equippedKeys, withoutArtifacts } from "../lib/artifacts";
+import { WEIGHTED_NOTE, dpsView, weightedGainPct } from "../lib/dpsView";
 import type { ArtifactSchema, ClassInfo, ClassSchema, ComputeResult, FormState } from "../types";
 import { ArtifactTable } from "./ArtifactTable";
 import { AboutTab, Unavailable } from "./TabNotes";
@@ -63,14 +64,14 @@ export function ArtifactsAbout({ art, meta, contentType }: { art: ArtifactSchema
           {contentType ? <strong>{contentType}</strong> : "the current content type"}. &quot;Not unlocked&quot; counts as star 0 once the artifact is equipped.
         </li>
         <li>
-          Potential lines are a reference calculator: they do not change your Total DPS (type a roll you keep into the Calculator yourself), but the artifact ranking counts them. Epic / Unique artifacts have 2 lines, Legendary 3; lines unlock at star{" "}
+          Potential lines are a reference calculator: they do not change your DPS (type a roll you keep into the Calculator yourself), but the artifact ranking counts them. Epic / Unique artifacts have 2 lines, Legendary 3; lines unlock at star{" "}
           {Object.entries(tables.line_min_star).map(([rank, stars]) => `${stars.join(" / ")} (${rank})`).join(", ")}, locked lines count 0. Same-stat lines add, different stats multiply. A stat marked with a warning is not rollable on artifacts: it is kept from an old profile or an import,
           valued at 0 and sent as empty.
         </li>
-        <li>Artifacts marked baked in already have their bonus inside the stats you typed, so they add nothing to Total DPS here; their gain in the ranking is a what-if. The &quot;No DPS effect&quot; tag marks artifacts whose effect does not change damage in this calculator (for example raid-only or accuracy bonuses).</li>
-        <li>The equipped-artifacts table lists the value each equipped artifact feeds into the calculation and the Total DPS with them against none.</li>
+        <li>Artifacts marked baked in already have their bonus inside the stats you typed, so they add nothing to your DPS here; their gain in the ranking is a what-if. The &quot;No DPS effect&quot; tag marks artifacts whose effect does not change damage in this calculator (for example raid-only or accuracy bonuses).</li>
+        <li>The equipped-artifacts table lists the value each equipped artifact feeds into the calculation and the DPS with them against none (time-weighted: {WEIGHTED_NOTE}).</li>
         <li>
-          The artifact ranking shows what each artifact is worth in Total DPS if equipped: the unequipped ones at the star set in the table, added to what you have equipped in this content type even when all slots are used.
+          The artifact ranking shows what each artifact is worth in DPS if equipped: the unequipped ones at the star set in the table, added to what you have equipped in this content type even when all slots are used.
           Artifacts that are not unlocked are listed unranked. Equipped ones show what you would lose by removing them.
         </li>
       </ul>
@@ -108,12 +109,12 @@ export function ArtifactsUnavailable({ name, onOpenHelp }: { name: string; onOpe
 
 const fmtVal = (v: number, unit: string) => `${v >= 0 ? "+" : ""}${formatNumber(v)}${unit}`;
 
-/** Equip effects as the engine used them for the current inputs (result.artifacts) + the Total DPS effect against a no-artifact calculation. */
-export function ArtifactBreakdown({ result, baselineDps, baselineState }: { result: ComputeResult; baselineDps: number | null; baselineState: "idle" | "busy" | "error" }) {
+/** Equip effects as the engine used them for the current inputs (result.artifacts) + the DPS effect (the time-weighted growth of the boss and the normal-monster DPS) against a no-artifact calculation. */
+export function ArtifactBreakdown({ result, baseline, baselineState }: { result: ComputeResult; baseline: Pick<ComputeResult, "boss_dps" | "normal_dps"> | null; baselineState: "idle" | "busy" | "error" }) {
   const rows = breakdown(result);
   const totals = bucketTotals(result);
   if (!rows.length) return null;
-  const delta = dpsDelta(result.total_dps, baselineDps);
+  const delta = weightedGainPct(dpsView(result), result, baseline);
   return (
     <section className="card art-breakdown" aria-label="Artifact effects in the calculation">
       <h2>What the equipped artifacts do in this calculation</h2>
@@ -158,9 +159,9 @@ export function ArtifactBreakdown({ result, baselineDps, baselineState }: { resu
         </p>
       )}
       <p className="art-delta" role="status">
-        <strong>Total DPS with these artifacts vs. none</strong>:{" "}
-        {delta ? (
-          <strong>{delta.pct !== null ? `${delta.pct >= 0 ? "+" : ""}${delta.pct.toFixed(2)}%` : "–"}</strong>
+        <strong title={WEIGHTED_NOTE}>DPS with these artifacts vs. none (time-weighted)</strong>:{" "}
+        {baseline ? (
+          <strong>{delta !== null ? `${delta >= 0 ? "+" : ""}${delta.toFixed(2)}%` : "–"}</strong>
         ) : baselineState === "error" ? (
           "not available (the comparison failed)"
         ) : (
@@ -175,7 +176,7 @@ export function ArtifactBreakdown({ result, baselineDps, baselineState }: { resu
 function useBaseline(classId: string, inputs: Record<string, unknown> | null, enabled: boolean) {
   const key = enabled && inputs ? JSON.stringify(withoutArtifacts(inputs)) : "";
   const debounced = useDebounced(key, 500);
-  const [dps, setDps] = useState<number | null>(null);
+  const [dps, setDps] = useState<Pick<ComputeResult, "boss_dps" | "normal_dps"> | null>(null);
   const [status, setStatus] = useState<"idle" | "busy" | "error">("idle");
   useEffect(() => {
     if (!debounced) {
@@ -188,7 +189,7 @@ function useBaseline(classId: string, inputs: Record<string, unknown> | null, en
     api
       .compute(classId, JSON.parse(debounced), ctl.signal)
       .then((r) => {
-        setDps(r.total_dps);
+        setDps({ boss_dps: r.boss_dps, normal_dps: r.normal_dps });
         setStatus("idle");
       })
       .catch((e: unknown) => {
@@ -232,7 +233,7 @@ export function ArtifactsPanel({ schema, classInfo, state, onState, result, busy
         onOpenInputs={onOpenInputs}
       />
 
-      {equipped > 0 && hasResult && <ArtifactBreakdown result={result!} baselineDps={!busy && !stale ? baseline.dps : null} baselineState={baseline.status} />}
+      {equipped > 0 && hasResult && <ArtifactBreakdown result={result!} baseline={!busy && !stale ? baseline.dps : null} baselineState={baseline.status} />}
       {equipped > 0 && !hasResult && <p className="empty">{busy ? "Calculating..." : "The artifact breakdown appears after the next calculation."}</p>}
 
       <RankingSection classId={state.classId} inputs={rankingInputs} supported={classInfo?.status?.stat_values !== false} onOpenHelp={onOpenHelp} />

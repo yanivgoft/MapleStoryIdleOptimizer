@@ -7,7 +7,7 @@ import { buildInputs, copyContentValues, initialState, normalizeState, switchCon
 import { listProfiles, parseImport, saveProfile, exportJson, withArtifacts } from "./profiles";
 import {
   artifactLinesRequest, artifactStarsExtra, artifactsAvailable, artifactsInUse, badgesFor, BAKED_DETAIL, BAKED_LABEL, blankLine, breakdown, bucketTotals, currentSlots, defaultEntry, defaultStarFor, defaultTableStar,
-  dpsDelta, EFFECTS, effectText, EMPTY_SLOT, emptyArtifacts, equippedCount, equippedKeys, fillTemplate, legacyEquippedKeys, lineCount, normalizeArtifacts, normalizeEquipped, normalizeSlots,
+  EFFECTS, effectText, EMPTY_SLOT, emptyArtifacts, equippedCount, equippedKeys, fillTemplate, legacyEquippedKeys, lineCount, normalizeArtifacts, normalizeEquipped, normalizeSlots,
   parseStar, placeholders, requestSlots, setLine, setSlot, setStar, slotsFor, starIndex, starOptions, STAR_TOOLTIP, STAR_VALUES, visibleArtifacts, withoutArtifacts,
 } from "./artifacts";
 
@@ -356,14 +356,10 @@ describe("result breakdown (real engine output with 4 artifacts)", () => {
     const plain = ALL.find((x) => x.info.id === id)!.result;
     expect(c.result.total_dps).toBeGreaterThan(plain.total_dps);
   });
-  it("no artifacts block -> nothing; delta maths", () => {
+  it("no artifacts block -> nothing", () => {
     expect(breakdown(fp.result)).toEqual([]);
     expect(breakdown(null)).toEqual([]);
     expect(bucketTotals(undefined)).toEqual([]);
-    expect(dpsDelta(110, 100)?.abs).toBe(10);
-    expect(dpsDelta(110, 100)?.pct).toBeCloseTo(10, 9);
-    expect(dpsDelta(110, null)).toBeNull();
-    expect(dpsDelta(5, 0)).toEqual({ abs: 5, pct: null });
   });
 });
 

@@ -13,7 +13,7 @@ const ROW_H = 28;
 const BAR_H = 14;
 const W = 640;
 
-/** Horizontal bar chart in plain SVG (single series: no legend; the bar is the DPS, the printed value is its share of Total DPS). */
+/** Horizontal bar chart in plain SVG (single series: no legend; the bar length and the printed value are the same share, a % of the DPS of its fight). */
 export function BarChart({ bars, title }: { bars: Bar[]; title: string }) {
   const max = Math.max(...bars.map((b) => b.value), 1);
   const plotW = W - LABEL_W - VALUE_W;

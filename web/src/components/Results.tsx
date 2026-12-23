@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { ComputeResult } from "../types";
 import { BarChart, type Bar } from "./BarChart";
 import { formatNumber, formatPercent } from "../lib/format";
+import { WEIGHTED_NOTE, branchTotal, dpsView, figureLabel, ofBranch, rowShare, shareHeader, type Branch } from "../lib/dpsView";
 
 const HIDDEN_DERIVED = new Set(["monster_type", "chapter", "stage", "breakthrough_normal_weight_pct", "breakthrough_stage_index", "monster_defense", "fight_duration"]);
 
@@ -36,52 +37,84 @@ export function MpSweetSpot({ spot, totalMp }: { spot?: { full: number | null; a
   );
 }
 
+type Part = { boss: number; normal: number };
+const partOf = (x: { boss_dps: number; normal_dps: number }): Part => ({ boss: x.boss_dps, normal: x.normal_dps });
+
 export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeResult; busy: boolean; stale: boolean; totalMp?: number }) {
   // No companion chosen: the block can still carry a stun effect (e.g. Hero's Rush lengthening the boss phase); it is not a companion.
   const c = result.companion;
   const hasCompanion = !!c && c.choice !== "None";
   const split = hasCompanion && c!.own_dps !== undefined && c!.effects_dps !== undefined;       // own damage and buffs to you, reported separately
-  const bars = useMemo<Bar[]>(() => {
-    const rows: Bar[] = result.skills.filter((s) => s.unlocked && s.dps > 0).map((s) => ({ label: s.name, value: s.dps, share: s.phase_share ?? s.share }));
-    const comp = result.companion;
-    if (comp && comp.dps > 0) {
-      if (comp.choice !== "None" && comp.own_dps !== undefined && comp.effects_dps !== undefined) {
-        // the companion's own damage and what it does for you (stun uplift, buffs) are two different things: two bars
-        const t = result.total_dps;
-        if (comp.own_dps > 0) rows.push({ label: `Companion ${comp.choice}: damage`, value: comp.own_dps, share: comp.own_phase_share ?? (t > 0 ? comp.own_dps / t : 0), highlight: true });
-        if (comp.effects_dps > 0) rows.push({ label: `Companion ${comp.choice}: buffs to you`, value: comp.effects_dps, share: comp.effects_phase_share ?? (t > 0 ? comp.effects_dps / t : 0), highlight: true });
-      } else rows.push({ label: comp.choice === "None" ? "Stun effect" : `Companion: ${comp.choice}`, value: comp.dps, share: comp.phase_share ?? comp.share, highlight: true });
+  // DPS display rule (owner, 2026-12-23): the DPS of the boss and of the normal monsters are shown SEPARATELY (one figure when only one of them counts); the dollar blend of the two is
+  // never shown.  Every share below is a share of its own branch's DPS (companion included).
+  const view = useMemo(() => dpsView(result), [result]);
+  const total = (b: Branch) => branchTotal(result, b);
+  const share = (part: Part, b: Branch) => ofBranch(part[b], total(b));
+  const rows = useMemo(() => {
+    const out = result.skills.map((s) => ({ key: s.key, name: s.name, unlocked: s.unlocked, dps: s.dps, part: partOf(s) }));
+    return out.map((r) => ({ ...r, whole: rowShare(view, result, r.part) }));
+  }, [result, view]);
+  const companionRows = useMemo(() => {
+    if (!c) return [];
+    if (split) {
+      return [
+        { key: "damage", name: `Companion ${c.choice}: damage`, part: { boss: c.own_boss_dps!, normal: c.own_normal_dps! } },
+        { key: "buffs", name: `Companion ${c.choice}: buffs to you`, part: { boss: c.effects_boss_dps!, normal: c.effects_normal_dps! } },
+      ];
     }
-    return rows.sort((a, b) => b.share - a.share);
-  }, [result]);
+    return [{ key: "companion", name: !hasCompanion ? "Stun effect" : `Companion: ${c.choice}`, part: partOf(c) }];
+  }, [c, split, hasCompanion]);
+  const bars = useMemo<Bar[]>(() => {
+    const list: Bar[] = rows.filter((r) => r.unlocked && r.dps > 0).map((r) => ({ label: r.name, value: r.whole, share: r.whole }));
+    for (const r of companionRows) {
+      const whole = rowShare(view, result, r.part);
+      if (c && c.dps > 0) list.push({ label: r.name, value: whole, share: whole, highlight: true });
+    }
+    return list.sort((a, b) => b.share - a.share);
+  }, [rows, companionRows, view, result]);
 
-  const sortedSkills = useMemo(() => [...result.skills].sort((a, b) => (b.phase_share ?? b.share) - (a.phase_share ?? a.share)), [result]);
-  const ofTotal = (v: number) => (result.total_dps > 0 ? v / result.total_dps : null);
-  const branchShare = (v: number, branchTotal: number) => (branchTotal > 0 ? formatPercent(v / branchTotal) : "–");
+  const sortedSkills = useMemo(() => [...rows].sort((a, b) => b.whole - a.whole), [rows]);
   const derivedRows = Object.entries(result.derived).filter(([k]) => !HIDDEN_DERIVED.has(k));
+  const colHeads = view.shown.map((b) => ({ branch: b, text: shareHeader(view, b) }));
+  const cells = (part: Part) => colHeads.map(({ branch }) => <td key={branch} className="num">{formatPercent(share(part, branch))}</td>);
 
   return (
     <section className={`results${busy || stale ? " busy" : ""}`} aria-busy={busy}>
       <span className="sr-only" aria-live="polite" role="status">
-        Total DPS updated
+        DPS updated
       </span>
       <div className="total card">
-        <div className="label">
-          Total DPS
-          {busy && <span className="updating"> Updating...</span>}
+        <div className="dps-figures">
+          {view.shown.map((b, i) => (
+            <div key={b} className="dps-figure" data-testid={`dps-${b}`}>
+              <div className="label">
+                {figureLabel(view, b)}
+                {busy && i === 0 && <span className="updating"> Updating...</span>}
+              </div>
+              <div className="big">{formatNumber(total(b))}</div>
+              <div className="sub">
+                <span>Player {formatPercent(share({ boss: result.player_boss_dps, normal: result.player_normal_dps }, b), 0)}</span>
+                {c && !split && c.dps > 0 && <span>{hasCompanion ? "Companion" : "Stun effect"} {formatPercent(share(partOf(c), b), 0)}</span>}
+                {c && split && <span>Companion damage {formatPercent(share({ boss: c.own_boss_dps!, normal: c.own_normal_dps! }, b), 0)}</span>}
+                {c && split && <span>Companion buffs to you {formatPercent(share({ boss: c.effects_boss_dps!, normal: c.effects_normal_dps! }, b), 0)}</span>}
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="big">{formatNumber(result.total_dps)}</div>
-        <div className="sub">
-          {result.engine_on && (
-            <span className="pill on" title="Buffs, stuns and KO phases are placed second by second over the fight">
-              Detailed simulation
-            </span>
-          )}
-          <span>Player {formatPercent(ofTotal(result.player_dps), 0)}</span>
-          {c && c.dps > 0 && !split && <span>{hasCompanion ? "Companion" : "Stun effect"} {formatPercent(ofTotal(c.dps), 0)}</span>}
-          {c && split && <span>Companion damage {formatPercent(ofTotal(c.own_dps!), 0)}</span>}
-          {c && split && <span>Companion buffs to you {formatPercent(ofTotal(c.effects_dps!), 0)}</span>}
-        </div>
+        {(result.engine_on || view.kind === "blended") && (
+          <div className="sub">
+            {result.engine_on && (
+              <span className="pill on" title="Buffs, stuns and KO phases are placed second by second over the fight">
+                Detailed simulation
+              </span>
+            )}
+            {view.kind === "blended" && (
+              <span className="weights-note" title={WEIGHTED_NOTE}>
+                Percent gains elsewhere count the boss {formatPercent(view.weights.boss, 0)} and the normal monsters {formatPercent(view.weights.normal, 0)}
+              </span>
+            )}
+          </div>
+        )}
       </div>
       {!!result.notes?.length && (
         <div className="card result-notes" data-testid="result-notes">
@@ -89,20 +122,10 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
         </div>
       )}
       <MpSweetSpot spot={result.mp_sweet_spot ?? result.timeline?.mp_sweet_spot} totalMp={totalMp} />
-      <div className="split">
-        <div className="card">
-          <div className="label">Boss only (% of Total DPS)</div>
-          <div className="mid">{formatPercent(ofTotal(result.boss_dps), 0)}</div>
-        </div>
-        <div className="card">
-          <div className="label">Normal monsters only (% of Total DPS)</div>
-          <div className="mid">{result.normal_dps > 0 ? formatPercent(ofTotal(result.normal_dps), 0) : result.derived.monster_type === "pvp" ? "n/a (PvP)" : "n/a (boss fight)"}</div>
-        </div>
-      </div>
 
       <div className="card">
-        <h2>Share of Total DPS by skill</h2>
-        <BarChart bars={bars} title="Share of Total DPS by skill, highest first" />
+        <h2>{view.kind === "blended" ? "Share of DPS by skill (boss and normal monsters, weighted by time)" : "Share of DPS by skill"}</h2>
+        <BarChart bars={bars} title={view.kind === "blended" ? "Share of DPS by skill, boss and normal monsters weighted by time, highest first" : "Share of DPS by skill, highest first"} />
       </div>
 
       <div className="card">
@@ -112,9 +135,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
             <thead>
               <tr>
                 <th scope="col">Skill</th>
-                <th scope="col" className="num">Share</th>
-                <th scope="col" className="num">Boss share</th>
-                <th scope="col" className="num">Normal share</th>
+                {colHeads.map(({ branch, text }) => <th key={branch} scope="col" className="num">{text}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -124,29 +145,17 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
                     {s.name}
                     {!s.unlocked && <span className="tag">locked</span>}
                   </th>
-                  <td className="num">{formatPercent(s.phase_share ?? s.share)}</td>
-                  <td className="num">{branchShare(s.boss_dps, result.boss_dps)}</td>
-                  <td className="num">{branchShare(s.normal_dps, result.normal_dps)}</td>
+                  {cells(s.part)}
                 </tr>
               ))}
-              {c && split && (
-                <>
-                  <tr className="companion">
-                    <th scope="row">
-                      Companion damage: {c.choice} <span className="tag">Lv {c.level}</span>
-                    </th>
-                    <td className="num">{formatPercent(ofTotal(c.own_dps!))}</td>
-                    <td className="num">{branchShare(c.own_boss_dps!, result.boss_dps)}</td>
-                    <td className="num">{branchShare(c.own_normal_dps!, result.normal_dps)}</td>
-                  </tr>
-                  <tr className="companion">
-                    <th scope="row">Companion buffs to you</th>
-                    <td className="num">{formatPercent(ofTotal(c.effects_dps!))}</td>
-                    <td className="num">{branchShare(c.effects_boss_dps!, result.boss_dps)}</td>
-                    <td className="num">{branchShare(c.effects_normal_dps!, result.normal_dps)}</td>
-                  </tr>
-                </>
-              )}
+              {c && split && companionRows.map((r, i) => (
+                <tr key={r.key} className="companion">
+                  <th scope="row">
+                    {i === 0 ? <>Companion damage: {c.choice} <span className="tag">Lv {c.level}</span></> : "Companion buffs to you"}
+                  </th>
+                  {cells(r.part)}
+                </tr>
+              ))}
               {c && !split && (hasCompanion || c.dps > 0) && (
                 <tr className="companion">
                   <th scope="row">
@@ -158,9 +167,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
                       "Stun effect (no companion)"
                     )}
                   </th>
-                  <td className="num">{formatPercent(c.phase_share ?? c.share)}</td>
-                  <td className="num">{branchShare(c.boss_dps, result.boss_dps)}</td>
-                  <td className="num">{branchShare(c.normal_dps, result.normal_dps)}</td>
+                  {cells(partOf(c))}
                 </tr>
               )}
             </tbody>

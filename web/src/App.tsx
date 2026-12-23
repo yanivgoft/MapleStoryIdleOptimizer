@@ -8,6 +8,7 @@ import { friendlyError } from "./lib/liveRequest";
 import { loadDraft, saveDraft, STORAGE_FAIL_MESSAGE } from "./lib/draft";
 import { panelId, tabForKey, tabId, tabsNotAvailable, TABS, type Tab } from "./lib/tabs";
 import { defaultClassId } from "./lib/classes";
+import { dpsView } from "./lib/dpsView";
 import { InputsForm } from "./components/InputsForm";
 import { Results } from "./components/Results";
 import { ProfilesPanel } from "./components/ProfilesPanel";
@@ -334,7 +335,7 @@ export default function App() {
               </div>
               {classId && inputs && result?.timeline && <Suspense fallback={null}>
                 <CastPlanner key={classId + state.contentType + String(inputs.total_mp) + String(inputs.mp_regen)} classId={classId} inputs={inputs}
-                  timeline={result.timeline} summonAt={result.companion?.summon_time_s}
+                  timeline={result.timeline} summonAt={result.companion?.summon_time_s} view={dpsView(result)}
                   duration={Number(result.derived.fight_duration ?? 0) +
                     (state.contentType === "Breakthrough" ? Number(result.companion?.details?.E ?? 0) : 0)} />
               </Suspense>}

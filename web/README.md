@@ -99,6 +99,14 @@ npm test               # vitest: formatter, schema->form logic (iterates every c
   slots (like its other values it starts from the defaults, nothing is copied from the previous content type); "Copy stats from" copies the slots too.  Each filled slot shows the artifact's star (set on the
   Artifacts tab, shared by every content type) and a link to that tab.
 
+## Calculator results: boss DPS and normal-monster DPS (2026-12-23)
+
+`Results` shows the boss DPS and the normal-monster DPS SEPARATELY, never the API's `total_dps` (the dollar blend of the two): `lib/dpsView.ts` `dpsView(result)` decides from `result.weights` (older answers: `derived.normal_weight` / `monster_type`) which figures count - both
+("Boss DPS", "Normal monsters DPS") in a blended fight (Breakthrough, Hero Dungeon: both weights strictly between 0 and 1), one figure otherwise ("Boss DPS", "Normal monsters DPS", "PvP DPS").  These are the only absolute DPS amounts of the app (live region "DPS updated").  The skill table has
+"Boss share" / "Normal share" columns (a skill's share of ITS OWN branch, companion included) in a blended fight and one "Share" column otherwise; the bar chart is the same share (time-weighted in a blended fight).  Every other DPS amount is a % : the tabs' time-weighted growth carries the
+header "% DPS (time-weighted)" and the `WEIGHTED_NOTE` tooltip.  The Cast Planner (`CastPlanner`, prop `view`) tells "Compared with casting everything on cooldown: Boss +X%, Normal monsters +Y%" from `timeline.plan_vs_plain`.  The guard is `src/dps-display.test.tsx`
+(figures, no "Total DPS" in rendered text / aria / CSV / any source file); `src/test/dpsVariants.ts` turns a fixture (a Chapter Boss result) into each kind of fight.
+
 ## Companions tab
 
 The full companion input page (the workbook's `CompanionsInput` sheet); state in `FormState.companions = {levels: {name: 1..18}}` (absent name = Not unlocked; a `potentialLinesPct` stored by older versions is ignored and dropped on load), saved with profiles
@@ -106,7 +114,7 @@ The full companion input page (the workbook's `CompanionsInput` sheet); state in
 `companion_level` (level 0 = nothing was owned, the choice becomes None).  Choosing a companion on the Calculator, the "use in <content type>" / "use none" links of this page, the "chosen" marker and
 profile load / import all read and write the same state.
 
-* **Your companions** table (the 16 companions, schema order, "Sort by rank" checkbox): level selector Not unlocked / 1..18, the resolved level, **DPS gain vs no companion**, **% of Total DPS (without a
+* **Your companions** table (the 16 companions, schema order, "Sort by rank" checkbox): level selector Not unlocked / 1..18, the resolved level, **DPS gain vs no companion**, **% DPS (time-weighted; without a
   companion)** and **rank** (among the owned ones, from the Sensitivity `companions` part; "n/a" for classes without stat values, with the text "gain: not available for this class yet"), a "chosen" chip on the
   companion of the current content type, a "best for <content type>" chip + highlighted row on rank 1 and a sentence comparing the best with the chosen one.  Numbers are shown only for a row that was
   computed at the level now selected (a changed level shows "..." until the new answer arrives).
@@ -147,7 +155,7 @@ Capability comes from the class's schema, never from a class list: `schema.artif
   tab), "No DPS effect" with the engine's reason (the 7 flagged artifacts, greyed).
 * **After a compute**: "What the equipped artifacts do in this calculation" lists, per equipped artifact, the value the engine used (`result.artifacts.rows` /
   `reference_only`, the latter marked "reference only") and the bucket it feeds, plus the non-zero bucket totals.  A second compute without artifacts (only while the tab is
-  open and something is equipped, debounced 500 ms) gives the labelled "Total DPS with these artifacts vs. none" delta.
+  open and something is equipped, debounced 500 ms) gives the labelled "DPS with these artifacts vs. none (time-weighted)" delta (`weightedGainPct` of `lib/dpsView.ts`).
 * **Equip ranking** (all 36 artifacts, best first) embeds `EquipRanking` (the Stat values tab's table) fed by `POST .../sensitivity` with `which=["artifacts"]`
   (`useSensitivity`, only while the tab is open); classes whose `status.stat_values` is false show "not available for this class yet" instead.  The request carries `artifact_stars` = the table's star of EVERY
   artifact (also the Stat values tab's artifacts part, via `App`), so an unequipped artifact is ranked at the star you set in its row; the what-if "equip" adds the artifact to what you have equipped even when
@@ -173,7 +181,7 @@ visible "Calculating stat values: 12 of 29 rows" hidden from assistive technolog
 placeholders "calculating..." / "not calculated" after a stop; the relative bars wait for the full table) and the artifacts / sections rows so far (ranked among the arrived ones, noted).  `ProgressBar.tsx` is shared with the Cubes tab.
 
 * **Stat table** (the 27 stats): rank, stat (+ its semantic note, e.g. "adds the main stat's flat-Attack channel"), current value, new value with the step ("+1", "+1 pp", "+1 lvl", "x1.01", "+1 (DR 150)"),
-  **Units per +1% DPS** (units of the stat that give +1% total DPS = 1 / (% gain of one step - 100); LOWER = fewer units needed = each unit is worth more; n/a = one step gives no gain),
+  **Units per +1% DPS** (units of the stat that give +1% DPS = 1 / (% gain of one step - 100); LOWER = fewer units needed = each unit is worth more; n/a = one step gives no gain),
   DPS gain and % gain of one step, a relative-value bar (gain of one step relative to the best stat), and notes: the step text plus "timing re-run" (this stat's block re-solved the Status /
   KO timeline instead of reusing the baseline one) and "summon time re-searched" chips, flagged only when other rows show the opposite; the row tooltip spells out `strip_reused` /
   `summon_time_pinned`.  Sort: best value first (default; n/a rows last), workbook order, name.  Note that "units" are per stat unit, so +1 Flat INT and +1 percentage point are not
@@ -215,11 +223,11 @@ JSON export/import, repaired on load, absent in older profiles).
   selected cube count (5 / 20 / 50 / 100 / 200 / 500 / 1000; % and DPS), and **Worth rolling?**.  Rank by: best expected gain at the chosen cubes (default), fewest cubes to a positive gain, or sheet order.  **Download CSV**
   writes the script's 57 columns (24 milestones; its `CurrentValue%` column is the Worth now number).  **Track to calculate** (`TrackChoice`, a `role="radiogroup"` "Track to calculate" next to Calculate: Potential - the default - Bonus Potential or Both; `FormState.cubeTrack`, saved with the profile, repaired to Potential when unknown; `CubeTrack` / `rowsToCalculate(meta, state, includeBlank, track)` in `lib/cubes.ts`): the button counts and the request's `only` hold only that track's rows (the progress counts only them; `gear` still carries every configured row, the other rows' lines are cross-row baselines), which halves the work.  Choosing a track alone calculates and invalidates nothing.  Rows of an EARLIER run that the new run does not cover stay in the table when its `key` (inputs + gear JSON) is identical (`CubesRunner.run` carries them, `RunState.kept` lists their keys; their notes stay, the prices are not asked again): they are dimmed with the small text "not recalculated" and the title 'Calculated earlier for the same inputs; press Calculate with this track to refresh'; any changed input or line drops them as before; Both refreshes everything.  Text on the page explains Potential vs Bonus Potential pity caps (from the meta, 30/60/120/333/714 vs 42/75/150/417/714) and the crit-rate-cap note.
   *The "worth rolling?" rule* (`worthRolling` in `lib/cubes.ts`, for the selected cube budget N): `smallest_n` null -> **No** (no cube count up to 1000 has a positive expected gain: at or near the best the slot can roll);
-  EV% at N >= 1% of Total DPS -> **Yes**; >= 0.1% -> **Maybe**; otherwise **Marginal**.  The EV already assumes optimal stopping (you only keep better rolls), so it is never negative; the rule does not know what a cube costs
+  EV% at N >= 1% DPS -> **Yes**; >= 0.1% -> **Maybe**; otherwise **Marginal**.  The EV already assumes optimal stopping (you only keep better rolls), so it is never negative; the rule does not know what a cube costs
   you - it ranks, you decide (thresholds are the exported `WORTH_YES_PCT` / `WORTH_MAYBE_PCT`).
 * **Equipment compare tab**: two editors (fixed Attack line + 5 lines: stat dropdown of the 21 stats + value) for the current and the new equip.  Live: 500 ms after you stop typing (`useLive`; the call is cheap once the
-  server has cached the character's stat prices, the first one costs ~1 s), previous answer dimmed meanwhile.  Shows each equip's gain (% of Total DPS and DPS, per line; a second line of the same stat is marked as merged
-  into the first), the delta of new vs current ("+x% of Total DPS" and a sentence), and a note when Critical Rate is priced as Critical Damage (live crit rate >= 100% without Ring of Cycles / Book of Ancient).
+  server has cached the character's stat prices, the first one costs ~1 s), previous answer dimmed meanwhile.  Shows each equip's gain (% DPS, time-weighted, per line; a second line of the same stat is marked as merged
+  into the first), the delta of new vs current ("+x% DPS" and a sentence), and a note when Critical Rate is priced as Critical Damage (live crit rate >= 100% without Ring of Cycles / Book of Ancient).
 * **Artifact potentials** are part of the Artifacts tab's table now (see "Artifacts tab"): the lines of every artifact (rarity + stat, only stats artifacts can roll, a stored other stat flagged like above) with the
   per-line gain and the artifact's total (same-stat lines add, different stats multiply), live like the equipment compare; a reference calculator that does not change the main result.  The Equipment compare
   editor's own 21-stat list is unchanged.

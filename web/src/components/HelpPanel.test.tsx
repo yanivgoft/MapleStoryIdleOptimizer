@@ -27,7 +27,7 @@ describe("Help tab render", () => {
     const quick = html.split("Quick start</h4>")[1].split("</ol>")[0];
     expect((quick.match(/<li>/g) ?? []).length).toBe(5);
     const glossary = html.split('id="help-glossary"')[1].split("</section>")[0];
-    for (const t of ["Total DPS", "Content type", "Stat values", "pp", "Baked in", "Cube", "EV (expected value)", "Pity", "Qa", "Qi"]) expect(glossary, t).toContain(`<dt>${t.startsWith("Qa") ? "K, M, B, T, Qa, Qi" : t}</dt>`.replace("<dt>Qa</dt>", "<dt>K, M, B, T, Qa, Qi</dt>").replace("<dt>Qi</dt>", "<dt>K, M, B, T, Qa, Qi</dt>"));
+    for (const t of ["DPS", "% DPS (time-weighted)", "Content type", "Stat values", "pp", "Baked in", "Cube", "EV (expected value)", "Pity", "Qa", "Qi"]) expect(glossary, t).toContain(`<dt>${t.startsWith("Qa") ? "K, M, B, T, Qa, Qi" : t}</dt>`.replace("<dt>Qa</dt>", "<dt>K, M, B, T, Qa, Qi</dt>").replace("<dt>Qi</dt>", "<dt>K, M, B, T, Qa, Qi</dt>"));
     expect(html).not.toContain("Import from Excel");   // the spreadsheet import is explained where it lives (Profiles > Advanced)
   });
   it("covers every tab and the key conventions", () => {

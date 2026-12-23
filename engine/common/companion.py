@@ -15,6 +15,7 @@ from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
 COMPANION_CHOICES = ["None"] + COMPANIONS_ORDER
+GROWTH_SUMMON = True          # the summon-time choice of a blended fight is scored by the time-weighted growth, not by the dollar blend of the two phases (owner, 2026-12-23); False = the old score (measurement)
 EARLIEST_SUMMON = 6.0         # a companion can be summoned 6 s into a fight at the earliest (user, 2026-12-14; the workbooks assumed 7 s)
 
 
@@ -217,7 +218,7 @@ def host_common(m, pre, eff, basic_b, basic_n):
     return dict(
         timeline=m.content.timeline, mt=m.monster_type, T=m.fight_duration, content=m.content_type, pvp_len=m.pvp_len, cap=m.fight.max_enemies_hit, w=m.normal_weight,
         tb0=m.content.boss_appear, boss_stun_fac=content_mod.boss_stun_factor(m.content_type, m.content.resist_ignore), earliest_summon=EARLIEST_SUMMON,
-        engine_host=True, leader_level=m.level, bad=m.basic_attack_damage + m.art_basic_attack_damage,
+        engine_host=True, leader_level=m.level, growth_summon=GROWTH_SUMMON and not legacy_clamp_enabled(), bad=m.basic_attack_damage + m.art_basic_attack_damage,
         charm_val=pre.charm_val, hex_avg=pre.hex_avg, hex_snap=lambda st: pre.hex_v * st,
         agg_fd_boss_only=eff.agg_fd_boss_only, agg_fd_norm_only=eff.agg_fd_normal_only,
         chalice_avg_boss=eff.rows["chalice_boss"], chalice_avg_norm=eff.rows["chalice_normal"], chalice_full=eff.chalice_full,

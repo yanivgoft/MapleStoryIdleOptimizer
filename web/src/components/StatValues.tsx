@@ -151,7 +151,7 @@ export function StatValuesView(props: {
 
       <AboutTab>
         <ul>
-          <li>Units per +1% DPS estimates how much of a stat you need for 1% more Total DPS at your current build. Multiply by the cost per unit to compare upgrades. An n/a means the tested increase gave no gain.</li>
+          <li>Units per +1% DPS estimates how much of a stat you need for 1% more DPS at your current build. Multiply by the cost per unit to compare upgrades. An n/a means the tested increase gave no gain.</li>
           <li>Some stats also move the artifacts or masteries that depend on them (for example Crit Rate with Book of Ancient), and that is included.</li>
           <li>
             Where a content type has both bosses and normal monsters, the two are blended by the time weight of that content{result ? ` (${Math.round(result.normal_weight * 100)}% normal monsters here)` : ""}.

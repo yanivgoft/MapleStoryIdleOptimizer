@@ -1879,61 +1879,81 @@
     "cdr": 0.5,
     "total_dps": 4.638338925884439e+16,
     "step_gain": 0.0,
-    "pct_gain": 0.8479471326824886
+    "pct_gain": 0.8479471326824886,
+    "pct_gain_weighted": 0.8479471326824806,
+    "step_gain_weighted_pct": 0.0
    },
    {
     "cdr": 1.0,
     "total_dps": 4.736890315540902e+16,
     "step_gain": 985513896564632.0,
-    "pct_gain": 2.990676565079945
+    "pct_gain": 2.990676565079945,
+    "pct_gain_weighted": 2.9906765650799416,
+    "step_gain_weighted_pct": 2.142729432397461
    },
    {
     "cdr": 1.5,
     "total_dps": 4.8910198200735704e+16,
     "step_gain": 1541295045326680.0,
-    "pct_gain": 6.341799536701339
+    "pct_gain": 6.341799536701339,
+    "pct_gain_weighted": 6.341799536701331,
+    "step_gain_weighted_pct": 3.3511229716213897
    },
    {
     "cdr": 2.0,
     "total_dps": 5.026471347077014e+16,
     "step_gain": 1354515270034440.0,
-    "pct_gain": 9.286821160294691
+    "pct_gain": 9.286821160294691,
+    "pct_gain_weighted": 9.28682116029469,
+    "step_gain_weighted_pct": 2.945021623593358
    },
    {
     "cdr": 2.5,
     "total_dps": 5.1186692325993e+16,
     "step_gain": 921978855222856.0,
-    "pct_gain": 11.291411086444521
+    "pct_gain": 11.291411086444521,
+    "pct_gain_weighted": 11.291411086444514,
+    "step_gain_weighted_pct": 2.0045899261498246
    },
    {
     "cdr": 3.0,
     "total_dps": 5.163428145383928e+16,
     "step_gain": 447589127846280.0,
-    "pct_gain": 12.264570776227176
+    "pct_gain": 12.264570776227176,
+    "pct_gain_weighted": 12.26457077622718,
+    "step_gain_weighted_pct": 0.9731596897826655
    },
    {
     "cdr": 3.5,
     "total_dps": 5.180320231524473e+16,
     "step_gain": 168920861405448.0,
-    "pct_gain": 12.631842818499841
+    "pct_gain": 12.631842818499841,
+    "pct_gain_weighted": 12.63184281849985,
+    "step_gain_weighted_pct": 0.3672720422726705
    },
    {
     "cdr": 4.0,
     "total_dps": 5.219014992260866e+16,
     "step_gain": 386947607363928.0,
-    "pct_gain": 13.473154168836633
+    "pct_gain": 13.473154168836633,
+    "pct_gain_weighted": 13.473154168836633,
+    "step_gain_weighted_pct": 0.841311350336782
    },
    {
     "cdr": 4.5,
     "total_dps": 5.322562922567716e+16,
     "step_gain": 1035479303068504.0,
-    "pct_gain": 15.724519661558306
+    "pct_gain": 15.724519661558306,
+    "pct_gain_weighted": 15.7245196615583,
+    "step_gain_weighted_pct": 2.2513654927216686
    },
    {
     "cdr": 5.0,
     "total_dps": 5.3507959283032664e+16,
     "step_gain": 282330057355504.0,
-    "pct_gain": 16.33836886820562
+    "pct_gain": 16.33836886820562,
+    "pct_gain_weighted": 16.33836886820561,
+    "step_gain_weighted_pct": 0.61384920664731
    }
   ],
   "note": "step function in fixed-duration content (exact cast counts); fixed-duration content only"
