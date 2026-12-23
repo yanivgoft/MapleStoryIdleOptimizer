@@ -256,6 +256,14 @@ class ModelBase:
         return rb, rn
 
     # ---- the result dict ----
+    @classmethod
+    def compute_result(cls, inputs):
+        """What a class module's ``compute`` returns: ``result()`` of the evaluated model and, for a timed fight whose plan holds casts or fixes an order, ``timeline.plan_vs_plain``
+        (engine/common/plain_reference.py).  Only this plain ``compute`` pays the one extra plain-rotation evaluation: Sensitivity / cube / equipment paths call ``result()`` themselves."""
+        from .plain_reference import attach
+        model = cls(inputs)
+        return attach(cls, inputs, model, model.result())
+
     def row_dps(self, key):
         """Blended DPS of one damage row (the class's basic-attack row is a plain attribute, the others live in ``skill_dps``)."""
         raise NotImplementedError
@@ -323,6 +331,9 @@ class ModelBase:
             player_dps=self.player_dps,
             boss_dps=boss,
             normal_dps=normal,
+            # the time weights the two branches count with (owner, 2026-12-23: the app shows the boss and the normal-monster DPS, never their dollar blend ``total_dps``):
+            # both strictly between 0 and 1 = a blended fight (Breakthrough / Hero Dungeon), (1, 0) a boss fight or a PvP duel, (0, 1) a pack fight
+            weights=dict(boss=1 - self.normal_weight, normal=self.normal_weight),
             player_boss_dps=self.pb_total,
             player_normal_dps=self.pn_total,
             skills=rows,

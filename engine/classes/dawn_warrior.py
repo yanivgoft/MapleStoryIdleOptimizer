@@ -573,4 +573,4 @@ def compute(inputs):
     companion (None or dps/boss/normal/share + model details; choice "None" = the player's stun uplift only), engine_on (Status/KO timeline engine), engine (its cast
     counts and timing factors), derived (ATTACK, STAT_DAMAGE, actions/s, buff uptimes and values, computed Inputs rows ...).
     """
-    return _Model(inputs).result()
+    return _Model.compute_result(inputs)
