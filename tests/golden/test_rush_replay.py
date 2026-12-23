@@ -88,6 +88,14 @@ class RushReplay(unittest.TestCase):
         self.assertEqual([r["escaped"] for r in cases], [1, 0, 0])
         self.assertEqual([r["removed_fraction"] for r in cases], [.5, 1, 1])
 
+    def test_run_budget(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000))
+        def run(haste):
+            return simulate([1], {1000: [(2300, 0)]}, -5000,
+                            [Attack(1000, "a", 1, 1, (100, 0))], "a", motion=motion, haste=haste)
+        self.assertEqual(run(())["killed"], 0)
+        self.assertEqual(run([(0, 1000, 1)])["killed"], 1)
+
     def test_all_classes(self):
         for job in CLASSES:
             module = import_module("engine.classes." + job)

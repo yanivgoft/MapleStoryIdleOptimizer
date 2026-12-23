@@ -2,7 +2,8 @@
 from collections import defaultdict
 from dataclasses import dataclass
 
-from ..data.rush_hp import STAGES, PATTERNS, AREAS
+from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED
+from ..data.rush_motion import NIMBLE, RUN_BONUS
 from ..data.dashes import AREAS as FIELDS
 
 SPAWN = 19000
@@ -40,12 +41,28 @@ def positions(motion, times):
     return tracks
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0):
+def walk(x, goal, start, end, motion, haste):
+    """Travel toward the next impact position, reserving dash intervals."""
+    def advance(a, b):
+        boosted = sum(max(0, min(b, stop) - max(a, begin)) for begin, stop, _ in haste)
+        budget = RUN_SPEED * (b - a + boosted * RUN_BONUS) / 1000
+        return max(x - budget, min(goal, x + budget))
+
+    for at, duration, _, delta in motion.moves:
+        a, b = max(start, at), min(end, at + duration)
+        if b > a:
+            x = advance(start, a) + delta * (b - a) / duration
+            x = max(motion.bounds[0], min(x, motion.bounds[1]))
+            start = b
+    return advance(start, end)
+
+
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=()):
     remaining = list(hp)
     deaths = [None] * len(hp)
     escaped = set()
     totals = defaultdict(lambda: [0, 0, 0., 0.])
-    origin = 0
+    last = origin = 0
     at_spawn = None
     by_time = defaultdict(list)
     for hit in attacks:
@@ -62,18 +79,23 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0):
             row = totals[hit.key]
             row[0] += 1
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
-            if not live or cap <= 0:
-                continue
-            if at < SPAWN and hit.area:
-                # Face the incoming waves. A two-sided area can move into
-                # the pack while keeping the foremost enemy on its rear edge.
-                origin = live[0][0]
+            goal = live[0][0] if live else origin
+            if live and hit.area and at < SPAWN:
                 front, rear = hit.area
                 if rear and front == rear:
-                    origin += min(rear, live[-1][0] - origin)
+                    goal += min(rear, live[-1][0] - goal)
+            if motion:
+                origin = walk(origin, goal, last, at, motion, haste)
+                last = at
+            elif at < SPAWN and hit.area:
+                origin = goal
+            if not live or cap <= 0:
+                continue
             if hit.area:
                 front, rear = hit.area
-                live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front]
+                if live[0][0] < origin and motion:
+                    front, rear = rear, front
+                live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
             for _, i in live[:cap]:
                 useful = min(remaining[i], hit.damage)
                 row[1] += 1
@@ -125,7 +147,8 @@ def report(model):
         fallback.append(ally)
     tracks = positions(motion, (h.at for h in attacks))
     def run(extra):
-        return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra)
+        return simulate(hp, tracks, motion.bounds[0], attacks, basic, extra, motion,
+                        model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()))
     current, plus = run(0), run(1)
     basic_hits = current["rows"].get(basic, [0, 0])[1]
     rows = []

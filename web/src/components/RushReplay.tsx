@@ -43,7 +43,7 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
         </table>
       </div>
     </details>
-    <p>Assumes instant repositioning to hit the leading monster and nearby enemies until boss spawn.
+    <p>Assumes continuous movement toward the leading monster, stepping into the pack for two-sided attacks.
       Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
     <p>This estimate is separate from Total DPS and stat pricing. It excludes untimed damage and companion effects without a hit schedule.
       {data.omitted.length > 0 && <> Omitted player rows include {data.omitted.join(", ")}.</>}</p>
