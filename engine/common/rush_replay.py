@@ -92,6 +92,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
     boss_left = boss_hp
     boss_death = None
     failed = False
+    exit_at = motion.rush_exit_ms() if boss_hp and getattr(motion, "rush_ticks", False) else None
     remaining = list(hp)
     deaths = [None] * len(hp)
     escaped = set()
@@ -143,7 +144,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         for x, i in positions_at:
             if x <= wall and remaining[i] > 0:
                 escaped.add(i)
-        if boss_left and at >= motion.split and motion.target(at) <= wall:
+        if boss_left and at >= motion.split and (at >= exit_at if exit_at is not None else motion.target(at) <= wall):
             failed = True
         if at == SPAWN:
             at_spawn = sum(v == 0 for v in remaining)

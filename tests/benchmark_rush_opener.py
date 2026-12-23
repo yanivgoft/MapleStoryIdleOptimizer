@@ -24,19 +24,12 @@ def compare(stage):
     timeline = model.content.timeline
     field = timeline.motion
     print(stage, [(c.skill, c.start) for c in timeline.casts[:6]])
-    # Perturb only movement. Never shift damage samples, force hits or change the live planner.
-    try:
-        for delay in (0, 43, 44, 100):
-            stops = ((19000, 19000 + delay, 1),) + field.stops if delay else field.stops
-            lane = replace(field, stops=stops)
-            object.__setattr__(timeline, "motion", lane)
-            exit_ms = lane.rush_exit_ms()
-            print("delay", delay, "survivor exit", round(exit_ms, 2),
-                  [(actor, at, "before wall" if at < exit_ms else "late")
-                   for actor, at, *_ in model.event_info["stun_events"]],
-                  rush_replay.report(model, outcome_only=True))
-    finally:
-        object.__setattr__(timeline, "motion", field)
+    length = field.boss - field.bounds[0]
+    for probe in (0, 200):
+        print("probe mm", probe, "survivor exits with successive pauses",
+              [replace(field.boss_clock, stops=field.stops[:i]).exit_ms(length, probe)
+               for i in range(len(field.stops) + 1)])
+    print(model.event_info["stun_events"], rush_replay.report(model, outcome_only=True))
 
 
 if __name__ == "__main__":

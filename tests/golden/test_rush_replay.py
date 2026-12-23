@@ -26,6 +26,19 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(field.target(22000), -1000)
         self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
 
+    def test_offline_boss_clock(self):
+        from engine.common.rush_clock import RushClock
+        stops = ((20117, 20822, 1), (23341, 25456, 1), (38276, 38981, 1), (39380, 41495, 1))
+        clock = RushClock(675, stops)
+        self.assertEqual(clock.distance(19100), 0)
+        self.assertEqual(clock.distance(19125), 16)
+        self.assertEqual(clock.distance(39380), 10736)
+        for probe, expected in ((0, [36900, 37600, 39700, 40400, 42500]),
+                                (200, [36600, 37300, 39400, 40100, 42200])):
+            self.assertEqual([RushClock(675, stops[:i]).exit_ms(11348, probe)
+                              for i in range(5)], expected)
+        self.assertEqual(RushClock(675, ((36900, 39000, 1),)).exit_ms(11348), 36900)
+
     def test_fourth_stun_boundary_at_fixed_impacts(self):
         # Diagnostic only. No extra startup delay is assumed in production.
         from engine.common.movement import Motion, pauses

@@ -51,6 +51,12 @@ class Motion:
     moves: tuple = ()
     slots: tuple = ()
     farming: bool = False
+    rush_ticks: bool = False
+
+    @cached_property
+    def boss_clock(self):
+        from .rush_clock import RushClock
+        return RushClock(self.speed, self.stops)
 
     def populate(self, camps):
         speeds = {(start, x): v for start, x, v in self.waves}
@@ -177,9 +183,11 @@ class Motion:
                    key=lambda w: self.wave_distance(w, at), default=None)
 
     def rush_exit_ms(self):
-        """Continuous boss center crossing, assuming survival. Same stops as target()."""
+        """Estimated wall check assuming survival. Same stops as target()."""
         if not self.bounds or self.speed <= 0:
             return None
+        if self.rush_ticks:
+            return self.boss_clock.exit_ms(self.boss - self.bounds[0])
         crossing = 19000 + 1000 * (self.boss - self.bounds[0]) / self.speed
         # pauses() has already split overlaps into disjoint intervals.
         for start, end, probability in self.stops:
@@ -197,6 +205,8 @@ class Motion:
             if target is not None:
                 return self.position(target, at)
         if at >= self.split:
+            if self.rush_ticks:
+                return self.boss - self.boss_clock.distance(at)
             elapsed = max(0, at - 19000)
             for a, b, probability in self.stops:
                 elapsed -= max(0, min(at, b) - a) * probability
@@ -225,7 +235,7 @@ def estimate(content, actions, split, stuns, pack_stuns):
         layout = INDEX.get((ch, stage, 1))
         bounds, _, camps = LAYOUTS[layout] if layout is not None else (None, None, ())
         return Motion(reach, split, reach, CENTERS[key], RUSHES[key][2], WAVES[RUSH[key]],
-                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)), bounds or ()).populate(camps)
+                      tuple(pauses(stuns, 19000)), tuple(pauses(pack_stuns, 0)), bounds or (), rush_ticks=True).populate(camps)
     if mode in DUNGEONS:
         ch = DUNGEONS[mode]
     elif mode == "Chapter Boss":
