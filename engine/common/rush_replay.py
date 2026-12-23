@@ -356,6 +356,14 @@ def fastest_clear(plans, evaluate):
     if first["normal_fraction"] == 1 and not first["escaped"]:
         winners = [(plan, r) for plan, r in results if r and r["normal_fraction"] == 1 and not r["escaped"]]
         return max(winners, key=lambda item: item[1]["boss_fraction"])[0]
+    # Neither objective is met. Avoid trading pack survival for boss damage
+    # (or vice versa) just because one candidate scores higher on weighted DPS.
+    def progress(r):
+        return r["killed"], -r["escaped"], r["normal_fraction"], r["boss_fraction"]
+    if all(k in first for k in ("killed", "escaped", "normal_fraction", "boss_fraction")):
+        eligible = [(plan, r) for plan, r in results if r and
+                    all(a >= b for a, b in zip(progress(r), progress(first)))]
+        return max(eligible, key=lambda item: progress(item[1]))[0]
     return winner
 
 

@@ -188,6 +188,9 @@ class RushReplay(unittest.TestCase):
         cases = [outcome(1, 52), outcome(1, 55), outcome(.95, 57), outcome(.80, 57)]
         self.assertEqual(fastest_clear([0, 1, 2], cases.__getitem__), 1)
         self.assertEqual(fastest_clear([3, 1, 2], cases.__getitem__), 2)
+        cases = [outcome(.72, 40), outcome(.71, 47), outcome(.75, 45)]
+        self.assertEqual(fastest_clear([0, 1], cases.__getitem__), 0)
+        self.assertEqual(fastest_clear([0, 1, 2], cases.__getitem__), 2)
 
     def test_conditional_procs_without_contacts(self):
         from engine.common.passive import revised_hits
