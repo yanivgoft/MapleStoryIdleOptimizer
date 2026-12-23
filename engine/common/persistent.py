@@ -21,6 +21,9 @@ def persistent_hits(model, actions, events, split, end):
     """Group casts by projectile ID before trimming the oldest active instance."""
     timeline = getattr(getattr(model, "content", None), "timeline", None)
     motion = getattr(timeline, "motion", None)
+    anchors = None
+    if getattr(motion, "rush_ticks", False) and hasattr(model, "drain_rate"):
+        anchors = model.rush_fields = defaultdict(list)
     groups = defaultdict(list)
     for key in getattr(model, "periodic_counts", {}):
         if key in actions and key != "CREEPING_TOXIN":
@@ -77,6 +80,8 @@ def persistent_hits(model, actions, events, split, end):
                     continue
                 if delay and hit - delay < split <= hit:
                     continue
+                if anchors is not None and group == "mist":
+                    anchors[key, hit].append(start)
                 result[key].append(hit)
     return result
 

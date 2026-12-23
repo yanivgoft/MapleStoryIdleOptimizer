@@ -28,6 +28,7 @@ class Attack:
     per_metre: int = 0
     fixed: int = 0
     original: int | None = None
+    field_start: int | None = None
 
 
 def population(motion, stage):
@@ -243,6 +244,27 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if observed is not None and hit.original is not None:
                     pair = hit.original, hit.key
                     observed[pair] = observed.get(pair, 0) + len(landed)
+                continue
+            if hit.field_start is not None and mist:
+                # A persistent tick cannot move the player or recenter its field.
+                field = next((f for f in mist.fields if f.start == hit.field_start), None)
+                if field is None:
+                    continue
+                live = [(x, i) for x, i in live if field.contains(x)]
+                if hit.boss_damage and boss_left and not failed and field.contains(motion.target(at)):
+                    boss_left = max(0, boss_left - hit.boss_damage)
+                    if not boss_left:
+                        boss_death = at
+                    cap -= 1
+                contacts[hit.key][-1] = tuple(i for _, i in live[:max(0, cap)])
+                for i in contacts[hit.key][-1]:
+                    useful = min(remaining[i], hit.damage)
+                    row[1] += 1
+                    row[2] += useful
+                    row[3] += hit.damage
+                    remaining[i] -= useful
+                    if not remaining[i]:
+                        deaths[i] = at
                 continue
             goal = live[0][0] if live else origin
             boss = boss_left > 0 and hit.boss_damage > 0 and not failed
@@ -489,6 +511,12 @@ def report(model, outcome_only=False, clock_only=False):
     for at, value, _ in getattr(model, "boss_ally", ()):
         if motion.split <= at < end:
             attacks.append(Attack(at, ally, 0, 1, None, value))
+    if mist_spec and getattr(model, "rush_fields", None):
+        anchors = {k: deque(v) for k, v in model.rush_fields.items()}
+        for index, hit in enumerate(attacks):
+            starts = anchors.get((hit.key, hit.at))
+            if starts:
+                attacks[index] = replace(hit, field_start=starts.popleft())
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)

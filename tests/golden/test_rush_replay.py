@@ -26,6 +26,14 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(field.target(22000), -1000)
         self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
 
+    def test_fog_does_not_follow_the_player(self):
+        motion = SimpleNamespace(moves=(), bounds=(-6000, 6000), slots=[])
+        frames = {0: [(0, 0)], 5000: [(-4000, 0), (0, 1)], 6000: []}
+        hit = Attack(5000, "fog", 10, 2, (2700, 2700), field_start=0)
+        result = simulate([10, 10], frames, -6000, [hit], "basic", motion=motion,
+                          mist_spec=(122, [0], lambda at, boss: 0))
+        self.assertEqual(result["deaths_ms"], [None, 5000])
+
     def test_offline_boss_clock(self):
         from engine.common.rush_clock import RushClock
         stops = ((20117, 20822, 1), (23341, 25456, 1), (38276, 38981, 1), (39380, 41495, 1))
