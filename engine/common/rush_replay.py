@@ -367,6 +367,32 @@ def fastest_clear(plans, evaluate):
     return winner
 
 
+def compact_opener(run):
+    """Try the class opener at this preset's speed, then restore normal priority."""
+    plain = run(())
+    order = getattr(plain, "RUSH_OPENER", ())
+    if not order:
+        return ()
+    available = tuple(dict.fromkeys(c.skill for c in plain.content.timeline.casts if not c.basic))
+    if not set(order).issubset(available):
+        return ()
+    floors = []
+    earliest = 0
+    for index, skill in enumerate(order):
+        if earliest:
+            floors.append((skill, 0, earliest, "opening sequence"))
+        # Block competing first casts only while measuring this prefix.
+        pending = tuple(s for s in available if s not in order[:index + 1])
+        trial = tuple(floors) + tuple((s, 0, 10000) for s in pending)
+        casts = run(trial).content.timeline.casts
+        if tuple(c.skill for c in casts[:index + 1]) != order[:index + 1]:
+            return ()
+        earliest = casts[index].start + 1
+    plan = tuple(floors) + tuple((s, 0, earliest, "opening sequence") for s in pending)
+    casts = run(plan).content.timeline.casts
+    return plan if tuple(c.skill for c in casts[:len(order)]) == order else ()
+
+
 def choose_clear(build, inputs, plans):
     """Replay only finalists, with their own post-hold potion choice."""
     from .potion import choose_after_hold

@@ -26,6 +26,21 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(field.target(22000), -1000)
         self.assertEqual(lane(("p", 20500, 3000, .5)).rush_exit_ms(), 21500)
 
+    def test_compact_breakthrough_opener(self):
+        import json
+        from engine.classes import fp_mage
+        from engine.common.rush_replay import compact_opener
+        profile = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
+        def run(plan):
+            return fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50, _probe=True))
+        plan = compact_opener(run)
+        model = fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50))
+        timeline = model.content.timeline
+        self.assertEqual(tuple(c.skill for c in timeline.casts[:6]), model.RUSH_OPENER)
+        player = [at for source, at, *_ in model.event_info["stun_events"] if source == "Player"]
+        self.assertEqual(len(player), 2)
+        self.assertTrue(all(timeline.motion.split <= at < timeline.motion.rush_exit_ms() for at in player))
+
     def test_late_basics_use_damage_areas(self):
         from engine.data.rush_hp import AREAS
         from engine.common.timeline import PLAYERS

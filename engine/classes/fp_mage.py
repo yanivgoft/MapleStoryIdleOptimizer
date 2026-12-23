@@ -44,6 +44,8 @@ _MAIN_STAT_FIELDS = [
 
 class _Model(model_mod.ModelBase):
     DATA = D
+    # Infinity, Meditation, Magic Guard, Creeping Toxin, Nimble Feet, Poison Breath
+    RUSH_OPENER = (54050, 52040, 51030, 53030, 9000, 52030)
     EARLY_UNLOCK = {"IGNITE": 35, "POISON_BREATH": 38, "ELEMENTAL_DRAIN": 50,
                     "POISON_MIST_BURST": 63, "POISON_MIST_DOT": 63, "CREEPING_TOXIN": 69}
 
