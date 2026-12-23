@@ -42,6 +42,9 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
    strongest windows of that skill's OWN value curve (chosen by ABSOLUTE value, not by how steep their edge is) are scanned; the cast start that lands its first hit a small margin inside the window (cast start = anchor
    minus the skill's real hit delay; the middle of the feasible range when several hits must fit) is judged ON ITS OWN by the full model and kept when the objective rises; a failed move is retried with the skills it shifts
    moved one / two slots (cascade repair); best promised gain first, until no move helps or ``ANCHOR_BUILDS`` evaluations are spent.  It never ends below the plan it starts from.
+7. AFTER THE SEARCH (``choose_hold``, 2026-12-23): ``_chip`` climbs the plan briefly under the other potion rotations that can differ (the potion a caller hands over is only the search's seed), and ``_summon_pass`` judges
+   the companion's candidate summon moments - and, for a companion that changes the leader's rotation, one cast moved to the summon - by full builds with ``objective`` (the companion model's own score is closed form and
+   cannot see the leader's support effects).  Both are bounded, memoised with the plan and never below the plan they start from.
 
 The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
@@ -83,7 +86,13 @@ CLOSING_SUMMON_BUILDS = 6
 POLISH_BUILDS = 12       # full-model evaluations of the pipeline's local moves (engine/common/pipeline.py), and of the closing polish after the Old Music Box / companion passes
 FINAL_POLISH_BUILDS = 6
 RECENTER_BUILDS = 8      # ... of which this many are kept for the recentering moves (a cast on its plateau's edge moved to the middle)
-SEEDS = 2                # first-potion seeds of a search (``_seeded``): the caller's and the lowest threshold; 1 = the caller's only
+SUMMON_PASS = True       # the full-model summon pass after the plan (``_summon_pass``); False = off
+SUMMON_BUILDS = 6        # full-model evaluations of the candidate summon moments of one plan
+SUMMON_ALL = False      # measurement: also judge single-branch contents with a companion that keeps the leader's rotation (skipped: the closed-form choice is the objective there)
+SUMMON_ALIGN = True      # a companion that changes the leader's rotation also gets the World Boss companion timing (``support_pass``) in the summon pass
+CHIP = True              # the chip search after the main search (``_chip``): short climbs of the plan under the other potion rotations; False = off
+CHIP_BUILDS = 10         # full-model evaluations of one chip climb
+CHIP_ALTERNATIVES = 2    # other potion rotations a plan is tried under
 ANCHOR_BUILDS = 36       # full-model evaluations of the anchoring sweep (engine/common/anchors.py): ~6 skills x ~3 windows x 2 casts
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
 PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
@@ -139,7 +148,7 @@ def variant(name):
 
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -155,33 +164,139 @@ def choose_hold(build, inputs):
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
-        _CACHE[key] = _seeded(build, inputs)
+        _CACHE[key] = _summon_pass(build, inputs, _chip(build, inputs, _choose(build, inputs)))
     return _CACHE[key]
 
 
-def _seeded(build, inputs):
-    """The search from the caller's first MP-potion moment AND from the lowest one (``SEEDS`` = 2; owner decision 2026-12-23: the potion is ranked by the objective, never by Total DPS).  The potion the
-    caller hands over is only the SEED of the search: it is chosen on the plain rotation, where candidates differ by ~1 %, while a placed plan moves the objective by 5 - 10 %, and the search is
-    path dependent (the owner's Breakthrough 39-16 at 62 % attack speed ends 3.5 % lower from the seed the objective picks on the plain rotation (potion 80) than from the lowest one (and 3.1 % below the search of 2026-12-22); the owner's Breakthrough 40-2 profile gains 11 % over the single seed).
-    Each plan is scored with the potion that is chosen AGAIN for it (what ``ModelBase`` plays: ``potion.choose_after_hold``), against one reference (the plain rotation at the caller's seed); the plan
-    of the other seed is returned only when it scores higher, so the result is never below the single-seed search."""
-    entries = _choose(build, inputs)
-    if SEEDS < 2 or inputs.get("_sens") or "timeline_hold" in inputs:
+def _chip(build, inputs, entries):
+    """The CHIP SEARCH after the main search (owner decision 2026-12-23, replacing the full second search of ``SEEDS`` = 2): the potion the caller hands over is only the SEED of the search - chosen on the
+    plain rotation, where the candidates differ by ~1 %, while a placed plan moves the objective by 5 - 10 % - and the search is path dependent (the owner's Breakthrough 39-16 at 62 % attack speed ended 3.1 %
+    below the search of 2026-12-22 from the seed the objective picks).  So for the plan the main search returned, the other potion rotations that can differ (``potion.alternatives``: the lowest threshold and
+    the neighbours of the chosen one, distinct rotations only, at most ``CHIP_ALTERNATIVES``) each get a short climb of THAT plan under their potion (``CHIP_BUILDS`` full-model evaluations, never from scratch);
+    every plan is scored with the potion that is chosen again for it (what ``ModelBase`` plays: ``potion.choose_after_hold``) by ``objective`` against ONE reference (the plain rotation at the caller's seed), and a
+    plan replaces the main one only when it scores higher (a tie keeps the main plan).  Skipped without a timeline / Total MP, in a duel, in Chapter Hunt, for a plan without any hold, and in the Sensitivity
+    blocks that carry their own plan.  ``CHIP`` = False switches it off."""
+    if not CHIP or not entries or inputs.get("_sens") or "timeline_hold" in inputs or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
         return entries
     from . import potion
-    low = potion.lowest(build, inputs)
-    if low is None or low == inputs.get("timeline_potion"):
+    held = dict(inputs, timeline_hold=entries)
+    chosen = potion.choose_after_hold(build, held)
+    alternatives = potion.alternatives(build, held, chosen, CHIP_ALTERNATIVES) if chosen is not None else []
+    if not alternatives:
         return entries
-    other = choose_hold(build, dict(inputs, timeline_potion=low))
-    if other == entries:
+    STATS["builds"] += 1
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    if plain.content.timeline is None or not getattr(plain, "probe", None):
         return entries
-    ref = branch_totals(build(dict(inputs, timeline_hold=())))
+    ref = branch_totals(plain)
 
-    def score(held, seed):
+    def score(plan):
         STATS["builds"] += 1
-        d = dict(inputs, timeline_hold=held, timeline_potion=seed)
-        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d) if held else seed)), ref)
-    return other if score(other, low) > score(entries, inputs.get("timeline_potion")) * (1 + MIN_GAIN) else entries
+        d = dict(inputs, timeline_hold=plan)
+        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
+    best, winner = score(entries), entries
+    for alternative in alternatives:
+        plan = _chip_climb(build, dict(inputs, timeline_potion=alternative), ref, entries)
+        if plan != entries and plan != winner:
+            got = score(plan)
+            if got > best * (1 + MIN_GAIN):
+                best, winner = got, plan
+    STATS["chips"] += winner != entries
+    return winner
+
+
+def _summon_pass(build, inputs, entries):
+    """The FULL-MODEL SUMMON PASS (owner decision 2026-12-23): the companion model scores its three candidate summon moments in closed form (its own damage, its effect through the stuns, the Hexagon / Charm
+    snapshots and the boss-phase extension) and cannot see what runs through the LEADER's rotation - Bishop's buff, the haste of Night Walker and the haste companions (``support_plan``) - nor the time
+    split of a blended fight.  So once the plan is final (after the chip search), each distinct candidate moment - the earliest summon, the one that lasts to the fight's end, the 20 / 40 / 60 s aligned ones, never
+    the incumbent's - is judged by a full build with ``objective`` against one reference (the plain rotation at the caller's seed), through the hold tag ``MUSIC_SUMMON`` (honoured with or without the Old Music Box;
+    all at the potion chosen for the incumbent), the best replaces the incumbent only when it scores higher (a tie keeps it): at most ``SUMMON_BUILDS`` candidate builds.  A companion that changes the leader's
+    rotation (``support.changes_rotation``) then gets the World Boss companion timing (``support_pass``: a cast moved to the summon, at most ``SUPPORT_BUILDS`` builds) on the incumbent and on the best other
+    candidate, and the best of the four wins: the summon only pays through those casts (measured: Breakthrough with Bishop 6 s -> 20 s +0.4 % alone, +6.9 % aligned, the incumbent aligned at 6 s +9.5 %).
+    Never below the plan it starts from.  Skipped without a timeline, in a duel, in World Boss (``support_pass`` / the box passes own its summon), when a summon is pinned (``timeline_summon``, or a tag the Old Music
+    Box passes already chose), without a companion, for a single-branch content with a companion that does not change the leader's rotation (the closed-form choice is the objective there) and when no other moment is
+    feasible.  ``SUMMON_PASS`` = False switches it off, ``SUMMON_ALIGN`` = False leaves out the alignment."""
+    if (not SUMMON_PASS or inputs.get("_sens") or "timeline_hold" in inputs or not timeline_on(inputs.get("timeline_mode"))
+            or inputs.get("content_type") in NOT_PLACED + NO_WAITING + ("World Boss",) or inputs.get("timeline_summon")):
+        return entries
+    from . import potion
+    from .companion import EARLIEST_SUMMON, normalise_companion
+    from .support import changes_rotation
+    from .timeline import MUSIC_SUMMON
+    choice, level = normalise_companion(inputs.get("companion_choice"), inputs.get("companion_level"))
+    if choice == "None" or level < 1 or any(e[0] == MUSIC_SUMMON for e in entries):
+        return entries
+    support = changes_rotation(choice, level)
+    base = build(dict(inputs, timeline_hold=tuple(entries), _probe=True))                 # (the caller's seed potion: only to see what the content and the companion are)
+    STATS["builds"] += 1
+    clock, result = base.content.timeline, base.companion_result
+    if (clock is None or not getattr(base, "probe", None) or clock.summon or not result or base.monster_type == "pvp"
+            or not (SUMMON_ALL or 0 < branch_weight(base) < 1 or support)):
+        return entries
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=entries))
+
+    def run(plan):
+        STATS["builds"] += 1
+        return build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+    memo = {}
+
+    def model(plan):
+        if plan not in memo:
+            memo[plan] = run(plan)
+        return memo[plan]
+    base = model(tuple(entries))
+    result = base.companion_result
+    if not result or base.content.timeline.summon:
+        return entries
+    current, earliest, end = round(result["s"] * 1000), round(EARLIEST_SUMMON * 1000), base.event_info["end_ms"]
+    duration = round(30000 * (1 + getattr(base, "summon_time_inc", 0) / 100))
+    moments = [earliest, max(earliest, end - duration), 20000, 40000, 60000]
+    moments = [at for at in dict.fromkeys(moments) if earliest <= at < end - 1000 and at != current][:SUMMON_BUILDS]
+    if not moments:
+        return entries
+    STATS["builds"] += 1
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    if plain.content.timeline is None or not getattr(plain, "probe", None):
+        return entries
+    ref = branch_totals(plain)
+    scored = [(objective(base, ref), tuple(entries))]
+    for at in moments:
+        candidate = tuple(entries) + ((MUSIC_SUMMON, 0, at),)
+        scored.append((objective(model(candidate), ref), candidate))
+    best_plain = max(scored[1:], key=lambda x: (x[0], -scored.index(x)))
+    if support and SUMMON_ALIGN:
+        for plan in dict.fromkeys([tuple(entries), best_plain[1]]):
+            aligned = tuple(support_pass(model, ref, plan, None))
+            if aligned != plan:
+                scored.append((objective(model(aligned), ref), aligned))
+    # the finalists - the incumbent and the two best others by the score at the incumbent's potion - are compared once more with the potion that is chosen AGAIN for each (what ``ModelBase`` plays: the
+    # re-choice ranks by its own reference, so a plan that wins at the fixed potion can lose there): the best final score wins, a tie keeps the incumbent
+    best, winner = scored[0]
+    finalists = sorted((x for x in scored[1:] if x[0] > best * (1 + MIN_GAIN)), key=lambda x: -x[0])[:2]
+    for _, plan in finalists:
+        STATS["builds"] += 1
+        d = dict(inputs, timeline_hold=plan)
+        final = objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
+        if final > best * (1 + MIN_GAIN):
+            best, winner = final, plan
+    STATS["summons"] += winner != tuple(entries)
+    return winner
+
+
+def _chip_climb(build, inputs, ref, entries):
+    """``entries`` climbed at ``inputs`` (their own potion): the first ``CHIP_BUILDS`` full-model evaluations of the search's passes from that plan, then ``_prune``; never below ``entries`` there."""
+    memo = {}
+
+    def run(candidate):
+        if candidate not in memo:
+            STATS["builds"] += 1
+            memo[candidate] = build(dict(inputs, timeline_hold=candidate, _probe=True))
+        return memo[candidate]
+    start = run(entries)
+    if start.content.timeline is None or not getattr(start, "probe", None):
+        return entries
+    state = _climb(run, ref, (entries, start, objective(start, ref), set(), {}), MAX_PASSES, CHIP_BUILDS)
+    return tuple(_prune(state[1], state[0]))
 
 
 _CLIMBS = {}

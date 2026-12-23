@@ -85,13 +85,22 @@ def choose_potion(build, inputs, near=None):
     return _CACHE[key]
 
 
-def lowest(build, inputs):
-    """The lowest first-potion threshold of the candidate rotations (None when there is nothing to choose): the second seed of the placement search (``placement._seeded``)."""
+def alternatives(build, inputs, chosen, limit=2):
+    """The other candidate rotations a plan is worth a chip search under (``placement._chip``): the LOWEST threshold's and the neighbours of ``chosen``'s (the next higher one first), distinct rotations only,
+    each named by its lowest threshold, at most ``limit``.  ``inputs`` carry the plan (``timeline_hold``); [] when there is nothing to choose."""
     inputs = {k: v for k, v in inputs.items() if k not in ("timeline_potion", "_timeline_only")}
     if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
-        return None
+        return []
     found = _variants(build, inputs)
-    return None if found is None else _groups(found[0], found[1])[0][0]
+    if found is None:
+        return []
+    order = _groups(found[0], found[1])
+    cur = next((i for i, g in enumerate(order) if chosen in g), None)
+    if cur is None:
+        return []
+    picks = [0] if cur else []
+    picks += [i for i in (cur + 1, cur - 1) if 0 <= i < len(order) and i not in picks]
+    return [order[i][0] for i in picks if i != cur][:limit]
 
 
 FULL_AFTER_HOLD = True          # the potion is chosen again after a placement hold with the FULL search (2026-12-17, with the scheduler: its plans make the potion landscape bimodal and the local search around the first choice stranded at the wrong peak; +4 % search time)
