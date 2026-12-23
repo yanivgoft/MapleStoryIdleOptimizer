@@ -58,7 +58,7 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
     </details>
     <p>Assumes movement between unrestricted casts toward the leading monster, stepping into the pack for two-sided attacks.
       Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
-    <p>The planner favors faster projected clears among finalists. Total DPS and stat pricing still use phase weights. It excludes untimed damage and companion effects without a hit schedule.
+    <p>The planner favors faster projected clears among finalists. Boss and normal-monster DPS and stat pricing still use the phase weights. It excludes untimed damage and companion effects without a hit schedule.
       {data.omitted.length > 0 && <> Omitted player rows include {data.omitted.join(", ")}.</>}</p>
   </details>;
 }
