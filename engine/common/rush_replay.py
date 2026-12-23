@@ -4,7 +4,8 @@ from .damage import q_roll
 from dataclasses import dataclass
 
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
-from ..data.rush_motion import NIMBLE, RUN_BONUS
+from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
+from .factors import operation_value
 from ..data.dashes import AREAS as FIELDS
 
 SPAWN = 19000
@@ -43,11 +44,31 @@ def positions(motion, times):
     return tracks
 
 
+def movement_windows(model):
+    """Fractional changes from base speed. Locked casts cancel all walking."""
+    t = model.content.timeline
+    bonus = sum(operation_value(value, model.sl.input_level(step), graph)
+                for level, step, value, graph in RUN_PASSIVES[t.job] if model.level >= level) / 1000
+    windows = [(0, 60000, bonus)] if bonus else []
+    for skill, amount in RUN_BUFFS.items():
+        windows.extend((a, b, amount) for a, b, _ in t.effects.get(("AttackSpeed", skill), ()))
+    for cast in t.casts:
+        if cast.skill not in WALK_LOCKS:
+            continue
+        start, end = cast.start, cast.release
+        # Cancel the base speed and each overlapping bonus for this cast.
+        cancel = [(max(a, start), min(b, end), -p) for a, b, p in windows
+                  if p > 0 and a < end and start < b]
+        windows.append((start, end, -1))
+        windows.extend(cancel)
+    return windows
+
+
 def walk(x, goal, start, end, motion, haste):
     """Travel toward the next impact position, reserving dash intervals."""
     def advance(a, b):
-        boosted = sum(max(0, min(b, stop) - max(a, begin)) for begin, stop, _ in haste)
-        budget = RUN_SPEED * (b - a + boosted * RUN_BONUS) / 1000
+        boosted = sum(max(0, min(b, stop) - max(a, begin)) * p for begin, stop, p in haste)
+        budget = RUN_SPEED * max(0, b - a + boosted) / 1000
         return max(x - budget, min(goal, x + budget))
 
     for at, duration, _, delta in motion.moves:
@@ -263,10 +284,11 @@ def report(model, outcome_only=False):
             attacks.append(Attack(at, ally, 0, 1, None, value))
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
+    windows = movement_windows(model)
     def run(extra):
         def replay(frames, hits):
             return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            model.content.timeline.effects.get(("AttackSpeed", NIMBLE), ()), triggers,
+                            windows, triggers,
                             BOSS_HP[stage])
         if outcome_only:
             return replay(tracks, attacks)["outcome"]

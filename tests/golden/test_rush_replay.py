@@ -94,7 +94,18 @@ class RushReplay(unittest.TestCase):
             return simulate([1], {1000: [(2300, 0)]}, -5000,
                             [Attack(1000, "a", 1, 1, (100, 0))], "a", motion=motion, haste=haste)
         self.assertEqual(run(())["killed"], 0)
-        self.assertEqual(run([(0, 1000, 1)])["killed"], 1)
+        self.assertEqual(run([(0, 1000, .1)])["killed"], 1)
+
+    def test_movement_sources(self):
+        from engine.data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
+        from engine.common.rush_replay import movement_windows, walk
+        self.assertEqual(len(RUN_BUFFS), 2)
+        self.assertEqual(set(RUN_PASSIVES), set(CLASSES))
+        t = SimpleNamespace(job="hero", casts=[SimpleNamespace(skill=WALK_LOCKS[0], start=0, release=500)],
+                            effects={("AttackSpeed", next(iter(RUN_BUFFS))): [(0, 1000, 15)]}, moves=())
+        model = SimpleNamespace(content=SimpleNamespace(timeline=t), level=24,
+                                sl=SimpleNamespace(input_level=lambda step: 1))
+        self.assertAlmostEqual(walk(0, 9000, 0, 1000, t, movement_windows(model)), 1250)
 
     def test_live_rolls_and_cooldown(self):
         hits = [Attack(t, "a", 1, 1, None) for t in [0, 100]]
