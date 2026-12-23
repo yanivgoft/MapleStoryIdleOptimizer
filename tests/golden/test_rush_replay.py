@@ -107,6 +107,16 @@ class RushReplay(unittest.TestCase):
                                 sl=SimpleNamespace(input_level=lambda step: 1))
         self.assertAlmostEqual(walk(0, 9000, 0, 1000, t, movement_windows(model)), 1250)
 
+    def test_delayed_trigger_keeps_original_victims(self):
+        tracks = {0: [(0, 0), (10, 1)], 1000: [(0, 0), (10, 1), (20, 2)]}
+        hits = [Attack(0, "source", 1, 2, None)]
+        rolls = [(0, "source", .5, 1000, Attack(1000, "proc", 40, 1, None))]
+        result = simulate([1, 11, 1], tracks, -1, hits, "source", triggers=rolls, bound={"proc"})
+        # The first roll was on a target killed by the source. The second
+        # has .5 * .5 probability. A new arrival cannot inherit either.
+        self.assertEqual(result["deaths_ms"], [0, 1000, None])
+        self.assertAlmostEqual(result["rows"]["proc"][2], 10)
+
     def test_live_rolls_and_cooldown(self):
         hits = [Attack(t, "a", 1, 1, None) for t in [0, 100]]
         rolls = [(h.at, "a", .5, 200, Attack(h.at, "proc", 10, 1, None)) for h in hits]

@@ -247,6 +247,7 @@ def project(model, inputs):
     if replay:
         model.pack_samples = {}
         model.pack_triggers = {}
+        model.pack_bound = set()
         model.pack_conditional = {}
     probe_rows = {}
     impact_samples = {}
@@ -468,6 +469,9 @@ def project(model, inputs):
                     model.pack_conditional[key] = (ticks if key == "TRIUMPH_FEATHER" else None,
                                                    {at: impact_weight(at) for at, _ in normal_hits})
                 if triggers:
+                    from .impact import TARGET_BOUND
+                    if triggers[0][-1] in TARGET_BOUND:
+                        model.pack_bound.add(key)
                     model.pack_triggers[key] = triggers
                 model.pack_samples[key] = (a["id"] if a else None, normal_hits)
         if samples:

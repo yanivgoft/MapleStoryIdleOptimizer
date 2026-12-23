@@ -67,7 +67,7 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
                     if at < split:
                         hit = landed_time(row, skill, at, split, end, motion)
                         triggers.append((at, key, probability(key, "boss"), cooldown,
-                                         hit, weight(hit) if hit is not None else 0))
+                                         hit, weight(hit) if hit is not None else 0, skill))
         if boss_samples is not None and branch == "boss":
             boss_samples.extend(weighted)
         scales.append(sum(w for _, w in weighted) / expected if expected else 0)

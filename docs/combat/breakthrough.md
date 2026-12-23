@@ -139,3 +139,13 @@ selected DungeonBattleDefine codes sets MaxHpMultiplyRatio (getter
 0xbf9f5c0). Both FixedStatByDungeonType rows refer to MapleBeach.
 The generated HP table is unchanged. This establishes the client defaults.
 A live BattlePlayer payload or runtime buff could still change them.
+
+## TriggerTarget reservations
+
+The Skill records for 44031, 54031, 114031 and 124031 specify OnAttack,
+TriggerTarget, one target, 300 per thousand chance and 1000 ms cooldown.
+Their GetDamageR queue delays are 800, 1000, 500 and 500 ms respectively.
+Retain the source contacts through the delay. Assume rolls in lane priority
+order. The first successful roll on zero-based victim j has probability
+p × (1 − p)^j before the cooldown adjustment. A dead or escaped victim
+loses its share. Expected damage still approximates discrete outcomes.

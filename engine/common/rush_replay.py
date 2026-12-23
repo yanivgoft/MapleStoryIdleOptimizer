@@ -1,7 +1,7 @@
 """Breakthrough normal waves. Battle milliseconds and horizontal millimetres."""
 from collections import defaultdict, deque
 from .damage import q_roll
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
@@ -20,6 +20,7 @@ class Attack:
     cap: int
     area: tuple | None
     boss_damage: float = 0
+    reserved: tuple = ()
 
 
 def population(motion, stage):
@@ -80,7 +81,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=()):
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -114,7 +115,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             for source, p, cooldown, effect in rolls[at]:
                 idx = cursors[source, effect.key]
                 cursors[source, effect.key] += 1
-                count = contacts[source][idx] if idx < len(contacts[source]) else 0
+                victims = contacts[source][idx] if idx < len(contacts[source]) else ()
+                count = len(victims)
                 queue = locked[effect.key]
                 while queue and queue[0][0] <= at:
                     queue.popleft()
@@ -125,18 +127,37 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if effect.at is None or effect.at >= END:
                     continue
                 proc = Attack(effect.at, effect.key, effect.damage * chance, effect.cap, effect.area)
+                if effect.key in bound:
+                    # Conditional first success in priority order. A dead
+                    # trigger target still consumed its share of cooldown.
+                    total = q_roll(p, count)
+                    shares = tuple((i, p * (1-p)**j / total) for j, i in enumerate(victims))
+                    proc = replace(proc, reserved=shares)
                 if effect.at == at:
                     yield proc
                 else:
                     by_time[effect.at].append(proc)
 
         for hit in impacts():
-            contacts[hit.key].append(0)
+            contacts[hit.key].append(())
             cap = hit.cap + (extra if hit.key == basic else 0)
             row = totals[hit.key]
             if hit.damage:
                 row[0] += 1
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            if hit.reserved:
+                for i, share in hit.reserved:
+                    if remaining[i] <= 0 or i in escaped:
+                        continue
+                    damage = hit.damage * share
+                    useful = min(remaining[i], damage)
+                    row[1] += share
+                    row[2] += useful
+                    row[3] += damage
+                    remaining[i] -= useful
+                    if not remaining[i]:
+                        deaths[i] = at
+                continue
             goal = live[0][0] if live else origin
             boss = boss_left > 0 and hit.boss_damage > 0 and not failed
             if boss:
@@ -179,7 +200,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 cap -= 1
             if not hit.damage:
                 continue
-            contacts[hit.key][-1] = min(cap, len(live))
+            contacts[hit.key][-1] = tuple(i for _, i in live[:cap])
             for _, i in live[:cap]:
                 useful = min(remaining[i], hit.damage)
                 row[1] += 1
@@ -190,7 +211,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     deaths[i] = at
         if observed is not None:
             for key, counts in contacts.items():
-                observed[at, key] = max(counts)
+                observed[at, key] = max(map(len, counts))
     outcome = {}
     if boss_hp:
         cleared = boss_death is not None and not any(remaining) and not failed
@@ -262,7 +283,7 @@ def report(model, outcome_only=False):
         if key in model.pack_conditional:
             conditional[key] = unit, int(cap), area
         if key in model.pack_triggers:
-            for at, source, p, cooldown, arrival, w in model.pack_triggers[key]:
+            for at, source, p, cooldown, arrival, w, _ in model.pack_triggers[key]:
                 if at < END:
                     triggers.append((at, source, p, cooldown, Attack(arrival, key, unit*w, int(cap), area)))
             continue
@@ -308,7 +329,7 @@ def report(model, outcome_only=False):
     def run(extra):
         def replay(frames, hits, observed=None):
             return simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
-                            windows, triggers, BOSS_HP[stage], observed)
+                            windows, triggers, BOSS_HP[stage], observed, model.pack_bound)
         hits = attacks
         frames = tracks
         if conditional:
