@@ -16,8 +16,20 @@ bosses = {}
 trials = {(d["ChapterIndex"], d["DungeonIndex"]) for d in table("Dungeon")
           if d.get("IsTrial") and 20 <= d["ChapterIndex"] <= 50
           and d["ClearCondition"][0]["Type"] == "RushDefence"}
+families = {r["FamilyIndex"]: r for r in table("CampFamily")}
+skills = {r["SkillIndex"]: r for r in table("Skill")}
+camps = {}
+defines = {r["BattleDefineCode"]: r for r in table("DungeonBattleDefine")}
+if any(r["DungeonType"] in ("Campaign", "RushDefence", "Trial") for r in table("FixedStatByDungeonType")):
+    raise ValueError("Review new fixed-stat dungeon scopes before regenerating HP")
 for d in table("Dungeon"):
     if d.get("IsTrial") and (d["ChapterIndex"], d["DungeonIndex"]) in trials:
+        stage = d["ChapterIndex"], d["DungeonIndex"]
+        for code in ["DEFAULT", *d["BattleDefineCode"]]:
+            if defines[code].get("MaxHpMultiplyRatio"):
+                raise ValueError(f"Review MaxHpMultiplyRatio at {stage} in {code}")
+        camps[stage] = d["OverrideFamilyIndex"]
+        assert len(camps[stage]) == 21
         rule = d["ClearCondition"][0]
         assert rule["Values"] == ["1"] and rule["TimeLimitMs"] == [60000]
 speeds = {stats[h["CreatureIndex"]]["RunSpeedMms"] for h in table("Hero")}
@@ -30,7 +42,20 @@ with (root / "outputs/Balance/monster-content.csv").open() as stream:
         stage = int(row["chapter"]), int(row["dungeon"])
         if stage not in trials:
             continue
-        hp = stats[int(row["creature"])]["MaxHp"] * tiers[int(row["tier"])]["MaxHp"] / 1000
+        camp = int(row["camp"])
+        family = camps[stage][camp]["Value"]
+        monster, = families[family]["Monster"]
+        expected = (family, monster["CreatureIndex"], monster["TierIndex"], monster["SpawnCount"])
+        if expected != tuple(int(row[k]) for k in ("family", "creature", "tier", "spawn_count")):
+            raise ValueError(f"Camp export mismatch at {stage} camp {camp}")
+        if monster.get("TierRatioGroupName") or any(row[k] for k in
+                ("passive_skills", "active_skills", "dungeon_passives")):
+            raise ValueError(f"Review possible HP overrides at {stage} camp {camp}")
+        for skill in monster.get("ExtraSkill", ()):
+            for op in skills[skill]["Operations"]:
+                if op and (op["Type"] != "ModStat" or op["Values"][0] != "DebuffResist"):
+                    raise ValueError(f"Review camp skill {skill} at {stage} camp {camp}")
+        hp = stats[monster["CreatureIndex"]]["MaxHp"] * tiers[monster["TierIndex"]]["MaxHp"] / 1000
         at = int(row["init_ms"])
         if row["boss"] == "1":
             assert stage not in bosses and at == 19000 and int(row["spawn_count"]) == 1
@@ -54,7 +79,6 @@ for stage, group in waves.items():
 casts = json.loads(Path("web/src/lib/playerCasts.json").read_text())
 ids = {a["id"] for job in casts.values() for a in job}
 basics = {a["id"] for job in casts.values() for a in job if a["basic"]}
-skills = {r["SkillIndex"]: r for r in table("Skill")}
 projectiles = {r["ProjectileIndex"]: r for r in table("SkillProjectile")}
 locked = sorted(i for i in ids if i in skills and "CanMoveWhileUse" not in skills[i].get("TriggerFlag", ""))
 passives = table("HeroSkill")

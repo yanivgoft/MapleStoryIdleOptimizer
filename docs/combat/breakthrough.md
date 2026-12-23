@@ -118,3 +118,24 @@ IncDefenceMissCount compares the incremented count with the positive
 failure threshold at 0xb10150c–0xb101518. IsUserWin checks elimination
 and remaining spawns at 0xb1016f0 and 0xb10170c. A projected boundary
 crossing is still an estimate of the client's actual miss event.
+
+## Runtime HP override audit
+
+BattleCreature.get_TierIndex at 0xb1079f0 and get_TierRatioGroupName at
+0xb107a7c prefer the last entry in their respective override lists. Empty
+lists fall back to CampMonsterData fields at 0x14 and 0x18. RecalculateStat
+calls the getters at 0xb5c495c and 0xb5c4994. An empty group name skips
+the spawn-count lookup at 0xb5c49c4. BattleCreature.Init can add player
+overrides for a nonzero tier or nonempty group at 0xb109cb4 and 0xb109ce4.
+Other direct calls include BurningField spawn, SetMonsterTier.OnBegin,
+elite gear spawns and SpawnCreatureByTarget.OnBegin for tier changes.
+
+Regeneration checks all 8,360 RushDefence camp records against the actual
+Dungeon.OverrideFamilyIndex → CampFamily.Monster selection. Families already
+include the trial replacement. No selected monster has a TierRatioGroupName.
+Boss extra skill 26 modifies DebuffResist only. No other active, passive
+or dungeon skills appear on these rows. Neither DEFAULT nor any of the 28
+selected DungeonBattleDefine codes sets MaxHpMultiplyRatio (getter
+0xbf9f5c0). Both FixedStatByDungeonType rows refer to MapleBeach.
+The generated HP table is unchanged. This establishes the client defaults.
+A live BattlePlayer payload or runtime buff could still change them.
