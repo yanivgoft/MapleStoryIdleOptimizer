@@ -8,6 +8,8 @@ from .factors import legacy_clamp_enabled
 from ..data.movement import CENTERS, GAPS, RUSH, WAVES
 from ..data.stage_geometry import REACH, RUSHES
 
+MEMO = True        # the memoised ``Motion.target`` (engine/common/wave_memo.py); False = the plain scan every time (tests compare the two)
+
 DUNGEONS = {"Weapon Dungeon": 1000, "EXP Dungeon": 1001, "Equipment Dungeon": 1002,
             "Enhancement Dungeon": 1003, "Hero Dungeon": 1004, "World Boss": 3000}
 
@@ -140,7 +142,23 @@ class Motion:
         def inside(x):
             return -back <= (x-center)*facing <= front
         if self.tracks_pack(at):
-            return any(self.live(t, at) and inside(self.position(t, at)) for t in self.tracks)
+            # (``live`` and ``position`` inlined: one wave position per monster instead of two; the same tests in the same order, so the same answer)
+            if self.split and at >= self.split:
+                return False
+            bounds = self.bounds
+            wall = bounds[0] if bounds else None
+            for t in self.tracks:
+                if at < t.born or (t.removed is not None and at >= t.removed):
+                    continue
+                if t.speed:
+                    x = self.wave_position((t.born, t.x, t.speed), at)
+                    if bounds and x <= wall:
+                        continue
+                else:
+                    x = t.x
+                if inside(x):
+                    return True
+            return False
         return inside(self.target(at))
 
     def tracks_pack(self, at):
@@ -205,7 +223,24 @@ class Motion:
             crossing += (end - start) * probability
         return crossing
 
+    @cached_property
+    def geometry(self):
+        """The id every motion equal to this one shares (``wave_memo.motion_id``): the key of the memoised ``target``."""
+        from .wave_memo import motion_id
+        return motion_id(self)
+
     def target(self, at):
+        """The position the player aims at (the scan of ``_target``), remembered per motion and instant (``wave_memo``: a pure function of the frozen fields; ``MEMO`` = False switches it off)."""
+        if not MEMO:
+            return self._target(at)
+        from .wave_memo import target_store
+        store = target_store(self.geometry)
+        value = store.get(at)
+        if value is None:
+            value = store[at] = self._target(at)
+        return value
+
+    def _target(self, at):
         if self.tracks_pack(at):
             target = self.closest(at)
             if target is not None:

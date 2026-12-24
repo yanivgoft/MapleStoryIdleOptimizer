@@ -1,7 +1,7 @@
 """Persistent player effects. All times are battle milliseconds."""
 from .movement import in_area
 from .impact import retained
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 
 from .impact import haze_contact
 from ..data import timeline_rules as rules
@@ -86,8 +86,41 @@ def persistent_hits(model, actions, events, split, end):
     return result
 
 
+_WALLS = OrderedDict()
+MAX_WALLS = 160          # remembered results (a result is a few hundred (instant, probability) pairs: ~30 kB; ~5 MB in all)
+MEMO = True              # False = ``wall_ticks`` is computed every time (tests compare the two)
+
+
 def wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
-    """Expected Ignite ticks by time, including replacement by the third newer wall."""
+    """Expected Ignite ticks by time, including replacement by the third newer wall.
+
+    The result is a pure function of the attempts (instant, chance), the fight end and the motion's geometry (where the monsters stand when a tick lands): remembered per (attempts, end, motion id)
+    - the search builds the same plan again and a damage-only change of the character leaves every timing alone (a repeat of 29 % in a cold Breakthrough compute, ~100 % after a small stat change).  A hit
+    returns a copy of the stored ticks and appends the stored arrivals to ``arrivals_by_time`` exactly as the computation does (bounded: ``MAX_WALLS`` results, the oldest dropped first)."""
+    if not MEMO:
+        return _wall_ticks(attempts, end, arrivals_by_time, motion)
+    key = (tuple(attempts), end, motion.geometry if getattr(motion, "waves", ()) else None, bool(getattr(motion, "waves", ())))
+    got = _WALLS.get(key)
+    if got is None:
+        arrivals = defaultdict(list) if arrivals_by_time is not None else None
+        ticks = _wall_ticks(attempts, end, arrivals, motion)
+        got = (ticks, None if arrivals is None else {at: tuple(v) for at, v in arrivals.items()})
+        _WALLS[key] = got
+        while len(_WALLS) > MAX_WALLS:
+            _WALLS.popitem(last=False)
+    else:
+        try:
+            _WALLS.move_to_end(key)
+        except KeyError:
+            pass
+    ticks, arrivals = got
+    if arrivals_by_time is not None and arrivals:
+        for at, values in arrivals.items():
+            arrivals_by_time[at].extend(values)
+    return defaultdict(float, ticks)
+
+
+def _wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
     from bisect import bisect_left, bisect_right
     from .passive import activations
     icd, tick_ms, lifetime = round(D.IGNITE_ICD * 1000), D.IGNITE_TICK_MS, D.IGNITE_DURATION_MS
@@ -115,12 +148,16 @@ def wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
             arrivals = following
         remaining = placed
         idx = 0
+        center = None
         for at in periodic_hits(start, tick_ms, lifetime, end):
             while idx < len(successes) and successes[idx][0] <= at:
                 remaining -= successes[idx][1]
                 idx += 1
-            if getattr(motion, "waves", ()) and not motion.overlaps(at, motion.target(start), 500):
-                continue
+            if getattr(motion, "waves", ()):
+                if center is None:
+                    center = motion.target(start)             # (the wall's position is the target of the placing hit: the same at every tick)
+                if not motion.overlaps(at, center, 500):
+                    continue
             if remaining > 1e-12:
                 ticks[at] += remaining
                 if arrivals_by_time is not None:
