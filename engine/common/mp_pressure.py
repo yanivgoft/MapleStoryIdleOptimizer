@@ -1,79 +1,225 @@
-"""The MP cost of casting faster, for the analytic Attack Speed stack (2026-12-24; owner: 'I would guess the same issue goes into attack speed gains as well').
+"""The MP cost of a stat, priced analytically on the plan's own fight (2026-12-25; owner: 'We don't want to neglect the MP cost, but averaging everything isn't correct here.  A good plan makes sure
+only BASIC ATTACKS lose the buff (Element Amplification), so the cost of less MP margin is more BASIC attacks that don't get the boost, which is much cheaper.  The same goes for attack speed gains').
 
-A faster caster casts more attacks per second and every cast costs the same MP, so the pool runs lower before the next potion: more attacks land below the line of Element Amplification (the mages'
-+27 % Final Damage while MP is at / above 35 %), and below it MP Eater's +7 % Attack Speed is gone too.  Owner's principle: 'a good plan makes only BASIC attacks lose the buff, so the cost of less MP margin
-is more basic attacks that do not get the boost' - which is exactly what the pool does at his MP (18,456 against a sweet spot of 22,510: one potion cycle ends 2.9 s below the line, 4 of 93 basic attacks).
+THE PROBLEM.  Element Amplification gives the mages +27 % Final Damage to every damage event that lands with the pool at / above 35 %; MP Eater's Attack Speed mastery is on the same line.  A character whose
+Total MP is near the pool that keeps the damage above the line sits on a cliff: a skill level, a faster caster or a smaller pool moves a few events across the line.  The old pricing read that off whole model
+runs of a CARRIED plan (a plan replayed at the changed stat idles at every pinned cast, one cast moves across a window edge ...): the owner's skill-level row read 7.2 units per 1 % at 18,456 Total MP against
+3.9 without an MP limit, the Max MP row 628 / 1,391 MP per 1 % with two small changes of the potion rule, Breakthrough 403 against 1,834.
 
-``engine/smoothing.py`` prices Attack Speed ANALYTICALLY: the slope of each branch is the stack ``sum share_r x eps_r`` over the rows of the typed plan, with every ``eps_r`` read off the closed-form model
-(``timeline_mode`` Average: no MP at all) and the basic attack's own from the plan's time budget.  That stack never sees the pool.  ``slopes`` below adds the missing term, for the classes with the rule and a
-Total MP entered: the share ``phi_r`` of row r's attack casts whose first hit lands below the line, read off the PLAIN rotation (no holds: a pinned plan would turn every shift of the cast grid into an idle gap, the
-noise this term is meant to leave out) at the typed Attack Speed and at +2 .. +16 effective points, the least-squares slope ``dphi_r / dx``; a row's DPS moves by ``- f dphi / (1 - f phi)`` per point
-(``f = fd / (1 + fd)``, the share of a cast's damage Element Amplification gives).  Smooth by construction (a line through nine counts, not one step), no placement search, ~10 ms.
+THE PRICE.  A stat's value is split in two parts that never meet in one noisy run:
+
+* the DAMAGE it brings, read off the model with the MP economy held at the baseline's (skill levels: ``timeline.cost_levels`` freezes every skill's cost and MP Eater's recovery; the pool: unchanged) - a
+  clean number - and
+* the MP it costs (a level raises every cast's cost by the model's own ``mpFactors`` ratio, a faster caster drains the pool faster, a smaller pool has less to spend), priced HERE on the PLAN's own events.
+
+The plan's pool trace is a sawtooth (the potion refills it every 12 s).  Changing the economy rescales the drain from the last potion: ``pool'(t) = C' - rho (C - pool(t))`` with ``C'`` the new Total MP and
+``rho`` the new net drain over the old, so an event at the plan's pool ``p`` is below Element Amplification's line ``a C'`` exactly when ``p < C - (1 - a) C' / rho`` - the line slides along the plan's own
+trace.  Every damage event of the plan (``model.impact_samples``: the model's own damage per impact, a cast's hits AND the procs / DoT ticks that land while the pool is low) loses the share ``f = fd / (100 + fd)``
+of its damage below the line, so a row's DPS moves by ``S(line') / S(line)`` with ``S = sum over its events w_ideal (1 - f below)``.  This is the model's own accounting (``event_damage.amp_factor``) at the
+plan's own cast times: at a bigger pool it reproduces the carried-plan row ratios of the full model to 4 digits (owner profile, Chapter Boss at 20,000 Total MP: basic attack +1.29 % against +1.29 %, Meteor
+proc +1.29 %, Flame Haze fog +1.51 %), but it has none of the carried plan's noise (no pinned cast idles, no cast crosses a window edge): the plan keeps its cast times, only the line moves.
+
+SMOOTH, AND TRUE: MP Eater is a dice roll (50 % chance of 2.4 % of the pool per attack cast), so the pool at a given moment of a potion cycle is the plan's EXPECTED trace plus noise with sd
+``sigma x sqrt(attack casts since the potion)`` (``sigma`` = amount x sqrt(chance (1 - chance)): 228 MP at the owner's pool, ~900 MP at the end of a cycle - his own log: 5,698 .. 7,826 MP before the five
+potions).  An event is below the line with probability ``Phi((line' - p) / sd)``, not 0 / 1: the loss is the model's hard staircase AVERAGED over the dice, so it is a smooth, monotone function of Total MP
+(a +1 % larger pool is never worth less than a +0.5 % one).  It never reaches exactly 0 at ``mp_sweet_spot`` (the least pool at which the EXPECTED trace keeps every attack cast above the line): at that pool
+the line is still crossed in about every other cycle, and the row value only fades out ~2 sd (about 2,000 MP at the owner's pool) beyond it.
+
+WHERE IT IS USED (one function, so every price agrees): ``engine/sensitivity.py`` ``_Base.block`` multiplies the DAMAGE-side block of a skill-level or Max MP what-if by ``Economy.factors`` - the Stat values rows of
+the skill levels and of Max MP (flat / %), the cube lines and Equipment compare lines of those stats, Artifact potentials all go through it - and the Attack Speed row (the analytic stack of
+``engine/smoothing.py``) adds ``Economy.speed_eps``.  The economy exists only for a timed fight of a mage with a Total MP and without Icy Soul Rock / a Bishop pulse (``economy``); every other character keeps
+the carried-plan pricing, Average mode and unlimited MP are untouched bit for bit.
+
+NOT PRICED (named): MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a very low pool cannot afford, the companion's damage, and the plan's
+own adaptation - a plan can shift an expensive skill to just after a potion, which keeps the pool of the cycle's end higher (the owner's fresh-plan searches read a level's cost between 4 % and 55 % of
+its damage; this price, at his pool, reads 33 %: an upper bound for the plan that keeps its cast times).
 """
+import math
+from bisect import bisect_right
+from importlib import import_module
+
 from . import timeline as TL
 
-PROBE_POINTS = (0, 2, 4, 6, 8, 10, 12, 14, 16)        # effective Attack Speed points above the typed total the plain rotation is read at
-ENABLED = True                                        # False = the stack without the MP term (measurements)
+ENABLED = True                    # False = no analytic MP pricing anywhere (measurements; the old carried-plan rows)
+NOISE = True                      # False = hard thresholds (the model's own deterministic accounting; measurements)
 
 
-def _phi(timeline, casts, balances, attack_rows):
-    """{row key: share of the row's attack casts whose first hit lands below Element Amplification's line}"""
-    from bisect import bisect_right
-    times = [b[0] for b in balances]
-    line = timeline.amp[0] * timeline.capacity
-
-    def pool(at):
-        i = bisect_right(times, at) - 1
-        return balances[i][1] if i >= 0 else timeline.capacity
-    below, total = {}, {}
-    for c in casts:
-        keys = attack_rows.get(c.skill)
-        if not keys or not c.events or c.start >= timeline.duration:
-            continue
-        low = 100 * pool(c.events[0]) < line
-        for key in keys:
-            total[key] = total.get(key, 0) + 1
-            below[key] = below.get(key, 0) + (1 if low else 0)
-    return {key: below.get(key, 0) / n for key, n in total.items()}
-
-
-def slopes(timeline, basic_key, points=PROBE_POINTS):
-    """``{"f": f, "rows": {row key: (phi at the typed plan, dphi per Attack Speed point)}}`` of the typed plan's ``timeline`` (``timeline.Timeline``), or None when the rule does not apply (no Element
-    Amplification, no Total MP, no potion rotation): the stack is then what it was."""
-    if not ENABLED or not timeline.capacity or not timeline.amp or len(timeline.amp) < 3 or not timeline.amp[2]:
+def economy(base):
+    """The ``Economy`` of the evaluated character ``base`` (``engine.sensitivity._Base``), or None when the analytic price does not apply: ``ENABLED`` off, the workbook semantics (``naive``), a fight
+    without a cast timeline (Chapter Hunt, Average mode: closed-form rows, exact and monotone as they are), no Total MP, no Element Amplification (every other class: an MP-starved caster loses CASTS there, a
+    different cost that the carried-plan pricing keeps), Icy Soul Rock (its crit-damage stacks follow the pool) or a Bishop companion pulse (its Final Damage follows the pool).  Built once per character."""
+    if not ENABLED or base.naive:
         return None
-    attack_rows = {}
-    for a in timeline.actions:
-        if a["basic"]:
-            attack_rows[a["id"]] = (basic_key,)
-        elif a["id"] in TL.SOURCES:
-            attack_rows[a["id"]] = tuple(TL.SOURCES[a["id"]].split())
-    if not attack_rows:
+    hit = base.__dict__.get("_mp_economy", 0)
+    if hit != 0:
+        return hit
+    base._mp_economy = None
+    model = base.model
+    t = getattr(model.content, "timeline", None)
+    samples = getattr(model, "impact_samples", None)
+    info = getattr(model, "event_info", None)
+    if (t is None or not samples or not info or not t.capacity or not t.amp or len(t.amp) < 3 or not t.amp[2] or t.icy_equipped or t.bishop):
         return None
-    fd = timeline.amp[2]
-    f = fd / (100 + fd)
-    phi0 = _phi(timeline, timeline.casts, timeline.balances, attack_rows)          # the plan itself
-    series = []
-    for d in points:
-        casts, _uses, balances, _thr = TL.rotate_with_potion(timeline.job, timeline.actions, timeline.duration, timeline.speed + d, timeline.capacity, timeline._regen, timeline.bdi, timeline.icy,
-                                                             timeline.amp, timeline.eater, None, bishop=timeline.bishop, haste=timeline.haste, agile=timeline.agile, threshold=timeline.potion_threshold)
-        series.append((d, _phi(timeline, casts, balances or [], attack_rows)))
-    n = len(series)
-    mx = sum(d for d, _ in series) / n
-    sxx = sum((d - mx) ** 2 for d, _ in series)
-    rows = {}
-    for key in {k for _, phi in series for k in phi} | set(phi0):
-        ys = [phi.get(key, 0.0) for _, phi in series]
-        my = sum(ys) / n
-        slope = max(0.0, sum((d - mx) * (y - my) for (d, _), y in zip(series, ys)) / sxx) if sxx else 0.0        # (more speed never lowers the share: a falling fit is the grid's noise)
-        rows[key] = (phi0.get(key, 0.0), slope)
-    return dict(f=f, rows=rows)
+    base._mp_economy = Economy(t, base.inputs, model.result(), samples, info)
+    return base._mp_economy
 
 
-def eps(slope_info, key):
-    """The relative DPS growth per Attack Speed point of row ``key`` that the pool takes back (<= 0 where more speed drains the pool; a row is only ever hurt by it)."""
-    if not slope_info or key not in slope_info["rows"]:
-        return 0.0
-    phi, dphi = slope_info["rows"][key]
-    f = slope_info["f"]
-    return -f * dphi / (1.0 - f * phi)
+def _phi(z):
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
+class Economy:
+    """The MP economy of one character's plan: ``t`` = its ``timeline.Timeline`` (casts, pool trace, potions), ``inputs`` = the model inputs (the skill levels), ``result`` = ``result()`` of the model
+    (the rows' DPS per branch), ``samples`` = ``model.impact_samples``, ``info`` = ``model.event_info`` (the boss split, the fight's end)."""
+
+    def __init__(self, t, inputs, result, samples, info):
+        self.t, self.inputs = t, dict(inputs)
+        self.capacity = float(t.capacity)
+        self.a = t.amp[0] / 100.0                                    # the line, as a share of Total MP
+        fd = t.amp[2]
+        self.f = fd / (100.0 + fd)                                   # the share of an event's damage Element Amplification gives
+        self.fd = fd
+        rules = getattr(import_module(f"engine.data.{t.job}"), "MP_RULES")["eater"]
+        chance = rules["chance"] / 100.0
+        amount = t.eater * self.capacity / chance if chance else 0.0       # MP one proc recovers (0 below MP Eater's unlock level: no dice, hard thresholds)
+        self.sigma = amount * math.sqrt(chance * (1.0 - chance)) if NOISE else 0.0
+        split = info["boss_ms"]
+        by_id = {a["id"]: a for a in t.actions}
+        starts = sorted(c.start for c in t.casts if by_id.get(c.skill, {}).get("attack"))
+        times = [b[0] for b in t.balances]
+        potions = [u[0] for u in t.potions]
+        # the OPENING (before the first potion) is not a cycle of the 12 s cadence: the first potion is drunk when the pool reaches the trigger (40 % of Total MP), so however the costs, the pool or the dice
+        # move, the pool of the opening ends at the trigger (to within one poll) - never far below the line.  Its events keep the state the plan has them in.
+        opening = potions[0] if potions else float("inf")
+        line = self.a * self.capacity                               # Element Amplification's line in MP
+
+        def pool_at(at):
+            return t.balances[bisect_right(times, at) - 1][1] if times and times[0] <= at else t.capacity
+
+        def sd_at(at):
+            j = bisect_right(potions, at) - 1
+            last = potions[j] if j >= 0 else 0
+            return self.sigma * math.sqrt(max(0, bisect_right(starts, at) - bisect_right(starts, last)))
+        # per branch: the DPS the rows keep (rows without events: closed-form pieces, the companion), and the weighted events of the rows that have them
+        out = {}
+        self.rows = {}                                               # branch -> {row key: (full, den, ((pool, sd, weight), ...))}: the events of a row with the weight they would have above the line
+        skills = {s["key"]: s for s in result["skills"]}
+        for branch, field in (("boss", "boss_dps"), ("normal", "normal_dps")):
+            total = float(result[field])
+            fixed = total                                            # the DPS of everything that has no events (closed-form pieces, the companion)
+            events = {}                                              # (pool, sd) -> coefficient: the sum over rows of  DPS_r / S_r(line) * w_ideal  of its events there
+            constant = 0.0                                           # sum over rows of  DPS_r x full_r / S_r(line)   (their DPS when no event is below the line, scaled to the baseline)
+            self.rows[branch] = {}
+            for key, (smp, _rows) in samples.items():
+                d = skills[key][field] if key in skills else 0.0
+                picked = [(at, w) for at, w in smp if (at >= split if branch == "boss" else (not split or at < split))]
+                if d <= 0 or not picked:
+                    continue
+                items, kept = [], 0.0                                # items: the events of the potion cycles on the 12 s cadence; kept: the part of the row's loss that does not move
+                for at, w in picked:
+                    p = pool_at(at)
+                    below = 100 * p < t.amp[0] * t.capacity
+                    ideal = w * (1.0 + fd / 100.0) if below else w
+                    if at < opening:
+                        kept += ideal * (self.f if below else 0.0)            # (see ``opening``)
+                        items.append((None, 0.0, ideal))
+                    else:
+                        items.append((round(p, 3), round(sd_at(at), 3), ideal))
+                merged = {}
+                for p, sd, w in items:
+                    merged[p, sd] = merged.get((p, sd), 0.0) + w
+                full = sum(w for _, _, w in items)
+                moving = tuple(sorted((p, sd, w) for (p, sd), w in merged.items() if p is not None))
+                den = full - kept - self.f * sum(w * self._below(p, sd, line) for p, sd, w in moving)          # the row's smoothed baseline: S_r(line)
+                if den <= 0:
+                    continue
+                fixed -= d
+                k = d / den
+                constant += k * (full - kept)
+                self.rows[branch][key] = (full - kept, den, moving)
+                for p, sd, w in moving:
+                    events[p, sd] = events.get((p, sd), 0.0) + k * w
+            out[branch] = dict(total=total, fixed=fixed, constant=constant, events=sorted((p, sd, c) for (p, sd), c in events.items()))
+        self.branches = out
+        self.line = line
+        self.n_events = sum(len(b["events"]) for b in out.values())
+        # the plan's own casts and costs, for the drain a level change rescales
+        self._by_id = by_id
+        self._spent = [(c, by_id[c.skill]) for c in t.casts if c.start < t.duration and c.skill in by_id]
+        self._attack_casts = sum(1 for _c, row in self._spent if row.get("attack"))
+
+    @staticmethod
+    def _below(p, sd, line):
+        """The probability that an event whose expected pool is ``p`` is below ``line`` (sd 0 = the model's own hard test)."""
+        return (1.0 if p < line else 0.0) if sd <= 0 else _phi((line - p) / sd)
+
+    # ---- the new line ------------------------------------------------------------------------------------------------------------
+    def drain_ratio(self, levels=(), basic_rate=1.0):
+        """``rho``: the net MP the plan drains per potion cycle at the changed economy over the typed one.  ``levels`` = ``((level key, levels added), ...)``: every cast of the plan at its new cost (the same
+        ``mpFactors`` lookup as the cast table, Element Amplification's +10 % where the cast had it) less MP Eater's recovery at the new levels and the regen; ``basic_rate`` = the growth of the basic
+        attack count of a faster caster (the cooldown skills are cast as often as before, the basic attacks - the cheap filler - more often)."""
+        t = self.t
+        regen = t._regen * (t.duration // 1000)
+        delta = dict(levels)
+        lv = tuple((self.inputs.get(k) or 0) + delta.get(k, 0.0) for k in TL.LEVEL_FIELDS)
+        level = self.inputs["level"]
+        eater1 = TL.mp_rules(t.job, dict(self.inputs, **dict(zip(TL.LEVEL_FIELDS, lv))))[1] if levels else t.eater
+        base_spend = new_spend = 0.0
+        base_rec = new_rec = float(regen)                                        # (the pool recovers by the regen and by MP Eater's procs)
+        for c, row in self._spent:
+            k = basic_rate if row["basic"] else 1.0
+            cost = c.cost
+            if levels:
+                cost = TL.cast_cost(row, level, lv)
+                if c.amped and cost:
+                    cost = cost * (1000 + round(t.amp[1] * 10)) // 1000
+            base_spend += c.cost
+            new_spend += cost * k
+            if row.get("attack"):
+                base_rec += t.eater * self.capacity
+                new_rec += eater1 * self.capacity * k
+        base_net = base_spend - base_rec
+        new_net = new_spend - new_rec
+        return new_net / base_net if base_net > 0 else 1.0
+
+    def _factor(self, branch, line):
+        b = self.branches[branch]
+        if not b["total"]:
+            return 1.0
+        below = sum(c * self._below(p, sd, line) for p, sd, c in b["events"])
+        return (b["fixed"] + b["constant"] - self.f * below) / b["total"]
+
+    def _line(self, pool, levels, basic_rate):
+        """The new line (in MP, on the plan's pool trace) of a change of the economy."""
+        rho = self.drain_ratio(levels, basic_rate)
+        return self.capacity - (1.0 - self.a) * (self.capacity + pool) / rho, rho
+
+    def row_factor(self, branch, key, pool=0.0, levels=(), basic_rate=1.0):
+        """The DPS of ONE row (``key``) in ``branch`` at the changed economy over the typed one - what ``factors`` sums over the rows (diagnostics / tests); 1.0 for a row without events."""
+        line, _rho = self._line(pool, tuple((k, v) for k, v in levels if v), basic_rate)
+        full, den, items = self.rows[branch].get(key, (0.0, 0.0, ()))
+        if not den:
+            return 1.0
+        return (full - self.f * sum(w * self._below(p, sd, line) for p, sd, w in items)) / den / ((full - self.f * sum(w * self._below(p, sd, self.line) for p, sd, w in items)) / den)
+
+    def factors(self, pool=0.0, levels=(), basic_rate=1.0):
+        """``{"boss": r, "normal": r}``: the DPS of each branch at the changed economy over the typed one, from the MP side alone: ``pool`` = MP added to Total MP, ``levels`` = ``((level key, levels
+        added), ...)``, ``basic_rate`` = the growth of the basic attack count of a faster caster.  1.0 (exactly) for no change."""
+        levels = tuple((k, v) for k, v in levels if v)
+        line, rho = self._line(pool, levels, basic_rate)                       # an event at the plan's pool p is below the new line when p < line
+        if not pool and abs(rho - 1.0) < 1e-12:
+            return {"boss": 1.0, "normal": 1.0}
+        return {br: self._factor(br, line) / self._factor(br, self.line) for br in self.branches}
+
+    def speed_eps(self, rows, dx, basic_rate):
+        """The relative DPS growth per effective Attack Speed point that the pool a faster caster drains takes back, ``{branch: {row key: eps <= 0}}`` for the ROW keys in ``rows`` that have events (the
+        branches share the plan's events, split by the boss arrival): ``dx`` = the probe (effective points), ``basic_rate`` = the growth of the basic attack count at the probe, ``eps = (S_r(line') / S_r(line) - 1) / dx``."""
+        line, _rho = self._line(0.0, (), basic_rate)
+        out = {}
+        for branch, table in self.rows.items():
+            out[branch] = {}
+            for key, (full, den, items) in table.items():
+                if key in rows:
+                    below = sum(w * self._below(p, sd, line) for p, sd, w in items)
+                    out[branch][key] = min(0.0, ((full - self.f * below) / den - 1.0) / dx)
+        return out

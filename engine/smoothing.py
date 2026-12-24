@@ -39,7 +39,6 @@ share it.  No randomness: the same character gives the same curve whatever the r
 import math
 from collections import OrderedDict
 
-from .common.mp_pressure import eps as mp_eps
 
 STEP, RECORDS, ANALYTIC = "step", "records", "analytic"
 ENABLED = True                 # False = one raw model run per total everywhere (tests that compare the pricing with plain model runs; measurements)
@@ -68,7 +67,7 @@ SPECS = {
     "mp_pct_equips": Spec(RECORDS, below=30, above=30, step=15),
     "companion_summon_time_increase_pct": Spec(RECORDS, below=12, above=40, step=4),
 }
-MP_KEYS = ("mp_pct_equips",)
+MP_KEYS = ("mp_pct_equips",)          # (a mage with the analytic MP price - ``common/mp_pressure.economy`` - has no knots for it: ``LineRunner.smoother`` returns None and the pool is priced directly)
 
 _STORE = OrderedDict()         # (builder, character json, stat key) -> {knot total: (total, boss, normal)}: the knots of one character, shared by every consumer in the process
 _STORE_SIZE = 128
@@ -152,10 +151,12 @@ class StatSmoother:
             tl = self._memo(("analytic", "timeline"), ops.timeline)                                          # the typed plan's own fight: rows per branch, its time budget
             a0 = counted(("analytic", "closed", round(x0, 6)), lambda: ops.closed_form(x0))                  # the closed-form rows at the typed total and at the probe
             a1 = counted(("analytic", "closed", round(x0 + dx, 6)), lambda: ops.closed_form(x0 + dx))
-            mp = self._memo(("analytic", "mp"), ops.mp_pressure) if hasattr(ops, "mp_pressure") else None       # the pool a faster caster drains (engine/common/mp_pressure.py); None without the mages' rule / a Total MP
             rho = a1["aps"] / a0["aps"] if a0["aps"] else 1.0
             fight, basic = tl["fight_s"], tl["basic_s"]
             eps_basic = (rho - 1.0) * (fight / basic) / dx if fight > 0 and basic > 0 else None            # the basic count grows by (rho - 1) T_fight / T_basic: the skills take 1 / rho of their time, basics fill the rest
+            # the pool a faster caster drains (engine/common/mp_pressure.py; None without the mages' rule / a Total MP): the cooldown skills are cast as often as before, only the basic attacks (the cheap filler)
+            # are cast more often - by the growth of their count above
+            mp = self._memo(("analytic", "mp"), lambda: ops.mp_pressure(1.0 + (eps_basic if eps_basic is not None else rho - 1.0) * dx, dx)) if hasattr(ops, "mp_pressure") else None
             ks, branches = {}, {}
             for br in ("boss", "normal"):
                 total, rows = tl["branches"][br]
@@ -171,7 +172,7 @@ class StatSmoother:
                         if share > 0:
                             missing.append((key, share))
                     if mp is not None:
-                        eps += mp_eps(mp, key)
+                        eps += mp[br].get(key, 0.0)                                                          # the pool a faster caster drains: <= 0, the rows with damage events only
                     slope += share * eps
                     carriers.append((key, share, eps, share * eps))
                 ks[br] = max(0.0, slope * (100.0 + x0))                                                        # S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k  ->  slope per effective point = k / (100 + typed)

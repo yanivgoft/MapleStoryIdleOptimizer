@@ -26,6 +26,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine import cubes, equipment, line_pricing as LP, sensitivity, sens_specs  # noqa: E402
 from engine.classes import fp_mage  # noqa: E402
+from engine.common import mp_pressure  # noqa: E402
 from importlib import import_module  # noqa: E402
 from snapshot_common import make_inputs, slot  # noqa: E402
 
@@ -270,8 +271,14 @@ def test_e_max_mp_percent_is_priced_by_removal_with_the_lines_inside_total_mp():
     T = pricing.baseline_dps
     cur, replace = value_of_row(model, rows, row_of(rows, "belt"))
     base_mp = 9000 / 1.42
-    close(cur, T * (1 - total_of(fp_mage, inp, total_mp=base_mp * 1.30) / total_of(fp_mage, inp)))
-    close(replace([("Max MP %", 6.0)]), T * (total_of(fp_mage, inp, total_mp=base_mp * 1.36) / total_of(fp_mage, inp) - 1))
+    # Since 2026-12-25 a mage's Max MP % line is priced by the analytic MP economy (engine/common/mp_pressure.py: the pool has no damage side, its value is the Element Amplification line sliding along the plan's own
+    # pool trace), not by a model run at another Total MP: the removal value is the economy's pool factor, the roll the same curve (this World Boss, pure boss content: the boss branch is the whole DPS)
+    economy = mp_pressure.economy(sensitivity._Base(dict(inp), class_module=fp_mage))
+    assert economy is not None
+    removed = economy.factors(pool=-0.12 * base_mp)["boss"]
+    close(cur, T * (1 - removed))
+    close(replace([("Max MP %", 6.0)]), T * (economy.factors(pool=-0.06 * base_mp)["boss"] - 1))
+    assert cur > 0 and removed < 1
 
 
 # ---- the analytic curves are the full model --------------------------------------------------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine import cubes, equipment, line_pricing as LP, sensitivity, smoothing as SM  # noqa: E402
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import placement  # noqa: E402
+from engine.common import mp_pressure, placement  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
 import attack_speed_reference as REF  # noqa: E402
 
@@ -634,6 +634,13 @@ def test_every_noisy_stat_curve_is_non_decreasing_where_it_must_be():
     runner = base.line_runner()
     for key in ("attack_speed", "skill_cooldown_decrease", "buff_duration_increase_pct", "mp_pct_equips", "companion_summon_time_increase_pct", "skill_lvl_all"):
         sm = runner.smoother(key)
+        if key == "mp_pct_equips" and mp_pressure.economy(base) is not None:
+            # a mage with the analytic MP price (2026-12-25, engine/common/mp_pressure.py) has no knots for Max MP %: the pool is priced directly, monotone by construction
+            assert sm is None
+            typed, reference = runner.typed(key), runner.run({})
+            g = [runner.ratio(runner.run({key: max(0.0, typed + i)}), reference) for i in range(-30, 61, 3)]
+            assert all(b >= a - 1e-12 for a, b in zip(g, g[1:])) and min(g) > 0, g
+            continue
         assert sm is not None, key
         typed = sm.typed
         xs = [max(0.0, typed - sm.spec.below - 5 + 0.5 * i * sm.spec.step / 2) for i in range(0, int((sm.spec.below + sm.spec.above + 12) / (sm.spec.step / 2)) + 2)]

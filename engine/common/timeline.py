@@ -271,6 +271,28 @@ def class_cooldowns(job, level):
     return out
 
 
+LEVEL_FIELDS = ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
+
+
+def cost_levels(inputs):
+    """The skill levels the MP ECONOMY (every skill's MP cost, MP Eater's recovery) is read at when a Sensitivity block FREEZES them - ``_sens["mp_cost_levels"]`` (``engine/sensitivity.py``
+    ``_Base._block_inputs``: a skill-level what-if of a character whose MP cost is priced analytically, ``engine/common/mp_pressure.py``; owner, 2026-12-24: 'a level is valued by its damage, and
+    the MP it costs is priced on its own') - else None: the costs follow the same levels as the damage, as in the game."""
+    return (inputs.get("_sens") or {}).get("mp_cost_levels")
+
+
+def economy_levels(inputs):
+    """The five ``skill_lvl_*`` values the MP cost / MP Eater lookups read: the frozen ones of ``cost_levels`` when a block set them, else the inputs' own."""
+    return cost_levels(inputs) or tuple(inputs.get(k) or 0 for k in LEVEL_FIELDS)
+
+
+def cast_cost(row, level, levels):
+    """The MP cost of one cast of the cast-table ``row`` at character ``level`` and the five skill levels ``levels`` (``LEVEL_FIELDS`` order): the MP cost scales with the SAME effective skill level the damage
+    uses (tier base 60 / 90 / 120 / (character level - 100) x 3 plus the tier and all-skill bonuses), ``row['mp'] * FACTORS[learned - 1] // 1000``; a fixed cost does not scale."""
+    learned = int(input_level(row["job"], level, *levels))
+    return row["mp"] if row["fixed"] else row["mp"] * FACTORS[max(0, min(999, learned - 1))] // 1000
+
+
 def mp_rules(job, inputs):
     """``(amp, eater, agile)`` of the class at this character level: ``amp`` = (MP %, cost increase %, Final Damage %) or None (Element Amplification), ``eater`` = share of maximum MP one attacking cast
     recovers on average (MP Eater: chance x amount), ``agile`` = (MP %, Attack Speed %) of MP Eater's mastery or None - all from the mage's ``MP_RULES`` class data, None / 0 for the other classes."""
@@ -285,7 +307,9 @@ def mp_rules(job, inputs):
     eater = rules["eater"]
     fraction = 0.0
     if level >= eater["unlock"]:
-        fraction = eater["chance"] / 100 * levels.coeff_pct(eater["base"], eater["fidx"], True, eater["job_step"]) / 100
+        # MP Eater's recovery is part of the MP economy: read at the frozen levels of a skill-level what-if (``economy_levels``), like the costs
+        economy = levels if cost_levels(inputs) is None else SkillLevels(level, *economy_levels(inputs))
+        fraction = eater["chance"] / 100 * economy.coeff_pct(eater["base"], eater["fidx"], True, eater["job_step"]) / 100
     agile = (eater["agile"]["threshold"], eater["agile"]["attack_speed"]) if eater.get("agile") and level >= eater["agile"]["unlock"] else None      # the +7 % mastery has its own level (49)
     return amp_rule, fraction, agile
 
@@ -397,10 +421,10 @@ def player_actions(job, inputs, boss_ms=0):
     basic = next((s for s in reversed(kit) if s["basic"]), None)
     # Always cast the self buffs first (user, 2026-12-16: no table-order rotation), preserving table order within each tier.
     kit.sort(key=lambda s: not (EFFECTS.get(s["id"], {}).keys() - {"Weakness"}))
+    economy = economy_levels(inputs)
     for row in [s for s in kit if not s["basic"]] + ([basic] if basic else []):
-        # MP cost scales with the SAME effective skill level the damage uses (tier base 60 / 90 / 120 / (character level - 100) x 3 plus the tier and all-skill bonuses)
-        learned = int(input_level(row["job"], level, *(inputs.get(k) or 0 for k in ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all"))))
-        cost = row["mp"] if row["fixed"] else row["mp"] * FACTORS[max(0, min(999, learned-1))] // 1000
+        # MP cost scales with the SAME effective skill level the damage uses - except inside a skill-level what-if of the Sensitivity layer, which freezes the cost level at the baseline's (``economy_levels``)
+        cost = cast_cost(row, level, economy)
         cd = ms(1000 * mastered[row["id"]]) if row["id"] in mastered else row["cd"]
         if row["id"] in COOLDOWN_OVERRIDES and level >= COOLDOWN_OVERRIDES[row["id"]][0]:
             cd = COOLDOWN_OVERRIDES[row["id"]][1]

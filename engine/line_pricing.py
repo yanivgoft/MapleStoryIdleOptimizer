@@ -21,6 +21,7 @@ import hashlib
 import threading
 from collections import OrderedDict
 
+from .common import mp_pressure
 from .common import weight_band as WB
 
 # ---- the model runs of a character, shared by every runner of it in the process (2026-12-24, KNOWN_GAPS "Cube pricing speed") --------------------------------------------------------------
@@ -144,6 +145,8 @@ class LineRunner:
         spec = SM.SPECS.get(key)
         if spec is None or (key in SM.MP_KEYS and not _num(self.base.inputs.get("total_mp")) > 0):
             return None
+        if key in SM.MP_KEYS and mp_pressure.economy(self.base) is not None:
+            return None                                           # Max MP %: priced on the plan's own events (engine/common/mp_pressure.py: smooth and monotone by construction, no knots)
         m = self.base.model
         if spec.method in (SM.STEP, SM.ANALYTIC):
             if not getattr(m.content, "timeline", None):
@@ -294,14 +297,14 @@ class _AnalyticOps:
         return dict(branches={"boss": (res["boss_dps"], rows["boss"]), "normal": (res["normal_dps"], rows["normal"])}, basic_key=res["skills"][0]["key"], fight_s=info["end_ms"] / 1000.0,
                     basic_s=n_basic / aps if aps else 0.0, n_basic=n_basic, names=names)
 
-    def mp_pressure(self):
-        """The MP term of the Attack Speed stack (``engine/common/mp_pressure.py``): per attack row the share of casts below Element Amplification's line and its slope per speed point; None without the rule."""
-        from .common import mp_pressure
-        base = self.runner.base
-        timeline = getattr(base.model.content, "timeline", None)
-        if timeline is None:
+    def mp_pressure(self, basic_rate, dx):
+        """The MP term of the Attack Speed stack (``engine/common/mp_pressure.py``): per branch and row the relative growth per speed point that the pool a faster caster drains takes back
+        (``{branch: {row key: eps <= 0}}``; ``basic_rate`` = the growth of the basic attack count at the probe ``dx``), read off the same economy the skill-level and Max MP rows are priced with; None where the analytic MP price
+        does not apply (no Element Amplification, no Total MP, Icy Soul Rock, a Bishop pulse)."""
+        economy = mp_pressure.economy(self.runner.base)
+        if economy is None:
             return None
-        return mp_pressure.slopes(timeline, base.model.result()["skills"][0]["key"])
+        return economy.speed_eps({s["key"] for s in self.runner.base.model.result()["skills"]}, dx, basic_rate)
 
     def closed_form(self, x):
         """``{"rows": {branch: {row key: DPS}}, "aps": actions per second}`` of the closed-form model with the stat at the total ``x``."""

@@ -10,8 +10,8 @@ issue goes into attack speed gains as well'.  KNOWN_GAPS "MP-aware rotation" has
   potion that is due soon - was deleted on 2026-12-25: it never raised the placement objective on the matrix; KNOWN_GAPS "MP-aware rotation");
 * ``pin_slack``: a basic attack may run a share of its length past a pinned cast instead of idling for it (the carried plan of a probe idled for ~0.6 s at a pin, three quarters of what a skill level
   'lost' to its MP cost); 0 = the old rotation exactly;
-* the Stat values rows of the owner's Chapter Boss at 18,456 Total MP: 4th job / All Skills / Max MP / Buff Duration probes are also played with the pins loosened (never below the strict probe), Attack Speed
-  carries the pool a faster caster drains (``mp_pressure``); unlimited MP is bit-identical to the old stack.
+* the carried-plan pricing that every character WITHOUT the analytic MP price keeps (``mp_pressure.ENABLED`` off here = the 2026-12-24 rows): the Stat values rows of the owner's Chapter Boss at 18,456 Total MP, the
+  strict probe and the one also played with the pins loosened (never below the strict one); the analytic price of 2026-12-25 that replaces them for the owner's character is pinned in ``test_mp_pressure.py``.
 """
 import json
 import sys
@@ -80,56 +80,55 @@ def test_the_production_rotation_of_the_owner_profile_is_the_constant_rules():
 
 
 def _rows(args):
-    """A worker process: the owner's Chapter Boss at Total MP ``mp``; ``old`` = the release's pricing (no loosened probe, no MP term in the Attack Speed stack)."""
-    mp, old = args
-    S.PROBE_PIN_SLACK = 0.0 if old else S.PROBE_PIN_SLACK
-    mp_pressure.ENABLED = not old
+    """A worker process: the owner's Chapter Boss at Total MP ``mp``; ``mode`` = "strict" (no loosened probe, no analytic price: the release's carried-plan rows), "loose" (the loosened probe too: the rows of
+    2026-12-24) or "analytic" (the price of 2026-12-25)."""
+    mp, mode = args
+    S.PROBE_PIN_SLACK = 0.0 if mode == "strict" else S.PROBE_PIN_SLACK
+    mp_pressure.ENABLED = mode == "analytic"
     base = S._Base(dict(_owner(), total_mp=mp), class_module=fp_mage)
     entries = {k: (label, kind) for k, label, kind in S.stat_entries(base.spec, True)}
     keys = ("skill_lvl_4th", "skill_lvl_all", "attack_speed", "buff_duration_increase_pct", "mp_flat", "mp_pct_equips")
     return {k: S.stat_row(base, k, *entries[k]) for k in keys}
 
 
-def test_the_owner_rows_price_the_mp_cost_on_the_real_costs():
-    jobs = [(18456, False), (18456, True), (99999999, False), (99999999, True)]
-    with ProcessPoolExecutor(max_workers=len(jobs)) as pool:
-        new, old, big_new, big_old = list(pool.map(_rows, jobs))
+def test_the_carried_plan_rows_of_the_owner_are_what_they_were_for_the_characters_without_the_analytic_price():
+    jobs = [(18456, "strict"), (18456, "loose"), (18456, "analytic"), (99999999, "analytic"), (99999999, "loose")]
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        strict, loose, analytic, big_analytic, big_loose = list(pool.map(_rows, jobs))
     units = lambda rows, k: rows[k]["units_per_1pct"]
-    # unlimited MP: nothing reads the pool, every row is bit-identical to the old pricing
-    for key in new:
-        assert json.dumps(big_new[key], sort_keys=True, default=str) == json.dumps(big_old[key], sort_keys=True, default=str), key
     # the owner's pool (the Element Amplification sweet spot of the constant rule is 18,928: 2.5 % above his pool): the release priced 8.27 / 3.34 units per 1 % with the searched potion; with the constant rule the
     # strict probe reads 9.47 / 3.56 and the loosened one 7.20 / 3.18 (the same character without an MP limit: 3.86 / 2.29)
-    assert 9.2 < units(old, "skill_lvl_4th") < 9.7 and 3.4 < units(old, "skill_lvl_all") < 3.7, (units(old, "skill_lvl_4th"), units(old, "skill_lvl_all"))
-    assert 7.0 < units(new, "skill_lvl_4th") < 7.4 and 3.0 < units(new, "skill_lvl_all") < 3.35, (units(new, "skill_lvl_4th"), units(new, "skill_lvl_all"))
+    assert 9.2 < units(strict, "skill_lvl_4th") < 9.7 and 3.4 < units(strict, "skill_lvl_all") < 3.7, (units(strict, "skill_lvl_4th"), units(strict, "skill_lvl_all"))
+    assert 7.0 < units(loose, "skill_lvl_4th") < 7.4 and 3.0 < units(loose, "skill_lvl_all") < 3.35, (units(loose, "skill_lvl_4th"), units(loose, "skill_lvl_all"))
     for key in ("skill_lvl_4th", "skill_lvl_all"):
-        assert units(new, key) < units(old, key)                                           # a loosened probe is never below the strict one: never a smaller value ...
-        assert units(new, key) > units(big_new, key) * 1.05                                # ... and the real MP cost is still there: a level is worth less than without an MP limit
+        assert units(loose, key) < units(strict, key)                                      # a loosened probe is never below the strict one: never a smaller value ...
+        assert units(loose, key) > units(big_loose, key) * 1.05                            # ... and the real MP cost is still there: a level is worth less than without an MP limit
     # Max MP / Buff Duration: the same two candidates, never below the strict probe (a row read as units per 1 %: smaller = worth more)
     for key in ("mp_flat", "mp_pct_equips", "buff_duration_increase_pct"):
-        assert 0 < units(new, key) <= units(old, key) * (1 + 1e-12), (key, units(new, key), units(old, key))
-    # Attack Speed: a faster caster drains the pool, so a point is worth less at the owner's MP than the stack alone says (and than at 99,999,999)
-    assert units(new, "attack_speed") > units(old, "attack_speed") * 1.05 and units(old, "attack_speed") > 5.0
-    assert abs(units(big_new, "attack_speed") / units(new, "attack_speed") - 1) > 0.05
-    assert 6.8 < units(new, "attack_speed") < 7.3, units(new, "attack_speed")
+        assert 0 < units(loose, key) <= units(strict, key) * (1 + 1e-12), (key, units(loose, key), units(strict, key))
+    # the analytic price of 2026-12-25 (test_mp_pressure.py has the tables): between the unlimited rows and the carried-plan rows, smooth; Buff Duration is a carried-plan probe in both (not an MP row)
+    assert 5.0 < units(analytic, "skill_lvl_4th") < 6.8 and 2.6 < units(analytic, "skill_lvl_all") < 3.3 and 6.8 < units(analytic, "attack_speed") < 8.5
+    assert units(analytic, "buff_duration_increase_pct") == units(loose, "buff_duration_increase_pct")
+    # unlimited MP: nothing reads the pool, every row of the analytic price is the old row bit for bit (the Max MP % row aside: a 1e-12 float residue of a model run at 100,001,000 MP read 7.6e9 units, now None)
+    for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed", "buff_duration_increase_pct", "mp_flat"):
+        assert json.dumps(big_analytic[key], sort_keys=True, default=str) == json.dumps(big_loose[key], sort_keys=True, default=str), key
+    assert big_analytic["mp_pct_equips"]["units_per_1pct"] is None or big_analytic["mp_pct_equips"]["units_per_1pct"] > 1e6
 
 
 def test_the_attack_speed_mp_term_exists_only_where_the_pool_matters():
     base = S._Base(_owner(), class_module=fp_mage)
-    timeline = base.model.content.timeline
-    info = mp_pressure.slopes(timeline, base.model.result()["skills"][0]["key"])
-    assert info and 0 < info["f"] < 0.3
-    for key, (phi, slope) in info["rows"].items():
-        assert 0 <= phi <= 1 and slope >= 0 and mp_pressure.eps(info, key) <= 0, key
-    assert any(slope > 0 for _, slope in info["rows"].values())
-    assert mp_pressure.eps(None, "x") == 0.0 and mp_pressure.eps(info, "no such row") == 0.0
-    # no Element Amplification (every other class), no Total MP, no cast timeline: None - the stack is what it was
+    economy = mp_pressure.economy(base)
+    assert economy is not None and 0 < economy.f < 0.3
+    rows = {s["key"] for s in base.model.result()["skills"]}
+    eps = economy.speed_eps(rows, 8.0, 1.035)
+    for branch in eps.values():
+        assert all(v <= 0 for v in branch.values())
+    assert eps["boss"]["BASIC_ATTACK"] < 0 and "COMPANION" not in eps["boss"]
+    # no Element Amplification (every other class), no Total MP, no cast timeline: no economy - the stack is what it was
     from engine.classes import hero
     inputs = make_inputs(hero, "Chapter Boss", "late", False, timeline_mode="Timeline", total_mp=12000)
-    hero_base = S._Base(inputs, class_module=hero)
-    assert mp_pressure.slopes(hero_base.model.content.timeline, hero_base.model.result()["skills"][0]["key"]) is None
-    unlimited = S._Base(dict(_owner(), total_mp=0), class_module=fp_mage)
-    assert mp_pressure.slopes(unlimited.model.content.timeline, "x") is None
+    assert mp_pressure.economy(S._Base(inputs, class_module=hero)) is None
+    assert mp_pressure.economy(S._Base(dict(_owner(), total_mp=0), class_module=fp_mage)) is None
 
 
 def _cheap_base(total_mp=12000, **over):
@@ -140,6 +139,24 @@ def _cheap_base(total_mp=12000, **over):
 def test_the_loosened_candidate_is_only_for_a_move_up_of_a_rotation_stat():
     """The typed state is the baseline (never loosened: a 'no change' run must read 1.0), a probe BELOW the baseline cannot replay the plan of one with more (the never-worse rule); a skill level / Max MP /
     Buff Duration probe above it is the better of the strict and the loosened one."""
+    mp_pressure.ENABLED = False                      # the carried-plan machinery (the analytic price of 2026-12-25 has no pins to loosen: its own test is below)
+    try:
+        _check_the_loosened_candidate()
+    finally:
+        mp_pressure.ENABLED = True
+    priced = _cheap_base()
+    assert mp_pressure.economy(priced) is not None
+    calls = []
+    priced.slack_block = lambda *a, **k: calls.append(a[0])
+    cur = priced.inputs["skill_lvl_4th"]
+    priced.block_or_loose({"skill_lvl_4th": cur + 10}, {})
+    priced.block_or_loose(None, {"mp_extra": 500.0})
+    assert not calls, "a skill level / Max MP what-up of a priced character reads the frozen-economy damage and the analytic MP price: no loosened candidate"
+    priced.block_or_loose({"buff_duration_increase_pct": priced.inputs["buff_duration_increase_pct"] + 10}, {})
+    assert calls, "Buff Duration is not an MP row: its probe keeps the loosened candidate"
+
+
+def _check_the_loosened_candidate():
     base = _cheap_base()
     calls = []
     real = base.slack_block
@@ -175,7 +192,7 @@ def test_average_mode_and_a_closed_form_fight_read_the_old_numbers():
 def main():
     fns = (test_the_rule_is_gone_and_slack_zero_is_the_old_rotation, test_pin_slack_lets_a_basic_attack_run_slightly_past_a_pin, test_the_loosened_candidate_is_only_for_a_move_up_of_a_rotation_stat,
            test_average_mode_and_a_closed_form_fight_read_the_old_numbers, test_the_production_rotation_of_the_owner_profile_is_the_constant_rules, test_the_attack_speed_mp_term_exists_only_where_the_pool_matters,
-           test_the_owner_rows_price_the_mp_cost_on_the_real_costs)
+           test_the_carried_plan_rows_of_the_owner_are_what_they_were_for_the_characters_without_the_analytic_price)
     for fn in fns:
         fn()
         print(f"ok: {fn.__name__}")

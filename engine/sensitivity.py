@@ -59,6 +59,8 @@ from .classes import fp_mage as _fp
 from .common import companion as comp_mod
 from .common import content as content_mod
 from .common import factors
+from .common import mp_pressure
+from .common import timeline as timeline_mod
 from .common import weight_band as WB
 from .data import artifacts as AD
 from . import artifacts as art_mod
@@ -78,12 +80,14 @@ ENGINE_STATS = (("mp_flat", "Max MP (flat)", "flat"), ("mp_pct_equips", "Max MP 
 # MP is spent in whole casts, so DPS is a staircase of MP: the per-unit value is the AVERAGE of the gain per unit at +100, +300, +500 and +1000 Total MP (owner, 2026-12-16)
 MP_PROBES = (100, 300, 500, 1000)
 # Skill Level rows with a Total MP entered: +1 level raises every skill's MP cost (it scales with the same level as the damage), and whole casts / the Element Amplification threshold make a single
-# step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.
+# step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.  (A mage in a timed fight reads each probe as the level's DAMAGE with the MP economy frozen times
+# the MP cost priced on the plan's own events: ``engine/common/mp_pressure.py``, ``_Base.block``.)
 LEVEL_PROBES = (5, 10, 20)
 # A pinned cast waits for its floor instead of letting a basic attack run past it (``timeline.Pin``): the carried plan of a probe whose costs / speed move the basic-attack grid by a few ms then IDLES for
 # up to a whole basic attack at every pin (owner profile, +20 levels: four 570 - 600 ms gaps = four basic attacks, 2.4 % of the DPS - three quarters of what the probe 'lost' to the higher MP costs;
 # the real MP effect was 7 more basic attacks without Element Amplification).  Every probe of an MP-sensitive row is therefore also played with this slack (a basic attack may run up to this share of its length
-# past a pinned cast: ~150 ms late, the cast grid of a player) and the row takes the better by the weighted objective (KNOWN_GAPS "MP-aware rotation").
+# past a pinned cast: ~150 ms late, the cast grid of a player) and the row takes the better by the weighted objective (KNOWN_GAPS "MP-aware rotation").  Skill levels / Max MP of a character priced by
+# ``mp_pressure.economy`` do not need it (frozen economy, no carried-plan MP effect); Buff Duration, summon time and every character without that price keep it.
 PROBE_PIN_SLACK = 0.25
 # Attack Speed in a timed fight: a cast lands a little earlier / later, so the cast alignment (boss spawn, stun windows, holds, potion) steps; a single +1 point reads the step, not the slope.
 # The per-point gain is averaged over these probes (points added).
@@ -316,6 +320,12 @@ class _Base:
                 s["def_pen_dose_rows"] = False
             if self.spec.passive_deltas_in_model:      # the class module adds ``own passive value - the main model's`` itself (Paladin, see SensSpec)
                 s["passive_ref"] = self.model.passive_values
+            if mp_pressure.economy(self) is not None:
+                # a character whose MP cost is priced analytically (engine/common/mp_pressure.py): the block carries the DAMAGE of a skill-level what-if with the MP economy (every cast's cost, MP Eater's
+                # recovery) frozen at the baseline's levels - a clean number - and plays the baseline's pool; the MP a level / the pool changes is priced by ``_Base.mp_change`` on top (``block``)
+                if overrides and any(_num(v) != _num(self.inputs.get(k)) for k, v in overrides.items() if k in LEVEL_KEYS):
+                    s["mp_cost_levels"] = tuple(_num(self.inputs.get(k)) for k in timeline_mod.LEVEL_FIELDS)
+                s.pop("mp_extra", None)
             d["_sens"] = s
         return d
 
@@ -363,10 +373,34 @@ class _Base:
         constant MP potion rule of ITS OWN character (``timeline.trigger_for``: a block with more MP, other levels or the Icy Soul Rock toggled gets its own trigger from the same function, nothing is chosen).
         ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events."""
         d = self._block_inputs(overrides, sens)
-        m = self.module.model(d)
+        change = self.mp_change(overrides, sens)
+        if change is not None and not overrides and not any(k != "mp_extra" for k in (sens or {})):
+            # a pure pool change has no damage side: the baseline's own numbers, priced below
+            triple, stuns = (self.total, self.boss_only, self.normal_only), stun_signature(self.model.event_info)
+        else:
+            m = self.module.model(d)
+            triple, stuns = m.dps_triple(), (stun_signature(m.event_info) if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``; the three numbers of ``result()`` without the rest of it: ``ModelBase.dps_triple``)
         if detail is not None:
-            detail["stuns"] = stun_signature(m.event_info if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``)
-        return m.dps_triple()                                                                      # (the three numbers of ``result()``, without the rest of it: ``ModelBase.dps_triple``)
+            detail["stuns"] = stuns
+        if change is None:
+            return triple
+        # the MP the what-if costs (more skill levels) or brings (more pool), priced on the plan's own events (engine/common/mp_pressure.py)
+        factors = mp_pressure.economy(self).factors(**change)
+        boss, normal = triple[1] * factors["boss"], triple[2] * factors["normal"]
+        old, new = (1 - self.w) * triple[1] + self.w * triple[2], (1 - self.w) * boss + self.w * normal
+        return (triple[0] * (new / old) if old else triple[0], boss, normal)
+
+    def mp_change(self, overrides=None, sens=None):
+        """What a block changes of the MP economy, for a character priced analytically (``mp_pressure.economy``): ``{"pool": MP added, "levels": ((level key, levels added), ...)}``, or None when it changes
+        none (or the character is not priced that way: the carried-plan blocks read the MP off the model run)."""
+        econ = mp_pressure.economy(self)
+        if econ is None or self.naive:
+            return None
+        pool = _num((sens or {}).get("mp_extra"))
+        levels = tuple((k, _num(v) - _num(self.inputs.get(k))) for k, v in (overrides or {}).items() if k in LEVEL_KEYS and _num(v) != _num(self.inputs.get(k)))
+        if not pool and not levels:
+            return None
+        return dict(pool=pool, levels=levels)
 
     def slack_block(self, overrides=None, sens=None, detail=None):
         """``block`` with the carried plan's pins loosened (``PROBE_PIN_SLACK``): the same plan and MP potion rule, only a basic attack may run slightly past a pinned cast instead of idling for it.  The candidate
@@ -380,8 +414,9 @@ class _Base:
         and the same probe with the carried plan's pins loosened (``slack_block``): what the pricing paths (cube lines, Equipment compare, Artifact potentials: ``line_pricing.LineRunner``) read, the same
         two candidates as the Stat values rows (``_level_average`` / ``never_worse_block``).  The typed state itself (no override) is the baseline, never loosened."""
         own = self.block(overrides, sens)
-        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in ROTATION_KEYS]
-        moves.append(_num((sens or {}).get("mp_extra")))
+        priced = mp_pressure.economy(self) is not None                       # skill levels / Max MP of such a character: the damage is read with the economy frozen, the MP priced analytically (no pins to loosen)
+        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in ROTATION_KEYS and not (priced and k in LEVEL_KEYS)]
+        moves.append(0.0 if priced else _num((sens or {}).get("mp_extra")))
         if not any(moves) or any(m < 0 for m in moves):
             return own                      # the typed state itself is the baseline, and a player with LESS of a stat cannot replay the plan of one with more (the never-worse rule, ``never_worse_block``)
         loose = self.slack_block(overrides, sens)
@@ -553,7 +588,10 @@ def _mp_row(base, key, label, kind, cur):
     probes = base.__dict__.setdefault("_mp_probes", {})            # (the flat and the % row run the SAME four blocks: one set of builds)
     for amount in MP_PROBES:
         if amount not in probes:
-            probes[amount] = base.never_worse_block(None, {}, {"mp_extra": amount}, rebuild=True, full_search=True)       # (more Max MP: never below the baseline schedule replayed)
+            if mp_pressure.economy(base) is not None:
+                probes[amount] = base.block(None, {"mp_extra": amount})                  # (the pool has no damage side: the baseline priced on its own events, engine/common/mp_pressure.py)
+            else:
+                probes[amount] = base.never_worse_block(None, {}, {"mp_extra": amount}, rebuild=True, full_search=True)       # (more Max MP: never below the baseline schedule replayed)
         total, boss, normal = probes[amount]
         ratio = base.weighted_ratio(boss, normal)
         units = amount / per_unit
@@ -662,6 +700,9 @@ def _level_average(base, key, cur, new, spec, probes=None):
         sens = _stat_sens(base, key, cur, probe)
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
+        if mp_pressure.economy(base) is not None:
+            per_level.append((r - 1) / amount)                # (frozen economy + the analytic MP price: ``_Base.block``; nothing to loosen, replay or re-plan)
+            continue
         loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
         if loose is not None:
             r = max(r, base.weighted_ratio(loose[1], loose[2]))
