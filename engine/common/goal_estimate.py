@@ -16,6 +16,11 @@ progresses into the weight of the normal-monster branch.  The question was wheth
 * THE WEIGHT HAS A CLIFF.  ``goals.weight_of`` reads progress only up to 120 %: one goal at >= 120 % gives its branch weight 2 %, both give EQUAL, so a +1 % damage change can move the weight by
   48 points.  No estimator can be better than the replay there; ``weight_slope`` gives the amplification (how many points of weight one % of progress error costs).
 
+* THE TRUTH TABLE (FP Mage pilot, 2026-12-24, last section of this module and docs/combat/goal_weight_estimate.md section 11): the efficiency itself looked up in an offline table of true
+  derivations indexed by level bracket, companion summon-time bracket (+ companion / identity), buff duration, cooldown, skill level and a stage factor; STEP lookups only.  Measured: 3.8 points
+  mean error, 81 % of random characters within 5 points; no smoother than the replay (its jitter under small rotation changes is the same), not faster in any way that matters (the derivation is
+  0.1 - 0.3 s of a compute), a model change makes it stale.
+
 Features come from the caller (``features_of`` reads them off an evaluated model: the plain-rotation timeline build, or an Average-mode build which is 25x cheaper and about as good once
 calibrated).  Nothing here touches the engine's state.
 """
@@ -161,3 +166,52 @@ def tolerated_rho_error(p_boss, rho=1.0, points=5.0):
     d = n + b
     dw_drho = -b * p_boss / (d * d)              # d w / d rho
     return abs(points / 100 / (dw_drho * rho))
+
+
+# --------------------------------------------------------------------------- the truth table (FP Mage pilot, 2026-12-24)
+# An efficiency table is DATA (``engine/data/goal_efficiency.py``, built offline by ``data/porting/goal_efficiency.py``: one true derivation per entry on a fixed reference character) with STEP
+# lookups only (owner, 2026-12-24: only unlocks / thresholds change anything, nothing is interpolated): the level bracket of the class's own unlock / mastery thresholds, the companion's summoning
+# time increase bracket (floor: 0 - 11.9 % is the 0 bracket, 12 % its own), the nearest buff-duration, cooldown-decrease and skill-level brackets, and - without the companion's identity - either
+# ``flag`` (a companion is present: one entry per summon bracket) or ``identity`` (one entry per companion: the reference the flag is measured against).  A per-stage factor corrects the stage layout.
+# Not axes: the damage-type stats (the efficiency is flat along the damage scale, +-1 %: they are carried by the live DPS of the two branches), attack speed (its shift of the weight is
+# measured in the report), Total MP (the table assumes the MP sweet spot is reached).
+def bucket(x, lows, mode="nearest"):
+    """Index of the bracket ``x`` falls in: ``floor`` = the largest lower bound <= x (a threshold: below the first bound it is the first bracket), ``nearest`` = the closest bound."""
+    if mode == "floor":
+        return max((i for i, low in enumerate(lows) if low <= x + 1e-9), default=0)
+    return min(range(len(lows)), key=lambda i: abs(lows[i] - x))
+
+
+def content_phases(stage):
+    """``(normal phase, boss phase)`` seconds of the stage as the content defines them (``content.breakthrough_phases``): the clocks the table's efficiencies are defined with (no timeline needed)."""
+    from .content import breakthrough_phases
+    return breakthrough_phases(int(stage[0]))
+
+
+def lookup(table, level, companion, summon=0.0, buff=0.0, cdr=0.0, skill=100, identity=False):
+    """``Efficiency(normal, boss)`` of a character from ``table`` (the data dict of ``engine/data/goal_efficiency.py``): STEP lookups on the brackets only.  ``companion`` = a name or 'None';
+    ``skill`` = the 4th-job skill-level bonus total (``skill_lvl_4th`` + ``skill_lvl_all``); ``identity`` selects the per-companion entries instead of the one per summon bracket."""
+    axes, modes = table["axes"], table["modes"]
+    bracket = max((i for i, first in enumerate(table["brackets"]) if level >= first), default=0)
+    i, j, k = (bucket(buff, axes["buff"], modes["buff"]), bucket(cdr, axes["cdr"], modes["cdr"]), bucket(skill, axes["skill"], modes["skill"]))
+    n_b, n_c, n_k = len(axes["buff"]), len(axes["cdr"]), len(axes["skill"])
+    if companion == "None" or companion not in table["companions"]:
+        idx = ((bracket * n_b + i) * n_c + j) * n_k + k
+        return Efficiency(table["none_normal"][idx], table["none_boss"][idx])
+    s = bucket(summon, axes["summon"], modes["summon"])
+    n_s = len(axes["summon"])
+    if identity:
+        c = table["companions"].index(companion)
+        idx = (((((bracket * len(table["companions"]) + c) * n_s + s) * n_b + i) * n_c + j) * n_k + k)
+        return Efficiency(table["id_normal"][idx], table["id_boss"][idx])
+    idx = ((((bracket * n_s + s) * n_b + i) * n_c + j) * n_k + k)
+    return Efficiency(table["flag_normal"][idx], table["flag_boss"][idx])
+
+
+def table_estimate(table, boss_dps, normal_dps, stage, level, companion, summon=0.0, buff=0.0, cdr=0.0, skill=100, identity=False):
+    """``Estimate`` of a character from the truth table: efficiency by ``lookup`` x the stage factor, progress from the live branch DPS (the plain-rotation timeline build the table was made with)
+    over the content's phase clocks and the stage's HP."""
+    e = lookup(table, level, companion, summon, buff, cdr, skill, identity)
+    fn, fb = table.get("stage", {}).get((float(stage[0]), float(stage[1])), (1.0, 1.0))
+    t_normal, t_boss = content_phases(stage)
+    return estimate(Features(boss_dps, normal_dps, stage, t_normal, t_boss), Efficiency(e.normal * fn, e.boss * fb))

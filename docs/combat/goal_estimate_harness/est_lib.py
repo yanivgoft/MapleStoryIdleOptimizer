@@ -48,6 +48,12 @@ def features(m, inp, want_true=True, want_avg=True, want_unc=False, want_rows=Fa
     bt = branch_totals(model)
     out["tl_boss"], out["tl_normal"] = bt
     out["tl_boss_player"], out["tl_normal_player"] = model.pb_total, model.pn_total
+    cr = model.companion_result
+    out["cmp_own_b"] = cr["own_boss_dps"] if cr else 0.0              # the companion's own damage (the 'snapshot')
+    out["cmp_own_n"] = cr["own_norm_dps"] if cr else 0.0
+    out["cmp_eff_b"] = (cr["comp_boss_dps"] - cr["own_boss_dps"]) if cr else 0.0     # what its windows (buffs, stuns, knockdowns) add to the player
+    out["cmp_eff_n"] = (cr["comp_norm_dps"] - cr["own_norm_dps"]) if cr else 0.0
+    out["cmp_s"] = cr["s"] if cr else None
     out["split_s"] = motion.split / 1000
     out["T_boss"] = model.fight_duration - motion.split / 1000
     out["T_norm"] = motion.split / 1000
@@ -65,10 +71,10 @@ def features(m, inp, want_true=True, want_avg=True, want_unc=False, want_rows=Fa
         if got:
             out["p_n"], out["p_b"] = got
             out["w"] = G.weight_of(*got)
-        if want_unc:
-            t4 = time.time()
-            out["p_n_u"], out["p_b_u"] = progress_unc(model)
-            out["t_unc"] = time.time() - t4
+    if want_unc:
+        t4 = time.time()
+        out["p_n_u"], out["p_b_u"] = progress_unc(model)
+        out["t_unc"] = time.time() - t4
     if want_rows:
         out["rows_n"] = {k: v[1] for k, v in model.event_rows.items()}
         out["rows_b"] = {k: v[0] for k, v in model.event_rows.items()}

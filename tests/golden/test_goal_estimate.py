@@ -9,7 +9,10 @@ The prototype is NOT wired into the engine; this file pins what the research mea
 * the owner's hypothesis taken literally (efficiency 1: every ledger dollar lands) is far off, the class table is an order of magnitude, one TRUE calibration followed by a ratio rescale is accurate
   for multiplicative stat changes and not for rotation changes: the error bounds below are the ones MEASURED on ``goal_estimate_cases.json`` (144 true replay readings of 6 classes x 2 stages x
   with / without companion x 6 stat variants, made with the production ``goals.progress`` bisection), not tolerances;
-* two live cases against the production derivation (``goals.progress`` of the plain-rotation baseline).
+* two live cases against the production derivation (``goals.progress`` of the plain-rotation baseline);
+* the FP Mage PILOT of the efficiency TRUTH TABLE (``engine/data/goal_efficiency.py``, STEP lookups, docs/combat/goal_weight_estimate.md section 11): the table-vs-truth error bound measured on 450 stored
+  true readings of random characters (``goal_estimate_fp_heldout.json``), the jitter of the table against the true weight under small rotation changes (``goal_estimate_fp_robust.json``), and a
+  STALENESS check that recomputes six entries with the real derivation and fails when the model has moved away from the table (rebuild: ``python3 data/porting/goal_efficiency.py``).
 """
 import json
 import sys
@@ -27,9 +30,12 @@ FACTOR_MODE = factor_mode.pin("extended")
 import snapshot_common as SC  # noqa: E402
 from engine.common import goal_estimate as E, goals as G  # noqa: E402
 from engine.common.placement import branch_totals  # noqa: E402
+from engine.data.goal_efficiency import FP_MAGE  # noqa: E402
 from engine.data.rush_hp import STAGES  # noqa: E402
 
 CASES = json.loads((HERE / "goal_estimate_cases.json").read_text())
+FP_HELD = json.loads((HERE / "goal_estimate_fp_heldout.json").read_text())
+FP_ROBUST = json.loads((HERE / "goal_estimate_fp_robust.json").read_text())
 MULTIPLICATIVE = ("boss_damage+10", "normal_damage+50", "final_damage x1.5")
 ROTATION = ("skill_damage+50", "attack_speed+10")
 
@@ -204,6 +210,93 @@ class Live(unittest.TestCase):
     def test_fp_mage_with_companion_at_20_2_shows_the_limit_of_a_ratio_rescale(self):
         # measured 0.01 / 3.45 / 3.93 points: a weak pack branch (p 0.39) is not linear in the damage (kills feed the field skills), still inside 5 points
         self.check("fp_mage", "20-2", True, -53.282039, [("boss_damage+10", None, 0.02), ("normal_damage+50", None, 3.46), ("final x1.5", dict(final_damage=round(-53.282039 * 1.5 + 50, 6)), 3.94)])
+
+
+def fp_errors(rows, identity):
+    """|weight error| in points of the table estimate against the stored true weight, all cases and the cases NOT within 10 % of the 120 % line (on either true progress)."""
+    allerr, far = [], []
+    for level, comp, summon, buff, cdr, skill, stage, attack_speed, tl_boss, tl_normal, w, p_n, p_b in rows:
+        est = E.table_estimate(FP_MAGE, tl_boss, tl_normal, tuple(float(x) for x in stage.split("-")), level, comp, summon, buff, cdr, skill, identity)
+        err = abs(est.weight - w) * 100
+        allerr.append(err)
+        if not any(abs(p / 1.2 - 1) <= 0.10 for p in (p_n, p_b)):
+            far.append(err)
+    return allerr, far
+
+
+class TruthTable(unittest.TestCase):
+    """FP Mage pilot of the truth table: step lookups, no interpolation (owner, 2026-12-24)."""
+
+    def test_buckets_are_steps(self):
+        self.assertEqual([E.bucket(x, (0, 12, 24, 40), "floor") for x in (0, 11.9, 12, 23.9, 24, 39.9, 40, 55)], [0, 0, 1, 1, 2, 2, 3, 3])        # 0 - 11.9 % is the 0 bracket, 12 % its own
+        self.assertEqual([E.bucket(x, (0, 20, 40), "nearest") for x in (0, 9.9, 10.1, 29.9, 30.1, 80)], [0, 0, 1, 1, 2, 2])
+
+    def test_shape_and_lookup_of_the_pilot(self):
+        t = FP_MAGE
+        self.assertEqual((len(t["brackets"]), len(t["companions"])), (5, 16))
+        self.assertEqual((len(t["none_normal"]), len(t["flag_normal"]), len(t["id_normal"])), (5 * 18, 5 * 4 * 18, 5 * 16 * 4 * 18))
+        self.assertEqual(len(t["none_boss"]), len(t["none_normal"]))
+        # a grid point returns its entry, the level is a step (103 - 117 is one bracket, 102 another)
+        a = E.lookup(t, 110, "Hero", 12.0, 20.0, 2.0, 200, identity=True)
+        self.assertEqual(a, E.lookup(t, 103, "Hero", 12.0, 20.0, 2.0, 200, identity=True))
+        self.assertEqual(a, E.lookup(t, 117, "Hero", 12.9, 20.0, 2.0, 200, identity=True))                # summon 12.9 % is still the 12 bracket
+        self.assertNotEqual(a, E.lookup(t, 102, "Hero", 12.0, 20.0, 2.0, 200, identity=True))
+        self.assertNotEqual(a, E.lookup(t, 110, "Hero", 11.9, 20.0, 2.0, 200, identity=True))             # ... and 11.9 % the one below
+        self.assertEqual(E.lookup(t, 140, "None", 30.0, 0.0, 0.0, 100), E.lookup(t, 125, "None", 0.0, 0.0, 0.0, 100))      # no companion: the summon time is not an axis, 125+ is one bracket
+
+    def test_the_flag_entries_are_the_median_over_the_16_companions(self):
+        t = FP_MAGE
+        n_s, n_cell = 4, 18
+        for bracket in (0, 4):
+            for s in range(n_s):
+                for cell in (0, 7, 17):
+                    flag = t["flag_normal"][(bracket * n_s + s) * n_cell + cell]
+                    ids = sorted(t["id_normal"][((bracket * 16 + c) * n_s + s) * n_cell + cell] for c in range(16))
+                    self.assertAlmostEqual(flag, (ids[7] + ids[8]) / 2, 3)
+
+    def test_table_against_the_truth_on_random_characters(self):
+        # 300 characters of the table's own axes + damage-type stats (A), 150 with the row-mix stats the table does not index added (B); measured on the stored readings
+        bounds = (("a", True, 3.523, 8.16, 242, 300, 3.146, 221, 269), ("a", False, 4.905, 10.97, 227, 300, 3.883, 214, 269),
+                  ("b", True, 4.325, 11.09, 118, 150, 3.354, 114, 137), ("b", False, 5.613, 12.01, 113, 150, 4.163, 109, 137))
+        for key, identity, mean, p90, within, n, far_mean, far_within, far_n in bounds:
+            allerr, far = fp_errors(FP_HELD[key], identity)
+            self.assertEqual((len(allerr), len(far)), (n, far_n))
+            self.assertLessEqual(sum(allerr) / n, mean, (key, identity))                       # (mean weight error in points, 80.7 / 75.7 / 78.7 / 75.3 % of the cases within 5 points)
+            self.assertLessEqual(sorted(allerr)[int(0.9 * n)], p90, (key, identity))
+            self.assertGreaterEqual(sum(e < 5 for e in allerr), within, (key, identity))
+            self.assertLessEqual(sum(far) / far_n, far_mean, (key, identity))
+            self.assertGreaterEqual(sum(e < 5 for e in far), far_within, (key, identity))
+        a_id, _ = fp_errors(FP_HELD["a"], True)
+        a_flag, _ = fp_errors(FP_HELD["a"], False)
+        self.assertGreater(sum(a_flag), sum(a_id))                                              # what companion identity is worth: +1.4 points of mean error without it
+        constant = [abs(r[10] - 0.5) * 100 for r in FP_HELD["a"]]
+        self.assertGreater(sum(constant) / len(constant), 1.5 * sum(a_flag) / len(a_flag))     # a constant 0.5 is far worse than even the flag table (mean 9.98 points here, 168 of 300 within 5 points)
+
+    def test_the_table_is_not_smoother_than_the_truth(self):
+        by = {}
+        for idx, variant, level, comp, summon, buff, cdr, skill, stage, tl_boss, tl_normal, w, p_n, p_b in FP_ROBUST["rows"]:
+            est = E.table_estimate(FP_MAGE, tl_boss, tl_normal, tuple(float(x) for x in stage.split("-")), level, comp, summon, buff, cdr, skill, True).weight
+            by.setdefault(idx, {})[variant] = (w, est)
+        true, table = [], []
+        for d in by.values():
+            for name in ("cdr+1", "cdr-1", "buff+5", "buff-5", "skill+10", "skill-10"):
+                true.append(abs(d[name][0] - d["base"][0]) * 100)
+                table.append(abs(d[name][1] - d["base"][1]) * 100)
+        self.assertEqual(len(true), 480)
+        # cooldown +-1 s, buff duration +-5 %, skill levels +-10 on 80 random characters: the true weight moves 1.57 points on average (12 % of the changes by more than 3 points, 6 % by more than 5)
+        self.assertAlmostEqual(sum(true) / 480, 1.567, 2)
+        self.assertEqual((sum(x > 3 for x in true), sum(x > 5 for x in true)), (57, 29))
+        # the table moves as much (1.69; 13 % > 3, 7 % > 5): the jitter is in the rotation the live DPS comes from and in the 120 % cliff, not in the replay
+        self.assertAlmostEqual(sum(table) / 480, 1.689, 2)
+        self.assertEqual((sum(x > 3 for x in table), sum(x > 5 for x in table)), (62, 33))
+        self.assertGreater(sum(table) / 480, 0.9 * sum(true) / 480)
+
+    def test_the_table_is_not_stale(self):
+        """Recompute six entries with the REAL derivation: a change of the model (a coefficient, a cooldown, the replay, the HP tables) moves them and the table must be rebuilt."""
+        sys.path.insert(0, str(HERE.parents[1] / "data" / "porting"))
+        import goal_efficiency
+        worst = goal_efficiency.check()
+        self.assertLess(worst, 5e-4, "engine/data/goal_efficiency.py is stale (worst relative difference %.3g): rebuild it with `python3 data/porting/goal_efficiency.py`" % worst)       # (the module stores 4 decimals)
 
 
 if __name__ == "__main__":
