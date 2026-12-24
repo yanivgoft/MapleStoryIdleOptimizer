@@ -96,8 +96,13 @@ def test_the_answers_equal_the_engine_at_the_band_and_the_character_is_not_the_b
     assert out["equipment"]["delta_pct"] == pytest.approx(want["delta_pct"], rel=1e-9) and out["equipment"]["new"]["pct"] == pytest.approx(want["new"]["pct"], rel=1e-9)
     comp = out["compute"]
     assert comp["total_dps"] == pytest.approx(0.96 * comp["boss_dps"] + 0.04 * comp["normal_dps"], rel=1e-9)                  # (the character: the derived blend)
-    band = 0.7 * comp["boss_dps"] + 0.3 * comp["normal_dps"]
-    assert out["potentials"]["baseline_total"] == pytest.approx(band, rel=1e-9) and out["potentials"]["baseline_total"] != pytest.approx(comp["total_dps"], rel=1e-6)
+    # the potentials read the TIME-WEIGHTED growth at the band's weights (2026-12-24, tests/golden/test_potentials_weighted.py: by hand from two plain compute runs); their unit is the character's own Total
+    assert out["potentials"]["baseline_total"] == pytest.approx(comp["total_dps"], rel=1e-9)
+    typed = dict(BT, damage=clean["damage"] + 14.0)                                                                           # Book of Ancient's Legendary Damage % line = +14
+    more = c.post(f"{BASE}/compute", json=typed).json()
+    growth = 0.7 * more["boss_dps"] / comp["boss_dps"] + 0.3 * more["normal_dps"] / comp["normal_dps"] - 1.0
+    line = next(r for r in out["potentials"]["rows"] if r["key"] == "book_of_ancient")["lines"][0]
+    assert line["gain_pct"] == pytest.approx(growth * 100, rel=1e-9) and line["gain"] == pytest.approx(growth * comp["total_dps"], rel=1e-9)
 
 
 def test_inside_the_band_the_potentials_keep_the_characters_own_total(force_weight):

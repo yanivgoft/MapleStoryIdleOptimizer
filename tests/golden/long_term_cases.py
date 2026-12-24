@@ -4,8 +4,12 @@
 Artifact potentials (``sensitivity.potential_rows``) - on a character in the CLOSED-FORM model (``timeline_mode`` Average: milliseconds per case) with the Breakthrough / Hero Dungeon
 boss / normal weights FORCED through the engine's own ``_goal`` input (``goals.Goal``: the weights every model of the character reads), and returns plain numbers.
 
+(2026-12-24: the Artifact potentials moved from the dollar blend to the time-weighted growth in MIXED content: ``potentials`` of the 51 Breakthrough / Hero Dungeon cases was refreshed with the band
+off (nothing else moved), the ``total`` / ``lines`` of every single-branch case are byte-for-byte the 230f8dc ones, and every case now carries ``total_pct`` / ``lines_pct`` (the growth in %) next to
+the dollar fields - so the ``*_pct`` potential fields need the 2026-12-24 engine, the rest of the generator is still valid at 230f8dc.)
+
 ``tests/golden/long_term_band_baseline.json`` holds the output of the SAME functions made by the engine BEFORE the band existed (commit 230f8dc): inside the band and in every single-branch
-content the engine must reproduce it bit for bit.  Only the functions of this module and the engine API that existed before the band are used, so the generator is valid at both commits.
+content the engine must reproduce it bit for bit.  Only the functions of this module and the engine API that existed before the band are used, so the generator is valid at both commits (but for the ``*_pct`` potential fields above).
 It is NOT a model golden: it is "the engine with the band switched off" (``weight_band.ENABLED`` False = the derived weights, the code path of 230f8dc).  When an unrelated, on-purpose model
 change moves the closed-form numbers of these cases, regenerate it with the band OFF (``python3 tests/golden/long_term_cases.py --write-baseline`` switches it off itself) after checking that
 ``test_the_switch_off_is_the_engine_without_the_band`` still holds for the new engine - never to make an in-band difference pass.
@@ -108,7 +112,7 @@ def price(cid, inputs):
         cubes=[trim_cube_row(r) for r in rows],
         equipment=dict(current=dict(pct=eq["current"]["pct"], gains=[r["gain"] for r in eq["current"]["rows"]]), new=dict(pct=eq["new"]["pct"], gains=[r["gain"] for r in eq["new"]["rows"]]),
                        delta_pct=eq["delta_pct"], delta_dps=eq["delta_dps"]),
-        potentials=[dict(key=r["key"], total=r["total"], lines=[l["gain"] for l in r["lines"]]) for r in pot if r["key"] in POTENTIALS],
+        potentials=[dict(key=r["key"], total=r["total"], total_pct=r["total_pct"], lines=[l["gain"] for l in r["lines"]], lines_pct=[l["gain_pct"] for l in r["lines"]]) for r in pot if r["key"] in POTENTIALS],
     )))
 
 

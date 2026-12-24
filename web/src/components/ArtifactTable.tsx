@@ -8,7 +8,7 @@ import {
   setStar, starIndex, starOptions, visibleArtifacts, type Badge,
 } from "../lib/artifacts";
 import {
-  lineKnown, lineValue, potentialTables, potentialsRequest, type PotentialRow, type PotentialsResult, type PotentialTables,
+  lineKnown, lineValue, potentialPct, potentialTables, potentialsRequest, type PotentialRow, type PotentialsResult, type PotentialTables,
 } from "../lib/artifactPotentials";
 import { NONE_STAT, NOT_ROLLABLE_ON_ARTIFACTS, type CubesMeta } from "../lib/cubes";
 import { longTermNote } from "../lib/dpsView";
@@ -209,6 +209,7 @@ export function ArtifactTableView(p: ViewProps) {
                         const active = res ? res.active : starNum >= unlock;
                         const known = lineKnown(tables, l);
                         const v = lineValue(tables, l.stat, l.rarity);
+                        const linePct = res ? potentialPct(res.gain, res.gain_pct, total) : null;
                         return (
                           <td key={i} className={`line-cell${active ? "" : " inactive"}`}>
                             <select
@@ -232,7 +233,7 @@ export function ArtifactTableView(p: ViewProps) {
                             />
                             <span className="note line-gain">
                               {l.stat === NONE_STAT ? "" : known ? `+${v}` : "not valued"}
-                              {l.stat !== NONE_STAT && showGains && res && active && known && total ? ` = ${signedPct((res.gain / total) * 100)}` : ""}
+                              {l.stat !== NONE_STAT && showGains && res && active && known && linePct !== null ? ` = ${signedPct(linePct)}` : ""}
                               {l.stat !== NONE_STAT && !active ? ` (locked: star ${unlock})` : ""}
                             </span>
                           </td>
@@ -240,7 +241,7 @@ export function ArtifactTableView(p: ViewProps) {
                       })}
                       <td className="num total-cell">
                         {showGains && rowTotal !== null && row ? (
-                          <span>+{total ? ((row.total / total) * 100).toFixed(2) : "0.00"}%</span>
+                          <span>+{(potentialPct(row.total, row.total_pct, total) ?? 0).toFixed(2)}%</span>
                         ) : (
                           <span className="note">-</span>
                         )}

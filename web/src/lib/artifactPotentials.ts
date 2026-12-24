@@ -22,7 +22,9 @@ export interface PotentialLineResult {
   rarity: string;
   stat: string;
   active: boolean; // the Star Level reaches this line's unlock star
-  gain: number; // DPS
+  gain: number; // in the units of the answer's `baseline_total` (gain / baseline_total = the growth)
+  /** the line's value in % of today's DPS: the TIME-WEIGHTED growth (boss and pack each by their own ratio, blended by the long-term weights; owner 2026-12-24); absent in older answers / mock mode (then gain / baseline_total) */
+  gain_pct?: number;
 }
 export interface PotentialRow {
   key: string;
@@ -32,7 +34,12 @@ export interface PotentialRow {
   star: number; // resolved Star Level (0 for "Not Unlocked")
   lines: PotentialLineResult[];
   total: number; // Total Potential DPS gain of the artifact (same-stat lines add, different stats multiply)
+  /** the same in %, like `PotentialLineResult.gain_pct` */
+  total_pct?: number;
 }
+
+/** A line's / artifact's potential value in % of today's DPS: the answer's own time-weighted `gain_pct` / `total_pct`, else the share of the baseline (older answers, mock mode: one branch in effect). */
+export const potentialPct = (gain: number, pct: number | undefined, baselineTotal: number): number | null => (typeof pct === "number" ? pct : baselineTotal ? (gain / baselineTotal) * 100 : null);
 export interface PotentialsResult {
   class_id: string;
   /** the boss / pack weights the gains were measured with (the long-term band, lib/dpsView.ts `longTermNote`); absent in older answers / mock fixtures */
