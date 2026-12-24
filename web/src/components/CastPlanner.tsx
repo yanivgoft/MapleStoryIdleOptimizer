@@ -52,7 +52,8 @@ export function CastPlanner(props: Props) {
         {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."}
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.rush_replay ? <> Boss spawns with {left(t.rush_replay.spawn_ms)} s left.
-          {t.boss_ms !== t.rush_replay.spawn_ms && <> Boss in range with {left(t.boss_ms)} s left.</>}</>
+          {t.boss_ms !== t.rush_replay.spawn_ms && <> Boss in range with {left(t.boss_ms)} s left.</>}
+          {t.rush_replay.outcome.boss_first_ms != null && <> First hit on the boss with {left(t.rush_replay.outcome.boss_first_ms)} s left: the survivors are hit first, he is reached when no normal stands ahead of him or an attack covers him.</>}</>
           : t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
       {t.rush_replay && <RushReplay data={t.rush_replay} left={left} />}

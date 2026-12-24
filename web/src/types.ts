@@ -1,6 +1,8 @@
 type RushOutcome = {
   boss_fraction: number; boss_death_ms: number | null; clear_ms: number | null;
   killed: number; escaped: number; cleared: boolean; normal_fraction: number;
+  /** When the boss was first hit (an outcome of how fast the normals ahead of him die; null = never) and how many damage lines reached him by kind. */
+  boss_first_ms?: number | null; boss_hits?: { attack: number; stun: number; ally: number; field: number };
 };
 
 // Types mirroring the engine's JSON (see src/fixtures/*.json, dumped from engine/classes/fp_mage.py).
