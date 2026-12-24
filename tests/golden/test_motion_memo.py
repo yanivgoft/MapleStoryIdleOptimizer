@@ -168,6 +168,7 @@ def test_wall_ticks_memo_equals_the_computation():
     for attempts, end, motion in calls:
         expected_arrivals = defaultdict(list)
         expected = persistent._wall_ticks(attempts, end, expected_arrivals, motion)
+        persistent.wall_ticks(attempts, end, None, motion)       # (a first caller that wants no arrivals must not leave an entry that later callers with arrivals would read as empty)
         for _ in range(2):                                     # the miss, then the hit
             got_arrivals = defaultdict(list)
             got = persistent.wall_ticks(attempts, end, got_arrivals, motion)

@@ -481,8 +481,12 @@ class _Curves:
         return self.grid[key]
 
     def at(self, key, ms):
-        c = self.curve(key)
-        return c[min(len(c) - 1, max(0, (ms + GRID_MS // 2) // GRID_MS))]
+        c = self.grid.get(key)
+        if c is None:
+            c = self.curve(key)
+        i = (ms + GRID_MS // 2) // GRID_MS
+        n = len(c) - 1
+        return c[0 if i < 0 else n if i > n else i]               # (= c[min(n, max(0, i))])
 
     def edges(self, keys, lo, hi):
         """Rising edges (ms, relative step) of the curves of ``keys`` in [lo, hi], strongest first, each refined to the millisecond."""
@@ -556,6 +560,8 @@ class _Search:
             if c.start < self.end:
                 casts_of.setdefault(c.skill, []).append(c)
         self.rows_of, self.casts_of = rows_of, casts_of
+        self._old, self._removal = {}, {}     # per skill: its present cast starts / the objective its present hits are worth (``gain``)
+        self.memo = {}                        # derived tables of this probed model that other modules remember here (anchors.candidates)
         self.owned = {}                     # skill -> per cast: the (row, impact time) pairs it made (a hit belongs to the last cast that began before it: DoT ticks follow their cast)
         for skill, rows in rows_of.items():
             starts = [c.start for c in casts_of.get(skill, ())]
@@ -570,8 +576,32 @@ class _Search:
 
     def gain(self, new_starts):
         """Estimated change of the objective (a share of the plain rotation's) when the casts of ``new_starts`` = {skill: start of its 1st, 2nd, ... cast} move: the hits of a cast keep their offsets from it (the 1st cast's
-        offsets for an extra cast), a cast that no longer happens before the fight's end loses its hits, the extra casts of a skill that now fits one more add theirs."""
+        offsets for an extra cast), a cast that no longer happens before the fight's end loses its hits, the extra casts of a skill that now fits one more add theirs.
+
+        A move of ONE skill (every candidate of the sweeps' chain curves, 65 k calls in a Chapter Boss compute) starts from the same removal of that skill's present hits whatever its new starts are: that sum
+        (``total`` after the removal loop, accumulated from 0.0 in the same order) is remembered per skill, so the float arithmetic is the one of the general loop below."""
         c, total = self.curves, 0.0
+        if len(new_starts) == 1:
+            (skill, starts), = new_starts.items()
+            old = self._old.get(skill)
+            if old is None:
+                old = self._old[skill] = [x.start for x in self.casts_of.get(skill, ())]
+            if starts[:len(old)] == old and len(starts) == len(old):
+                return total
+            owned = self.owned.get(skill, ())
+            total = self._removal.get(skill)
+            if total is None:
+                total = 0.0
+                for j, offsets in enumerate(owned):
+                    total -= sum(c.at(key, old[j] + off) for key, off in offsets)
+                self._removal[skill] = total
+            end = self.end
+            for j, start in enumerate(starts):
+                if owned:
+                    for key, off in owned[j] if j < len(owned) else owned[-1]:
+                        if start + off < end:
+                            total += c.at(key, start + off)
+            return total
         for skill, starts in new_starts.items():
             old = [x.start for x in self.casts_of.get(skill, ())]
             if starts[:len(old)] == old and len(starts) == len(old):

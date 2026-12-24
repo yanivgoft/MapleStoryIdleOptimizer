@@ -1,6 +1,7 @@
 """Persistent player effects. All times are battle milliseconds."""
 from .movement import in_area
 from .impact import retained
+import threading
 from collections import OrderedDict, defaultdict
 
 from .impact import haze_contact
@@ -87,6 +88,7 @@ def persistent_hits(model, actions, events, split, end):
 
 
 _WALLS = OrderedDict()
+_LOCK = threading.Lock()      # guards the stores below (the API computes in worker threads); a read is one dict ``get``
 MAX_WALLS = 160          # remembered results (a result is a few hundred (instant, probability) pairs: ~30 kB; ~5 MB in all)
 MEMO = True              # False = ``wall_ticks`` is computed every time (tests compare the two)
 
@@ -101,18 +103,15 @@ def wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
         return _wall_ticks(attempts, end, arrivals_by_time, motion)
     key = (tuple(attempts), end, motion.geometry if getattr(motion, "waves", ()) else None, bool(getattr(motion, "waves", ())))
     got = _WALLS.get(key)
-    if got is None:
+    if got is None or (arrivals_by_time is not None and got[1] is None):          # (a result stored for a caller without ``arrivals_by_time`` has no arrivals to give)
         arrivals = defaultdict(list) if arrivals_by_time is not None else None
         ticks = _wall_ticks(attempts, end, arrivals, motion)
         got = (ticks, None if arrivals is None else {at: tuple(v) for at, v in arrivals.items()})
-        _WALLS[key] = got
-        while len(_WALLS) > MAX_WALLS:
-            _WALLS.popitem(last=False)
-    else:
-        try:
+        with _LOCK:
+            _WALLS[key] = got
             _WALLS.move_to_end(key)
-        except KeyError:
-            pass
+            while len(_WALLS) > MAX_WALLS:
+                _WALLS.popitem(last=False)
     ticks, arrivals = got
     if arrivals_by_time is not None and arrivals:
         for at, values in arrivals.items():
