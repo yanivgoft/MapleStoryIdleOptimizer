@@ -17,6 +17,8 @@ This module holds the pieces both ``engine.cubes`` and ``engine.sensitivity`` (E
 * ``equipment_exact``: Equipment compare of two items on the real model (what the web tab shows).
 """
 
+from .common import weight_band as WB
+
 KIND_ADD = "add"
 DR100, DR150, MULT = "dr100", "dr150", "mult"
 _DR = {DR100: 100.0, DR150: 150.0}
@@ -90,16 +92,26 @@ class LineRunner:
     The stats of ``smoothing.SPECS`` (Attack Speed, Skill Cooldown Decrease, Buff Duration, Max MP %, All Skill Level, Companion Summoning Time) are NOT read off one model run per total
     (a timed rotation re-aligns with every change, so DPS(total) zig-zags): they come from a smoothed, monotone curve built once from a few knot runs (``smoother``; shared by every
     consumer of the character through ``smoothing.store_for``).  The model runs for the OTHER changed stats of the same call, and each smoothed stat scales the boss / normal branches by its own
-    ratio (independent factors, like several stats on one cube row).  ``smooth=False`` = one raw model run per total (the 2026-12-17 behaviour; tests / measurements)."""
+    ratio (independent factors, like several stats on one cube row).  ``smooth=False`` = one raw model run per total (the 2026-12-17 behaviour; tests / measurements).
 
-    def __init__(self, base, smooth=True):
+    ``w`` = the normal-monster weight this runner blends the two branches' growth with (``ratio``, the smoothers, the scaled total).  ``long_term=True`` (the Cubes / Equipment compare runners)
+    clamps the derived ``base.w`` into the LONG-TERM band (``engine/common/weight_band.py``: where both phases count, each side keeps at least 30 %); the default is the derived weight (the Stat
+    values' runner, tests).  Only the BLEND moves: the model runs, the plan and every decision inside a block keep the derived weights of ``base``."""
+
+    def __init__(self, base, smooth=True, long_term=False):
         self.base = base
         self.smooth = smooth
+        self.long_term = bool(long_term)
+        self.w = WB.long_term_weight(base.w) if long_term else base.w
         self._cache = {}
         self._smoothers = {}
         self._references = {}
         self._anchor_value = None
         self.evaluations = 0                                    # model runs made through this runner (knots included)
+
+    def weights_used(self):
+        """The additive ``weights_used`` block of the answers built on this runner (``weight_band.report``)."""
+        return WB.report(self.base.w, applied=self.long_term)
 
     def typed(self, key):
         return _num(self.base.inputs.get(key))
@@ -122,7 +134,7 @@ class LineRunner:
         sm = self._smoothers.get(key)
         if sm is None:
             plans = _AnalyticOps(self, key) if spec.method == SM.ANALYTIC else None
-            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
+            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
                                                         floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
         return sm
 
@@ -134,7 +146,7 @@ class LineRunner:
             return None
         sm = self._references.get(key)
         if sm is None:
-            sm = self._references[key] = SM.StatSmoother(key, SM.STEP_REFERENCE, self.typed(key), self.base.w, lambda x: self._knot_run(key, x, SM.STEP_REFERENCE), self._anchor,
+            sm = self._references[key] = SM.StatSmoother(key, SM.STEP_REFERENCE, self.typed(key), self.w, lambda x: self._knot_run(key, x, SM.STEP_REFERENCE), self._anchor,
                                                          SM.store_for(self.base, key + "~step"), plans=_PlanOps(self, key))
         return sm
 
@@ -172,7 +184,7 @@ class LineRunner:
         if not smooth:
             return tuple(float(x) for x in self._run(rest))
         t, b, n = self._anchor() if not rest else self._run(rest)
-        w = self.base.w
+        w = self.w
         old = (1 - w) * b + w * n
         for sm, v in smooth:
             rb, rn = sm.ratios(v)
@@ -204,7 +216,7 @@ class LineRunner:
     def ratio(self, state, reference):
         """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""
         (_t1, b1, n1), (_t0, b0, n0) = state, reference
-        w = self.base.w
+        w = self.w
         return (1 - w) * (b1 / b0 if b0 else 1.0) + w * (n1 / n0 if n0 else 1.0)
 
 
@@ -312,10 +324,13 @@ def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (
     each ONE model run with every changed stat applied together (caps, dependents, Ring of Cycles / Book of Ancient, whole casts, the min / max pair ... included).  Growth is
     measured from the current character, each branch blended by the time weight (bug 9): a side's ``pct`` is what that item adds over the empty slot in % of Total DPS (the current
     one: what removing it takes off), so ``delta_pct`` = new - current is the change of Total DPS by swapping the items.  Per line: ``gain`` = what removing that line alone takes
-    off its item; ``group`` = the same for every line of its stat together (the first line of a stat carries it, the others read "same stat")."""
+    off its item; ``group`` = the same for every line of its stat together (the first line of a stat carries it, the others read "same stat").
+
+    A LONG-TERM decision: the two branches' growth is blended with the weights of the long-term band (``weight_band``: where both phases count, each side keeps at least 30 %) - a runner of
+    ``long_term=True``, which is what this builds when none is given; the answer's ``weights_used`` says which weights were used."""
     from . import sensitivity as S
     if runner is None:
-        runner = LineRunner(S._Base(inputs, class_module=module))
+        runner = LineRunner(S._Base(inputs, class_module=module), long_term=True)
     base = runner.base
     total = base.total
     if not total or total <= 0:
@@ -383,5 +398,5 @@ def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (
         out[name] = dict(rows=rows, total_gain=pct / 100 * total, pct=pct)
     delta = out["new"]["pct"] - out["current"]["pct"]
     out.update(delta_pct=delta, delta_dps=out["new"]["total_gain"] - out["current"]["total_gain"], better="new" if delta > 0 else "current" if delta < 0 else "equal",
-               baseline_total=total, evaluations=runner.evaluations, exact=True)
+               baseline_total=total, evaluations=runner.evaluations, exact=True, weights_used=runner.weights_used())
     return out

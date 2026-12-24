@@ -5,7 +5,7 @@ import { api } from "../api";
 import { NONE_STAT, type CubesMeta } from "../lib/cubes";
 import { ATTACK_STAT, blankEquip, equipPayload, equipVerdict, pctLabel, sideHasContent, type EquipResult, type EquipSide, type EquipSideResult, type EquipState } from "../lib/equipment";
 import { formatNumber } from "../lib/format";
-import { WEIGHTED_NOTE } from "../lib/dpsView";
+import { WEIGHTED_NOTE, longTermNote } from "../lib/dpsView";
 import type { RequestStatus } from "../lib/liveRequest";
 import { useLive } from "../lib/useLive";
 import { usePooledStats } from "../lib/useSensitivity";
@@ -147,6 +147,11 @@ export function EquipmentView(p: {
                     {equipVerdict(result)}
                   </div>
                   {!sideHasContent(p.state.current) && !sideHasContent(p.state.new) && <p className="note">Both equips are empty - fill in some lines.</p>}
+                  {longTermNote(result.weights_used) && (
+                    <p className="note" data-testid="long-term-weights">
+                      {longTermNote(result.weights_used)}
+                    </p>
+                  )}
                 </div>
                 <div className="equip-grid">
                   <SideResult title="Current equip" r={result.current} total={result.baseline_total} />

@@ -1,6 +1,7 @@
 // Equipment compare logic (pure): the editable state (current vs new equip), the request body, result types and a port of the server's formula that mock mode uses.
 import type { GearLine } from "./cubes";
 import { NONE_STAT, emptyLine } from "./cubes";
+import type { WeightsUsed } from "../types";
 
 export interface EquipSide {
   attack: number | null; // the fixed "Attack (flat)" line
@@ -64,6 +65,8 @@ export interface EquipSideResult {
 export interface EquipResult {
   timeline?: boolean;
   class_id: string;
+  /** the boss / pack weights the comparison blended with (the long-term band, lib/dpsView.ts `longTermNote`); absent in older answers / mock fixtures */
+  weights_used?: WeightsUsed;
   baseline_total: number;
   crit_rate_total: number;
   crit_priced_as_crit_damage: boolean;

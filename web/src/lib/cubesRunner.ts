@@ -7,6 +7,7 @@ import { type RequestStatus, IDLE_STATUS, isAbort, statusOf } from "./liveReques
 import type { SensEvent } from "./sensitivityStream";
 import type { CubeRow, CubesResult, GearPayloadRow, RowRef } from "./cubes";
 import { CUBES_CHUNK_ROWS, chunk, gearKey, rowKey } from "./cubes";
+import type { WeightsUsed } from "../types";
 
 export type RunPhase = "idle" | "running" | "done" | "cancelled" | "error";
 
@@ -27,6 +28,8 @@ export interface RunState {
   /** `rowKey`s of the rows in `rows` that this run did NOT calculate: carried over from an earlier run with the same `key` (inputs + gear), still valid but not refreshed */
   kept: string[];
   baseline: number | null; // the DPS the EVs are measured against (the pricing's baseline; never shown)
+  /** the boss / pack weights the pricing blended with (the long-term band: `longTermNote`); absent until a chunk arrived / in older answers */
+  weights?: WeightsUsed | null;
   notes: string[];
   status: RequestStatus; // error / 501 / 422 of a failed chunk
   key: string | null; // JSON of what this run was computed for (inputs + gear): compare with the current one to show "outdated"
@@ -93,7 +96,7 @@ export class CubesRunner {
     const carried = this.state.key === key ? this.state.rows.filter((r) => !asked.has(rowKey(r))) : [];
     const carriedKeys = new Set(carried.map(rowKey));
     const carriedNotes = carried.length ? this.state.notes.filter((n) => { const k = noteRowKey(n); return k === null || carriedKeys.has(k); }) : [];
-    this.set({ phase: "running", prepare: null, done: 0, total: rows.length, rows: carried, kept: [...carriedKeys], baseline: carried.length ? this.state.baseline : null, notes: carriedNotes, status: IDLE_STATUS, key });
+    this.set({ phase: "running", prepare: null, done: 0, total: rows.length, rows: carried, kept: [...carriedKeys], baseline: carried.length ? this.state.baseline : null, weights: carried.length ? this.state.weights ?? null : null, notes: carriedNotes, status: IDLE_STATUS, key });
     if (this.prepare && rows.length > 0) {
       this.set({ prepare: { stage: "starting", done: 0, total: 0, fraction: 0 } });
       try {
@@ -128,7 +131,7 @@ export class CubesRunner {
       if (ctl.signal.aborted) return;
       for (const r of res.rows) byKey.set(rowKey(r), r);
       const notes = new Set([...this.state.notes, ...res.notes]);
-      this.set({ rows: [...carried, ...byKey.values()], done: byKey.size, baseline: res.baseline_total, notes: [...notes] });
+      this.set({ rows: [...carried, ...byKey.values()], done: byKey.size, baseline: res.baseline_total, weights: res.weights_used ?? this.state.weights ?? null, notes: [...notes] });
     }
     this.ctl = null;
     this.set({ phase: "done" });

@@ -1,4 +1,5 @@
 // Cubes tab logic (pure): types of GET .../cubes/meta and POST .../cubes, the editable gear state, request building, the exact cube count, ranking and the "worth rolling?" rule.
+import type { WeightsUsed } from "../types";
 import { parseNumber } from "./schemaForm";
 import xlsxMap from "./xlsx_map.json";
 
@@ -105,6 +106,8 @@ export interface CubeRow {
 }
 export interface CubesResult {
   class_id: string;
+  /** the boss / pack weights the pricing blended with (the long-term band, lib/dpsView.ts `longTermNote`); absent in older answers / mock fixtures */
+  weights_used?: WeightsUsed;
   baseline_total: number;
   milestones: number[];
   csv_columns: string[];

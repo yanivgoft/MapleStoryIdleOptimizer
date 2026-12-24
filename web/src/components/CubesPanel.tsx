@@ -49,7 +49,7 @@ import {
   type GearRowState,
 } from "../lib/cubes";
 import { CubesRunner, IDLE_RUN, type RunState } from "../lib/cubesRunner";
-import { WEIGHTED_NOTE } from "../lib/dpsView";
+import { WEIGHTED_NOTE, longTermNote } from "../lib/dpsView";
 import { ProgressBar } from "./ProgressBar";
 import { groupedStatChoices } from "../lib/statGroups";
 import type { RequestStatus } from "../lib/liveRequest";
@@ -526,6 +526,11 @@ export function CubesView(p: ViewProps) {
               {p.outdated && (
                 <p className="cube-outdated" role="status">
                   Your inputs changed since this was calculated - press Calculate again to refresh.
+                </p>
+              )}
+              {longTermNote(run.weights) && (
+                <p className="note" data-testid="long-term-weights">
+                  {longTermNote(run.weights)}
                 </p>
               )}
               {p.onCsv && (

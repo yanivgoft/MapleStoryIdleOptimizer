@@ -35,6 +35,13 @@ describe("Help tab render", () => {
     for (const t of ["already include every artifact", "what-if", "time-weighted", "second-by-second", "90 s cooldown", "6 s", "0.3 s", "attack speed you had at summon", "Scored rotation", "Arwen", "+20%", "Lower is better".toLowerCase(), "Eight artifacts"])
       expect(html.toLowerCase(), t).toContain(t.toLowerCase());
   });
+  it("explains the long-term weight band of the Cubes / Equipment compare / Artifact potentials tabs", () => {
+    const line = html.match(/<li>[^<]*<strong>Cubes, Equipment compare and the Artifact potentials are long-term decisions<\/strong>[\s\S]*?<\/li>/)?.[0] ?? "";
+    expect(line).toContain("never weigh one side below 30%");
+    expect(line).toContain("30:70");
+    for (const kept of ["Stat values", "Artifacts ranking", "Companions", "Cast Planner"]) expect(line, kept).toContain(kept);
+    expect(line).not.toMatch(/total\s+dps/i);
+  });
   it("shows the selected class's schema help text per field, grouped", () => {
     const groups = hintGroups(fp.schema);
     expect(groups.map((g) => g.group)).toContain("Offense");

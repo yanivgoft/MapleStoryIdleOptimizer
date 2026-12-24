@@ -215,6 +215,11 @@ export const CONVENTIONS: HelpSection = {
           The Stat values ranking blends the stats' <em>relative</em> gains by that same time weight, so a stat is not favoured just because normal-monster damage numbers are bigger.
         </li>
         <li>
+          <strong>Cubes, Equipment compare and the Artifact potentials are long-term decisions</strong>, so they never weigh one side below 30%: when the weights derived from your goals are more extreme (say 8% boss / 92% pack),
+          those three tabs blend with 30:70 instead and say so under their result.  A character that is very strong on one side is fixed by balancing its stats, not by rolling cubes.  The Stat values, the Artifacts ranking,
+          Companions and the Cast Planner keep the derived weights (what to improve now).  Content with one side only (World Boss, the dungeons, Chapter Hunt, PvP) is never changed.
+        </li>
+        <li>
           Chapter Hunt uses sustained damage (averaged over a long steady state). When a timed fight has a stun or KO window (a stunning companion, KO phases, Status Effect
           Damage) and a single target, the calculator switches to a <strong>second-by-second schedule</strong>: it casts your buffs and cooldown skills at the moments that pay most, and damage inside a stun or KO second is
           multiplied.

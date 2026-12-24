@@ -1,7 +1,7 @@
 // What the Calculator shows as DPS (owner, 2026-12-23): the DPS of the boss phase and the DPS of the normal-monster phase, SEPARATELY, never the dollar blend of the two (the API's
 // `total_dps`, which counts a cast among 15 normal monsters for far more than the same cast on the boss).  These figures are the only absolute DPS amounts of the app; every
 // other DPS amount is a % (of its own branch, or the growth weighted by the content's time weights).
-import type { ComputeResult } from "../types";
+import type { ComputeResult, WeightsUsed } from "../types";
 
 export type Branch = "boss" | "normal";
 /** blended = both phases count (Breakthrough, Hero Dungeon); boss = a boss fight; pack = normal monsters only; duel = PvP (the opponent). */
@@ -77,3 +77,12 @@ export const WEIGHTED_NOTE =
 
 /** Header of a percentage column that is such a weighted growth. */
 export const WEIGHTED_HEADER = "% DPS (time-weighted)";
+
+/** The note of the long-term tabs (Cubes, Equipment compare, Artifact potentials) when their boss / pack weights were limited (owner, 2026-12-24: gear is a long-term decision, so a character that
+ *  is very strong on one side is not priced as if the other side did not count); null when the weights were not changed (inside the band, single-branch content, older answers). */
+export function longTermNote(w: WeightsUsed | null | undefined): string | null {
+  if (!w || !w.clamped) return null;
+  const [lo] = w.band ?? [0.3, 0.7];
+  const pct = (x: number) => Math.round(x * 100);
+  return `Boss / pack weights are limited to ${pct(lo)}:${pct(1 - lo)} for long-term gear decisions (derived: ${pct(w.derived.boss)} / ${pct(w.derived.normal)}).`;
+}

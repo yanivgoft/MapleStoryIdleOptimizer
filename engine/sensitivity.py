@@ -59,6 +59,7 @@ from .classes import fp_mage as _fp
 from .common import companion as comp_mod
 from .common import content as content_mod
 from .common import factors
+from .common import weight_band as WB
 from .data import artifacts as AD
 from . import artifacts as art_mod
 from . import potentials
@@ -398,13 +399,16 @@ class _Base:
             detail["stuns"] = stun_signature(res.get("timeline"))
         return res["total_dps"], res["boss_dps"], res["normal_dps"]
 
-    def line_runner(self):
+    def line_runner(self, long_term=False):
         """This character's ``line_pricing.LineRunner`` (created on first use): the model at changed typed totals, with the smoothed curves of the noisy stats (``engine/smoothing.py``)
-        every consumer of the character shares - the Attack Speed row below, the cube lines, Equipment compare."""
-        runner = getattr(self, "_line_runner", None)
+        every consumer of the character shares - the Attack Speed row below, the cube lines, Equipment compare.  ``long_term`` = the runner of the long-term tabs (Cubes, Equipment compare), which
+        blends the two branches' growth with the weights of the long-term band (``engine/common/weight_band.py``); the default blends with the derived weights (Stat values)."""
+        attr = "_line_runner_lt" if long_term else "_line_runner"
+        runner = getattr(self, attr, None)
         if runner is None:
             from .line_pricing import LineRunner
-            runner = self._line_runner = LineRunner(self)
+            runner = LineRunner(self, long_term=long_term)
+            setattr(self, attr, runner)
         return runner
 
     def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
@@ -928,10 +932,25 @@ def _steps_block(base, steps):
 
 
 def potential_rows(class_module, inputs, state, equipped_slots=None):
-    """The Artifacts tab's potential table, exact: per artifact ``lines`` (each line's DPS gain when it alone is added to the character's typed stats, ``active`` by the rank's unlock
+    """The Artifacts tab's potential rows (``potential_answer``'s ``rows``)."""
+    return potential_answer(class_module, inputs, state, equipped_slots)["rows"]
+
+
+def potential_answer(class_module, inputs, state, equipped_slots=None):
+    """The Artifacts tab's potential table, exact: ``rows`` = per artifact ``lines`` (each line's DPS gain when it alone is added to the character's typed stats, ``active`` by the rank's unlock
     stars) and ``total`` (all active lines together).  Same-stat lines add, different stats multiply because the MODEL combines them; Defense Penetration combines multiplicatively;
-    the class's own stat map applies (2026-12-14: replaces the rate x points estimate, which was off wherever a stat has diminishing returns, a cap or a shared bucket)."""
+    the class's own stat map applies (2026-12-14: replaces the rate x points estimate, which was off wherever a stat has diminishing returns, a cap or a shared bucket).
+
+    A LONG-TERM table (``engine/common/weight_band.py``): where both phases count (Breakthrough, Hero Dungeon) and the derived boss / normal weights fall outside the band, the gains are the same
+    quantity at the weights of the band (``weights_used``: the blend ``(1-w) boss + w normal`` of the changed and of the unchanged character, ``baseline_total`` = the unchanged one); inside the
+    band, and in every single-branch content, the model's own Total is used exactly as before."""
     base = _Base(inputs, class_module=class_module)
+    wl = WB.long_term_weight(base.w)
+    banded = wl != base.w
+
+    def total_of(triple):
+        return (1 - wl) * triple[1] + wl * triple[2] if banded else triple[0]
+    baseline_total = total_of((base.total, base.boss_only, base.normal_only))
     state = state or {}
     rows = []
     for art, label in AD.ARTIFACT_LABELS.items():
@@ -950,12 +969,12 @@ def potential_rows(class_module, inputs, state, equipped_slots=None):
             if active:
                 one = line_steps(base, art, {"star": star, "lines": [lines[i] if j == i else (potentials.DEFAULT_RARITY, potentials.NONE_STAT) for j in range(n)]})
                 if one:
-                    gain = _steps_block(base, one)[0] - base.total
+                    gain = total_of(_steps_block(base, one)) - baseline_total
             out_lines.append(dict(rarity=rarity, stat=stat, active=active, gain=gain))
         all_steps = line_steps(base, art, {"star": star, "lines": lines})
-        total = (_steps_block(base, all_steps)[0] - base.total) if all_steps else 0.0
+        total = (total_of(_steps_block(base, all_steps)) - baseline_total) if all_steps else 0.0
         rows.append(dict(key=art, label=label, rank=AD.ARTIFACT_RANK[art], equipped=potentials.resolve_equipped(equipped_slots, art), star=star_r, lines=out_lines, total=total))
-    return rows
+    return dict(rows=rows, baseline_total=baseline_total, weights_used=WB.report(base.w))
 
 
 def _toggle_block(base, art, equipped, star, steps=(), scale=None):

@@ -124,6 +124,16 @@ export interface WorldPeach {
   hex_step: number; overlap_ms: number[]; window_gains: number[];
 }
 
+/** The boss / normal-monster weights a LONG-TERM tab (Cubes, Equipment compare, Artifact potentials) blended with (additive `weights_used` of those answers; engine/common/weight_band.py): the derived
+ *  weights of the character clamped into the long-term band where both phases count (each side keeps at least `band[0]`); `clamped` says whether the band changed them, `derived` what they were. */
+export interface WeightsUsed {
+  boss: number;
+  normal: number;
+  clamped: boolean;
+  derived: { boss: number; normal: number };
+  band?: [number, number];
+}
+
 export interface ComputeResult {
   /** The server's signed plan hint of this calculation (api/hint.py `issue_plan`): kept by `api.compute(..., main)` and sent back with the next requests; absent for a content without a placement plan */
   plan_hint?: unknown;
