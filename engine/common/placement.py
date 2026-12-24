@@ -62,6 +62,7 @@ from bisect import bisect_right
 from contextlib import contextmanager
 
 from .memokey import builder_id, inputs_json
+from . import warm
 from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, PIN_REASON, PIN_TAG, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
@@ -162,9 +163,11 @@ def variant(name):
         _apply(before)
 
 
+WARM_REPAIR_BUILDS = 12   # the warm start (engine/common/warm.py, PROTOTYPE, off by default): full-model evaluations of the pipeline's local moves that repair the neighbour's plan ...
+WARM_ANCHOR_BUILDS = 12   # ... and of the anchoring sweep after them
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -182,17 +185,99 @@ def choose_hold(build, inputs):
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
-        initial = _choose(build, inputs)
-        settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
-        final = _pinned(build, inputs, settled)
-        if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
-                and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
-            # Potion and summon refinement score weighted DPS. Restore the
-            # earlier finalist if its lane replay strictly improves the result.
-            from .rush_replay import choose_clear
-            final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
+        final = None
+        if warm.ENABLED and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music"):
+            neighbour = warm.lookup(build, inputs)
+            if neighbour is not None:
+                final = _warm(build, inputs, neighbour)
+                STATS["warm" if final is not None else "warm_fallback"] += 1
+        if final is None:
+            final = _full_search(build, inputs)
         _CACHE[key] = final
+        if warm.ENABLED and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music"):
+            _remember(build, inputs, final)
     return _CACHE[key]
+
+
+def _full_search(build, inputs):
+    """The whole search from the plain rotation: ``_choose``, the chip search, the summon pass, the closing pinned sweep and (Breakthrough) the clear rule."""
+    initial = _choose(build, inputs)
+    settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
+    final = _pinned(build, inputs, settled)
+    if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
+            and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
+        # Potion and summon refinement score weighted DPS. Restore the
+        # earlier finalist if its lane replay strictly improves the result.
+        from .rush_replay import choose_clear
+        final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
+    return final
+
+
+def _remember(build, inputs, plan):
+    """Keep the plan of a finished search for the warm start of its neighbours (``warm.remember``): the potion chosen for it and its objective gain over the plain rotation (two builds, memoised potion)."""
+    if not plan or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
+        return
+    from . import potion
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=plan))
+    STATS["builds"] += 2
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    base = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+    if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
+        return
+    warm.remember(build, inputs, plan, chosen, objective(base, branch_totals(plain)), _casts_of(base.content.timeline))
+
+
+def _casts_of(timeline):
+    """The cast schedule of a timeline: ``((skill, start ms), ...)`` - what a plan DOES at a character; two characters whose schedules are equal differ only in damage."""
+    return tuple((c.skill, c.start) for c in timeline.casts)
+
+
+def _schedule_under(build, inputs, plan, chosen):
+    """The cast schedule ``plan`` makes at ``inputs`` with potion ``chosen`` (a light build of the bare timeline: milliseconds), None without a timeline."""
+    from . import potion
+    timeline = potion._build(build, dict(inputs, timeline_hold=plan), threshold=chosen, light=True)
+    return None if timeline is None else _casts_of(timeline)
+
+
+def _warm(build, inputs, neighbour):
+    """The WARM START (PROTOTYPE, ``warm.ENABLED``; KNOWN_GAPS / docs/performance_2026-12-24.md): the plan of the neighbour character (the same character but for a few numbers) is used only when it still MAKES THE SAME CASTS
+    here (``_schedule_under``: a change that moves the timing - attack speed, cooldowns, buff durations, skill levels, MP - is another problem, None: the caller runs the full search), is judged by the full model at THIS
+    character (one build at the potion chosen for it), kept only when its objective gain over the plain rotation still reaches ``warm.FIT`` of the gain it had (else None), repaired by the
+    pipeline's local moves (``WARM_REPAIR_BUILDS``) and the anchoring sweep (``WARM_ANCHOR_BUILDS``), both of which only accept improvements, and - Breakthrough from chapter 20 - put through the clear rule with the
+    neighbour's plan as the other candidate.  The old plan is never replaced by anything the objective scores lower."""
+    if inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
+        return None
+    from . import anchors, pipeline, potion
+    previous = tuple(tuple(e) if e and e[0] != ORDER else (ORDER, tuple(e[1])) for e in neighbour["plan"])
+    if warm.TIMING_RULE and _schedule_under(build, inputs, previous, neighbour["potion"]) != neighbour["schedule"]:
+        return None                       # the change moves the cast TIMING (attack speed, cooldowns, durations, MP ...): the floors of the old plan no longer mean the same casts - the full search decides
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=previous))
+    memo = {}
+
+    def run(plan):
+        if plan not in memo:
+            STATS["builds"] += 1
+            memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+        return memo[plan]
+    STATS["builds"] += 1
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    base = run(previous)
+    if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
+        return None
+    ref = branch_totals(plain)
+    best = objective(base, ref)
+    if best < neighbour["gain"] * warm.FIT:
+        return None
+    entries = previous
+    if WARM_REPAIR_BUILDS:
+        entries, base, best = pipeline.polish(run, ref, entries, base, best, None, builds=WARM_REPAIR_BUILDS)
+    if WARM_ANCHOR_BUILDS:
+        entries, base, best = anchors.sweep(run, ref, tuple(entries), base, best, None, builds=WARM_ANCHOR_BUILDS)
+    final = tuple(entries)
+    if (CLEAR_RULE and inputs.get("content_type") == "Breakthrough" and final != previous and not inputs.get("_sens") and not inputs.get("_probe")):
+        from .rush_replay import choose_clear
+        final = choose_clear(build, inputs, list(dict.fromkeys([final, previous])))
+    return final
 
 
 def _chip(build, inputs, entries):
