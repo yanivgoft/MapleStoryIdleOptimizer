@@ -45,12 +45,15 @@ def test_the_reference_estimator_flags_the_owner_breakthrough_totals_that_lose_t
         sig = dict(ops.play(x, exact)[3])
         lost[x] = [k for k, v in reference.items() if sig.get(k, 0) < v]
     assert lost[71.0] == [] and lost[74.0] == [] and lost[86.0] == [], lost
-    assert lost[77.0] == [("stun_events", "Companion")] and lost[80.0] == [("stun_events", "Companion")], lost
+    # (2026-12-24, the survivors-first replay rules change the plan the replay rule picks: the stun that the replayed baseline loses at 77 and 80 is now the companion's PACK stun, no longer its third boss
+    # Maelstrom; and the estimator's edge totals 80 and 98 lose both pack stuns)
+    pack = [("pack_stun_events", "Companion")]
+    assert lost[77.0] == pack and lost[80.0] == pack, lost
     sm = runner.step_reference()
     sm._step_k()
     info = sm.info
     flagged = [r["total"] for r in info["rows"] if r["edge"]]
-    assert 80.0 in flagged and 74.0 not in flagged and 86.0 not in flagged and all(r["lost"] == [("stun_events", "Companion")] for r in info["rows"] if r["edge"]), flagged
+    assert 80.0 in flagged and 74.0 not in flagged and 86.0 not in flagged and all(r["lost"] == pack + [("pack_stun_events", "Player")] for r in info["rows"] if r["edge"]), flagged
     assert info["valid"] >= sm.spec.min_valid and not info["fallback"] and info["reached"] >= 36.0
     assert sm.spec is SM.STEP_REFERENCE and sm._step_k()[0] > 0
 

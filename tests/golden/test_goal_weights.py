@@ -72,9 +72,12 @@ class Progress(unittest.TestCase):
         cls.model = baseline(OWNER)
         cls.p = G.progress(cls.model)
 
-    def test_the_owner_profile_at_40_2_is_at_about_three_quarters_of_both_goals(self):
+    def test_the_owner_profile_at_40_2_has_its_pack_goal_further_along_than_its_boss_goal(self):
         p_n, p_b = self.p
-        self.assertTrue(0.70 < p_n < 0.80 and 0.65 < p_b < 0.75, self.p)         # traced 0.757 / 0.710 (the plain rotation's replay: 47 of 57 killed, boss at 71 %)
+        # traced 0.866 / 0.527 since the replay rules of 2026-12-24 (survivors first: the boss is hit only once the normals ahead of him are gone or an attack's area covers him; before:
+        # 0.757 / 0.710 with the boss claiming a slot first)
+        self.assertTrue(0.82 < p_n < 0.91 and 0.48 < p_b < 0.58, self.p)
+        self.assertGreater(p_n, p_b)
 
     def test_progress_is_the_inverse_of_the_damage_multiplier_that_just_reaches_the_goal(self):
         for which, value in zip(("normal", "boss"), self.p):
@@ -219,7 +222,7 @@ class OwnerProfile(unittest.TestCase):
         G._CACHE.clear()
         m = fp_mage.model(NO_STRIP)
         goal = m.raw_inputs["_goal"]
-        self.assertTrue(0.46 < goal.weight < 0.49, goal)                                    # traced 0.4747 (distances 0.443 : 0.490): almost Equal - both goals are at ~3/4
+        self.assertTrue(0.31 < goal.weight < 0.35, goal)                                    # traced 0.331 (distances 0.334 : 0.673): the boss goal is the one that is far (0.4747 before the replay rules of 2026-12-24)
         # the same plan scored under the two weights: the pack counts more now
         plan = m.raw_inputs["timeline_hold"]
         ref = P.branch_totals(fp_mage.model(dict(NO_STRIP, timeline_hold=(), _probe=True)))

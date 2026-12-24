@@ -211,9 +211,9 @@
    "job": "blaze_wizard",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0417,
+   "ratio": 1.1284,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 12.8%; the rows that moved most (share of the Average Total DPS): BLAZING_EXTINCTION_LION +8.1%, FINAL_ORBITAL_FLAME +5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
@@ -531,9 +531,9 @@
    "job": "marksman",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2495,
+   "ratio": 1.2005,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 25.0%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +14.7%, FROSTPREY +9.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
+   "reason": "timed ABOVE Average by 20.1%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +14.7%, FROSTPREY +9.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
   {
    "job": "marksman",
@@ -1994,8 +1994,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.1229,
-   "timed": 3.0,
+   "ratio": 0.8983,
+   "timed": 2.4,
    "averaged": 2.672,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2006,8 +2006,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.8606,
-   "timed": 7.995,
+   "ratio": 1.3958,
+   "timed": 5.997,
    "averaged": 4.297,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2162,8 +2162,8 @@
    "level": 200,
    "passive": "BOLT_SURPLUS",
    "branch": "normal",
-   "ratio": 1.1964,
-   "timed": 10.191,
+   "ratio": 1.0545,
+   "timed": 8.982,
    "averaged": 8.518,
    "tol": 0.01,
    "reason": "Timed arrows use branch-specific targets and a shared 100 ms cooldown and queue. Average uses one blended enemy-hit rate for both branches, even for absent normal targets."
