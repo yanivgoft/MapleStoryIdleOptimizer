@@ -110,8 +110,8 @@ The equivalent by hand (stage the directory yourself, or build the image with Do
 
 ```bash
 gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region us-central1 --platform managed --allow-unauthenticated \
-  --max-instances 2 --min-instances 0 --concurrency 10 --cpu 1 --memory 512Mi --timeout 300 \
-  --env-vars-file env.yaml     # env.yaml: MSI_CORS_ORIGINS: "https://me.github.io" / MSI_PROXY_HOPS: "1"
+  --max-instances 2 --min-instances 0 --concurrency 4 --cpu 2 --memory 2Gi --cpu-boost --timeout 300 \
+  --env-vars-file env.yaml     # env.yaml: MSI_CORS_ORIGINS: "https://me.github.io" / MSI_PROXY_HOPS: "1" / WEB_CONCURRENCY: "2"
 # image route (needs Docker + `gcloud auth configure-docker us-central1-docker.pkg.dev`):
 #   docker build -f api/Dockerfile -t us-central1-docker.pkg.dev/PROJECT/msi/msi-api:1 .  &&  docker push ...  &&  gcloud run deploy msi-api --image ...
 ```
@@ -122,9 +122,11 @@ gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region 
 |---|---|---|
 | `--max-instances` | **2** | the spending cap: at most two containers ever run, whatever the traffic.  Excess requests queue briefly, then get 429 / 503 from Cloud Run |
 | `--min-instances` | 0 | scale to zero: nothing is billed while nobody uses it.  Anything above 0 is billed around the clock |
-| `--concurrency` | 10 (8-16 is fine) | requests handled in parallel per container.  The engine is CPU-bound on one vCPU, so a very high value only adds latency; the sensitivity endpoint also uses a small thread pool (`MSI_SENS_WORKERS`, default 2) |
-| `--cpu` | 1 | one worker process (`api/Dockerfile` runs a single uvicorn worker) cannot use more |
-| `--memory` | 512Mi | measured locally: the API process peaks around 60-65 MB RSS after importing the app and computing once for every class, and a sensitivity result is ~35 KB (cache: 128 entries by default).  512 MiB is far more than needed but is what I recall as the minimum Cloud Run accepts for a 1 vCPU instance (to be verified); do not raise it |
+| `--concurrency` | **4** (was 10) | requests handled at once per container.  The engine is CPU-bound pure Python: about one request per worker process (`WEB_CONCURRENCY`) runs at full speed, the rest queue on the same cores.  A high value does not add throughput, it only makes every request slower and keeps the autoscaler from adding an instance in time; the sensitivity / cubes endpoints also use small thread pools (`MSI_SENS_WORKERS`, `MSI_CUBES_WORKERS`, default 2 each, per worker process) |
+| `--cpu` | **2** (was 1; owner decision 2026-12-24) | production logs of 2026-12-24 (section "Production measurements") showed one shared vCPU serialising a page's compute + stat-values stream + cubes calls.  With 2 vCPUs and 2 worker processes two heavy requests run side by side (measured locally: two cold computes at once 5 s wall for 4.2 s each, one process would need ~8.5 s).  A single request is still one thread: 2 vCPUs do not make ONE compute faster |
+| `WEB_CONCURRENCY` (env, `WORKERS` in `deploy_api.sh`) | **2** | uvicorn worker PROCESSES per container (uvicorn reads this variable; `api/Dockerfile` needs no change): one per vCPU.  Caches, the shared character pool and the rate limiter are per worker; the signed hints (`MSI_POOL_SECRET` is one value per deployment, so all workers share it) carry a character's stat rows and plan from one worker / instance to another (measured: a fresh process accepts another process's plan hint, 4.1 s cold -> 1.1 s) |
+| `--cpu-boost` | on (`CPU_BOOST=1`) | extra CPU while a container starts (cold start + importing the engine in every worker).  Pricing: see section 3 (to be verified) |
+| `--memory` | **2Gi** (was 512Mi) | every worker process holds its own memos (about 8 MB + 8 MB of motion / wall-tick memos, up to 192 poison-DP results of ~0.25 MB, 32 pooled characters, the result caches) on top of the imported engine; 2 workers need well under 1 GiB in my estimate, 2 GiB leaves headroom (to be verified in the Cloud Run memory metric after the first real session: raise or lower it from the observed peak).  Memory is billed in GiB-seconds only while requests run (request-based billing) |
 | `--timeout` | 300 | seconds per request; the API itself answers 504 after `MSI_SENS_TIMEOUT_S` (150; cubes 150) for a stuck sensitivity call.  A STREAMED stat-value call (`?stream=1`, `/cubes/prepare`) is one long request: its guard is inactivity (`MSI_SENS_TIMEOUT_S` without a row) plus a hard cap `MSI_SENS_STREAM_CAP_S` (default 4 x the guard = 600 s), so this flag cuts a stream first at 300 s (the page keeps the rows it received); raise `TIMEOUT` to 600 to let the API's own cap decide.  Cloud Run streams HTTP/1.1 chunked responses unbuffered (the app sends `Cache-Control: no-transform` and `X-Accel-Buffering: no`; request-based CPU billing keeps CPU while the response is open) |
 | `--allow-unauthenticated` | | the browser calls the API directly.  An org policy ("domain restricted sharing") can block this on Workspace organisations; personal accounts are unaffected |
 | (billing model) | request-based (the default) | CPU is only billed while a request is being handled.  Do **not** pass `--no-cpu-throttling` / instance-based billing |
@@ -136,13 +138,30 @@ gcloud run deploy msi-api --source <stage-dir> --project msi-dps-yaniv --region 
 | `MSI_POOL_SECRET` | generated per deployment by `deploy_api.sh` (set it yourself to keep one) | HMAC key of the signed pool hints (`api/hint.py`): the web carries the hint of a character's build to the next request so the OTHER instance can skip the stat rows (FP Mage Equipment compare on a cold instance 6 - 18 s -> 0.2 s).  Every instance of a deployment must share it (they do: it is in the service's env file); it is not a credential (it only lets a client vouch for its own numbers).  Unset = random per process = hints verify on the issuing instance only |
 | (session affinity) | **not used** | `--session-affinity` is a best-effort routing COOKIE; the web page (`*.web.app`) calls the API (`*.run.app`) cross-site, which needs `credentials: "include"`, `Access-Control-Allow-Credentials` with an exact origin and a `SameSite=None; Secure` cookie (not ours to set), Safari blocks third-party cookies, Firebase Hosting rewrites strip every cookie but `__session`.  Not verified live (no network where this was written).  The signed hint above replaces it; see KNOWN_GAPS "Shared character pool" |
 
+### Production measurements (Cloud Run logs of 2026-12-24) and the 2 vCPU decision
+
+The API logs one JSON line per request (`event: request`, `path`, `status`, `ms`) and one per instance start.  `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="msi-api"' --freshness=3h --limit=500 --format=json`
+(the last 99 minutes before the decision, revision `msi-api-00028-xhh`, the then defaults: 1 vCPU, 512 MiB, concurrency 10, max 2, min 0):
+
+| request | n | median | slowest |
+|---|---:|---:|---:|
+| `sensitivity` (stat values, streamed) | 6 | 111 s | 170 s (+ one 150 s guard timeout) |
+| `compute` | 9 | 29 s | 97 s (+ one 150 s guard timeout = HTTP 504) |
+| `equipment-compare` | 21 | 6.6 s | 15 s |
+
+* **Eight different instances in 99 minutes** (autoscaling reason `AUTOSCALING`): one busy vCPU makes the autoscaler start a second container, whose caches are empty, and the next request recomputes from scratch (first compute on a fresh instance 69 - 97 s, a repeated one 1 - 11 s).
+* Up to 2 heavy requests overlapped on one instance: a compute and a stat-values stream shared ONE core (and one Python process, so the GIL serialises them anyway).
+* Billed time in that window: about 1,190 instance-seconds of 1 vCPU / 0.5 GiB, i.e. about 36,000 vCPU-seconds a month at 1.65 hours of use a day, roughly a fifth of the free tier as I remember it (to be verified), so the site was almost certainly free.
+* **Decision (owner, 2026-12-24)**: 2 vCPU, 2 worker processes, 2 GiB, concurrency 4, `--cpu-boost`, **no** minimum instance (it bills around the clock) and **no** session affinity (the cookie does not survive the cross-site call; the signed hints replace it).  Expected effect: parallel requests stop queueing on one core; a first compute on a cold instance stays a full search (a hinted repeat is cheap).  Cost estimate at that usage: about 1x - 2x the vCPU-seconds (parallel requests shrink billed wall time, the second vCPU doubles the rate) and about 4x the GiB-seconds, still inside the remembered free quotas (to be verified).
+* How to check it worked after the deploy: the container log shows two `Started server process` lines per instance start; re-run the logging command above and compare the medians and the number of instances.
+
 ### Cold starts
 
 With `--min-instances 0` the first request after ~15 idle minutes (the idle window is Google's choice, to be verified) starts a container: pulling the image, starting
 Python, importing the engine.  Importing `api.main` takes ~0.3-0.5 s on a laptop, so I expect **roughly 1-3 s** for the first request on a 1 vCPU instance (an estimate;
 measure it with `time curl -s $URL/api/health` after the service has been idle).  The front end sees a slow first compute and then normal ~20-100 ms answers.  If that
-bothers you: `--cpu-boost` (more CPU during startup) is free of extra instance charges as far as I remember but check the pricing page, and `--min-instances 1` removes cold
-starts for a standing charge (never "free").
+bothers you: `--cpu-boost` (more CPU during startup; ON by default since 2026-12-24, billing to be verified on the pricing page), and `--min-instances 1` removes cold
+starts for a standing charge (never "free"; the owner decided on 2026-12-24 NOT to use it).
 
 ## 6. `MSI_PROXY_HOPS` and the per-IP rate limiter (verify this)
 
@@ -372,8 +391,8 @@ Per request on Cloud Run with request-based billing (worst case = concurrency 1;
 
 ```
 billed_s        = max(0.1, wall_seconds)               # billed in 100 ms steps
-vCPU_s          = CPU * billed_s                       # CPU = 1
-GiB_s           = MEM_GiB * billed_s                   # MEM_GiB = 0.5
+vCPU_s          = CPU * billed_s                       # CPU = 2 since 2026-12-24 (was 1)
+GiB_s           = MEM_GiB * billed_s                   # MEM_GiB = 2 since 2026-12-24 (was 0.5)
 
 free requests per month  =  min(  REQ_FREE,                         # ~2,000,000          (to be verified)
                                   VCPU_FREE / vCPU_s,               # ~180,000 vCPU-s     (to be verified)
