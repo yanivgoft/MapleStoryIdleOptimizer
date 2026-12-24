@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, ApiError, MOCK } from "./api";
+import { appPool } from "./lib/poolStore";
 import type { ClassInfo, ClassSchema, ComputeResult, FormState, Profile } from "./types";
 import { clampToMax } from "./lib/clampOnLoad";
 import { buildInputs, defaultsFromSchema, initialState, normalizeState, splitErrors, switchContentType } from "./lib/schemaForm";
@@ -148,7 +149,7 @@ export default function App() {
     const ctl = new AbortController();
     setBusy(true);
     api
-      .compute(classId, JSON.parse(debouncedKey), ctl.signal)
+      .compute(classId, JSON.parse(debouncedKey), ctl.signal, true)
       .then((r) => {
         setResult(r);
         setComputeError(null);
@@ -214,6 +215,7 @@ export default function App() {
 
   const loadProfile = (p: Profile) => {
     noteLastProfile(p.id);
+    appPool.profile = p.id;           // (the plan hint of the page belongs to the profile it was issued for)
     setTab("calc");
     if (p.state.classId === classId && schema) {
       setLoadNotes(clampToMax(schema, p.state).notes);

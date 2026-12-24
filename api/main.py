@@ -4,7 +4,8 @@ GET  /api/health
 GET  /api/classes
 GET  /api/classes/{id}/schema
 GET  /api/classes/{id}/defaults?content_type=...
-POST /api/classes/{id}/compute          body: inputs dict (missing keys take the content type's defaults)
+POST /api/classes/{id}/compute          body: inputs dict (missing keys take the content type's defaults) + the optional signed ``plan_hint`` of an earlier answer; the answer carries a fresh ``plan_hint``
+                                        (api/hint.py ``issue_plan``: the warm start of the placement search, and the plan the other tabs price; no hint = the plain search, bit-identical)
 POST /api/classes/{id}/companion-replay World Boss plan of one companion replayed with every owned companion (``companion_levels``); the stat values' guard / rate limit
 POST /api/classes/{id}/sensitivity      body: the same inputs + optional ``which`` / ``companion_comparison_level`` / ``artifact_stars`` / ``artifact_lines`` -> stat values;
                                         ``?stream=1`` (or ``Accept: application/x-ndjson``) streams the rows as they are computed (NDJSON, see api/README.md "Streamed stat values")
@@ -113,10 +114,21 @@ def create_app(settings=None):
     # the shared per-character pool (api/pool.py): the stat rows of a character are made once for the Stat values stream, the Cubes prices, Equipment compare and Artifact potentials
     char_pool = pool_mod.CharacterPool(settings.pool_entries, settings.pool_ttl_s, wait_cap_s=settings.sens_stream_cap_s or STREAM_CAP_FACTOR * settings.sens_timeout_s)
     app.state.pool = char_pool
+    signer = hint_mod.HintSigner(settings.pool_secret or None)
     pricing = features.PricingService(settings.cubes_cache_ttl_s, rates_entries=32 if settings.cubes_cache_entries else 0,
-                                      pricing_entries=16 if settings.cubes_cache_entries else 0, pool=char_pool,
-                                      signer=hint_mod.HintSigner(settings.pool_secret or None))
+                                      pricing_entries=16 if settings.cubes_cache_entries else 0, pool=char_pool, signer=signer)
     app.state.pricing = pricing
+    app.state.signer = signer
+
+    def apply_plan_hint(entry, clean, raw):
+        """The optional signed ``plan_hint`` of a request (2026-12-24, api/hint.py ``verify_plan``): a hint this deployment issued for this class and content type puts its plan state into ``clean["_plan_hint"]`` (the
+        hidden engine input: the warm start of the placement search, or - for the very same character - the plan the displayed compute played); anything else (unsigned, forged, another class / content / revision)
+        is IGNORED and the request runs exactly as it would without one.  ``clean`` carries the state from here on, so every key made from it (pool, result caches, engine memos) tells two plans of the same inputs apart."""
+        if raw is None or not settings.plan_hint:
+            return
+        state = signer.verify_plan(raw, entry.id, clean.get("content_type"))
+        if state is not None:
+            clean["_plan_hint"] = state
 
     # last added = outermost: log -> CORS -> body limit -> rate limit(s) -> app (429/413 responses still carry CORS headers)
     app.add_middleware(RateLimitMiddleware, limit=settings.rate_limit_compare_per_minute, window_s=settings.rate_limit_burst_window_s,
@@ -182,17 +194,34 @@ def create_app(settings=None):
     @app.post("/api/classes/{class_id}/compute")
     async def class_compute(class_id: str, body: dict = Body(...)):
         entry = get_class(class_id)
+        raw_hint = body.get("plan_hint") if isinstance(body, dict) else None
+        if isinstance(body, dict) and "plan_hint" in body:
+            body = {k: v for k, v in body.items() if k != "plan_hint"}
         clean, errors = validation.validate_inputs(entry.schema, entry.defaults, body)
         if errors:
             return JSONResponse(status_code=422, content={"detail": "Invalid inputs", "errors": errors})
-        result, err = await run_pooled(sens_pool, lambda: entry.compute(clean), settings.sens_timeout_s,
-                                       "compute", class_id, SENS_UNSUPPORTED)
+        apply_plan_hint(entry, clean, raw_hint)
+
+        def work():
+            result = entry.compute(clean)
+            try:                                       # the plan hint of this compute: a convenience, never a reason to fail it (memoised search + two builds)
+                state = entry.plan_state(clean) if settings.plan_hint else None
+            except Exception:                          # noqa: BLE001
+                log.error('{"event": "plan_hint_failed", "class": "%s"}', class_id, exc_info=True)
+                state = None
+            return result, state
+        got, err = await run_pooled(sens_pool, work, settings.sens_timeout_s, "compute", class_id, SENS_UNSUPPORTED)
         if err is not None:
             return err
+        result, state = got
         if getattr(clean, "result_notes", ()):
             result = dict(result, notes=list(clean.result_notes) + list(result.get("notes") or []))      # a placeholder Total MP stood in for a missing one
         if getattr(clean, "notes", ()):
             result = dict(result, input_notes=list(clean.notes))         # e.g. Defense Penetration above the 99.9 cap was clamped
+        if state is not None:
+            plan_hint = signer.issue_plan(class_id, clean.get("content_type"), state)
+            if plan_hint is not None:
+                result = dict(result, plan_hint=plan_hint)
         return JSONResponse(_json_safe(result))
 
     @app.post("/api/classes/{class_id}/companion-replay")
@@ -371,6 +400,7 @@ def create_app(settings=None):
                     extra_clean["artifact_lines"] = lines_state
         if errors:
             return JSONResponse(status_code=422, content={"detail": "Invalid inputs", "errors": errors})
+        apply_plan_hint(entry, clean, extras.get("plan_hint"))
         which = extra_clean.get("which")
         level = extra_clean.get("companion_comparison_level")
         inputs = dict(clean)
@@ -448,6 +478,7 @@ def create_app(settings=None):
             return invalid(errors)
         gzip_ok = "gzip" in request.headers.get("accept-encoding", "").lower()
         pct, mp = features.companion_pct(gear), features.mp_pct(gear)
+        apply_plan_hint(entry, clean, extras.get("plan_hint"))
         pricing.seed(entry, clean, mp, extras.get("pool_hint"))
         return live_stream_response(lambda cancel: with_hint(pricing.prepare_events(entry, clean, pct, mp, cancel), entry, clean, mp), class_id, gzip_ok, what="cube prices")
 
@@ -478,6 +509,7 @@ def create_app(settings=None):
         if errors:
             return invalid(errors)
         cache = app.state.cubes_cache
+        apply_plan_hint(entry, clean, extras.get("plan_hint"))
         pricing.seed(entry, clean, features.mp_pct(gear), extras.get("pool_hint"))
         found, missing = features.cubes_lookup(cache, class_id, clean, gear, only)
         if not missing:
@@ -503,6 +535,7 @@ def create_app(settings=None):
         errors = (errors or []) + extra_errors
         if errors:
             return invalid(errors)
+        apply_plan_hint(entry, clean, extras.get("plan_hint"))
         pricing.seed(entry, clean, clean.get(pool_mod.MP_KEY), extras.get("pool_hint"))          # a verified hint of another instance stands in for the character's stat rows
         if pricing.cached_rates(class_id, clean) is None:
             _, err = await run_pooled(sens_pool, lambda: pricing.rates_context(entry, clean), settings.sens_timeout_s, what, class_id, unsupported)

@@ -7,6 +7,10 @@
 //   build that lets ANY server instance skip the stat rows when a later cube / equipment / potentials request carries it back (`pool_hint`).  Only valid for the character it was
 //   issued for: `hintFor` returns it for identical character inputs only (the server checks the same binding again, with its own key).
 //
+// * the signed PLAN hint of the server's `compute` answer (`plan_hint`; api/hint.py `issue_plan`, engine/common/warm.py): the plan the displayed compute played, kept per profile + class + content type
+//   and sent back with the next compute (the warm start of the placement search) and with every tab request (they price the plan of the DISPLAYED compute).  The server verifies it and ignores
+//   anything it did not issue for this class and content type.  A CHANGE of the plan drops the cached stat parts (they were priced under the plan before).
+//
 // React-free; `appPool` is the app's singleton (tests make their own `PoolStore`).
 import type { SensPart, SensitivityResult } from "./sensitivity";
 import { SENS_PARTS } from "./sensitivity";
@@ -47,11 +51,19 @@ interface Held {
   data: unknown;
 }
 
+/** Identity of the plan a signed plan hint carries (its signature): what changes when the displayed plan changes. */
+export function planIdOf(hint: unknown): string {
+  const sig = (hint as { sig?: unknown } | null)?.sig;
+  return typeof sig === "string" ? sig : "";
+}
+
 export const POOL_MAX_PARTS = 24; // finished parts kept (least recently used out): a Stat values page is two parts, a session a handful of characters
 
 export class PoolStore {
   private parts = new Map<string, Held>();
   private hints = new Map<string, { character: string; hint: unknown }>(); // per class: the last hint and the character it belongs to
+  private plans = new Map<string, { hint: unknown; id: string }>(); // per profile | class | content type: the plan hint of the last MAIN compute
+  profile = ""; // the saved profile the page works on ("" = none): a hint belongs to the profile it was issued for
   hits = 0; // parts handed out (tests / diagnostics)
 
   private partKey(classId: string, inputs: Record<string, unknown>, part: SensPart): string {
@@ -94,9 +106,33 @@ export class PoolStore {
     return held && held.character === characterKey(classId, inputs) ? held.hint : undefined;
   }
 
+  private planKey(classId: string, inputs: Record<string, unknown>): string {
+    return `${this.profile}|${classId}|${String(inputs.content_type ?? "")}`;
+  }
+
+  /** Keep the plan hint a MAIN compute answer carries (`plan_hint`), or forget the old one when the answer has none (a content without a plan).  A different plan drops the cached stat parts. */
+  rememberPlan(classId: string, inputs: Record<string, unknown>, hint: unknown): void {
+    const key = this.planKey(classId, inputs);
+    const had = this.plans.get(key);
+    if (!hint || typeof hint !== "object") {
+      this.plans.delete(key);
+      if (had) this.parts.clear();
+      return;
+    }
+    const id = planIdOf(hint);
+    if (had && had.id !== id) this.parts.clear(); // (rows priced under the plan before are not the rows of this one)
+    this.plans.set(key, { hint, id });
+  }
+
+  /** The plan hint to send with a request about these inputs (any inputs of the same profile, class and content type: the server tells a neighbour from the very same character), or undefined. */
+  planFor(classId: string, inputs: Record<string, unknown>): unknown | undefined {
+    return this.plans.get(this.planKey(classId, inputs))?.hint;
+  }
+
   clear(): void {
     this.parts.clear();
     this.hints.clear();
+    this.plans.clear();
     this.hits = 0;
   }
 }

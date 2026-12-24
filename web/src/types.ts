@@ -125,6 +125,8 @@ export interface WorldPeach {
 }
 
 export interface ComputeResult {
+  /** The server's signed plan hint of this calculation (api/hint.py `issue_plan`): kept by `api.compute(..., main)` and sent back with the next requests; absent for a content without a placement plan */
+  plan_hint?: unknown;
   /** Messages about inputs that could not apply or data that was missing (e.g. a boss walk in chapters 1-2, no Peach record for this stage); absent when there is none */
   notes?: string[];
   /** Total MP above which more MP adds no DPS (timed content: from the rotation; Chapter Hunt: from the steady state); null elsewhere */

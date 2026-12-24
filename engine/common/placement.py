@@ -62,6 +62,7 @@ from bisect import bisect_right
 from contextlib import contextmanager
 
 from .memokey import builder_id, inputs_json
+from . import warm
 from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, STRICT_REASONS, PIN_REASON, PIN_TAG, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
@@ -162,9 +163,11 @@ def variant(name):
         _apply(before)
 
 
+WARM_REPAIR_BUILDS = 12   # the warm start (engine/common/warm.py, PROTOTYPE, off by default): full-model evaluations of the pipeline's local moves that repair the neighbour's plan ...
+WARM_ANCHOR_BUILDS = 12   # ... and of the anchoring sweep after them
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -182,17 +185,123 @@ def choose_hold(build, inputs):
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
-        initial = _choose(build, inputs)
-        settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
-        final = _pinned(build, inputs, settled)
-        if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
-                and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
-            # Potion and summon refinement score weighted DPS. Restore the
-            # earlier finalist if its lane replay strictly improves the result.
-            from .rush_replay import choose_clear
-            final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
+        final = None
+        usable = VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music")
+        hint = inputs.get("_plan_hint")
+        if usable and (hint is not None or warm.ENABLED):
+            # the neighbour's plan: from a plan state the REQUEST carries (a verified signed hint: the result is a pure function of the inputs and the hint), else from the in-process store (a measurement switch)
+            neighbour = warm.neighbour_of(hint, inputs) if hint is not None else warm.lookup(build, inputs)
+            if neighbour is not None:
+                if neighbour["exact"] and hint is not None:
+                    final = neighbour["plan"]                 # the hint is a state of exactly this character: its plan IS the plan the displayed compute played (Stat values / cubes / equipment price it)
+                    STATS["hint_pinned"] += 1
+                else:
+                    final = _warm(build, inputs, neighbour)
+                    STATS["warm" if final is not None else "warm_fallback"] += 1
+        if final is None:
+            final = _full_search(build, inputs)
         _CACHE[key] = final
+        if usable and warm.ENABLED and hint is None:
+            _remember(build, inputs, final)
     return _CACHE[key]
+
+
+def _full_search(build, inputs):
+    """The whole search from the plain rotation: ``_choose``, the chip search, the summon pass, the closing pinned sweep and (Breakthrough) the clear rule."""
+    initial = _choose(build, inputs)
+    settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
+    final = _pinned(build, inputs, settled)
+    if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
+            and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
+        # Potion and summon refinement score weighted DPS. Restore the
+        # earlier finalist if its lane replay strictly improves the result.
+        from .rush_replay import choose_clear
+        final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
+    return final
+
+
+def plan_state(build, inputs, plan):
+    """The STATE of ``plan``, found for ``inputs`` (the dict ``choose_hold`` saw): what a signed plan hint carries and the in-process store keeps (``warm.make_state``) - the plan, the potion chosen for it, its objective gain
+    over the plain rotation and its macro signature (two builds, the potion search is memoised).  None for a content without placement, an empty plan or a model without a probe."""
+    if not plan or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
+        return None
+    from . import macro, potion
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=plan))
+    STATS["builds"] += 2
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    base = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+    if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
+        return None
+    gain = objective(base, branch_totals(plain))
+    return warm.make_state(inputs, plan, chosen, gain, macro.signature(base)) if gain > 0 else None
+
+
+def _remember(build, inputs, plan):
+    """Keep the plan of a finished search in the in-process store (the measurement switch ``warm.ENABLED``)."""
+    warm.remember(build, inputs, plan_state(build, inputs, plan))
+
+
+def _warm(build, inputs, neighbour):
+    """The WARM START (``engine/common/warm.py``; KNOWN_GAPS "Performance 2026-12-24"): the plan of the neighbour character (the same structure, the numbers a little apart) is used only when it keeps its MACRO structure
+    here (``engine/common/macro.py``: every non-basic cast in the same window - KO / stun / buff / Hexagon / Charm / boss on the field / a coarse time-left bucket - and the same casts of every skill; slack inside a window
+    is ignored; else None: the caller runs the full search), is judged by the full model at THIS character (one build at the potion chosen for it), kept only when its objective gain over the plain rotation still reaches
+    ``warm.FIT`` of the gain it had (else None), repaired by the pipeline's local moves (``WARM_REPAIR_BUILDS``) and the anchoring sweep (``WARM_ANCHOR_BUILDS``) - both accept improvements only, and a move that changes
+    the macro signature is refused (``macro.Gate``: the repair only adjusts timing inside the windows) - and, Breakthrough from chapter 20, put through the clear rule with the neighbour's plan as the other candidate.
+    The old plan is never replaced by anything the objective scores lower."""
+    if inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
+        return None
+    from . import anchors, macro, pipeline, potion
+    previous = neighbour["plan"]
+    # the macro test first, at the potion the plan was found with: one build decides whether the rest is worth doing
+    STATS["builds"] += 1
+    first = build(dict(inputs, timeline_hold=previous, timeline_potion=neighbour["potion"], _probe=True))
+    if first.content.timeline is None or not getattr(first, "probe", None):
+        return None
+    signature = macro.signature(first)
+    warm.LAST.clear()
+    if warm.MACRO_RULE and not macro.same(signature, neighbour["macro"]):
+        warm.LAST.update(macro_ok=False, macro_diff=macro.diff(signature, neighbour["macro"])[:4])
+        return None
+    warm.LAST.update(macro_ok=True)
+    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=previous))
+    memo = {}
+    if chosen == neighbour["potion"]:
+        memo[previous] = first
+
+    def run(plan):
+        if plan not in memo:
+            STATS["builds"] += 1
+            memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+        return memo[plan]
+    base = run(previous)
+    if base is not first:
+        signature = macro.signature(base)
+        if warm.MACRO_RULE and not macro.same(signature, neighbour["macro"]):
+            return None
+    if base.content.timeline is None or not getattr(base, "probe", None):
+        return None
+    STATS["builds"] += 1
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
+    if plain.content.timeline is None or not getattr(plain, "probe", None):
+        return None
+    ref = branch_totals(plain)
+    best = objective(base, ref)
+    warm.LAST.update(fit_ratio=best / neighbour["gain"])
+    if best < neighbour["gain"] * warm.FIT:
+        return None
+    gate = macro.Gate(run, signature) if (warm.MACRO_RULE and warm.GATE) else None
+    judge = gate or run
+    entries = previous
+    if WARM_REPAIR_BUILDS:
+        entries, base, best = pipeline.polish(judge, ref, entries, base, best, None, builds=WARM_REPAIR_BUILDS)
+    if WARM_ANCHOR_BUILDS:
+        entries, base, best = anchors.sweep(judge, ref, tuple(entries), base, best, None, builds=WARM_ANCHOR_BUILDS)
+    final = tuple(entries)
+    warm.LAST.update(rejected=gate.rejected if gate else 0, moved=final != previous)
+    if (CLEAR_RULE and inputs.get("content_type") == "Breakthrough" and final != previous and not inputs.get("_sens") and not inputs.get("_probe")):
+        from .rush_replay import choose_clear
+        final = choose_clear(build, inputs, list(dict.fromkeys([final, previous])))
+    return final
 
 
 def _chip(build, inputs, entries):
@@ -481,8 +590,12 @@ class _Curves:
         return self.grid[key]
 
     def at(self, key, ms):
-        c = self.curve(key)
-        return c[min(len(c) - 1, max(0, (ms + GRID_MS // 2) // GRID_MS))]
+        c = self.grid.get(key)
+        if c is None:
+            c = self.curve(key)
+        i = (ms + GRID_MS // 2) // GRID_MS
+        n = len(c) - 1
+        return c[0 if i < 0 else n if i > n else i]               # (= c[min(n, max(0, i))])
 
     def edges(self, keys, lo, hi):
         """Rising edges (ms, relative step) of the curves of ``keys`` in [lo, hi], strongest first, each refined to the millisecond."""
@@ -556,6 +669,8 @@ class _Search:
             if c.start < self.end:
                 casts_of.setdefault(c.skill, []).append(c)
         self.rows_of, self.casts_of = rows_of, casts_of
+        self._old, self._removal = {}, {}     # per skill: its present cast starts / the objective its present hits are worth (``gain``)
+        self.memo = {}                        # derived tables of this probed model that other modules remember here (anchors.candidates)
         self.owned = {}                     # skill -> per cast: the (row, impact time) pairs it made (a hit belongs to the last cast that began before it: DoT ticks follow their cast)
         for skill, rows in rows_of.items():
             starts = [c.start for c in casts_of.get(skill, ())]
@@ -570,8 +685,32 @@ class _Search:
 
     def gain(self, new_starts):
         """Estimated change of the objective (a share of the plain rotation's) when the casts of ``new_starts`` = {skill: start of its 1st, 2nd, ... cast} move: the hits of a cast keep their offsets from it (the 1st cast's
-        offsets for an extra cast), a cast that no longer happens before the fight's end loses its hits, the extra casts of a skill that now fits one more add theirs."""
+        offsets for an extra cast), a cast that no longer happens before the fight's end loses its hits, the extra casts of a skill that now fits one more add theirs.
+
+        A move of ONE skill (every candidate of the sweeps' chain curves, 65 k calls in a Chapter Boss compute) starts from the same removal of that skill's present hits whatever its new starts are: that sum
+        (``total`` after the removal loop, accumulated from 0.0 in the same order) is remembered per skill, so the float arithmetic is the one of the general loop below."""
         c, total = self.curves, 0.0
+        if len(new_starts) == 1:
+            (skill, starts), = new_starts.items()
+            old = self._old.get(skill)
+            if old is None:
+                old = self._old[skill] = [x.start for x in self.casts_of.get(skill, ())]
+            if starts[:len(old)] == old and len(starts) == len(old):
+                return total
+            owned = self.owned.get(skill, ())
+            total = self._removal.get(skill)
+            if total is None:
+                total = 0.0
+                for j, offsets in enumerate(owned):
+                    total -= sum(c.at(key, old[j] + off) for key, off in offsets)
+                self._removal[skill] = total
+            end = self.end
+            for j, start in enumerate(starts):
+                if owned:
+                    for key, off in owned[j] if j < len(owned) else owned[-1]:
+                        if start + off < end:
+                            total += c.at(key, start + off)
+            return total
         for skill, starts in new_starts.items():
             old = [x.start for x in self.casts_of.get(skill, ())]
             if starts[:len(old)] == old and len(starts) == len(old):

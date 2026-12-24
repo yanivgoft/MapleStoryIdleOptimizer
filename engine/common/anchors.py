@@ -68,6 +68,16 @@ def candidates(search, skill, j, cast, G, chain=False):
     """``[(own gain, cast start ms, label, chain)]`` for cast ``j`` of ``skill`` (a ``schedule.Skill``): the start of every strong window of its own value curve and, in a wide one, its middle; the own gain is the
     objective gain the cast's own hits promise there over where they are now (``MIN_DELTA`` and up).  ``chain`` (the second sweep) adds the moves PAST the cooldown limit of the next cast - it is pushed by the
     cooldown - and the start that puts the next cast at the start / in the middle of ITS strongest window (flagged ``chain`` in the last element)."""
+    # a pure function of the probed model and the module's tuning: the sweep asks again after every candidate that failed (the base model is unchanged: 20 of 23 calls of a Chapter Boss compute),
+    # so the answer is remembered on the search itself (it lives as long as the search does: ``placement.search_of`` keeps four)
+    memo_key = ("candidates", skill.id, j, chain, TOP_WINDOWS, PLATEAU_TOL, SEPARATION_MS, MARGIN_MS, MIN_DELTA, MIN_MOVE_MS, RECENTER_MS, MIN_COOLDOWN_MS, G)
+    found = search.memo.get(memo_key)
+    if found is None:
+        found = search.memo[memo_key] = _candidates(search, skill, j, cast, G, chain)
+    return list(found)
+
+
+def _candidates(search, skill, j, cast, G, chain):
     V = skill.value(search, j, G)
     casts = search.casts_of[skill.id]
     lo = (casts[j - 1].start + skill.cd) // P.GRID_MS if j else 0
