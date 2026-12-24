@@ -33,7 +33,8 @@ describe("grouping and applicability", () => {
     expect(wb).not.toContain("chapter_stage");
     expect(wb).not.toContain("boss_normal_weight_choice");
     const bt = visibleGroups(groupFields(schema), "Breakthrough").flatMap((g) => g.fields.map((f) => f.key));
-    expect(bt).toContain("boss_normal_weight_choice");
+    expect(bt).not.toContain("boss_normal_weight_choice");      // Breakthrough derives its boss / normal weights from the goal progress (owner, 2026-12-23): nothing to enter
+    expect(visibleGroups(groupFields(schema), "Hero Dungeon").flatMap((g) => g.fields.map((f) => f.key))).toContain("boss_normal_weight_choice");
     expect(bt).not.toContain("max_enemies_hit");
   });
 });

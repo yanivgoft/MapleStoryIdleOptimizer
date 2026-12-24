@@ -283,12 +283,17 @@ class ObjectiveNotTotalDps(unittest.TestCase):
                 params["timeline_potion"] = choose_after_hold(fp_mage.model, params)
             return RR.report(fp_mage.model(params), outcome_only=True)
         results = [outcome(plan) for plan in (production, v0, ())]
-        self.assertTrue(all(r and not r["cleared"] for r in results), results)                                       # no plan clears (3 .. 38 normals escape) ...
-        self.assertTrue(results[0]["boss_death_ms"] is not None and results[1]["boss_death_ms"] is not None, results)   # ... the production and the v0 plan kill the boss (the natural rotation does not): the 'boss kills' ranking
+        # Under the survivors-first replay (2026-12-24) the production and the v0 plan CLEAR this stage (40,453 / 40,775 ms: nothing escapes, the boss dies last) and the natural rotation does not (18 escape):
+        # the quickest clear wins, and 322 ms is more than the 250 ms tie margin, so the weighted objective is not asked.  (Before: no plan cleared, 3 normals escaped in every one, and the ranking
+        # by boss kills / normal kills / HP removed picked the production plan at 54 kills / 3 escaped against 52 / 5.)
+        self.assertTrue(results[0]["cleared"] and results[1]["cleared"] and not results[2]["cleared"], results)
+        self.assertLess(results[0]["clear_ms"] + RR.CLEAR_TIE_MS, results[1]["clear_ms"])
         self.assertEqual(RR.fastest_clear([production, v0, ()], outcome), production)
+        self.assertEqual(RR.fastest_clear([v0, production, ()], outcome), production)          # (whatever the order of the candidates)
         self.assertGreater(scores[P.DEFAULT_VARIANT], 1.0)
         self.assertGreaterEqual(results[0]["killed"], results[1]["killed"])
         self.assertLessEqual(results[0]["escaped"], results[1]["escaped"])
+        self.assertTrue(results[0]["boss_first_ms"] < results[1]["boss_first_ms"])               # the production plan clears the pack sooner, so the boss is reached sooner (20,121 against 20,689 ms)
 
 
 if __name__ == "__main__":

@@ -37,14 +37,24 @@ def test_weights_of_single_branch_contents(client, content):
     assert r["derived"]["monster_type"] == ("pvp" if content == "PvP" else "boss" if CONTENTS[content][0] else "normal")
 
 
-@pytest.mark.parametrize("content", ["Breakthrough", "Hero Dungeon"])
-def test_weights_of_blended_contents_follow_the_emphasis(client, content):
+def test_weights_of_hero_dungeon_follow_the_emphasis(client):
     for choice, normal in EMPHASIS.items():
-        r = compute(client, content_type=content, boss_normal_weight_choice=choice, timeline_mode="Average")
+        r = compute(client, content_type="Hero Dungeon", boss_normal_weight_choice=choice, timeline_mode="Average")
         assert r["weights"] == {"boss": pytest.approx(1 - normal), "normal": normal}
         assert 0 < r["weights"]["normal"] < 1
         # (the dollar blend the app no longer shows is exactly the weighted sum of the two branches)
         assert r["total_dps"] == pytest.approx(r["weights"]["boss"] * r["boss_dps"] + r["weights"]["normal"] * r["normal_dps"], rel=1e-9)
+
+
+def test_weights_of_breakthrough_are_derived_and_ignore_the_emphasis(client):
+    """Chapter Breakthrough (owner, 2026-12-23): the weights come from the goal progress of the baseline (Average mode: no replay, Equal), the old emphasis is accepted and ignored."""
+    seen = set()
+    for choice in EMPHASIS:
+        r = compute(client, content_type="Breakthrough", boss_normal_weight_choice=choice, timeline_mode="Average")
+        seen.add((r["weights"]["boss"], r["weights"]["normal"]))
+        assert 0 < r["weights"]["normal"] < 1
+        assert r["total_dps"] == pytest.approx(r["weights"]["boss"] * r["boss_dps"] + r["weights"]["normal"] * r["normal_dps"], rel=1e-9)
+    assert seen == {(0.5, 0.5)}
 
 
 def test_weights_in_every_class(client):

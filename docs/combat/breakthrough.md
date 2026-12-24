@@ -20,8 +20,11 @@ horizontal motion model, including expected stun pauses and different speeds.
 Reaching the left boundary counts as an escape. The replay measures the
 first 20 seconds, excluding hits at exactly 20 s. The boss spawns at 19 s.
 A second result continues through the scheduled rotation, capped at 60 s.
-Boss contacts start at the estimated in-range transition. If that transition
-falls before 20 s, the first table also includes normal splash from those hits.
+Boss contacts can start at the estimated in-range transition (the boss phase
+of the damage model: the spawn plus his walk to the first basic reach). Whether
+an impact then reaches him is decided by the replay's own positions (item 5):
+the first contact is an outcome. If the transition falls before 20 s, the
+first table also includes those hits on the survivors.
 
 ## Damage and positioning
 
@@ -46,25 +49,63 @@ falls before 20 s, the first table also includes normal splash from those hits.
    using observed source counts. Same-frame repeated sources use their
    maximum count in that pass. Omen grants its own bats. Other linked
    effects, including poison chains, keep their original expected weights.
-5. Give the boss first claim on a target slot. Face survivors if the boss
-   remains in range. Use the normal-to-boss ledger multiplier ratio per
-   target for splash in a known area. Unknown boss areas and companion
-   boss hits receive no splash credit. Continue scheduled attacks after
-   the boss dies where a normal equivalent exists. One escape fails the
-   run. Continue counting potential damage after a miss for diagnosis.
+5. After the boss spawns the survivors stay the target (owner, 2026-12-24:
+   one escape fails the run). Ordinary attacks keep aiming at the leader and
+   moving as before the spawn, stepping into the pack for a two-sided area.
+   The boss is one more unit of the line, ordered by position: an attack hits
+   the first `cap` units whose place is inside its area, so he is hit when a
+   known area covers him and his place in the line is within the cap. The
+   normal-to-boss ledger multiplier ratio per target prices the normals' side
+   of each boss-phase impact in the same units. An area that is not known hits
+   the first `cap` normals and the boss only when no normal is ahead of him
+   (marked * in the table). The hits that would have reached him earlier are
+   lost: the first hit on the boss is an outcome of how fast the normals ahead
+   of him die, not an estimate. Stun skills (the player's own, found through
+   the engine's stun machinery, `timeline.stuns`) are the exception: the player
+   appears at the boss, hits him and the nearest normals around him (the boss
+   alone where the area is unknown) and is back at once - no walking, no travel
+   time, the position before the jump is kept. The companion never walks: it
+   hits the line, and the boss only when no normal is ahead of him; its contacts
+   of the boss phase carry the damage per normal target and the boss damage of
+   the same contact (the companion model's two branch ledgers). Continue
+   scheduled attacks after the boss dies where a normal equivalent exists. One
+   escape fails the run. Continue counting potential damage after a miss for
+   diagnosis. Rows without any boss damage in the boss phase are not replayed
+   after 20 s (as before). The full-rotation table shows the first hit on the
+   boss and the boss hits by kind (stun skill / attacks / companion).
 
 ## Rotation selection and limits
 
 The production planner compares the polished candidate, its finalists
 and the natural rotation with their post-hold potion choices. The quickest
-projected full clear wins. If no plan clears, preserve the objective the
+projected full clear wins; clears within 250 ms of the earliest one (`CLEAR_TIE_MS`,
+owner 2026-12-24) are tied and the weighted objective decides among them
+(a few milliseconds are noise in an expected-damage replay). If no plan clears, preserve the objective the
 weighted winner already met. Among boss kills, prefer more normal kills,
 then fewer escapes and greater normal HP removal. Among plans that kill
-every normal, prefer greater boss HP removal. Otherwise retain the weighted
-winner. Ties preserve the earlier candidate. This is a bounded comparison using
-expected damage. A clear is not a probability or a guarantee. Candidate
-generation, the boss and normal-monster DPS and Stat Values still use the phase weight. The
-+1 comparison holds the selected rotation fixed.
+every normal, prefer greater boss HP removal. When neither goal is met, rank
+the plans by the need-weighted goal progress `sum w_k min(1.2, p_k)` (below;
+all plans equally far: the former order by kills, escapes and HP removed).
+Otherwise retain the weighted winner. Ties preserve the earlier candidate.
+This is a bounded comparison using expected damage. A clear is not a
+probability or a guarantee. Candidate generation, the boss and
+normal-monster DPS and Stat Values use the boss / normal weights of the
+character: derived from the goal progress of its baseline (below), one pair
+per character. The +1 comparison holds the selected rotation fixed.
+
+### Goal progress and the weights
+
+The two goals are clearing the pack (every normal dies before it reaches the
+wall) and killing the boss. The progress of a goal is the share of the
+baseline's own damage the replay needs to just reach it: `1 / m*`, where `m*`
+is the smallest multiplier of that branch's damage (`simulate(scale=...)`,
+applied where damage reaches a normal monster or the boss) at which the goal
+is reached, found by bisection. It is a damage ratio, so it can exceed 100 %;
+each goal is extended by 20 %, progress beyond 120 % counts nothing, and the
+normal-monster weight is `(1.2 - p_n)+ / ((1.2 - p_n)+ + (1.2 - p_b)+)`, kept
+within 2 % .. 98 % (both goals beyond 120 %: equal). The baseline is the plain
+rotation of the character, built once (`engine/common/goals.py`); stages
+without replay data and Average mode use equal weights.
 
 The engine retains unmapped projectile times, persistent field estimates,
 boss-phase passive expectations and scheduled end. It does not recast after

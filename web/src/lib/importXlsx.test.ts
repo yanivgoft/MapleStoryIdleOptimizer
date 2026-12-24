@@ -306,7 +306,7 @@ describe("odd values (Hero layout)", () => {
     expect(cb.flat_attack).toBe(1234.5);
     expect(cb.attack_pct).toBe(12.5);
     expect(r.state.perContent["Breakthrough"].chapter_stage).toBe("29");
-    expect(r.state.perContent["Breakthrough"].boss_normal_weight_choice).toBe("Equal");
+    expect(r.state.perContent["Breakthrough"].boss_normal_weight_choice ?? null).toBeNull();      // the Emphasis does not apply to Breakthrough any more (derived from the goal progress, 2026-12-23): ignored, see below
     expect(r.state.perContent["Breakthrough"].flat_attack).toBe(999); // formula with a cached result
   });
   it("garbage, a date-looking Chapter-Stage and wrong booleans fall back to the default and are warned about", () => {
@@ -339,6 +339,7 @@ describe("odd values (Hero layout)", () => {
     const i = msgs(r.ignored);
     expect(i).toMatch(/does not apply to Chapter Boss \(cell has "More Normal"\)/);
     expect(i).toMatch(/does not apply to PvP \(cell has "Whatever"\)/);
+    expect(i).toMatch(/does not apply to Breakthrough \(cell has "  equal "\)/);                 // an old workbook's Emphasis for Breakthrough is ignored
     expect(i).toMatch(/Column "Mystery Dungeon" is not a content type/);
     expect(i).toMatch(/Column "Chapter Boss" repeats a content type/);
     expect(r.state.perContent["PvP"].boss_normal_weight_choice ?? null).toBeNull();

@@ -71,7 +71,8 @@ export function weightedGainPct(view: DpsView, now: Pick<ComputeResult, "boss_dp
 
 /** The sentence under every percentage that says what it is a percentage of (a hover text): there is no single DPS figure to take it of. */
 export const WEIGHTED_NOTE =
-  "The boss DPS and the normal-monster DPS each grow on their own; the two growths are blended by the content's time weights (the Boss / Normal emphasis). " +
+  "The boss DPS and the normal-monster DPS each grow on their own; the two growths are blended by the content's time weights (Chapter Breakthrough: from how far your current setup is from each goal, " +
+  "the pack cleared and the boss killed; Hero Dungeon: the Boss / Normal emphasis). " +
   "In a boss fight, a pack fight or PvP it is simply the growth of that one DPS.";
 
 /** Header of a percentage column that is such a weighted growth. */

@@ -171,6 +171,8 @@ def choose_hold(build, inputs):
     """Placement entries for these inputs.  ``build(inputs)`` -> an evaluated model (with ``total_dps`` and ``content.timeline``).  Memoised per (class, inputs)."""
     if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
         return ()
+    from .goals import attach
+    inputs = attach(build, inputs)         # Breakthrough: the character's goal weights are part of the search (and of its memo key) whoever calls it
     if "timeline_potion" not in inputs and not inputs.get("_sens"):
         # the plan is searched under the first MP-potion moment the model itself would choose (``ModelBase.__init__`` chooses it BEFORE the placement): a caller that hands over bare inputs
         # (Cubes pricing) gets the same plan - and the same search key - as the model, and the search does not choose a potion again in every one of its builds

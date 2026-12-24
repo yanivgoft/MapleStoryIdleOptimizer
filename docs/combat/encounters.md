@@ -15,7 +15,7 @@ The [geometry model](../../engine/common/geometry.py) separates scheduled spawn 
 | 38-2 | 19 s | 38.599 s | Map travel |
 | 39-2 | 19 s | 36.5 s | Player observation retained for chapter 39 onward |
 
-The 554 mapped assignments use each stage's own spawn and starting positions. Missing layouts use the former chapter fallback. Movement, vertical overlap and different skill ranges can shift actual first contact. The normal versus boss emphasis remains a player preference.
+The 554 mapped assignments use each stage's own spawn and starting positions. Missing layouts use the former chapter fallback. Movement, vertical overlap and different skill ranges can shift actual first contact. The normal versus boss weights of a Breakthrough are derived from the goal progress of the character's baseline (`engine/common/goals.py`); Hero Dungeon's emphasis remains a player preference.
 
 ## Automatic estimates
 

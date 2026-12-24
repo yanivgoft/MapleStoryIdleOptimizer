@@ -157,7 +157,7 @@ def common_fields(main_stat_fields, companion_choices):
           help="The companion stays 30 s x (1 + this/100); its 90 s summon cooldown never changes."),
         f("boss_normal_weight_choice", "Boss/Normal Emphasis", "Additional bonuses", "enum", "", "A Little More Normal",
           applicable=app["boss_normal_weight_choice"], options=list(C.BOSS_NORMAL_WEIGHT_CHOICES),
-          help="How the fight time splits between normal monsters and the boss."),
+          help="Hero Dungeon only: how the fight time splits between normal monsters and the boss.  Chapter Breakthrough derives its weights from how far your current setup is from each goal (clear the pack, kill the boss): nothing to enter."),
         f("max_enemies_hit", "Max Enemies In Range", "Additional bonuses", "int", "", None, applicable=app["max_enemies_hit"],
           help="Leave blank to estimate from stage and basic attack range. Enter 999 for no limit."),
         f("companion_choice", "Companion", "Main companion", "enum", "", "None", options=list(companion_choices),

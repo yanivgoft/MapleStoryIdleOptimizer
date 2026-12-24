@@ -8,6 +8,8 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
   const outcome = (x: Replay["outcome"]) => x.clear_ms != null
     ? `Clear · ${left(x.clear_ms)} s left`
     : x.escaped ? "Missed a monster" : "No clear projected";
+  const first = (x: Replay["outcome"]) => x.boss_first_ms != null ? `${left(x.boss_first_ms)} s left` : "never";
+  const hits = (x: Replay["outcome"]) => x.boss_hits ? `${x.boss_hits.stun} / ${x.boss_hits.attack} / ${x.boss_hits.ally}` : "—";
   const last = Math.max(-1, ...data.deaths_ms.map(ms => ms ?? -1));
   return <details>
     <summary>Breakthrough · {data.killed} of {data.spawned} normal monsters defeated in the first 20 s (estimate)</summary>
@@ -31,6 +33,8 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
         <tbody>
           <tr><th>Normals defeated</th><td>{data.outcome.killed}</td><td>{next.outcome.killed}</td></tr>
           <tr><th>Boss HP removed</th><td>{percent(data.outcome.boss_fraction)}</td><td>{percent(next.outcome.boss_fraction)}</td></tr>
+          {data.outcome.boss_first_ms !== undefined && <tr><th>First hit on the boss</th><td>{first(data.outcome)}</td><td>{first(next.outcome)}</td></tr>}
+          {data.outcome.boss_hits && <tr><th>Boss hits: stun skill / attacks / companion</th><td>{hits(data.outcome)}</td><td>{hits(next.outcome)}</td></tr>}
           <tr><th>Result</th><td>{outcome(data.outcome)}</td><td>{outcome(next.outcome)}</td></tr>
         </tbody>
       </table>
@@ -56,8 +60,10 @@ export function RushReplay({ data, left }: { data: Replay; left: (ms: number) =>
         </table>
       </div>
     </details>
-    <p>Assumes movement between unrestricted casts toward the leading monster, stepping into the pack for two-sided attacks.
-      Each tick or strike counts separately. * Uses the target cap without a known attack area.</p>
+    <p>Assumes movement between unrestricted casts toward the leading monster, stepping into the pack for two-sided attacks. After the boss spawns the survivors stay the target:
+      the boss is hit when an attack aimed at them covers him (a place in the line within its target cap), and by a stun skill, which jumps to him and back at once; the companion hits the line and the boss
+      only when no normal is ahead of him. So the first hit on the boss comes from how fast the normals ahead of him are defeated.
+      Each tick or strike counts separately. * Uses the target cap without a known attack area: such an attack hits the boss only when no normal is ahead of him.</p>
     <p>The planner favors faster projected clears among finalists. Boss and normal-monster DPS and stat pricing still use the phase weights. It excludes untimed damage and companion effects without a hit schedule.
       {data.omitted.length > 0 && <> Omitted player rows include {data.omitted.join(", ")}.</>}</p>
   </details>;

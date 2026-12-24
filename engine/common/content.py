@@ -20,7 +20,7 @@ BOSS_NORMAL_WEIGHT_CHOICES = ["More Normal", "A Little More Normal", "Equal", "A
 INPUT_APPLICABLE_CONTENT_TYPES = {
     "chapter_stage": ["Chapter Boss", "Breakthrough", "Chapter Hunt", "Weapon Dungeon", "Equipment Dungeon",
                       "Enhancement Dungeon", "EXP Dungeon", "Hero Dungeon"],
-    "boss_normal_weight_choice": ["Breakthrough", "Hero Dungeon"],
+    "boss_normal_weight_choice": ["Hero Dungeon"],       # Breakthrough: derived from the goal progress (``goals.py``, owner 2026-12-23); the frozen workbooks keep the dropdown there (``legacy_clamp``)
     "pvp_fight_length": ["PvP"],
     "max_enemies_hit": ["EXP Dungeon", "Equipment Dungeon", "Chapter Hunt", "Breakthrough", "Hero Dungeon"],
 }
@@ -219,10 +219,10 @@ def down_multiplier(content_type, weakness=0, defense_power=0):
 class Content:
     """Everything the Inputs sheet derives from the content type (and chapter-stage / defense / emphasis inputs)."""
 
-    __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight",
+    __slots__ = ("content_type", "chapter", "stage", "monster_type", "breakthrough_normal_weight_pct", "normal_weight", "goal",
                  "monster_defense", "fight_duration", "fixed_duration_active", "breakthrough_stage_index", "boss_appear", "resist_ignore", "timeline", "notes")
 
-    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, extensions=None, resist_ignore=0):
+    def __init__(self, content_type, chapter_stage_raw, defense, weight_choice, *, extensions=None, resist_ignore=0, goal=None):
         self.timeline = None
         self.notes = []                   # user-facing messages about inputs that cannot apply (``result()["notes"]``), never silence
         self.resist_ignore = resist_ignore
@@ -233,6 +233,11 @@ class Content:
         self.monster_type = compute_monster_type(content_type)
         self.breakthrough_normal_weight_pct = compute_breakthrough_normal_weight_pct(weight_choice)
         self.normal_weight = compute_normal_weight(self.monster_type, self.breakthrough_normal_weight_pct)
+        self.goal = goal
+        if goal is not None and self.monster_type == "breakthrough":
+            # Breakthrough in the production engine: the weights come from the goal progress of the character's baseline (``goals.py``), never from the emphasis dropdown
+            self.normal_weight = goal.weight
+            self.breakthrough_normal_weight_pct = 100 * goal.weight
         self.monster_defense = compute_monster_defense(content_type, self.chapter, self.stage, defense)
         self.breakthrough_stage_index = compute_breakthrough_stage_index(self.chapter, self.stage)
         self.fight_duration = compute_fight_duration(content_type, self.chapter, self.stage)

@@ -716,7 +716,6 @@
    "default": "A Little More Normal",
    "per_content": true,
    "applicable": [
-    "Breakthrough",
     "Hero Dungeon"
    ],
    "options": [
@@ -727,7 +726,7 @@
     "More Boss"
    ],
    "computed": false,
-   "help": "How the fight time splits between normal monsters and the boss.",
+   "help": "Hero Dungeon only: how the fight time splits between normal monsters and the boss.  Chapter Breakthrough derives its weights from how far your current setup is from each goal (clear the pack, kill the boss): nothing to enter.",
    "default_by_content": null,
    "min": null,
    "max": null

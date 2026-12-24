@@ -71,7 +71,7 @@
    "basic_attack_target_increase": 3,
    "buff_duration_increase_pct": 63.5,
    "companion_summon_time_increase_pct": 65.5,
-   "boss_normal_weight_choice": "Equal",
+   "boss_normal_weight_choice": null,
    "max_enemies_hit": 7,
    "companion_choice": "None",
    "pvp_fight_length": null

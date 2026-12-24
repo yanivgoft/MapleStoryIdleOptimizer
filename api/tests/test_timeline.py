@@ -27,11 +27,12 @@ def test_timeline_and_saved_profile():
     # replay, so no plan kills or clears anything and ``rush_replay.fastest_clear`` ranks the candidates by (kills, -escapes, normal HP removed, boss HP removed).  The compact opener WITH the later optimized
     # holds (17 entries) dominates the weighted winner on both HP measures (boss +2.7 %, normal +1.6 %) and wins; it casts Poison Breath at 1.7 s (stun on the boss at 20.135 s, the second at 38.58 s)
     # and carries no priority order, so the Cast Planner has no searched order to show)
-    assert trace["stun_events"] == [["Player", 20135, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 38580, 705, 1], ["Companion", 39401, 2115, 1]]
-    # (re-derived 2026-12-23 for the closing pinned sweep: the replay rule now also ranks the swept plan, which wins on the same HP measures; stuns, snapshot speed and ally impacts are unchanged.  The sweep moved
-    # Poison Mist #1 by the field scan (Mist Eruption: its field fires where the monsters and the boss stand) and Meteor Shower #2 to 39.7 s, inside the last Blaze boss stun; 14 notes instead of 15)
-    assert [p["name"] for p in trace["placement"]] == ["Meditation", "Magic Guard", "Nimble Feet", "Poison Breath", "Meteor Shower", "Flame Haze", "Magic Guard", "Poison Mist", "Meteor Shower",
-                                                       "Flame Haze", "Flame Haze", "Meditation", "Meteor Shower", "Poison Mist"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    # (re-derived 2026-12-24 for the survivors-first replay rules: the replay's clear rule now picks a plan whose Breaths stun the boss at 20.78 s and 39.23 s)
+    assert trace["stun_events"] == [["Player", 20780, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39225, 705, 1], ["Companion", 39401, 2115, 1]]
+    # (re-derived 2026-12-24 for the goal weights: this weak preset (flat attack 50,000) reaches no goal in the replay, so its Breakthrough weights are Equal (progress 5 % / 5 %) instead of the old default
+    # emphasis (60 % normal); and again for the survivors-first replay rules, whose clear rule picks this 11-note plan: the Breaths stun at 20.78 s / 39.23 s, the snapshot speed and the ally impacts below unchanged)
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Meditation", "Creeping Toxin", "Meteor Shower", "Flame Haze", "Nimble Feet", "Poison Mist", "Magic Guard",
+                                                       "Poison Mist", "Flame Haze"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert not trace.get("cast_order")
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
@@ -91,13 +92,13 @@ def test_companion_artifact_clocks_share_the_extended_window():
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [20135, 23085, 38580, 39401]            # (the replay-chosen plan of the Codex branch, see test_timeline_and_saved_profile)
+    assert [at for _, at, _, _ in t["stun_events"]] == [20988, 23085, 38999, 39401]            # (the plan under the goal weights of 2026-12-24 - Equal for this weak preset - moves the two Breaths by 0.85 s / 0.42 s: 20135 / 38580 before; see test_timeline_and_saved_profile)
 
 
 def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
     client = TestClient(create_app(Settings(rate_limit_per_minute=0)))
     for key, value in (("timeline_seed", [[52030, 0, 5000, "x"]]), ("timeline_hold", [[52030, 0, 5000, "x"]]), ("timeline_potion", 40),
                        ("_music_box_trace", []), ("_shield_trace", []), ("_bishop_hp", 90),
-                       ("_bishop", []), ("_support_start", 1), ("_support_haste", []), ("_support_probe", True)):
+                       ("_bishop", []), ("_support_start", 1), ("_support_haste", []), ("_support_probe", True), ("_goal", [0.3, None, None, None])):
         response = client.post("/api/classes/fp_mage/compute", json=dict(level=200, content_type="Breakthrough", timeline_mode="Timeline", **{key: value}))
         assert response.status_code == 422 and any(e["field"] == key for e in response.json()["errors"]), key

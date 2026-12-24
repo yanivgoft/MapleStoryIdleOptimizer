@@ -4,6 +4,12 @@ import { BarChart, type Bar } from "./BarChart";
 import { formatNumber, formatPercent } from "../lib/format";
 import { WEIGHTED_NOTE, branchTotal, dpsView, figureLabel, ofBranch, rowShare, shareHeader, type Branch } from "../lib/dpsView";
 
+/** Breakthrough: "Normal goal 90%, boss goal 75%. " (the progress of the baseline towards each goal; nothing without replay data for the stage: the notes say why the weights are 50 / 50). */
+function goalsNote(g: ComputeResult["goals"]): string {
+  if (!g || g.normal_progress === null || g.boss_progress === null) return "";
+  return `Normal goal ${Math.round(g.normal_progress)}%, boss goal ${Math.round(g.boss_progress)}%. `;
+}
+
 const HIDDEN_DERIVED = new Set(["monster_type", "chapter", "stage", "breakthrough_normal_weight_pct", "breakthrough_stage_index", "monster_defense", "fight_duration"]);
 
 function derivedText(v: unknown): string {
@@ -110,7 +116,7 @@ export function Results({ result, busy, stale, totalMp = 0 }: { result: ComputeR
             )}
             {view.kind === "blended" && (
               <span className="weights-note" title={WEIGHTED_NOTE}>
-                Percent gains elsewhere count the boss {formatPercent(view.weights.boss, 0)} and the normal monsters {formatPercent(view.weights.normal, 0)}
+                {goalsNote(result.goals)}Percent gains elsewhere count the boss {formatPercent(view.weights.boss, 0)} and the normal monsters {formatPercent(view.weights.normal, 0)}
               </span>
             )}
           </div>

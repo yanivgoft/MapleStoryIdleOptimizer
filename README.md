@@ -108,8 +108,9 @@ If none of the above fits your content, or you have a more precise value, `PvP` 
 Content Type where Monster Defense stays a value you set directly (via the `Defense` input, your
 own character's Defense stat) rather than a computed one.
 
-**Boss/Normal Emphasis** (only used when Content Type is Breakthrough or Hero Dungeon, since
-those mix boss- and normal-monster kills) is a 5-option dropdown instead of a free-typed
+**Boss/Normal Emphasis** (only used when Content Type is Hero Dungeon in the web app: Chapter Breakthrough derives
+its weights from how far the character is from each goal, `engine/common/goals.py`; the workbooks still read it for
+Breakthrough too) is a 5-option dropdown instead of a free-typed
 percentage: More Normal (70% normal-weighted) / A Little More Normal (60%, the default) / Equal
 (50%) / A Little More Boss (40%) / More Boss (30%).
 

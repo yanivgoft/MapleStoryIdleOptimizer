@@ -69,7 +69,7 @@
    "basic_attack_target_increase": 2,
    "buff_duration_increase_pct": 61.5,
    "companion_summon_time_increase_pct": 63.5,
-   "boss_normal_weight_choice": "A Little More Normal",
+   "boss_normal_weight_choice": null,
    "max_enemies_hit": 6,
    "companion_choice": "None",
    "pvp_fight_length": null

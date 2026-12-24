@@ -84,7 +84,7 @@
   "mp_pct_equips": 0,
   "mp_regen": 0,
   "companion_summon_time_increase_pct": 0,
-  "boss_normal_weight_choice": "A Little More Normal",
+  "boss_normal_weight_choice": null,
   "max_enemies_hit": null,
   "companion_choice": "None",
   "companion_level": 0,

@@ -52,7 +52,8 @@ export function CastPlanner(props: Props) {
         {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."}
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.rush_replay ? <> Boss spawns with {left(t.rush_replay.spawn_ms)} s left.
-          {t.boss_ms !== t.rush_replay.spawn_ms && <> Boss in range with {left(t.boss_ms)} s left.</>}</>
+          {t.boss_ms !== t.rush_replay.spawn_ms && <> Boss in range with {left(t.boss_ms)} s left.</>}
+          {t.rush_replay.outcome.boss_first_ms != null && <> First hit on the boss with {left(t.rush_replay.outcome.boss_first_ms)} s left: the survivors are hit first, he is reached when no normal stands ahead of him or an attack covers him.</>}</>
           : t.boss_ms > 0 && <> Boss appears with {left(t.boss_ms)} s left.</>}
         {t.down_windows.map(([from, to]) => <span key={from}> Knockdown {left(1000 * from)}–{left(1000 * to)} s left.</span>)}</p>
       {t.rush_replay && <RushReplay data={t.rush_replay} left={left} />}
@@ -65,7 +66,7 @@ export function CastPlanner(props: Props) {
       </details>}
       {held.length > 0 && <details>
         <summary>Held casts · {held.length}</summary>
-        <p>These delays improve the rotation score. In mixed fights, Boss / Normal emphasis determines how much each phase counts, so the boss DPS and the normal-monster DPS can move in opposite directions.</p>
+        <p>These delays improve the rotation score. In mixed fights, the boss and normal-monster weights (Breakthrough: from how far your setup is from each goal; Hero Dungeon: the Boss / Normal emphasis) determine how much each phase counts, so the boss DPS and the normal-monster DPS can move in opposite directions.</p>
         <ul>{held.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
       </details>}
       {!!t.cast_order?.length && <details open>

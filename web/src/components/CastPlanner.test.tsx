@@ -200,7 +200,7 @@ test("what following the plan buys: both branches in a blended fight, one number
 
 test("wave comparison counts useful damage and uses countdown times", () => {
   const outcome = {boss_fraction: 1, boss_death_ms: 25000, clear_ms: 25000,
-    cleared: true, killed: 2, escaped: 0, normal_fraction: 1};
+    cleared: true, killed: 2, escaped: 0, normal_fraction: 1, boss_first_ms: 21000, boss_hits: {attack: 5, stun: 1, ally: 2, field: 0}};
   const timeline = {
     end_ms: 32000, boss_ms: 20000, mp_spent: 0, casts: {}, potions: [], delayed_hits: [],
     stun_events: [], down_windows: [], expected_rows: [], basic_rate: 0, player_events: [],
@@ -211,6 +211,6 @@ test("wave comparison counts useful damage and uses countdown times", () => {
         useful_damage: 75, raw_damage: 100, area_known: true}]},
   };
   const html = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{}} duration={32} timeline={timeline} />);
-  for (const text of ["Clear · 7 s left", "2 of 2", "13 s left", "12.5 s left", "Boss in range with 12 s left", "Wave by wave", "+1 basic target", "1.50", "25.00%"])
+  for (const text of ["Clear · 7 s left", "2 of 2", "13 s left", "12.5 s left", "Boss in range with 12 s left", "First hit on the boss with 11 s left", "First hit on the boss", "1 / 5 / 2", "Wave by wave", "+1 basic target", "1.50", "25.00%"])
     expect(html).toContain(text);
 });

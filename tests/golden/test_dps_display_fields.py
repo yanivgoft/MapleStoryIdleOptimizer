@@ -62,12 +62,20 @@ def test_every_content_type_is_one_of_the_three_kinds():
 
 
 def test_the_emphasis_choice_sets_the_blended_weights():
+    """Hero Dungeon keeps the dropdown; Breakthrough derives its weights from the goal progress (engine/common/goals.py, owner 2026-12-23) and ignores it."""
     for cid in CLASSES:
         m = module(cid)
         for ct in BLENDED:
+            seen = set()
             for choice, normal in EMPHASIS.items():
                 r = m.compute(make_inputs(m, ct, "late", True, level=140, boss_normal_weight_choice=choice))
-                assert r["weights"] == {"boss": 1 - normal, "normal": normal}, (cid, ct, choice, r["weights"])
+                if ct == "Hero Dungeon":
+                    assert r["weights"] == {"boss": 1 - normal, "normal": normal}, (cid, ct, choice, r["weights"])
+                else:
+                    seen.add(r["weights"]["normal"])
+                    assert 0 < r["weights"]["normal"] < 1 and r["weights"]["boss"] == 1 - r["weights"]["normal"] and "goals" in r, (cid, ct, choice, r["weights"])
+            if ct != "Hero Dungeon":
+                assert len(seen) == 1, (cid, ct, seen)                           # the emphasis changes nothing in Breakthrough
 
 
 def test_a_chapter_boss_finale_is_a_boss_fight():
@@ -118,7 +126,9 @@ def test_the_plan_can_trade_one_branch_for_the_other():
     for cid, ct in (("hero", "Breakthrough"), ("fp_mage", "Breakthrough"), ("hero", "Hero Dungeon"), ("fp_mage", "World Boss")):
         m = module(cid)
         r = m.compute(timed(m, ct))
-        plan = r["timeline"]["plan_vs_plain"]
+        plan = r["timeline"].get("plan_vs_plain")
+        if plan is None:
+            continue                                  # (the replay's clear rule can pick the plain rotation: FP Mage Breakthrough 28-9 under the survivors-first rules of 2026-12-24 holds nothing)
         w = r["weights"]
         weighted = w["boss"] * plan["boss_pct"] + w["normal"] * plan["normal_pct"]
         assert weighted > -1e-6, (cid, ct, plan, w)
