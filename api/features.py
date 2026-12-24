@@ -705,7 +705,10 @@ def run_potentials(service, entry, clean, state):
     from engine import sensitivity as _sens
     table = _sens.potential_answer(entry.module, dict(service.with_plan(entry, clean)), state, slots)       # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
     used = table["weights_used"]
-    return {"class_id": entry.id, "baseline_total": table["baseline_total"] if used["clamped"] else total, "rows": table["rows"], "weights_used": used}      # (clamped: the gains and the baseline are the long-term band's)
+    mixed = 0.0 < used["derived"]["normal"] < 1.0
+    # Mixed content (Breakthrough / Hero Dungeon): every gain is the time-weighted growth of the potentials' own model x its own Total (``gain / baseline_total`` = the growth, ``gain_pct`` / ``total_pct``
+    # the growth in %), so the baseline is THAT Total; a single-branch content keeps the stat-values Total exactly as before (its gains are the plain differences of the same model's Totals).
+    return {"class_id": entry.id, "baseline_total": table["baseline_total"] if mixed else total, "rows": table["rows"], "weights_used": used}
 
 
 def _artifact_id(key):

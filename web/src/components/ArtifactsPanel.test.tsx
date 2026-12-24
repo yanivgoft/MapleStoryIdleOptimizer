@@ -208,6 +208,32 @@ describe("the table view: filter, potential lines, gains", () => {
     const err = view(t, { status: { ...none, error: "boom" } });
     expect(err).toContain("boom");
   });
+  it("gains: the answer's time-weighted gain_pct / total_pct are what the table shows (not the share of a dollar blend); without them the old share", () => {
+    let t = setStar(art, emptyArtifacts(art), "alliance_badge", 5);
+    t = setLine(art, t, "alliance_badge", 0, { rarity: "Legendary", stat: "Boss Monster Damage %" });
+    t = setLine(art, t, "alliance_badge", 1, { rarity: "Legendary", stat: "Damage %" });
+    const lines = (a: number, b: number, pa?: number, pb?: number) => [
+      { rarity: "Legendary", stat: "Boss Monster Damage %", active: true, gain: a, ...(pa === undefined ? {} : { gain_pct: pa }) },
+      { rarity: "Legendary", stat: "Damage %", active: true, gain: b, ...(pb === undefined ? {} : { gain_pct: pb }) },
+      { rarity: "Rare", stat: "(none)", active: true, gain: 0 },
+    ];
+    // gain / baseline_total would read 5.6 % / 4.6 % / 9.0 % (the old dollar value); the weighted growth the engine measured is 9.46 % / 4.62 % / 14.3 %
+    const weighted: PotentialsResult = {
+      class_id: "fp_mage", baseline_total: 1000,
+      rows: [{ key: "alliance_badge", label: "Alliance Badge", rank: "Legendary", equipped: false, star: 5, total: 90, total_pct: 14.3, lines: lines(56, 46, 9.46, 4.62) }],
+    };
+    const row = rowHtml(view(t, { result: weighted }), "alliance_badge");
+    expect(row).toContain("= +9.46%");
+    expect(row).toContain("= +4.62%");
+    expect(row).toContain("+14.30%");
+    expect(row).not.toContain("5.60%");
+    expect(row).not.toContain("9.00%");
+    // an older answer (no pct fields): the share of the baseline, as before
+    const legacy: PotentialsResult = { ...weighted, rows: [{ ...weighted.rows[0], total_pct: undefined, lines: lines(56, 46) }] };
+    const old = rowHtml(view(t, { result: legacy }), "alliance_badge");
+    expect(old).toContain("= +5.60%");
+    expect(old).toContain("+9.00%");
+  });
   it("request: only artifacts with a line, 'Not Unlocked' for a null star, unknown stats / rarities sent as (none), only the artifact's own line count", () => {
     let t = setLine(art, emptyArtifacts(art), "alliance_badge", 0, { rarity: "Legendary", stat: "Damage %" });
     t = setLine(art, t, "alliance_badge", 2, { rarity: "Epic", stat: "Critical Rate %" });

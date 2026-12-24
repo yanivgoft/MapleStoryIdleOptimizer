@@ -941,16 +941,25 @@ def potential_answer(class_module, inputs, state, equipped_slots=None):
     stars) and ``total`` (all active lines together).  Same-stat lines add, different stats multiply because the MODEL combines them; Defense Penetration combines multiplicatively;
     the class's own stat map applies (2026-12-14: replaces the rate x points estimate, which was off wherever a stat has diminishing returns, a cap or a shared bucket).
 
-    A LONG-TERM table (``engine/common/weight_band.py``): where both phases count (Breakthrough, Hero Dungeon) and the derived boss / normal weights fall outside the band, the gains are the same
-    quantity at the weights of the band (``weights_used``: the blend ``(1-w) boss + w normal`` of the changed and of the unchanged character, ``baseline_total`` = the unchanged one); inside the
-    band, and in every single-branch content, the model's own Total is used exactly as before."""
+    A LONG-TERM table that reads the TIME-WEIGHTED GROWTH (owner, 2026-12-24: 'Artifact potentials should not be dollar-value; for MIXED content every single part must go through the weighted
+    computation'): where both phases count (Breakthrough, Hero Dungeon: ``0 < w < 1``) a line's value is ``(1-w') boss_new / boss_base + w' normal_new / normal_base - 1`` - the SAME blend as the Cubes
+    and Equipment compare of ``engine/common/weight_band.py`` (``w'`` = the derived normal weight limited to the band, ``weights_used``) - not the dollar blend ``(1-w) boss + w normal`` of
+    the changed minus the unchanged character (a cast among 15 pack monsters is worth far more dollars than the same cast on the boss).  ``gain`` / ``total`` / ``baseline_total`` keep the units of
+    the model's Total (``baseline_total`` = the unchanged character's Total, ``gain = baseline_total x growth``, so ``gain / baseline_total`` is the growth); ``gain_pct`` / ``total_pct`` (additive)
+    are the growth itself in % - what the app shows.  In every SINGLE-branch content (w = 0 or 1: the dollar blend IS the branch's growth) the old expression ``changed Total - Total`` runs unchanged
+    (bit-identical gains; ``gain_pct`` = ``gain / baseline_total x 100``)."""
     base = _Base(inputs, class_module=class_module)
+    mixed = 0.0 < base.w < 1.0
     wl = WB.long_term_weight(base.w)
-    banded = wl != base.w
+    baseline_total = base.total
 
-    def total_of(triple):
-        return (1 - wl) * triple[1] + wl * triple[2] if banded else triple[0]
-    baseline_total = total_of((base.total, base.boss_only, base.normal_only))
+    def gain_of(triple):
+        """The value of the changed character (``triple`` = its (total, boss, normal)) in the units of Total, and as a growth fraction."""
+        if mixed:
+            growth = (1 - wl) * _ratio_div(triple[1], base.boss_only) + wl * _ratio_div(triple[2], base.normal_only) - 1.0
+            return baseline_total * growth, growth
+        gain = triple[0] - baseline_total
+        return gain, (gain / baseline_total if baseline_total else 0.0)
     state = state or {}
     rows = []
     for art, label in AD.ARTIFACT_LABELS.items():
@@ -965,15 +974,15 @@ def potential_answer(class_module, inputs, state, equipped_slots=None):
         out_lines = []
         for i, (rarity, stat) in enumerate(lines):
             active = star_r >= unlock[i]
-            gain = 0.0
+            gain = growth = 0.0
             if active:
                 one = line_steps(base, art, {"star": star, "lines": [lines[i] if j == i else (potentials.DEFAULT_RARITY, potentials.NONE_STAT) for j in range(n)]})
                 if one:
-                    gain = total_of(_steps_block(base, one)) - baseline_total
-            out_lines.append(dict(rarity=rarity, stat=stat, active=active, gain=gain))
+                    gain, growth = gain_of(_steps_block(base, one))
+            out_lines.append(dict(rarity=rarity, stat=stat, active=active, gain=gain, gain_pct=growth * 100))
         all_steps = line_steps(base, art, {"star": star, "lines": lines})
-        total = (total_of(_steps_block(base, all_steps)) - baseline_total) if all_steps else 0.0
-        rows.append(dict(key=art, label=label, rank=AD.ARTIFACT_RANK[art], equipped=potentials.resolve_equipped(equipped_slots, art), star=star_r, lines=out_lines, total=total))
+        total, total_growth = gain_of(_steps_block(base, all_steps)) if all_steps else (0.0, 0.0)
+        rows.append(dict(key=art, label=label, rank=AD.ARTIFACT_RANK[art], equipped=potentials.resolve_equipped(equipped_slots, art), star=star_r, lines=out_lines, total=total, total_pct=total_growth * 100))
     return dict(rows=rows, baseline_total=baseline_total, weights_used=WB.report(base.w))
 
 
@@ -1499,8 +1508,10 @@ def timeline_equipment(module, inputs, comparison, mapping):
                     hooks[name] = hooks.get(name, 1) * value
                 else:
                     hooks[name] = hooks.get(name, 0) + value
-        total = base.block_rel(overrides, hooks)[0] if changes else base.total
-        item.update(total_gain=total - base.total, pct=(total / base.total - 1) * 100)
+        # the TIME-WEIGHTED growth (the boss and the normal-monster DPS each grow on their own; owner 2026-12-24), in units of Total for ``total_gain``; not reachable from the app (it prices
+        # through ``line_pricing.equipment_exact``), kept for the timeline test
+        ratio = base.weighted_ratio(*base.block_rel(overrides, hooks)[1:]) if changes else 1.0
+        item.update(total_gain=base.total * (ratio - 1), pct=(ratio - 1) * 100)
     delta = comparison["new"]["pct"] - comparison["current"]["pct"]
     comparison.update(delta_pct=delta, delta_dps=comparison["new"]["total_gain"] - comparison["current"]["total_gain"],
                       better="new" if delta > 0 else "current" if delta < 0 else "equal", timeline=True)

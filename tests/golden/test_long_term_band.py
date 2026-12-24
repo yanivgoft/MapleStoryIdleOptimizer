@@ -8,7 +8,9 @@ cases and the numbers of the engine BEFORE the band (commit 230f8dc) are ``long_
   (a) the clamp function: inside the band the SAME float, single-branch contents (w = 0 / 1) and the legacy workbook mode untouched, the edges outside, the Hero Dungeon dropdown inside by
       construction, ``report`` / ``weights_used`` shape
   (b) BIT-IDENTICAL to the engine without the band: every case of the baseline whose weight is inside the band or in a single-branch content (cubes rows, pricing rates, Equipment compare,
-      Artifact potentials; 3 classes x every content type, Breakthrough at 0.3 .. 0.7, Hero Dungeon at its five choices, a companion case)
+      Artifact potentials; 3 classes x every content type, Breakthrough at 0.3 .. 0.7, Hero Dungeon at its five choices, a companion case).  (2026-12-24: the Artifact potentials of a MIXED
+      content moved from the dollar blend to the time-weighted growth - the baseline's ``potentials`` of those cases were refreshed with the band off, ``test_potentials_weighted.py`` checks
+      them by hand; the single-branch ones are still the 230f8dc bytes.)
   (c) outside the band the three tabs read the band EDGE: every percentage field equals the baseline case forced to that edge (a closed-form character without a companion does not depend on
       the weight except through the blend), a normal-only stat is worth MORE than before at a low normal weight and a boss-only stat LESS (and the reverse at a high one)
   (d) what must NOT move: the Stat values rows / rates / runner, the model builds (``base.w`` of the pricing is the derived weight), ``sweep_rates`` without ``long_term``
@@ -84,12 +86,13 @@ PCT_FIELDS = ("current_value_pct", "smallest_n", "n_for_50pct", "n_for_75pct", "
 
 
 def pct_view(case):
-    """The numbers of a priced case that do not scale with the derived dollar total: cube rows in % of the current DPS, Equipment compare in %, the potentials (the same dollars at the band's
-    weights as a character forced to the edge)."""
+    """The numbers of a priced case that do not scale with the derived dollar total: cube rows in % of the current DPS, Equipment compare in %, the potentials in % (the time-weighted growth at the
+    band's weights, like the other two tabs; since 2026-12-24 - before, the dollars at the band's weights)."""
     cube_rows = [{k: r[k] for k in PCT_FIELDS} for r in case["cubes"]]
     eq = {s: case["equipment"][s]["pct"] for s in ("current", "new")}
     eq["delta_pct"] = case["equipment"]["delta_pct"]
-    return dict(cubes=cube_rows, equipment=eq, potentials=case["potentials"])
+    pots = [dict(key=p["key"], total_pct=p["total_pct"], lines_pct=p["lines_pct"]) for p in case["potentials"]]
+    return dict(cubes=cube_rows, equipment=eq, potentials=pots)
 
 
 # ---- (a) the function ------------------------------------------------------------------------------------------------------------------
@@ -313,10 +316,9 @@ def test_every_class_prices_the_long_term_tabs_with_the_band_and_reports_it():
             assert eq["weights_used"] == want
             pots = sensitivity.potential_answer(m, dict(inputs), L.POTENTIALS, [])
             assert pots["weights_used"] == want and len(pots["rows"]) > 30
-            if clamped:
-                assert close(pots["baseline_total"], (1 - LO) * base.boss_only + LO * base.normal_only, 1e-12)
-            else:
-                assert pots["baseline_total"] == base.total
+            assert pots["baseline_total"] == base.total                                                  # (the unit of the gains: the character's own Total, in a mixed content the growth is time-weighted)
+            row = next(r for r in pots["rows"] if r["key"] == "book_of_ancient")
+            assert "total_pct" in row and all("gain_pct" in l for l in row["lines"])
         seen += 1
     # single-branch contents report their derived weights untouched
     for cid in list(registry.ALL)[:3]:
