@@ -594,3 +594,35 @@ when it is taken, costs 1.5 - 2 s when it is refused, and carried the worst accu
 
 What the gate does (`placement.choose_hold`): for these contents a hint that is not EXACTLY the request's character is dropped before the memo key is made, so the answer and the memo entry are the plain search's, bit for bit; an exact hint still pins its plan (two builds instead of the search: the other tabs price the plan the compute displayed);
 the in-process store (`MSI_WARM_START=1`) neither remembers nor serves them.  `STATS["warm_cheap"]` counts the dropped hints.  The matrix tool `warm_matrix.py` empties the gate (it measures the warm start itself).
+
+## 12. After integration (measured on the merged tree, 2026-12-24)
+
+The tree = `claude/goal-weights` (replay rules) + `claude/cdr-chains` + `claude/perf` + the cheap-content gate + `claude/cube-weight-clamp`.  Same tools and the same owner profile (`msi-profiles (4).json`, FP Mage) as section 1, one fresh process per flow and mode.
+**Machine: quiet** (load average 3.2 - 4.2 during the whole series, no other test run of this agent in parallel); CPU seconds (`time.process_time`), Python 3.11, `PYTHONHASHSEED=0`.  Total MP as the API sends it (the profile's value, 30 000 where it is 0).
+"Repeated" = the same compute after boss damage +10 % in the SAME process (the app's steady state); "with the hint" = that compute with the plan state of the first one (`plan_hint.state_of`, 0.01 - 0.09 s) as `_plan_hint`.
+
+| flow | before (e423be4): cold / repeated | cold | builds | repeated, no hint | repeated, with the hint | builds | what the hint did | with the hint / before repeated |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| Breakthrough 32-2 | 23.9 / 24.3 s | 9.4 s | 230 | 9.7 s | **1.5 s** | 42 | warm start taken | 6 % |
+| Breakthrough 45-7 | 36.8 / 37.4 s | 15.4 s | 286 | 15.9 s | **2.8 s** | 53 | warm start taken | 7 % |
+| Chapter Boss 39 | 21.0 / 12.2 s | 16.4 s | 221 | 7.5 s | **2.3 s** | 55 | warm start taken | 19 % |
+| World Boss 20 | 18.7 / 11.4 s | 15.5 s | 208 | 7.9 s | **3.4 s** | 49 | warm start taken | 29 % |
+| Weapon Dungeon 123 | 3.0 / 1.3 s | 3.1 s | 102 | 1.4 s | 1.4 s | 101 | hint DROPPED (cheap content, section 11) | 105 % |
+
+* The cold computes equal the "after (memos only)" column of section 1 (Breakthrough 32-2 9.3 s, 45-7 15.4 s, Chapter Boss 16.5 s, World Boss 15.7 s, Weapon Dungeon 3.0 s) within 1 - 5 %: the replay rules of `claude/goal-weights` (survivors first, stun jump, first boss contact) and the cooldown / never-worse code add no measurable cost to a compute.
+* The repeated compute with the hint is 6 - 29 % of the "before" repeated compute in the four long flows (section 1 estimated 7 / 8 / 19 / 27 % from the ratio to the cold compute of a loaded run; measured now: 6 / 7 / 19 / 29 %), and 16 - 21 % of the integrated cold compute.  The Weapon Dungeon stays at the full search (1.4 s) by the owner's decision.
+* Accuracy of the hinted compute against the full search of the same changed character (boss DPS / normal DPS, the weighted blend never Total DPS): Breakthrough 32-2 identical / identical, 45-7 +0.12 % / identical, Chapter Boss +0.11 % / identical, World Boss +0.50 % / identical, Weapon Dungeon identical (it IS the full search).  Never below the full search in these five flows.
+
+**Stat values stream** (`sensitivity.run_iter`, the `stats` part = the Stat values table, 29 rows, after a compute whose hint pins the displayed plan: `hint_pinned` 1, no placement search; owner profile, load 4):
+
+| content | compute (cold) | stream CPU | model builds | rows below 100 |
+|---|---:|---:|---:|---|
+| Breakthrough 40-2 (Blaze Wizard Lv 4, Total MP 19 349) | 15.0 s | **5.6 s** | 195 | none (the owner's profile reads no negative row) |
+| World Boss 20 (Wind Archer Lv 5, Total MP 18 602) | 16.0 s | **7.4 s** | 202 | only Companion Summoning Time 99.9455 (-0.0545 %: the companion model's own window arithmetic, the known dip) |
+
+All five parts of the stream (stats, artifacts, companions, summon time, cooldown milestones: 114 rows): Breakthrough 40-2 11.4 s / 363 builds, World Boss 14.1 s / 365 builds (the `stats` part finishes last: the heavy probes run last).  In the other parts a value under 100 is not a loss
+(the milestone table reads the percentage GAIN of a cooldown decrease, every value positive; the companion table compares OTHER companions with the chosen one).  For reference the same Breakthrough 40-2 stream took 29.0 s through the API on 2026-12-23 (KNOWN_GAPS "Wave memo"): about half of the drop is the
+plan hint (the stream prices the displayed plan with two builds instead of its own search), the rest the memos and the cheaper never-worse / cooldown-chain rows.
+
+Re-measure: `python3 tests/perf/profile_compute.py`, `tests/perf/content_cost.py` and the owner-profile scripts of this section (`/tmp` helpers are not committed: they read the profile file next to this machine's Downloads folder; the committed fixtures `tests/golden/fp_mage_owner_*_inputs.json` give the same
+Breakthrough 40-2 / Chapter Boss / World Boss characters).
