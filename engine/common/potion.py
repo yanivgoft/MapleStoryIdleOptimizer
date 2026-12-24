@@ -19,6 +19,7 @@ from .timeline import timeline_on, potion_candidates
 
 _CACHE = {}
 _CACHE_SIZE = 256
+CHOICE_IGNORES = frozenset(("timeline_potion", "_timeline_only", "_no_sweet_spot"))        # inputs the choice does not read (the memo key leaves them out)
 BUILDS = 0                      # full model builds made by the choice (tests: cache reuse)
 ESTIMATES = 0                   # cheap ranking builds (``_short_list``)
 
@@ -79,7 +80,10 @@ def choose_potion(build, inputs, near=None):
         return None
     from .goals import attach
     inputs = attach(build, inputs)         # Breakthrough: ranked by the objective with the character's goal weights, whoever asks
-    key = (builder_id(build), inputs_json(inputs), near)         # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
+    # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits.  The choice never reads the caller's ``timeline_potion`` / ``_timeline_only`` (``_choose`` drops both) nor
+    # its ``_no_sweet_spot`` (every build of the search sets it itself, ``_build`` / ``_short_list``), so calls that differ only in those are one search: 28 of the 262 builds of a Breakthrough compute were such repeats, 2026-12-24;
+    # an EMPTY hold is the same as none: ``_build`` hands ``inputs.get("timeline_hold", ())`` to every build, so the plain rotation's choice of the model and of ``plain_reference`` is one search)
+    key = (builder_id(build), inputs_json({k: v for k, v in inputs.items() if k not in CHOICE_IGNORES and not (k == "timeline_hold" and not v)}), near)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))

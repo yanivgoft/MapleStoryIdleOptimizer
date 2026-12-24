@@ -121,6 +121,30 @@ def _crit_rate(probe, eq, typed):
     return 0.0, notes
 
 
+# The effect rows ``strip`` reads that depend on nothing a probe run decides: the equipped artifacts' stars, the content type and (Icy Soul Rock, Chapter Hunt's steady state only) the
+# time-averaged icy stacks - never on the placement plan, the potion moment or the goal weights.  A probe that only has to read these rows needs no placement / potion search.
+PLAN_FREE_ROWS = frozenset({"icy_soul_rock", "flaming_lava", "sealed_bottle_final_damage", "sayrams_necklace_boss", "sayrams_necklace_normal"})
+CHEAP_PROBE = True       # False = the plain model on ``out`` is always built (the behaviour before 2026-12-24; tests/golden/test_strip_probe.py compares the two)
+
+
+def probe_inputs(out, needed, crit_needed):
+    """The inputs of the probe run of ``strip``.  The probe reads ``art_effects.rows`` of the equipped, non-exempt artifacts; when every row it reads is plan free (``PLAN_FREE_ROWS``) and the content is
+    not continuous (Chapter Hunt's Icy Soul Rock stacks come from the potion-dependent steady-state simulation), it is built WITHOUT the full search the model would otherwise run for it
+    (placement + potion + the Breakthrough goal weights: the probe's inputs differ from the final model's, so that search was done twice and discarded) - the rows are bit-identical (tests/golden/test_strip_probe.py).
+    Any other probe (a crit-rate artifact that is not exempt, a row not listed here, Chapter Hunt) is the plain model on ``out`` as before."""
+    if not CHEAP_PROBE or crit_needed or not needed <= PLAN_FREE_ROWS or out.get("content_type") == "Chapter Hunt":
+        return dict(out)
+    extra = {"_no_sweet_spot": True}
+    if "timeline_hold" not in out:
+        extra["timeline_hold"] = ()
+    if "timeline_potion" not in out:
+        extra["timeline_potion"] = None
+    from .common import goals
+    if "_goal" not in out and goals.applies(out):
+        extra["_goal"] = goals.BASELINE
+    return dict(out, **extra)
+
+
 def strip(model_class, inputs):
     """``model_class``: the class's ``_Model`` or its module (``model()``).  ``(stripped inputs, info)``.  ``stripped inputs`` = a copy of ``inputs`` with the flag cleared and the typed stats of the equipped artifacts' effects removed
     (the very ``inputs`` dict, flag cleared, when no equipped artifact has a typed stat); ``info`` = ``dict(notes=[...], typed={stat: typed}, base={stat: base},
@@ -147,11 +171,16 @@ def strip(model_class, inputs):
         record(SUMMON_KEY, t, max(0.0, t - shoes), {"arwens_glass_shoes": shoes})
     # (2) one probe run of the model on those inputs: the effect values (aps / start-up / Horn Flute uptime ...) the final run will see
     build = model_class if isinstance(model_class, type) else model_class.model          # a model class (ModelBase) or a class module (Sensitivity / cubes)
-    probe = build(dict(out))
-    eff = probe.art_effects
-    rows = eff.rows
+    crit_needed = any(a in eq and a not in STRIP_EXEMPT for a, _r in CRIT_ROWS)
+    needed = {r for table in (ADD_ROWS, FACTOR_ROWS) for parts in table.values() for a, r in parts if a in eq and a not in STRIP_EXEMPT}
+    if CHEAP_PROBE and not crit_needed and not needed:
+        probe, rows = None, {}                  # (Arwen's Glass Shoes alone: the summon time was stripped above, no effect row is read below - nothing to probe)
+    else:
+        probe = build(probe_inputs(out, needed, crit_needed))
+        eff = probe.art_effects
+        rows = eff.rows
     # (3) crit rate (Ring of Cycles' mode follows the base value), then the final Effects at the base crit rate
-    if any(a in eq and a not in STRIP_EXEMPT for a, _r in CRIT_ROWS):
+    if crit_needed:
         typed = _num(inputs.get(CRIT_KEY))
         base, notes = _crit_rate(probe, eq, typed)
         info["notes"] += notes
