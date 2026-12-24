@@ -544,7 +544,8 @@ def project(model, inputs):
             # shared host so comparisons cannot append to this replay.
             model.pack_ally = []
             model.boss_ally = []
-            host = dict(host, pack_ally=model.pack_ally, boss_ally=model.boss_ally)
+            model.boss_ally_n = []                      # the NORMAL side of the contacts of the boss phase (survivors are hit first: the same contact carries both damages)
+            host = dict(host, pack_ally=model.pack_ally, boss_ally=model.boss_ally, boss_ally_n=model.boss_ally_n)
         model.companion_result = companion.run(host, model.companion_choice, model.companion_level,
                                                model.summon_time_inc, pin=None if reselect else (cr["s"], cr["E"]))
         cr = model.companion_result

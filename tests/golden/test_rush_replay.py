@@ -153,14 +153,14 @@ class RushReplay(unittest.TestCase):
                                    level=150, timeline_hold=(), timeline_summon=6,
                                    companion_choice=choice, companion_level=4, _no_sweet_spot=True))
             self.assertTrue(m.pack_ally, choice)
-            self.assertTrue(all(6000 <= at < END for at, _, _ in m.pack_ally))
-            damage = sum(v * n for _, v, n in m.pack_ally)
+            self.assertTrue(all(6000 <= at < END for at, _, _, _ in m.pack_ally))
+            damage = sum(v * n for _, v, n, _ in m.pack_ally)
             self.assertLessEqual(damage, m.companion_result["dmg_n"] * 1.000001)
             self.assertNotIn("pack_ally", m.comp_host)
 
     def test_same_frame_and_boss_handoff(self):
         # The second impact in the same frame must retarget after a kill.
-        # At spawn the player stops following the leading normal.
+        # Without a motion model the replay only places the player before the spawn (with one he keeps aiming at the leader afterwards: the survivors stay the target).
         tracks = {1000: [(0, 0), (1, 1), (2, 2)], SPAWN: [(-2, 2)], END: [(-3, 2)]}
         hit = Attack(1000, "basic", 1, 1, (2, 0))
         result = simulate([1, 1, 1], tracks, -10, [hit, hit, Attack(SPAWN, "basic", 1, 1, (2, 0))], "basic")
@@ -232,19 +232,67 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(damage(0), 7.5)
         self.assertEqual(damage(1), 9.375)
 
-    def test_boss_priority_splash_and_exit(self):
+    def test_survivors_are_hit_first_and_the_boss_only_through_the_area(self):
+        """Owner, 2026-12-24: after the spawn the player keeps hitting the line; the boss is one more unit of it (ordered by position) and is hit by an ordinary attack only when its area covers him and
+        his place in the line is within the target cap.  (Before: 'the boss has first claim on a target slot'.)"""
         motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
-        def run(cap, x, area=(500, 500)):
+        def run(cap, x, area=(500, 500), jumpers=frozenset()):
             hit = Attack(SPAWN, "a", 10, cap, area, 100)
-            return simulate([10], {SPAWN: [(x, 0)]}, -5000, [hit], "a",
-                            motion=motion, boss_hp=100)["outcome"]
-        self.assertEqual(run(1, -100)["boss_death_ms"], SPAWN)
-        self.assertFalse(run(1, -100)["cleared"])
-        self.assertEqual(run(2, -100)["clear_ms"], SPAWN)
-        self.assertTrue(run(2, -501)["cleared"])
-        self.assertTrue(run(2, -499, (500, 0))["cleared"])
-        self.assertFalse(run(2, -1001)["cleared"])
-        self.assertFalse(run(2, -5000)["cleared"])
+            return simulate([10], {SPAWN: [(x, 0)]}, -5000, [hit], "a", motion=motion, boss_hp=100, jumpers=jumpers)["outcome"]
+        self.assertIsNone(run(1, -100)["boss_death_ms"])                         # the survivor ahead of him takes the only slot
+        self.assertEqual((run(1, -100)["killed"], run(1, -100)["cleared"]), (1, False))
+        self.assertEqual(run(2, -100)["clear_ms"], SPAWN)                        # two slots: both, he is hit as a splash
+        self.assertEqual(run(2, -100)["boss_first_ms"], SPAWN)
+        self.assertIsNone(run(2, -501)["boss_death_ms"])                         # the area follows the leader: he is out of it
+        self.assertTrue(run(2, -499, (500, 0))["cleared"])                       # a one-sided area faces the leader: he is in it
+        self.assertIsNone(run(2, -1001)["boss_death_ms"])
+        self.assertEqual(run(2, -5000)["boss_death_ms"], SPAWN)                  # nobody alive ahead of him (the pack reached the exit): the attack is aimed at the boss
+        self.assertFalse(run(2, -5000)["cleared"])                               # ... and one escape fails the run
+        self.assertEqual((run(1, 100)["boss_death_ms"], run(1, 100)["killed"]), (SPAWN, 0))     # a survivor BEHIND him: he is first in the line
+        self.assertEqual(run(2, 100)["clear_ms"], SPAWN)
+        # an area that is not known: the line only - he is hit when no normal is ahead of him
+        self.assertEqual((run(1, -100, None)["boss_death_ms"], run(1, -100, None)["killed"]), (None, 1))
+        self.assertEqual((run(1, 100, None)["boss_death_ms"], run(1, 100, None)["killed"]), (SPAWN, 0))
+
+    def test_a_stun_skill_jumps_to_the_boss_and_comes_back_at_once(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        hits = [Attack(SPAWN, "stun", 10, 2, (500, 500), 100), Attack(SPAWN + 100, "a", 10, 1, (500, 500), 0)]
+        tracks = {SPAWN: [(-1800, 0), (-100, 1), (50, 2)], SPAWN + 100: [(-1800, 0), (-100, 1), (50, 2)]}
+        plain = simulate([10, 10, 10], tracks, -5000, hits, "a", motion=motion, boss_hp=100)
+        jump = simulate([10, 10, 10], tracks, -5000, hits, "a", motion=motion, boss_hp=100, jumpers=frozenset({"stun"}))
+        self.assertIsNone(plain["outcome"]["boss_death_ms"])                    # aimed at the leader 1800 mm away: the boss and the normals near him are out of its area
+        self.assertEqual(plain["deaths_ms"], [SPAWN, None, None])
+        self.assertEqual(jump["outcome"]["boss_death_ms"], SPAWN)               # the jump: the boss and the nearest normal around him, whatever the line
+        self.assertEqual(jump["outcome"]["boss_hits"]["stun"], 1)
+        self.assertEqual(jump["deaths_ms"], [SPAWN + 100, None, SPAWN])         # the nearest normal to him (+50, not -100) died with the jump; the next ordinary attack still goes to the leader
+        self.assertEqual(jump["rows"]["a"][1], 1)
+        # an area that is not known: the boss alone
+        unknown = simulate([10], {SPAWN: [(-100, 0)]}, -5000, [Attack(SPAWN, "stun", 10, 3, None, 100)], "a", motion=motion, boss_hp=100, jumpers=frozenset({"stun"}))
+        self.assertEqual((unknown["outcome"]["boss_death_ms"], unknown["deaths_ms"]), (SPAWN, [None]))
+
+    def test_the_first_boss_contact_is_an_outcome_of_how_fast_the_normals_ahead_die(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        def first(n):
+            xs = [-1800, -1700, -1600][:n]
+            times = [SPAWN + 100 * k for k in range(14)]
+            tracks = {at: [(x, i) for i, x in enumerate(xs)] for at in times + [END]}
+            hits = [Attack(at, "a", 10, 1, (500, 500), 40) for at in times]
+            return simulate([10] * n, tracks, -5000, hits, "a", motion=motion, boss_hp=1000)["outcome"]
+        three, two, one = first(3), first(2), first(1)
+        self.assertEqual((three["boss_first_ms"], two["boss_first_ms"], one["boss_first_ms"]), (19800, 19700, 19700))     # fewer normals ahead: he is reached sooner (the walk to him takes time)
+        self.assertGreater(three["boss_first_ms"], SPAWN + 300)                 # not a fixed estimate: nothing hit him while three normals stood between
+        self.assertEqual(three["boss_hits"], dict(attack=6, stun=0, ally=0, field=0))
+
+    def test_the_companion_hits_the_line_and_the_boss_only_when_no_normal_is_ahead(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        def run(xs, cap=3):
+            tracks = {SPAWN: [(x, i) for i, x in enumerate(xs)], END: [(x, i) for i, x in enumerate(xs)]}
+            return simulate([100] * len(xs), tracks, -5000, [Attack(SPAWN, "COMPANION", 10, cap, None, 100)], "a", motion=motion, boss_hp=1000)
+        ahead, first, middle = run([-300, -200]), run([200, 300]), run([-300, 300, 400])
+        self.assertEqual([r["outcome"]["boss_hits"]["ally"] for r in (ahead, first, middle)], [0, 1, 0])
+        self.assertEqual(ahead["rows"]["COMPANION"][1], 2)                       # the line first: both normals ahead of him are hit
+        self.assertEqual(first["rows"]["COMPANION"][1], 2)                       # he is first: him and the normals behind him (cap 3)
+        self.assertEqual(middle["rows"]["COMPANION"][1], 3)                      # a normal is ahead of him: he is skipped and the cap goes on down the line (the normals behind him)
 
     def test_clear_preference(self):
         from engine.common.rush_replay import fastest_clear

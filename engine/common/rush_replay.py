@@ -9,6 +9,7 @@ from .factors import operation_value
 from .mist import Mist
 from .content import boss_stun_factor
 from .chalice import Clock, ratio
+from bisect import bisect_left
 from heapq import heappush, heappop
 from ..data.dashes import AREAS as FIELDS
 
@@ -274,37 +275,44 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 for i in contacts[hit.key][-1]:
                     deal(i, hit.damage)
                 continue
-            goal = live[0][0] if live else origin
-            boss = boss_left > 0 and hit.boss_damage > 0 and not failed
-            if boss:
-                anchor = goal = motion.target(at)
-                if live and hit.area and hit.area[0] == hit.area[1]:
-                    # Keep the boss inside while closing on the lead survivor.
-                    radius = hit.area[0]
-                    goal = min(anchor + radius, max(anchor - radius, live[0][0]))
-            elif live and hit.area and (at < SPAWN or boss_death is not None):
-                front, rear = hit.area
-                if rear and front == rear:
-                    goal += min(rear, live[-1][0] - goal)
-            if motion and hit.key != "COMPANION":
-                origin = walk(origin, goal, last, at, motion, haste)
-                last = at
-            elif not motion and at < SPAWN and hit.area:
-                origin = goal
-            if cap <= 0 or (not live and not boss):
+            # SURVIVORS FIRST (owner, 2026-12-24): after the boss spawns the player keeps the strategy he had on the pack - aim at the leader (the monster closest to the exit), step into the pack for a
+            # two-sided area - and an ordinary attack reaches the boss only when its area covers him: the first boss contact is an OUTCOME of how fast the normals ahead of him die.  A STUN skill
+            # is the exception: the player appears at the boss, hits him and the normals around him, and is back at once (no walking, ``origin`` unchanged).  Companions never walk: they hit the line.
+            boss_live = boss_left > 0 and hit.boss_damage > 0 and not failed
+            anchor = motion.target(at) if boss_live else None
+            jump = boss_live and hit.key in jumpers
+            if not jump:
+                goal = live[0][0] if live else (anchor if boss_live else origin)
+                if live and hit.area:
+                    front, rear = hit.area
+                    if rear and front == rear:
+                        goal += min(rear, live[-1][0] - goal)
+                if motion and hit.key != "COMPANION":
+                    origin = walk(origin, goal, last, at, motion, haste)
+                    last = at
+                elif not motion and at < SPAWN and hit.area:
+                    origin = goal
+            if cap <= 0 or (not live and not boss_live):
+                continue
+            if jump:
+                # the instant jump: the boss plus the normals around him (the nearest first) when the skill's area is known, the boss alone when it is not
+                boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                boss_log.append((at, "stun"))
+                if not boss_left:
+                    boss_death = at
+                if hit.area and hit.damage and cap > 1:
+                    front, rear = hit.area
+                    toward = [(x, i) for x, i in live if anchor - front - 1e-8 <= x <= anchor + rear + 1e-8]       # facing the exit (lower x)
+                    away = [(x, i) for x, i in live if anchor - rear - 1e-8 <= x <= anchor + front + 1e-8]
+                    around = sorted(toward if len(toward) >= len(away) else away, key=lambda v: (abs(v[0] - anchor), v[0]))[:cap - 1]
+                    contacts[hit.key][-1] = tuple(i for _, i in around)
+                    for _, i in around:
+                        deal(i, hit.damage)
                 continue
             if hit.area:
                 front, rear = hit.area
-                if boss:
-                    # Both facings may include the boss. Prefer one that also
-                    # covers the furthest progressed surviving normal.
-                    if abs(anchor - origin) <= min(front, rear) + 1e-8:
-                        face_left = any(origin - front <= x < origin - rear for x, _ in live)
-                    else:
-                        face_left = anchor < origin
-                else:
-                    face_left = motion and live[0][0] < origin
-                if face_left:
+                lead = live[0][0] if live else anchor
+                if motion and lead < origin:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
             if launching:
@@ -326,14 +334,21 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                         when = None if effect.at is None else arrival + effect.at - hit.at
                         rolls[arrival].append((source, p, cooldown, replace(effect, at=when)))
                 continue
-            if boss:
-                if hit.area and not origin - rear - 1e-8 <= anchor <= origin + front + 1e-8:
-                    continue
-                boss_left = max(0, boss_left - hit.boss_damage * bscale)
-                boss_log.append((at, "ally" if hit.key == "COMPANION" else "stun" if hit.key in jumpers else "attack"))
-                if not boss_left:
-                    boss_death = at
-                cap -= 1
+            if boss_live:
+                # the boss is one more unit of the line, ordered by position: he takes a slot of the cap only when his place in the line is within it.  He is in reach when a known area covers him
+                # (a symmetric or one-sided area as the player faces it), and - an area that is not known - only when no normal is ahead of him
+                if hit.area:
+                    boss_in = origin - rear - 1e-8 <= anchor <= origin + front + 1e-8
+                else:
+                    boss_in = not live or live[0][0] >= anchor
+                if boss_in:
+                    place = bisect_left([x for x, _ in live], anchor)
+                    if place < cap:
+                        boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                        boss_log.append((at, "ally" if hit.key == "COMPANION" else "attack"))
+                        if not boss_left:
+                            boss_death = at
+                        cap -= 1
             if not hit.damage:
                 continue
             contacts[hit.key][-1] = tuple(i for _, i in live[:cap])
@@ -513,7 +528,11 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         return None
     hp = population(motion, stage)
     basic = model.DATA.DPS_ROW_ORDER[0]
-    stun_keys = frozenset((getattr(model.content.timeline, "stuns", None) or {}).values()) if boss_stun_factor(model.content_type, model.content.resist_ignore) > 0 else frozenset()
+    # the player's own stun SKILLS (the engine's stun machinery: ``timeline.stuns`` id -> row key, only the ones that are cast - a periodic stun proc is not a skill the player can jump with): the rows whose
+    # boss-phase impacts are the instant jump to the boss
+    stuns = getattr(model.content.timeline, "stuns", None) or {}
+    stun_keys = (frozenset(e["key"] for e in getattr(model.DATA, "PLAYER_STUN", ()) if e.get("typ") == "cast" and e["id"] in stuns)
+                 if boss_stun_factor(model.content_type, model.content.resist_ignore) > 0 else frozenset())
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
@@ -554,7 +573,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 attacks.append(Attack(at, key, unit * w, int(cap), area,
                                       release=release, per_metre=delay, fixed=fixed))
     ally = "COMPANION"
-    for at, value, limit in getattr(model, "pack_ally", ()):
+    for at, value, limit, _ in getattr(model, "pack_ally", ()):
         if 0 <= at < END:
             attacks.append(Attack(at, ally, value, limit, None))
     if getattr(model, "pack_ally", None):
@@ -579,13 +598,23 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
             area = FIELDS.get(skill, ())[:2] or None
         cap = max(1, int(model.row_targets.get(key, 1)))
         _, _, _, b, n = model.ledger.pairs.get(key, (0, 0, False, 0, 0))
-        splash = unit * n / (b * model.fight.cap_targets(cap)) if b and area else 0
+        splash = unit * n / (b * model.fight.cap_targets(cap)) if b else 0          # (the normals' share of a boss-phase impact: survivors are hit first, so a row whose area is unknown takes the first ``cap`` of the line too)
         for at, w in impacts:
             if at < end:
                 attacks.append(Attack(at, key, splash*w, cap, area, unit*w))
-    for at, value, _ in getattr(model, "boss_ally", ()):
+    # The companion keeps hitting the line in the boss phase too (owner, 2026-12-24): each of its contacts carries the damage per normal target AND the boss damage, matched by (time, row) from
+    # the two phase ledgers of the companion model; the boss is hit only when no normal is ahead of him (its attack area is not known)
+    sides = defaultdict(list)
+    for at, value, limit, row in getattr(model, "boss_ally_n", ()):
+        sides[at, row].append((value, limit))
+    for at, value, _, row in getattr(model, "boss_ally", ()):
         if motion.split <= at < end:
-            attacks.append(Attack(at, ally, 0, 1, None, value))
+            normal, limit = sides[at, row].pop(0) if sides[at, row] else (0, 1)
+            attacks.append(Attack(at, ally, normal, limit, None, value))
+    for (at, row), rest in sides.items():
+        for normal, limit in rest:
+            if motion.split <= at < end:
+                attacks.append(Attack(at, ally, normal, limit, None))
     if mist_spec and getattr(model, "rush_fields", None):
         anchors = {k: deque(v) for k, v in model.rush_fields.items()}
         for index, hit in enumerate(attacks):

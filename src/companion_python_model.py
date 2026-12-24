@@ -745,11 +745,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
         pl = h["player_boss"] if branch == "b" else h["player_norm"]
 
         replay = h.get("pack_ally" if branch == "n" else "boss_ally")
+        phase_n = h.get("boss_ally_n") if branch == "n" else None        # (replay only) the normal side of the contacts of the BOSS phase: a survivor-first replay needs both damages of one contact
         if replay is not None and tb0 > 0:
             # Keep individual timed contacts in the same damage units as
             # the branch ledger. Untimed procs have no reservation clock.
             per_unit = h["unit"] * core * (1 + pct / 100) * extra
-            for row in rows:
+            for ident, row in enumerate(rows):
                 kind = row["kind"]
                 if kind not in ("basic", "hit", "dot") or "impacts" not in row:
                     continue
@@ -767,8 +768,12 @@ def _evaluate(h, rows, W, s, steady, pvp, isBT, chboss, tb0, Teff, cap, w, tbasi
                     else:
                         contacts = (at,)
                     for t in contacts:
-                        if (t < Wn - 1e-9) == (branch == "n") and t < W - 1e-9:
-                            replay.append((round((s + t) * 1000), value * watch_count([t], branch), int(targets)))
+                        if t < W - 1e-9:
+                            entry = (round((s + t) * 1000), value * watch_count([t], branch), int(targets), ident)
+                            if (t < Wn - 1e-9) == (branch == "n"):
+                                replay.append(entry)
+                            elif phase_n is not None:
+                                phase_n.append(entry)
 
         def player_ratio(at_interval=None):
             rp = ratios("p", branch)
