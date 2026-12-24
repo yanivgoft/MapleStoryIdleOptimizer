@@ -45,6 +45,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from . import line_pricing as LP
+from .common import weight_band as WB
 
 try:  # optional: the numpy backend (same algorithm as the script); the engine package stays stdlib-only otherwise
     import numpy as _np
@@ -383,8 +384,9 @@ class Pricing:
                       curve keep the linear rate (own-aware).  ``exact`` / ``companion`` / the CDR table are not used then.  ``runner`` = the ``LineRunner`` behind the curves.
     """
 
-    def __init__(self, baseline_dps, dps_per_unit, cdr_current=0.0, cdr_table=None, cdr_exact=None, companion=None, exact=None, line_curves=None, runner=None):
+    def __init__(self, baseline_dps, dps_per_unit, cdr_current=0.0, cdr_table=None, cdr_exact=None, companion=None, exact=None, line_curves=None, runner=None, weights_used=None):
         self.baseline_dps = float(baseline_dps)
+        self.weights_used = weights_used          # lines mode: ``weight_band.report`` - the boss / normal weights the pricing blends with (the long-term band; None = the derived ones, the other modes)
         self.dps_per_unit = dict(dps_per_unit)
         self.cdr_current = float(cdr_current)
         self.cdr_exact = cdr_exact
@@ -1147,9 +1149,20 @@ def _cdr_points(cdr, baseline):
     return [(r["cdr"], baseline * (1 + r["pct_gain_weighted"] / 100) if r.get("pct_gain_weighted") is not None else r["total_dps"]) for r in cdr["rows"]]
 
 
-def sweep_rates(sens_result):
-    """{sweep key: DPS gain of one +1 step} = the Sensitivity sheet's column H, from an ``engine.sensitivity.run(...)`` result with the ``stats`` part."""
-    return {r["key"]: r["dps_gain"] for r in sens_result["stats"]["rows"]}
+def sweep_rates(sens_result, long_term=False):
+    """{sweep key: DPS gain of one +1 step} = the Sensitivity sheet's column H, from an ``engine.sensitivity.run(...)`` result with the ``stats`` part.
+
+    ``long_term`` (the cube pricing of the app): where both phases count and the derived normal weight lies outside the long-term band (``engine/common/weight_band.py``), each rate is the SAME
+    row re-blended with the weight of the band - ``baseline x ((1 - w') boss_ratio + w' normal_ratio - 1)`` from the row's own two branch ratios; a row without them keeps its ``dps_gain``
+    (a stub made of already banded rates), and everything inside the band is returned exactly as it is."""
+    rows = sens_result["stats"]["rows"]
+    if long_term:
+        w = sens_result.get("normal_weight")
+        wl = WB.long_term_weight(w)
+        if wl != w:
+            total = sens_result["baseline_total"]
+            return {r["key"]: (total * ((1 - wl) * r["boss_ratio"] + wl * r["normal_ratio"] - 1) if "boss_ratio" in r and "normal_ratio" in r else r["dps_gain"]) for r in rows}
+    return {r["key"]: r["dps_gain"] for r in rows}
 
 
 def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, level=None, crit_rate_total=None, ring_of_cycles_equipped=None,
@@ -1164,7 +1177,6 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
     stat whose DPS is not linear in its total (``LINE_MODEL_KEYS``: Critical Rate, Attack Speed, Defense Penetration, skill levels, Basic Attack Target Increase, main stat %,
     Cooldown Decrease, Buff Duration, Companion Summoning Time, Max MP %; analytic: Final Damage, the Min / Max Damage pair); ``"legacy"`` = the 2026-11-25 behaviour (only
     Cooldown Decrease / Buff Duration / Max MP % exact, the companion model for Summoning Time, a linear rate for the rest)."""
-    rates = sweep_rates(sens_result)
     cdr = sens_result.get("cdr")
     model = None
     lines_mode = exact_stats == "auto" and inputs is not None
@@ -1180,6 +1192,7 @@ def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, lev
         inputs, _info = typed_artifacts.strip_if_flagged(class_module, inputs)
     spec = sens_specs.get(getattr(class_module, "CLASS_ID", None))
     main_keys = dict(main_stat_key=spec.mainstat.flat, main_stat_pct_key=spec.mainstat.pct) if spec is not None else {}
+    rates = sweep_rates(sens_result, long_term=bool(lines_mode and spec is not None))          # (lines mode = the app's cube pricing: the long-term weight band; the other modes keep the derived weights)
     if inputs is not None:
         from .common.placement import choose_hold              # the same value-window placement as the Sensitivity run this pricing comes from (memoised per inputs)
         plan = inputs["timeline_hold"] if "timeline_hold" in inputs else choose_hold(class_module.model, inputs)
@@ -1236,8 +1249,8 @@ def _lines_pricing(sens_result, inputs, class_module, spec, mapping, table, base
     mapping = dict(mapping)
     mapping.setdefault(COMPANION_STAT, "companion_summon_time_increase_pct")
     base = sensitivity._Base(inputs, class_module=class_module)
-    runner = base.line_runner() if smooth else LP.LineRunner(base, smooth=False)
-    w = base.w
+    runner = base.line_runner(long_term=True) if smooth else LP.LineRunner(base, smooth=False, long_term=True)
+    w = runner.w                                                       # the LONG-TERM weights (``weight_band``): the derived ones where one phase only counts / inside the band
     kinds = {k: LP.kind_of(t) for k, _l, t in spec.stat_list}
     ms = spec.mainstat
     model_keys = set(LINE_MODEL_KEYS) | {ms.pct, ms.flat}
@@ -1282,7 +1295,7 @@ def _lines_pricing(sens_result, inputs, class_module, spec, mapping, table, base
         curve = line_curves[COMPANION_STAT][0]
         table[COMPANION_STAT] = baseline * (curve.factor(20, curve.typed) - 1) / 20       # display stand-in (the real value comes from the model at each total)
     exact = {stat: c for stat, (c, _comp, _per) in line_curves.items() if isinstance(c, ExactCurve) and c.cid not in ("final_damage", "min_max_damage")}
-    return Pricing(baseline, table, cdr_current, cdr_table, None, None, exact, line_curves, runner)
+    return Pricing(baseline, table, cdr_current, cdr_table, None, None, exact, line_curves, runner, weights_used=runner.weights_used())
 
 
 def _exact_curves(inputs, runner, spec, mapping, w, cdr_typed):

@@ -11,6 +11,7 @@ import {
   lineKnown, lineValue, potentialTables, potentialsRequest, type PotentialRow, type PotentialsResult, type PotentialTables,
 } from "../lib/artifactPotentials";
 import { NONE_STAT, NOT_ROLLABLE_ON_ARTIFACTS, type CubesMeta } from "../lib/cubes";
+import { longTermNote } from "../lib/dpsView";
 import type { RequestStatus } from "../lib/liveRequest";
 import { signedPct, type SensProgress as Progress } from "../lib/sensitivity";
 import { useLive } from "../lib/useLive";
@@ -127,6 +128,11 @@ export function ArtifactTableView(p: ViewProps) {
       {!showGains && (
         <p className="note" role="status" data-testid="gains-unsupported">
           {GAINS_UNSUPPORTED_NOTE}
+        </p>
+      )}
+      {showGains && longTermNote(p.result?.weights_used) && (
+        <p className="note" role="status" data-testid="long-term-weights">
+          {longTermNote(p.result?.weights_used)}
         </p>
       )}
       <div className={`art-table-wrap${p.stale || p.pending ? " sens-stale" : ""}`} aria-busy={p.status.loading}>

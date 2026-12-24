@@ -5,7 +5,7 @@ import type { ArtifactPotentialMeta } from "./cubes";
 import { NONE_STAT } from "./cubes";
 import { lineCount, normalizeArtifacts } from "./artifacts";
 import staticTables from "./artifact_potential_tables.json";
-import type { ArtifactLine, ArtifactSchema, ArtifactsState } from "../types";
+import type { ArtifactLine, ArtifactSchema, ArtifactsState, WeightsUsed } from "../types";
 
 export interface PotentialLine {
   rarity: string;
@@ -35,6 +35,8 @@ export interface PotentialRow {
 }
 export interface PotentialsResult {
   class_id: string;
+  /** the boss / pack weights the gains were measured with (the long-term band, lib/dpsView.ts `longTermNote`); absent in older answers / mock fixtures */
+  weights_used?: WeightsUsed;
   baseline_total: number;
   rows: PotentialRow[];
 }

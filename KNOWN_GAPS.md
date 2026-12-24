@@ -3420,3 +3420,70 @@ Mean difference new - reference, in points of weighted %: +1 s: old -0.19, warm 
 **Owner profile (profile (4); percent over 100; `tests/golden/test_cooldown_chains.py`, `test_never_worse_owner.py`).**  Breakthrough 40-2 (weights 52.5 / 47.5): Stat values Skill Cooldown Decrease +1 s **+0.1208** (was -1.4899 before the better-of rule, +0.1208 with it: the same number from ONE build instead of 11 - no chain of any skill is worth a build at +1 s; the whole value is the closed form, Mist Eruption's pack phase); +2 s +1.15, +4 s +3.09 (Infinity recast earlier / once more +2.13 verified, Meditation +0.37, Poison Mist +0.06), +8 s +22.0 (Poison Breath's extra stun cast +9.4, Infinity +4.9, closed form +6.2).  Milestone table 0.5 .. 5.0 s: 0.06, 0.12, 1.17, 1.17, 1.56, 1.96, 2.39, 3.09, 3.73, 4.15 (the better-of rule read +0.57 at every milestone).  The profile's World Boss (Wind Archer Lv5): +1 s +0.50 (the rule before the better-of rule: -0.22; with it 0), +2 s +2.33, +4 s +11.28; table 0.26, 0.50, 0.90, 2.33, 2.33, 13.07, 13.07, 13.07, 13.07, 15.08 (the jump at 3.0 s is a cooldown crossing a breakpoint of a strong skill: the better-of rule had 10.84).  No row of the Stat values table reads below 100.
 
 **Tests.**  `tests/golden/test_cooldown_chains.py` (14: the dynamic programme on data - monotone in the cooldown, one more cast only where the frame allows it and only when worth it, fewer casts in better windows, extras never replace the plan's casts; the linked Mist Eruption in a Poison Mist cast's value; a buff recast verified on the owner's Breakthrough; the 15-cell matrix: >= 100, row = 1 + closed form + verified parts, builds <= 1 + `MAX_VERIFY`, proposals respect the new cooldown / count / frame, the table never steps down; the owner profile's Breakthrough 40-2 and World Boss).  `test_never_worse_rows.py`: the Skill Cooldown Decrease row is no longer compared with the three-candidate rule (its docstring says so); `never_worse_block` and its selection rule are unchanged and still tested.  No golden changed.
+
+## Long-term pricing weight band (2026-12-24, engine / API / web; owner request: "in cubes set the weight to never cross 30:70 in any direction or something like that")
+
+**Why.**  The Breakthrough boss / normal weights come from the goal progress of the character (previous sections) and can be anywhere in 2 % .. 98 %.  That is right for 'what should I improve NOW' (Stat values, the placement, the potion, the companion's summon moment, the Artifacts' equip rows, Companions, the Cast Planner) but Cubes, Equipment compare and Artifact potentials are LONG-TERM
+decisions: a character that is very strong on one side (the pack: Normal Monster Damage maxed) is fixed by balancing its stats, not by rolling cubes, and at an extreme weight those tabs undervalue the strong side's stats (Basic Attack Target Increase at a pack weight of 0.1 is worth a third of its value at 0.3, although taking it away is bad long term).
+
+**Rule** (`engine/common/weight_band.py`).  `LONG_TERM_WEIGHT_BAND = (0.30, 0.70)` on the NORMAL-monster weight (each side keeps at least 30 %): the three tabs blend the two branches' relative growth with `clamp(w, 0.30, 0.70)`.  ONLY where both phases count (`0 < w < 1` strictly: Breakthrough, Hero Dungeon).  A single-branch content (World Boss, Chapter Boss, Weapon /
+Enhancement Dungeon, EXP / Equipment Dungeon, Chapter Hunt, PvP: w = 0 or 1) is returned as it is - a clamp there would credit a monster type that is not in the fight.  Inside the band `long_term_weight` returns the SAME float, so every number is bit-identical to the engine without the band.  The Hero Dungeon dropdown (More Boss .. More Normal = 30 .. 70 %) is inside the band by construction, so only the Breakthrough goal weights ever bite.
+`factors.legacy_clamp_enabled()` (the frozen workbooks' mode) never clamps, so the workbook-derived goldens stay independent; `weight_band.ENABLED = False` is "the engine without the band" (measurements, the baseline of the tests).
+
+**Where the two weights reach the three tabs, and the hook** (the trace the owner asked for).  `_Base.weighted_ratio` is NOT the single place: it feeds the Stat values rows and the DECISIONS inside a block (`never_worse_block`: the better of probe / replay by the weighted ratio; `cooldown_block`: which chain counts), which must keep the derived weights - and the knots of the smoothed curves are stored per
+character (`smoothing._STORE`) and shared with the Stat values, so a decision taken at another weight would make a tab depend on the order of the requests.  What the long-term tabs do with the weight is only the BLEND of two branch growths into the % the user sees and ranks by, and it happens at exactly four places:
+1. `line_pricing.LineRunner.w` (`ratio`, the scaled total, the smoothers' `growth` / `triple`): used by `equipment_exact` (Equipment compare) and, through `ExactCurve.w`, by every curve of the cube pricing (`cubes._lines_pricing`: Critical Rate, Attack Speed, Defense Penetration, All Skill Level, Basic Attack Target Increase, Cooldown Decrease, Buff Duration, Summoning Time, Max MP %, the main stat).  `LineRunner(base, long_term=True)` sets it to the clamped weight, the default is `base.w` (the Stat values' runner, every existing caller and test).
+   The curves of Final Damage (multiplies both branches alike) and Min / Max Damage (the damage spread, both branches alike) are analytic and weight-free.
+2. `cubes.sweep_rates(sens, long_term=True)`: the stats priced by the LINEAR rate (Damage %, Basic Attack Damage %, Skill Damage %, ...).  A rate is `baseline x (weighted ratio - 1)` of the Stat values row; the row carries its own `boss_ratio` / `normal_ratio`, so outside the band each rate is recomputed as `baseline x ((1 - w') boss_ratio + w' normal_ratio - 1)`;
+   a row without the two ratios (a stub of a seeded hint, a workbook-derived result) keeps its `dps_gain`.  Used by `pricing_from_sensitivity` in lines mode only (the app's pricing); the other modes (the 2026-11-25 `exact_stats="legacy"`, the workbook table) keep the derived weights.  The API context carries both (`ctx["rates"]`, `ctx["rates_long_term"]`; the signed hint too, and a hint without
+   the second is not taken over).
+3. `sensitivity.potential_answer` (Artifact potentials): the gains are the same dollar quantity `(1 - w') boss + w' normal` of the changed and of the unchanged character; `baseline_total` of the answer is the unchanged one at the band's weights (inside the band: the model's own Total, as before).
+4. Nothing else: `_Base.w`, the model builds, the plan, `weighted_ratio` stay derived.  The characters of the long-term tabs are built on the DERIVED weights (the pricing's `runner.base.w` is the derived one, `runner.w` the clamped one).
+
+**What a user sees.**  The three answers carry the additive `weights_used = {boss, normal, clamped, derived: {boss, normal}, band: [0.3, 0.7]}` (cubes: next to `baseline_total`; equipment-compare; artifact-potentials); the web (`longTermNote` in `lib/dpsView.ts`) shows ONE line under the Cubes recommendations, in the Equipment compare result and above the Artifact potential table
+only when `clamped`: "Boss / pack weights are limited to 30:70 for long-term gear decisions (derived: 8 / 92)."  The Help tab says it (How the numbers are calculated).  No absolute DPS figure, no "Total DPS" anywhere.
+
+**Measured** (owner profile (4) as stored in `tests/golden/fp_mage_owner_breakthrough_inputs.json`: FP Mage Lv122, Breakthrough 39-16, Blaze Wizard Lv4, Total MP 19,349, Timeline; the weights are the REAL goal weights of the replay; a class-neutral line is the control).  Values are the % of today's DPS the line is worth (time-weighted growth; "derived" = the engine without the band, "band" = now).
+
+*Pack cleared with room to spare* (Normal Monster Damage 295 -> 1500 %: progress 120 % on the normal goal, 94 % on the boss goal): derived normal weight 0.02, used 0.30.
+
+| line | derived | band |
+|---|---|---|
+| Cubes: head, Basic Attack Target Increase +1 (normal monsters only): loss if removed, % DPS | 0.090 | 1.338 |
+| Cubes: cape, Basic Attack Target Increase +2 (normal monsters only) | 0.189 | 2.763 |
+| Cubes: head, Damage % 12 (both branches) | 1.141 | 1.133 |
+| Cubes: head, Critical Rate % 3 (both branches) | 0.239 | 0.239 |
+| Cubes: head row, worth now (all three lines) | 1.487 | 2.763 |
+| Equipment compare: Normal Monster Damage % 20 (normal only) | 0.025 | 0.370 |
+| Equipment compare: Boss Monster Damage % 20 (boss only) | 4.352 | 3.109 |
+| Equipment compare: Damage % 14 (both) | 1.331 | 1.322 |
+| Equipment compare: new item vs current, delta | -4.327 | -2.738 |
+
+*Boss killed with room to spare* (Boss Monster Damage 266 -> 1500 %: boss goal 120 %, normal goal 99 %): derived normal weight 0.98, used 0.70.
+
+| line | derived | band |
+|---|---|---|
+| Cubes: head, Basic Attack Target Increase +1 (normal monsters only): loss if removed, % DPS | 2.728 | 1.963 |
+| Cubes: cape, Basic Attack Target Increase +2 (normal monsters only) | 5.466 | 3.964 |
+| Cubes: head, Damage % 12 (both branches) | 1.116 | 1.122 |
+| Cubes: head, Critical Rate % 3 (both branches) | 0.239 | 0.239 |
+| Cubes: head row, worth now (all three lines) | 4.214 | 3.407 |
+| Equipment compare: Normal Monster Damage % 20 (normal only) | 4.913 | 3.509 |
+| Equipment compare: Boss Monster Damage % 20 (boss only) | 0.024 | 0.356 |
+| Equipment compare: Damage % 14 (both) | 1.302 | 1.309 |
+| Equipment compare: new item vs current, delta | 4.889 | 3.153 |
+
+(The same character with its real stats - weight 0.452 at 39-16 - is inside the band: its Cubes rows and Equipment compare in Timeline mode are identical to the last bit with the band on and off.)
+
+**Decisions taken here / left to the owner.**
+1. Equipment compare and Artifact potentials SHARE the band (they share the pricing path and are the same long-term question).  Taking either out is one argument: Equipment compare = build its runner without `long_term=True` (`PricingService.equipment_runner`, `equipment_exact`'s default runner); potentials = `potential_answer` without the `total_of` re-blend.
+2. Artifact potentials' gain was ALREADY a dollar-blend number (`total` of the changed block minus `total` of the baseline, divided by the baseline in the web), not the time-weighted growth every other tab reads (DPS display rule) - a pre-existing difference.  The band keeps that form (the same dollars at the band's weights, so nothing moves inside the band); switching it to the time-weighted growth is a
+   separate model change that moves every in-band number of that tab.  Not done.
+3. `rate_by_stat` of Equipment compare (informational, "the Stat values' marginal rates", not shown in the app) keeps the derived weights.
+4. The skill-level rows of the Stat values table (`_level_average`) store ONE blended ratio in both branch fields (the MP-starved floor is applied on the blend), so re-blending a level row with another weight returns the same number; the cube lines of All Skill Level do not use that row (they come from the `skill_lvl_all` curve, whose branches are separate), the Equipment compare skill-level lines are model runs.
+5. FP Mage and Hero blend the weight INTO their closed-form models (phase-dependent buff uptimes), so a character forced to weight 0.3 is not the same character as one derived at 0.02 and priced with 0.3: the band changes only the blend, which is what the tests pin (`test_the_blend_is_the_band_edge_on_the_very_same_model_runs`); the engine-native Cygnus classes' closed-form branch DPS are weight-independent, and there the two coincide exactly (`test_outside_the_band_every_percentage_equals_the_band_edge_case`).
+6. In a timed fight the plan, the potion and the Cooldown Decrease chains of the cube knots were chosen at the DERIVED weights (the plan of 'now'); only the final blend is the band's.
+
+**Tests.**  `tests/golden/test_long_term_band.py` (+ `long_term_cases.py`, `long_term_band_baseline.json` = the engine with the band off, first made at 230f8dc: 3 classes x every content type, Breakthrough at 11 forced weights incl. both band edges, Hero Dungeon at its 5 choices, a companion case): the clamp function and report; BIT-IDENTICAL to the engine without the band for every case inside the band or in a single-branch content (57 of the 75); outside the band every percentage equals the band-edge case (closed-form classes) and the blend equals the edge on the very same model runs (all classes); a normal-only stat worth more and a boss-only stat less
+at a low normal weight (and the reverse at a high one); Stat values / rates / the runner / the model builds keep the derived weights; the other pricing modes untouched; every class (16) reports `weights_used` from the runner, the pricing, Equipment compare and the potentials.  `api/tests/test_long_term_band.py` (13: the three endpoints incl. the cached cube rows and the hint seed, single-branch contents, Hero Dungeon, the Stat values untouched, potentials' baseline = the band's blend),
+`web/src/lib/dpsView.test.ts`, `web/src/lib/cubesRunner.test.ts`, `web/src/components/CubeTabs.test.tsx`, `HelpPanel.test.tsx`.  No snapshot / golden moved: the engine-native snapshots price World Boss and Chapter Hunt only (single-branch).

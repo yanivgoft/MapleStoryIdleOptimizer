@@ -189,6 +189,36 @@ describe("Cubes tab", () => {
   });
 });
 
+describe("the long-term weight band is said on the three long-term tabs (only when it changed the weights)", () => {
+  const clamped = { boss: 0.7, normal: 0.3, clamped: true, derived: { boss: 0.92, normal: 0.08 }, band: [0.3, 0.7] as [number, number] };
+  const inside = { boss: 0.5, normal: 0.5, clamped: false, derived: { boss: 0.5, normal: 0.5 }, band: [0.3, 0.7] as [number, number] };
+  const NOTE = "Boss / pack weights are limited to 30:70 for long-term gear decisions (derived: 92 / 8).";
+  const note = (html: string) => html.match(/data-testid="long-term-weights">([^<]*)</)?.[1];
+  it("Cubes: under the recommendations", () => {
+    expect(note(cubesView({ run: { ...doneRun, weights: clamped } }))).toBe(NOTE);
+    expect(note(cubesView({ run: { ...doneRun, weights: inside } }))).toBeUndefined();
+    expect(note(cubesView({ run: doneRun }))).toBeUndefined();
+  });
+  it("Equipment compare: in the result", () => {
+    const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
+    const view = (weights_used?: typeof clamped) =>
+      strip(renderToString(<EquipmentView meta={meta} metaStatus={IDLE_STATUS} state={eqState} onState={noop} result={{ ...fx.equipment.result, weights_used }} status={IDLE_STATUS} />));
+    expect(note(view(clamped))).toBe(NOTE);
+    expect(note(view(inside))).toBeUndefined();
+    expect(note(view())).toBeUndefined();
+  });
+  it("Artifact potentials: above the table, only with gains shown", () => {
+    const art = fixtureFor("fp_mage").schema.artifacts as ArtifactSchema;
+    const none = { loading: false, unsupported: false, error: null, fieldErrors: [] };
+    const view = (over: Partial<Parameters<typeof ArtifactTableView>[0]>) =>
+      strip(renderToString(<ArtifactTableView art={art} state={undefined} onState={noop} tables={meta.artifact_potentials} result={fx.potentials.result} status={none} onOpenCompanion={noop} equipped={[]} {...over} />));
+    expect(note(view({ result: { ...fx.potentials.result, weights_used: clamped } }))).toBe(NOTE);
+    expect(note(view({ result: { ...fx.potentials.result, weights_used: inside } }))).toBeUndefined();
+    expect(note(view({}))).toBeUndefined();
+    expect(note(view({ gainsUnsupported: true, result: { ...fx.potentials.result, weights_used: clamped } }))).toBeUndefined();
+  });
+});
+
 describe("Equipment compare tab", () => {
   const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
   const view = (over: Partial<Parameters<typeof EquipmentView>[0]> = {}) =>

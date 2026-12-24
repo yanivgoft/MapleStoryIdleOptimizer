@@ -411,7 +411,8 @@ class PricingService:
         return cache_key("ctx", class_id, pool_mod.character_inputs(clean), pool_mod.normalize_mp(mp))
 
     def _derive_ctx(self, entry, clean, sens):
-        ctx = {"rates": cubes.sweep_rates(sens), "total_dps": sens["baseline_total"], "content_type": sens.get("content_type"), "normal_weight": sens.get("normal_weight")}
+        ctx = {"rates": cubes.sweep_rates(sens), "rates_long_term": cubes.sweep_rates(sens, long_term=True), "total_dps": sens["baseline_total"], "content_type": sens.get("content_type"),
+               "normal_weight": sens.get("normal_weight")}
         ctx.update(_crit_facts(entry, clean))
         return ctx
 
@@ -451,7 +452,7 @@ class PricingService:
             return False
         ctx, plan = verified
         ckey, pkey = self._ctx_key(entry.id, clean, mp), cache_key("plan", entry.id, pool_mod.character_inputs(clean))
-        if self.ctxs.get(ckey) is None and isinstance(ctx, dict) and isinstance(ctx.get("rates"), dict) and ctx.get("total_dps"):
+        if self.ctxs.get(ckey) is None and isinstance(ctx, dict) and isinstance(ctx.get("rates"), dict) and isinstance(ctx.get("rates_long_term"), dict) and ctx.get("total_dps"):
             self.ctxs.put(ckey, ctx)
             self.hints.put(ckey, hint)
         if self.plans.get(pkey) is None and isinstance(plan, dict) and "potion" in plan and isinstance(plan.get("hold"), list):
@@ -489,7 +490,7 @@ class PricingService:
     def _stub(self, ctx):
         """A ``sensitivity`` result carrying what the pricing reads of the stats part (the rates, the baseline DPS), built from a seeded context."""
         return {"baseline_total": ctx["total_dps"], "normal_weight": ctx.get("normal_weight"), "content_type": ctx.get("content_type"),
-                "stats": {"rows": [{"key": k, "dps_gain": v} for k, v in ctx["rates"].items()]}}
+                "stats": {"rows": [{"key": k, "dps_gain": v} for k, v in (ctx.get("rates_long_term") or ctx["rates"]).items()]}}       # (the cube pricing reads the LONG-TERM rates, ``cubes.sweep_rates``)
 
     def _seeded(self, entry, clean, mp):
         """The seeded context of this character when this instance has no flight of its own (a hint stood in for the stat rows), else None."""
@@ -561,7 +562,7 @@ class PricingService:
             if hit is None:
                 from engine import sensitivity
                 from engine.line_pricing import LineRunner
-                hit = LineRunner(sensitivity._Base(dict(self.with_plan(entry, clean)), class_module=entry.module))
+                hit = LineRunner(sensitivity._Base(dict(self.with_plan(entry, clean)), class_module=entry.module), long_term=True)       # (a long-term tab: the weight band, ``engine/common/weight_band.py``)
                 self.runners.put(key, hit)
         return hit
 
@@ -649,7 +650,7 @@ def run_cubes(service, entry, clean, gear, indices, cache=None, class_id=None):
     notes = sorted(model.notes)
     out = {}
     for i, row in zip(sorted(indices), rows):
-        out[i] = {"row": row, "baseline_total": pricing.baseline_dps, "backend": model.backend, "notes": notes}
+        out[i] = {"row": row, "baseline_total": pricing.baseline_dps, "backend": model.backend, "notes": notes, "weights_used": pricing.weights_used}
         if cache is not None:
             cache.put(cubes_row_key(class_id or entry.id, clean, gear, i), out[i])
     return out
@@ -661,8 +662,11 @@ def cubes_payload(class_id, entries):
     rows = [entries[i]["row"] for i in sorted(entries)]
     rows.sort(key=lambda r: (order.get(r["potential_type"], 2), r["smallest_n"] if r["smallest_n"] is not None else float("inf")))
     first = next(iter(entries.values()))
-    return {"class_id": class_id, "baseline_total": first["baseline_total"], "milestones": list(cubes.CUBE_MILESTONES), "csv_columns": list(cubes.CSV_COLUMNS),
-            "backend": first["backend"], "rows": rows, "notes": sorted({n for e in entries.values() for n in e["notes"]})}
+    out = {"class_id": class_id, "baseline_total": first["baseline_total"], "milestones": list(cubes.CUBE_MILESTONES), "csv_columns": list(cubes.CSV_COLUMNS),
+           "backend": first["backend"], "rows": rows, "notes": sorted({n for e in entries.values() for n in e["notes"]})}
+    if first.get("weights_used") is not None:                       # (additive: the boss / normal weights the pricing blended with - the long-term band)
+        out["weights_used"] = first["weights_used"]
+    return out
 
 
 def run_equipment(service, entry, clean, current, new):
@@ -699,8 +703,9 @@ def run_potentials(service, entry, clean, state):
         elif art and art not in state:
             state[art] = {"star": s.get("star"), "lines": []}
     from engine import sensitivity as _sens
-    rows = _sens.potential_rows(entry.module, dict(service.with_plan(entry, clean)), state, slots)           # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
-    return {"class_id": entry.id, "baseline_total": total, "rows": rows}
+    table = _sens.potential_answer(entry.module, dict(service.with_plan(entry, clean)), state, slots)       # exact: the lines are applied to the character's stats (2026-12-14), not priced by rate x points
+    used = table["weights_used"]
+    return {"class_id": entry.id, "baseline_total": table["baseline_total"] if used["clamped"] else total, "rows": table["rows"], "weights_used": used}      # (clamped: the gains and the baseline are the long-term band's)
 
 
 def _artifact_id(key):

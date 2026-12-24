@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL } from "../test/fixtures";
 import { asKind } from "../test/dpsVariants";
-import { branchTotal, dpsView, figureLabel, ofBranch, rowShare, shareHeader, weightedGainPct } from "./dpsView";
+import { branchTotal, dpsView, figureLabel, longTermNote, ofBranch, rowShare, shareHeader, weightedGainPct } from "./dpsView";
 
 const base = ALL[0].result;
 
@@ -69,5 +69,24 @@ describe("shares and gains", () => {
     expect(weightedGainPct(dpsView(asKind(base, "pack")), { boss_dps: 5, normal_dps: 1500 }, r)).toBeCloseTo(50, 9);
     expect(weightedGainPct(view, r, null)).toBeNull();
     expect(weightedGainPct(view, r, { boss_dps: 0, normal_dps: 10 })).toBeNull();
+  });
+});
+
+describe("the long-term weight band note (Cubes, Equipment compare, Artifact potentials)", () => {
+  const used = (derivedNormal: number, normal: number, clamped: boolean) => ({ boss: 1 - normal, normal, clamped, derived: { boss: 1 - derivedNormal, normal: derivedNormal }, band: [0.3, 0.7] as [number, number] });
+  it("says what the weights were limited to and what they were derived as, in the owner's words", () => {
+    expect(longTermNote(used(0.92, 0.7, true))).toBe("Boss / pack weights are limited to 30:70 for long-term gear decisions (derived: 8 / 92).");
+    expect(longTermNote(used(0.02, 0.3, true))).toBe("Boss / pack weights are limited to 30:70 for long-term gear decisions (derived: 98 / 2).");
+  });
+  it("is silent when nothing was limited: inside the band, a single-branch content, an older answer", () => {
+    expect(longTermNote(used(0.5, 0.5, false))).toBeNull();
+    expect(longTermNote(used(0, 0, false))).toBeNull();
+    expect(longTermNote(undefined)).toBeNull();
+    expect(longTermNote(null)).toBeNull();
+  });
+  it("follows the band the answer names, and never says 'Total DPS'", () => {
+    const w = { ...used(0.05, 0.2, true), band: [0.2, 0.8] as [number, number] };
+    expect(longTermNote(w)).toContain("limited to 20:80");
+    expect(longTermNote(used(0.9, 0.7, true))).not.toMatch(/total\s+dps/i);
   });
 });

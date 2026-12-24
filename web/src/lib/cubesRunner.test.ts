@@ -45,6 +45,22 @@ describe("CubesRunner", () => {
     expect(r.state.rows).toHaveLength(N);
     expect(r.state.rows.every((x) => x.ev_pct_by_cubes?.length === 1001 && x.ev_pct_by_cubes[86] === 0.86)).toBe(true);
   });
+  it("keeps the weights the pricing blended with (the long-term band) from the chunk answers, and the rows carried over keep theirs", async () => {
+    const used = { boss: 0.7, normal: 0.3, clamped: true, derived: { boss: 0.92, normal: 0.08 }, band: [0.3, 0.7] as [number, number] };
+    const fetcher: CubesFetcher = async (_c, _i, _g, only) => ({ class_id: "x", baseline_total: 1, milestones: [], csv_columns: [], backend: "python", rows: only.map(row), notes: [], weights_used: used });
+    const r = new CubesRunner(fetcher);
+    await r.run("fp_mage", {}, GEAR, ALL.slice(0, 2), "k");
+    expect(r.state.weights).toEqual(used);
+    await r.run("fp_mage", {}, GEAR, ALL.slice(2, 4), "k");                    // the same inputs + gear: the first two rows stay, "not recalculated"
+    expect(r.state.kept).toHaveLength(2);
+    expect(r.state.weights).toEqual(used);
+    const plain = new CubesRunner(okFetcher());                                 // an answer without them (older API / mock): none
+    await plain.run("fp_mage", {}, GEAR, ALL.slice(0, 2), "k");
+    expect(plain.state.weights ?? null).toBeNull();
+    await r.run("fp_mage", {}, GEAR, ALL.slice(0, 2), "other");                 // other inputs: nothing carried over, the new answer's weights
+    expect(r.state.kept).toHaveLength(0);
+    expect(r.state.weights).toEqual(used);
+  });
   it("a smaller selection is one request; zero rows is a finished empty run", async () => {
     const log: RowRef[][] = [];
     const r = new CubesRunner(okFetcher(log));
