@@ -10,7 +10,9 @@ and of the BASELINE SCHEDULE REPLAYED (``placement.replay_pinned``: every cast a
 
 * the pinned replay IS the baseline at unchanged inputs, bit for bit, in every class and content of the matrix (the property the lower bound stands on);
 * the matrix - fp_mage, hero, bishop, bowmaster, night_lord x Breakthrough 32-2 / 40-2, World Boss, Chapter Boss, Weapon Dungeon, Total MP entered, Blaze Wizard Lv10 - never reads below 100 for Skill
-  Cooldown Decrease, Buff Duration, Max MP (flat and %) and Skill Level, and each never-worse row equals the best of its candidates computed by hand;
+  Cooldown Decrease, Buff Duration, Max MP (flat and %) and Skill Level, and each never-worse row (Skill Cooldown Decrease excepted: since 2026-12-24 its row is the chains a shorter cooldown allows,
+  ``_Base.cooldown_block``, ``test_cooldown_chains.py``; ``never_worse_block`` still serves it for a total at or below the baseline's and for content without a cast timeline) equals the best of its
+  candidates computed by hand;
 * Companion Summoning Time: the same candidates, but the companion model's own window arithmetic (the mean status multiplier over the window dilutes between two whole casts) makes the raw value
   zig-zag by tenths of a percent, which no schedule of the player can undo: the cells it shows in are listed in ``COMPANION_WINDOW_DIPS``;
 * the selection itself (stubbed candidates): the better WEIGHTED ratio wins whatever the dollar totals say, ties keep the probe, a total below the baseline's keeps the probe;
@@ -77,7 +79,7 @@ def cell(args):
         out["identity"][extras] = (t == base.total, b == base.boss_only, n == base.normal_only)
     entries = _entries(base)
     out["rows"] = {key: S.stat_row(base, key, *entries[key])["pct_gain"] for key in (CDR, BDI, SUMMON, MP_PCT, MP_FLAT, LEVEL)}
-    out["by_hand"] = {key: _by_hand(base, key) for key in S.NEVER_WORSE_KEYS}
+    out["by_hand"] = {key: _by_hand(base, key) for key in S.NEVER_WORSE_KEYS if key != CDR}          # (the Skill Cooldown Decrease row is the chains of ``cooldown_block``: tests/golden/test_cooldown_chains.py)
     return out
 
 
@@ -137,7 +139,8 @@ class Rows(unittest.TestCase):
     def test_a_never_worse_row_is_the_best_of_its_candidates(self):
         for key, r in matrix().items():
             for stat in S.NEVER_WORSE_KEYS:
-                self.assertAlmostEqual(r["rows"][stat], r["by_hand"][stat], delta=1e-9, msg=(key, stat))
+                if stat != CDR:                      # (Skill Cooldown Decrease: the chains the shorter cooldown allows, ``_Base.cooldown_block``; its parts are checked in test_cooldown_chains.py)
+                    self.assertAlmostEqual(r["rows"][stat], r["by_hand"][stat], delta=1e-9, msg=(key, stat))
 
     def _stub(self, w_cell=("bowmaster", "Breakthrough", "32-2")):
         m, d = _inputs(*w_cell)

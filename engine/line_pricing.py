@@ -139,6 +139,12 @@ class LineRunner:
         return sm
 
     def _knot_run(self, key, x, spec):
+        if key == "skill_cooldown_decrease" and float(x) > self.typed(key) + 1e-9:
+            # MORE cooldown decrease than the character has: the chains the shorter cooldown allows, read off the baseline plan (``_Base.cooldown_block``, engine/common/cooldown_chains.py) - never below the
+            # baseline, no placement search per knot; a knot BELOW the typed total (a worn line removed) is still a plain model run (the plan's casts may no longer be reachable)
+            self.evaluations += 1
+            overrides, sens = self._apply([(key, float(x))])
+            return self.base.cooldown_block(key, float(x), sens)
         return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None)
 
     def _anchor(self):
