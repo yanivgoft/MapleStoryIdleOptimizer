@@ -60,11 +60,29 @@ and the natural rotation with their post-hold potion choices. The quickest
 projected full clear wins. If no plan clears, preserve the objective the
 weighted winner already met. Among boss kills, prefer more normal kills,
 then fewer escapes and greater normal HP removal. Among plans that kill
-every normal, prefer greater boss HP removal. Otherwise retain the weighted
-winner. Ties preserve the earlier candidate. This is a bounded comparison using
-expected damage. A clear is not a probability or a guarantee. Candidate
-generation, the boss and normal-monster DPS and Stat Values still use the phase weight. The
-+1 comparison holds the selected rotation fixed.
+every normal, prefer greater boss HP removal. When neither goal is met, rank
+the plans by the need-weighted goal progress `sum w_k min(1.2, p_k)` (below;
+all plans equally far: the former order by kills, escapes and HP removed).
+Otherwise retain the weighted winner. Ties preserve the earlier candidate.
+This is a bounded comparison using expected damage. A clear is not a
+probability or a guarantee. Candidate generation, the boss and
+normal-monster DPS and Stat Values use the boss / normal weights of the
+character: derived from the goal progress of its baseline (below), one pair
+per character. The +1 comparison holds the selected rotation fixed.
+
+### Goal progress and the weights
+
+The two goals are clearing the pack (every normal dies before it reaches the
+wall) and killing the boss. The progress of a goal is the share of the
+baseline's own damage the replay needs to just reach it: `1 / m*`, where `m*`
+is the smallest multiplier of that branch's damage (`simulate(scale=...)`,
+applied where damage reaches a normal monster or the boss) at which the goal
+is reached, found by bisection. It is a damage ratio, so it can exceed 100 %;
+each goal is extended by 20 %, progress beyond 120 % counts nothing, and the
+normal-monster weight is `(1.2 - p_n)+ / ((1.2 - p_n)+ + (1.2 - p_b)+)`, kept
+within 2 % .. 98 % (both goals beyond 120 %: equal). The baseline is the plain
+rotation of the character, built once (`engine/common/goals.py`); stages
+without replay data and Average mode use equal weights.
 
 The engine retains unmapped projectile times, persistent field estimates,
 boss-phase passive expectations and scheduled end. It does not recast after
