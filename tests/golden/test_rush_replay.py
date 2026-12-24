@@ -254,6 +254,42 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(fastest_clear(list(times), evaluate), "held")
         self.assertEqual(fastest_clear(["weighted", "plain"], lambda p: None), "weighted")
 
+    def test_clears_within_the_tie_margin_are_decided_by_the_weighted_objective(self):
+        """Owner 2026-12-24 (250 ms): clears within CLEAR_TIE_MS of the earliest one are tied and the weighted objective decides; a clearly faster clear still wins."""
+        from engine.common.rush_replay import fastest_clear, CLEAR_TIE_MS
+        self.assertEqual(CLEAR_TIE_MS, 250)
+        evaluated = []
+        def case(ms, objective=None, cleared=True):
+            out = dict(cleared=cleared, clear_ms=ms if cleared else None, boss_death_ms=None)
+            if objective is not None:
+                out["objective"] = lambda: evaluated.append(objective) or objective
+            return out
+        # the owner's 32-2 numbers: both plans clear, the replay's plan 6 ms earlier but 2.7 % lower by the weighted objective: the weighted winner is kept, in either list order
+        plans = {"weighted": case(19476, 1.1773), "replay": case(19470, 1.1453)}
+        self.assertEqual(fastest_clear(["weighted", "replay"], plans.__getitem__), "weighted")
+        self.assertEqual(fastest_clear(["replay", "weighted"], plans.__getitem__), "weighted")
+        # a clearly faster clear (more than 250 ms) still wins, whatever the objective says
+        plans = {"slow": case(19800, 1.30), "fast": case(19470, 1.10)}
+        self.assertEqual(fastest_clear(["slow", "fast"], plans.__getitem__), "fast")
+        # exactly at the margin is a tie, one millisecond past it is not
+        plans = {"a": case(19470, 1.10), "b": case(19470 + CLEAR_TIE_MS, 1.30)}
+        self.assertEqual(fastest_clear(["a", "b"], plans.__getitem__), "b")
+        plans = {"a": case(19470, 1.10), "b": case(19470 + CLEAR_TIE_MS + 1, 1.30)}
+        self.assertEqual(fastest_clear(["a", "b"], plans.__getitem__), "a")
+        # three plans in the tie: the highest objective; an equal objective keeps the earlier candidate; a plan that does not clear never joins
+        plans = {"p": case(20000, 1.20), "q": case(20100, 1.25), "r": case(20200, 1.25), "no": case(None, 9.0, cleared=False)}
+        self.assertEqual(fastest_clear(["p", "q", "r", "no"], plans.__getitem__), "q")
+        self.assertEqual(fastest_clear(["no", "r", "q", "p"], plans.__getitem__), "r")
+        # the objective is only evaluated for the tied plans (lazy) and the answer is deterministic
+        evaluated.clear()
+        plans = {"x": case(19000, 1.0), "y": case(19100, 1.1), "z": case(25000, 5.0)}
+        first = fastest_clear(["x", "y", "z"], plans.__getitem__)
+        self.assertEqual((first, sorted(evaluated)), ("y", [1.0, 1.1]))
+        self.assertEqual(fastest_clear(["x", "y", "z"], plans.__getitem__), first)
+        # results without an objective keep the plain earliest clear
+        plans = {"slow": dict(cleared=True, clear_ms=19470 + 100), "fast": dict(cleared=True, clear_ms=19470)}
+        self.assertEqual(fastest_clear(["slow", "fast"], plans.__getitem__), "fast")
+
     def test_improve_remaining_objective(self):
         from engine.common.rush_replay import fastest_clear
         def outcome(boss, normals):

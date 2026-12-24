@@ -57,7 +57,9 @@ falls before 20 s, the first table also includes normal splash from those hits.
 
 The production planner compares the polished candidate, its finalists
 and the natural rotation with their post-hold potion choices. The quickest
-projected full clear wins. If no plan clears, preserve the objective the
+projected full clear wins; clears within 250 ms of the earliest one (`CLEAR_TIE_MS`,
+owner 2026-12-24) are tied and the weighted objective decides among them
+(a few milliseconds are noise in an expected-damage replay). If no plan clears, preserve the objective the
 weighted winner already met. Among boss kills, prefer more normal kills,
 then fewer escapes and greater normal HP removal. Among plans that kill
 every normal, prefer greater boss HP removal. When neither goal is met, rank

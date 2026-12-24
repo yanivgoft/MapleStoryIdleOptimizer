@@ -370,15 +370,26 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
 
 
+CLEAR_TIE_MS = 250     # owner decision 2026-12-24: plans that clear within this many ms of the earliest clear are tied and the weighted objective decides.  One basic attack lasts about 0.6 s, so the margin is a choice
+
+
 def fastest_clear(plans, evaluate, weight=None):
     """Prefer fast clears. If only one objective is met, improve the other.  ``weight`` = the character's normal-monster goal weight (``goals.py``): when NO plan clears and neither goal is met, the plans are
     ranked by the need-weighted goal progress ``sum_k w_k min(1.2, p_k)`` (owner 2026-12-23; the progresses come from the lazy ``r["progress"]()`` of ``evaluate``'s results) instead of the fixed-order
     tuple; ``None`` (or results without progress) keeps the tuple."""
     winner = plans[0]
     results = [(plan, evaluate(plan)) for plan in dict.fromkeys(plans)]
-    clears = [(plan, r["clear_ms"]) for plan, r in results if r and r["cleared"]]
+    clears = [(plan, r) for plan, r in results if r and r["cleared"]]
     if clears:
-        return min(clears, key=lambda pair: pair[1])[0]
+        # Clears within CLEAR_TIE_MS of the earliest one are a TIE (owner 2026-12-24: a few milliseconds are noise in an expected-damage replay, "a clear is not a probability"); the weighted
+        # objective decides among them (the lazy ``r["objective"]()`` of ``evaluate``'s results; the earlier candidate keeps an equal objective).  A clearly faster clear still wins; results without
+        # an objective keep the plain earliest clear.
+        earliest = min(r["clear_ms"] for _, r in clears)
+        tied = [(plan, r) for plan, r in clears if r["clear_ms"] <= earliest + CLEAR_TIE_MS]
+        if len(tied) > 1 and all(callable(r.get("objective")) for _, r in tied):
+            scores = [r["objective"]() for _, r in tied]
+            return tied[max(range(len(tied)), key=lambda i: (scores[i], -i))][0]
+        return min(tied, key=lambda pair: pair[1]["clear_ms"])[0]
     first = results[0][1]
     if not first:
         return winner
@@ -458,7 +469,18 @@ def choose_clear(build, inputs, plans):
     from .potion import choose_after_hold
 
     from .goals import RANK_P_MIN, RANK_TOL, coerce, progress
+    from .placement import objective
     goal = coerce(inputs.get("_goal"))
+    plain = []
+
+    def reference():
+        """Branch totals of the plain rotation at the caller's inputs: the one reference every plan is scored against (``placement.objective``)."""
+        if not plain:
+            from .placement import branch_totals
+            params = dict(inputs, timeline_hold=(), _no_sweet_spot=True)
+            params.pop("_probe", None)
+            plain.append(branch_totals(build(params)))
+        return plain[0]
 
     def evaluate(plan):
         params = dict(inputs, timeline_hold=plan, _no_sweet_spot=True)
@@ -468,8 +490,10 @@ def choose_clear(build, inputs, plans):
         model = build(params)
         if hasattr(model, "pack_samples"):
             out = report(model, outcome_only=True)
-            if out is not None and goal is not None:
-                out["progress"] = lambda: progress(model, RANK_TOL, RANK_P_MIN)       # (lazy: only a field of plans that clear nothing is ranked by it)
+            if out is not None:
+                out["objective"] = lambda: objective(model, reference())               # (lazy: only the plans that clear within CLEAR_TIE_MS of each other are scored by it)
+                if goal is not None:
+                    out["progress"] = lambda: progress(model, RANK_TOL, RANK_P_MIN)       # (lazy: only a field of plans that clear nothing is ranked by it)
             return out
 
     return fastest_clear(plans, evaluate, None if goal is None else goal.weight)
