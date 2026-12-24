@@ -19,7 +19,7 @@ from .timeline import timeline_on, potion_candidates
 
 _CACHE = {}
 _CACHE_SIZE = 256
-CHOICE_IGNORES = frozenset(("timeline_potion", "_timeline_only", "_no_sweet_spot"))        # inputs the choice does not read (the memo key leaves them out)
+CHOICE_IGNORES = frozenset(("timeline_potion", "_timeline_only", "_no_sweet_spot", "_plan_hint"))        # inputs the choice does not read (the memo key leaves them out)
 BUILDS = 0                      # full model builds made by the choice (tests: cache reuse)
 ESTIMATES = 0                   # cheap ranking builds (``_short_list``)
 

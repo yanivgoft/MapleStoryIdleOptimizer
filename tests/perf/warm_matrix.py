@@ -27,7 +27,8 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "tests" / "golden"))
 
 OWNER_FILES = {"Breakthrough": "breakthrough_40_2", "Chapter Boss": "chapter_boss", "World Boss": "world_boss"}
-DEFAULT_CHANGES = ("boss_damage:1.05", "boss_damage:1.10", "boss_damage:1.25", "attack_speed:1.10", "final_damage:1.10")
+DEFAULT_CHANGES = ("boss_damage:1.05", "boss_damage:1.10", "boss_damage:1.25", "final_damage:1.10", "attack_speed:1.10", "attack_speed:1.25", "skill_cooldown_decrease:+2",
+                   "buff_duration_increase_pct:+10", "skill_lvl_4th:+20", "skill_lvl_all:+10", "companion_summon_time_increase_pct:+10")
 
 
 def base_inputs(cls, content):
@@ -76,8 +77,17 @@ def main():
     ap.add_argument("--contents", nargs="+", default=["Chapter Boss"])
     ap.add_argument("--changes", nargs="+", default=list(DEFAULT_CHANGES))
     ap.add_argument("--out")
+    ap.add_argument("--ungated", action="store_true", help="also run the warm start with the macro gate of the repair OFF (what the gate costs)")
+    ap.add_argument("--buff-coverage", choices=("exact", "off"), help="engine/common/macro.py BUFF_COVERAGE for this run (default: the engine's)")
+    ap.add_argument("--fit", type=float, help="engine/common/warm.py FIT for this run (default: the engine's)")
     a = ap.parse_args()
-    from engine.common import warm
+    from engine import plan_hint
+    from engine.common import macro, warm
+    if a.buff_coverage:
+        macro.BUFF_COVERAGE = a.buff_coverage
+    if a.fit is not None:
+        warm.FIT = a.fit
+    print(f"macro.BUFF_COVERAGE={macro.BUFF_COVERAGE} warm.FIT={warm.FIT} MAX_CHANGE={warm.MAX_CHANGE}", flush=True)
     rows = []
     for cls in a.classes:
         for content in a.contents:
@@ -89,35 +99,52 @@ def main():
             saved = dict(warm._PLANS)
             print(f"[{cls} / {content}] base {t_base:.1f} s CPU, {b_base} builds; remembered {len(saved)} plan(s)", flush=True)
             for change in a.changes:
-                stat, factor = change.split(":")
+                stat, amount = change.split(":")
                 if stat not in base or not isinstance(base[stat], (int, float)):
                     continue
-                changed = dict(base, **{stat: base[stat] * float(factor)})
+                # "stat:1.10" multiplies, "stat:+3" adds (a stat that is 0 at the base: cooldown decrease)
+                changed = dict(base, **{stat: base[stat] + float(amount[1:]) if amount.startswith("+") else base[stat] * float(amount)})
                 warm.ENABLED = True
                 warm._PLANS.clear()
                 warm._PLANS.update(saved)
                 hits0 = warm.STATS["hits"]
+                warm.LAST.clear()
                 out_warm, t_warm, b_warm = timed(module.compute, changed)
+                decision = dict(warm.LAST)
                 used = warm.STATS["hits"] > hits0
+                state_warm = plan_hint.state_of(module, changed)           # (a memo hit: the plan this compute played) its macro signature, to compare with the full search's
                 from engine.common import placement
                 fell_back = placement.STATS.get("warm_fallback", 0)
                 forced = None
                 if fell_back:
                     # the fit rule sent this case back to the full search: what would the warm plan have cost in accuracy had it been kept (both rules off)?  (accuracy only: the caches are warm by now)
-                    keep_fit, keep_timing = warm.FIT, warm.TIMING_RULE
+                    keep_fit, keep_macro = warm.FIT, warm.MACRO_RULE
                     clear_memos()
                     warm._PLANS.clear()
                     warm._PLANS.update(saved)
-                    warm.ENABLED, warm.FIT, warm.TIMING_RULE = True, 0.0, False
+                    warm.ENABLED, warm.FIT, warm.MACRO_RULE = True, 0.0, False
                     forced, t_forced, b_forced = timed(module.compute, changed)
-                    warm.FIT, warm.TIMING_RULE = keep_fit, keep_timing
+                    warm.FIT, warm.MACRO_RULE = keep_fit, keep_macro
                 warm.ENABLED = False
                 clear_memos()
                 out_full, t_full, b_full = timed(module.compute, changed)
+                state_full = plan_hint.state_of(module, changed)
+                missed = macro.diff(state_warm["macro"], state_full["macro"]) if state_warm and state_full else None
                 row = dict(cls=cls, content=content, change=change, warm_cpu=t_warm, full_cpu=t_full, warm_builds=b_warm, full_builds=b_full, warm_used=used,
                            growth_pct=weighted_growth(out_warm, out_full), boss_pct=100 * (out_warm["boss_dps"] / out_full["boss_dps"] - 1) if out_full["boss_dps"] else 0.0,
                            normal_pct=100 * (out_warm["normal_dps"] / out_full["normal_dps"] - 1) if out_full["normal_dps"] else 0.0,
-                           fallback_total=fell_back)
+                           fallback_total=fell_back, decision={k: v for k, v in decision.items()},
+                           macro_missed=None if missed is None else len(missed), macro_missed_diff=None if missed is None else missed[:4],
+                           macro_casts=None if not state_full else len(state_full["macro"]))
+                if a.ungated:
+                    warm._PLANS.clear()
+                    warm._PLANS.update(saved)
+                    clear_memos()
+                    warm.ENABLED, warm.GATE = True, False
+                    ungated, t_ung, _b = timed(module.compute, changed)
+                    warm.GATE = True
+                    warm.ENABLED = False
+                    row.update(ungated_growth_pct=weighted_growth(ungated, out_full), ungated_cpu=t_ung)
                 if forced is not None:
                     row.update(forced_growth_pct=weighted_growth(forced, out_full), forced_cpu=t_forced, forced_builds=b_forced)
                 g0, g1 = out_base.get("goals"), out_full.get("goals")

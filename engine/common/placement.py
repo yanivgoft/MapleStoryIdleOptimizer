@@ -167,7 +167,7 @@ WARM_REPAIR_BUILDS = 12   # the warm start (engine/common/warm.py, PROTOTYPE, of
 WARM_ANCHOR_BUILDS = 12   # ... and of the anchoring sweep after them
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -186,15 +186,22 @@ def choose_hold(build, inputs):
         if len(_CACHE) >= _CACHE_SIZE:
             _CACHE.pop(next(iter(_CACHE)))
         final = None
-        if warm.ENABLED and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music"):
-            neighbour = warm.lookup(build, inputs)
+        usable = VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music")
+        hint = inputs.get("_plan_hint")
+        if usable and (hint is not None or warm.ENABLED):
+            # the neighbour's plan: from a plan state the REQUEST carries (a verified signed hint: the result is a pure function of the inputs and the hint), else from the in-process store (a measurement switch)
+            neighbour = warm.neighbour_of(hint, inputs) if hint is not None else warm.lookup(build, inputs)
             if neighbour is not None:
-                final = _warm(build, inputs, neighbour)
-                STATS["warm" if final is not None else "warm_fallback"] += 1
+                if neighbour["exact"] and hint is not None:
+                    final = neighbour["plan"]                 # the hint is a state of exactly this character: its plan IS the plan the displayed compute played (Stat values / cubes / equipment price it)
+                    STATS["hint_pinned"] += 1
+                else:
+                    final = _warm(build, inputs, neighbour)
+                    STATS["warm" if final is not None else "warm_fallback"] += 1
         if final is None:
             final = _full_search(build, inputs)
         _CACHE[key] = final
-        if warm.ENABLED and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music"):
+        if usable and warm.ENABLED and hint is None:
             _remember(build, inputs, final)
     return _CACHE[key]
 
@@ -213,67 +220,84 @@ def _full_search(build, inputs):
     return final
 
 
-def _remember(build, inputs, plan):
-    """Keep the plan of a finished search for the warm start of its neighbours (``warm.remember``): the potion chosen for it and its objective gain over the plain rotation (two builds, memoised potion)."""
+def plan_state(build, inputs, plan):
+    """The STATE of ``plan``, found for ``inputs`` (the dict ``choose_hold`` saw): what a signed plan hint carries and the in-process store keeps (``warm.make_state``) - the plan, the potion chosen for it, its objective gain
+    over the plain rotation and its macro signature (two builds, the potion search is memoised).  None for a content without placement, an empty plan or a model without a probe."""
     if not plan or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
-        return
-    from . import potion
+        return None
+    from . import macro, potion
     chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=plan))
     STATS["builds"] += 2
     plain = build(dict(inputs, timeline_hold=(), _probe=True))
     base = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
     if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
-        return
-    warm.remember(build, inputs, plan, chosen, objective(base, branch_totals(plain)), _casts_of(base.content.timeline))
+        return None
+    gain = objective(base, branch_totals(plain))
+    return warm.make_state(inputs, plan, chosen, gain, macro.signature(base)) if gain > 0 else None
 
 
-def _casts_of(timeline):
-    """The cast schedule of a timeline: ``((skill, start ms), ...)`` - what a plan DOES at a character; two characters whose schedules are equal differ only in damage."""
-    return tuple((c.skill, c.start) for c in timeline.casts)
-
-
-def _schedule_under(build, inputs, plan, chosen):
-    """The cast schedule ``plan`` makes at ``inputs`` with potion ``chosen`` (a light build of the bare timeline: milliseconds), None without a timeline."""
-    from . import potion
-    timeline = potion._build(build, dict(inputs, timeline_hold=plan), threshold=chosen, light=True)
-    return None if timeline is None else _casts_of(timeline)
+def _remember(build, inputs, plan):
+    """Keep the plan of a finished search in the in-process store (the measurement switch ``warm.ENABLED``)."""
+    warm.remember(build, inputs, plan_state(build, inputs, plan))
 
 
 def _warm(build, inputs, neighbour):
-    """The WARM START (PROTOTYPE, ``warm.ENABLED``; KNOWN_GAPS / docs/performance_2026-12-24.md): the plan of the neighbour character (the same character but for a few numbers) is used only when it still MAKES THE SAME CASTS
-    here (``_schedule_under``: a change that moves the timing - attack speed, cooldowns, buff durations, skill levels, MP - is another problem, None: the caller runs the full search), is judged by the full model at THIS
-    character (one build at the potion chosen for it), kept only when its objective gain over the plain rotation still reaches ``warm.FIT`` of the gain it had (else None), repaired by the
-    pipeline's local moves (``WARM_REPAIR_BUILDS``) and the anchoring sweep (``WARM_ANCHOR_BUILDS``), both of which only accept improvements, and - Breakthrough from chapter 20 - put through the clear rule with the
-    neighbour's plan as the other candidate.  The old plan is never replaced by anything the objective scores lower."""
+    """The WARM START (``engine/common/warm.py``; KNOWN_GAPS "Performance 2026-12-24"): the plan of the neighbour character (the same structure, the numbers a little apart) is used only when it keeps its MACRO structure
+    here (``engine/common/macro.py``: every non-basic cast in the same window - KO / stun / buff / Hexagon / Charm / boss on the field / a coarse time-left bucket - and the same casts of every skill; slack inside a window
+    is ignored; else None: the caller runs the full search), is judged by the full model at THIS character (one build at the potion chosen for it), kept only when its objective gain over the plain rotation still reaches
+    ``warm.FIT`` of the gain it had (else None), repaired by the pipeline's local moves (``WARM_REPAIR_BUILDS``) and the anchoring sweep (``WARM_ANCHOR_BUILDS``) - both accept improvements only, and a move that changes
+    the macro signature is refused (``macro.Gate``: the repair only adjusts timing inside the windows) - and, Breakthrough from chapter 20, put through the clear rule with the neighbour's plan as the other candidate.
+    The old plan is never replaced by anything the objective scores lower."""
     if inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
         return None
-    from . import anchors, pipeline, potion
-    previous = tuple(tuple(e) if e and e[0] != ORDER else (ORDER, tuple(e[1])) for e in neighbour["plan"])
-    if warm.TIMING_RULE and _schedule_under(build, inputs, previous, neighbour["potion"]) != neighbour["schedule"]:
-        return None                       # the change moves the cast TIMING (attack speed, cooldowns, durations, MP ...): the floors of the old plan no longer mean the same casts - the full search decides
+    from . import anchors, macro, pipeline, potion
+    previous = neighbour["plan"]
+    # the macro test first, at the potion the plan was found with: one build decides whether the rest is worth doing
+    STATS["builds"] += 1
+    first = build(dict(inputs, timeline_hold=previous, timeline_potion=neighbour["potion"], _probe=True))
+    if first.content.timeline is None or not getattr(first, "probe", None):
+        return None
+    signature = macro.signature(first)
+    warm.LAST.clear()
+    if warm.MACRO_RULE and not macro.same(signature, neighbour["macro"]):
+        warm.LAST.update(macro_ok=False, macro_diff=macro.diff(signature, neighbour["macro"])[:4])
+        return None
+    warm.LAST.update(macro_ok=True)
     chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=previous))
     memo = {}
+    if chosen == neighbour["potion"]:
+        memo[previous] = first
 
     def run(plan):
         if plan not in memo:
             STATS["builds"] += 1
             memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
         return memo[plan]
+    base = run(previous)
+    if base is not first:
+        signature = macro.signature(base)
+        if warm.MACRO_RULE and not macro.same(signature, neighbour["macro"]):
+            return None
+    if base.content.timeline is None or not getattr(base, "probe", None):
+        return None
     STATS["builds"] += 1
     plain = build(dict(inputs, timeline_hold=(), _probe=True))
-    base = run(previous)
-    if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
+    if plain.content.timeline is None or not getattr(plain, "probe", None):
         return None
     ref = branch_totals(plain)
     best = objective(base, ref)
+    warm.LAST.update(fit_ratio=best / neighbour["gain"])
     if best < neighbour["gain"] * warm.FIT:
         return None
+    gate = macro.Gate(run, signature) if (warm.MACRO_RULE and warm.GATE) else None
+    judge = gate or run
     entries = previous
     if WARM_REPAIR_BUILDS:
-        entries, base, best = pipeline.polish(run, ref, entries, base, best, None, builds=WARM_REPAIR_BUILDS)
+        entries, base, best = pipeline.polish(judge, ref, entries, base, best, None, builds=WARM_REPAIR_BUILDS)
     if WARM_ANCHOR_BUILDS:
-        entries, base, best = anchors.sweep(run, ref, tuple(entries), base, best, None, builds=WARM_ANCHOR_BUILDS)
+        entries, base, best = anchors.sweep(judge, ref, tuple(entries), base, best, None, builds=WARM_ANCHOR_BUILDS)
     final = tuple(entries)
+    warm.LAST.update(rejected=gate.rejected if gate else 0, moved=final != previous)
     if (CLEAR_RULE and inputs.get("content_type") == "Breakthrough" and final != previous and not inputs.get("_sens") and not inputs.get("_probe")):
         from .rush_replay import choose_clear
         final = choose_clear(build, inputs, list(dict.fromkeys([final, previous])))
