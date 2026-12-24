@@ -1,5 +1,6 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
+import os
 from ..data import companion_rules as ally, timeline_rules as player
 from ..data.dashes import DASHES
 import math
@@ -87,10 +88,38 @@ def queued_time(remaining, at, speed, boundaries=()):
     return at + ceil(remaining / (1 + speed(at) / 100) - 1e-9)
 
 
+PIN_SLACK = 0.0               # share of a basic attack's length that a basic may run past a PINNED cast (``Pin`` / ``Strict`` floors) instead of idling for it: 0 = never (the plan search and every plan evaluation); the Sensitivity probes of a carried plan use ``sensitivity.PROBE_PIN_SLACK`` through the block-only input ``timeline_pin_slack``
+MP_DEFER = os.environ.get("MSI_MP_DEFER", "0") == "1"     # the MP-aware deferral rule of ``rotate`` (below): OFF in production (KNOWN_GAPS "MP-aware rotation": it never raised the objective, it lowered it in 4 of 30 owner-profile and 4 of 32 mage cases); env MSI_MP_DEFER=1 / the flag switch it on (tests, measurements)
+
+
+def mp_defer_horizon(row, amp):
+    """Longest wait (ms) for the next MP potion that a cooldown attack skill ``row`` accepts to keep Element Amplification's Final Damage, or 0 (the rule does not apply): casting it now, below the
+    line, loses ``fd / (100 + fd)`` of the cast (``amp[2]`` = the Final Damage %), waiting ``w`` costs ``w / cooldown`` of a cast (the cast chain of the skill slips by ``w``), so waiting pays while
+    ``w < cooldown x fd / (100 + fd)``.  Only attacking cooldown skills: the basic attack fills the gap (it is cheap, a skill is not), buffs do no damage of their own."""
+    if len(amp) < 3 or not amp[2] or not row["cd"] or row.get("basic", False) or not row.get("attack"):
+        return 0
+    return row["cd"] * amp[2] / (100 + amp[2])
+
+
+def filler_ok(actions, mp, wait, speed, windows, time, capacity, eater):
+    """Can the pool ``mp`` pay the basic attacks that fill ``wait`` ms until the potion?  An empty pool leaves the caster idle (a skill is cheaper than the basic attack), so a skill is only held back
+    while the basic attacks can be paid: the last one that starts before the potion needs ``(n - 1)`` times the net cost of a basic attack (its MP minus MP Eater's expected recovery) plus its own cost."""
+    basic = next((r for r in reversed(actions) if r.get("basic", not r["cd"])), None)
+    if basic is None or not basic.get("cost"):
+        return True
+    length = max(1, int(basic["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5))
+    n = max(1, -(-wait // length))                              # basic attacks that start before the potion
+    net = max(0, basic["cost"] - (eater * capacity if eater else 0))
+    return mp >= (n - 1) * net + basic["cost"]
+
+
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=()):
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
-    ``amp`` = (MP %, cost increase %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification);
+    ``amp`` = (MP %, cost increase %, Final Damage %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification) and, with the Final Damage given, an attack
+    only gets it if the pool is still at / above the share when its first hit lands (after its cost).  MP-AWARE RULE (``MP_DEFER``, 2026-12-24, owner: 'a good plan makes only BASIC attacks lose the buff'):
+    with a potion, a cooldown attack skill that would land below the line is HELD while the next potion is due within ``mp_defer_horizon`` - the basic attacks (cheap) fill the gap, the skill is cast
+    right after the potion at a full pool;
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
     ``agile`` = (MP %, Attack Speed %): while the current MP is at / above that share the cast speed gets the bonus (MP Eater's mastery; always with unlimited MP)."""
     time = start
@@ -110,6 +139,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         windows[("support", index)] = span
     if initial_speed:
         windows["ally"] = initial_speed
+    defer_rule = bool(MP_DEFER and amp and capacity and potion)
+    pin_slack = PIN_SLACK if pin_slack is None else pin_slack
     pulse = bishop[0] + 2000 if bishop else end + 1
     if bishop and pulse >= bishop[1]:
         pulse = end + 1
@@ -170,7 +201,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                     if isinstance(floors[done], Pin):
                         deferred = at if deferred is None else min(deferred, at)       # a pinned cast (``Pin``): only a BASIC attack that would run PAST it waits (one that ends exactly at it fits), a lower-priority skill that is ready now still casts
                         continue
-                    if at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0):
+                    if at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0) * (1 - pin_slack):
                         time = wake              # a replayed cast time: wait for it instead of starting a basic attack that would run past it
                         break
                 continue
@@ -186,11 +217,22 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
                 continue
+            if defer_rule and cost and not (holds.get(group) and made.get(group, 0) < len(holds[group]) and holds[group][made.get(group, 0)]):          # (a PLANNED cast - a hold floor - is the plan's own decision: the search judged its Element Amplification)
+                horizon = mp_defer_horizon(row, amp)
+                if horizon:
+                    after = min(capacity, mp - cost + (eater * capacity if eater else 0))          # the pool when its first hit lands (the cost is paid at the start, MP Eater's expected recovery with it)
+                    if 100 * after < amp[0] * capacity:
+                        # the next potion: drunk at the next poll ``check`` (the cooldown is over) once the pool is at / below the trigger, a poll later when it is not yet
+                        restore = check if 100 * mp <= capacity * threshold else check + 1000
+                        first = row["events"][0] if row["events"] else row["duration"]
+                        if restore - time <= horizon and restore + first < end and filler_ok(actions, mp, restore - time, speed, windows, time, capacity, eater):
+                            wake = min(wake, restore)
+                            continue
             if deferred is not None and not row["cd"]:
                 # a pinned cast (``Pin``) is due within the length of this basic attack: wait for it if the basic would run PAST it (one that ends exactly at it fits); the length is the one the cast below computes
                 after = min(capacity, mp - cost + (eater * capacity if eater and row.get("attack") else 0)) if capacity else 0
                 pace = 100 * (actions_per_second(speed, agile[1]) - 1) if agile and (not capacity or 100 * after >= agile[0] * capacity) else speed
-                if deferred - time < max(1, int(row["duration"] / (1 + speed_at(pace, windows.values(), time) / 100) + .5)):
+                if deferred - time < max(1, int(row["duration"] / (1 + speed_at(pace, windows.values(), time) / 100) + .5)) * (1 - pin_slack):
                     time = wake
                     break
             if capacity:
@@ -287,7 +329,7 @@ def potion_candidates(job):
     return tuple(range(potion_floor(job), 101, 10))
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None, bishop=None, boosts=None, haste=()):
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None):
     """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
     steps.  ``threshold`` (MP %) given = exactly that first-use threshold (the engine's DPS-driven choice, ``engine/common/potion.py``, hands it down as the hidden input
     ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
@@ -299,7 +341,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         if boosts is not None:
             boosts.clear()
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
-                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste)
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack)
         fd = 1 + amp[2] / 100 if amp else 1.0
         # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
         return sum((base_costs[c.skill] * fd) if c.amped else c.cost for c in casts), casts, uses, balances
@@ -464,7 +506,7 @@ class Timeline:
         for threshold in potion_candidates(self.job):
             boosts = []
             casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
-                                                       self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile, threshold=threshold, boosts=boosts)
+                                                       self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile, threshold=threshold, boosts=boosts, pin_slack=self.pin_slack)
             flags, last = [], None
             for at, mp in balances or ():
                 state = tuple(100 * mp >= mark * self.capacity for mark in marks)
@@ -487,7 +529,7 @@ class Timeline:
         attack_ids = {a["id"] for a in self.actions if a["attack"]}
 
         def run(capacity):
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, bishop=self.bishop, haste=self.haste, agile=self.agile)
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, bishop=self.bishop, haste=self.haste, agile=self.agile, pin_slack=self.pin_slack)
             return casts, balances
 
         def mp_before(balances, time):
@@ -563,11 +605,12 @@ class Timeline:
         self.amp, self.eater, self.agile = mp_rules(job, inputs)             # (the Element Amplification Final Damage only matters once a Total MP is entered: ``amp_rule`` in event_damage)
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
         self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
+        self.pin_slack = inputs.get("timeline_pin_slack") or None            # Sensitivity probes only (``_Base.slack_block``): a basic attack may run this share of its length past a pinned cast
         self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
         self.boosts = []
         self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
             job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile,
-            threshold=inputs.get("timeline_potion"), boosts=self.boosts)          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
+            threshold=inputs.get("timeline_potion"), boosts=self.boosts, pin_slack=self.pin_slack)          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))

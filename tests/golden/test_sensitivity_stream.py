@@ -227,7 +227,14 @@ def test_the_level_and_attack_speed_rows_skip_the_single_step_that_the_probes_re
     base.block = counting
     entry = {k: (lab, kind) for k, lab, kind in S.stat_entries(base.spec, True)}
     S.stat_row(base, "skill_lvl_4th", *entry["skill_lvl_4th"])
-    assert len(blocks) == len(S.LEVEL_PROBES)                  # (the +1 level step was computed and thrown away before 2026-12-21)
+    assert len(blocks) == 2 * len(S.LEVEL_PROBES)              # (the +1 level step was computed and thrown away before 2026-12-21; since 2026-12-24 every probe is also played with the carried plan's pins loosened, ``_Base.slack_block``)
+    blocks.clear()
+    slack, S.PROBE_PIN_SLACK = S.PROBE_PIN_SLACK, 0.0
+    try:
+        S.stat_row(base, "skill_lvl_4th", *entry["skill_lvl_4th"])
+    finally:
+        S.PROBE_PIN_SLACK = slack
+    assert len(blocks) == len(S.LEVEL_PROBES)
     blocks.clear()
     S.stat_row(base, "flat_attack", *entry["flat_attack"])
     assert len(blocks) == 1

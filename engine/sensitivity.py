@@ -80,6 +80,11 @@ MP_PROBES = (100, 300, 500, 1000)
 # Skill Level rows with a Total MP entered: +1 level raises every skill's MP cost (it scales with the same level as the damage), and whole casts / the Element Amplification threshold make a single
 # step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.
 LEVEL_PROBES = (5, 10, 20)
+# A pinned cast waits for its floor instead of letting a basic attack run past it (``timeline.Pin``): the carried plan of a probe whose costs / speed move the basic-attack grid by a few ms then IDLES for
+# up to a whole basic attack at every pin (owner profile, +20 levels: four 570 - 600 ms gaps = four basic attacks, 2.4 % of the DPS - three quarters of what the probe 'lost' to the higher MP costs;
+# the real MP effect was 7 more basic attacks without Element Amplification).  Every probe of an MP-sensitive row is therefore also played with this slack (a basic attack may run up to this share of its length
+# past a pinned cast: ~150 ms late, the cast grid of a player) and the row takes the better by the weighted objective (KNOWN_GAPS "MP-aware rotation").
+PROBE_PIN_SLACK = 0.25
 # Attack Speed in a timed fight: a cast lands a little earlier / later, so the cast alignment (boss spawn, stun windows, holds, potion) steps; a single +1 point reads the step, not the slope.
 # The per-point gain is averaged over these probes (points added).
 ATTACK_SPEED_PROBES = (8, 16)
@@ -398,6 +403,27 @@ class _Base:
             detail["stuns"] = stun_signature(m.event_info if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``)
         return m.dps_triple()                                                                      # (the three numbers of ``result()``, without the rest of it: ``ModelBase.dps_triple``)
 
+    def slack_block(self, overrides=None, sens=None, rechoose=None, local=False, detail=None):
+        """``block`` with the carried plan's pins loosened (``PROBE_PIN_SLACK``): the same plan and potion rules, only a basic attack may run slightly past a pinned cast instead of idling for it.  The candidate
+        of ``_level_average`` / ``never_worse_block`` next to the probe as it is; the baseline itself is never played with it (``timeline_pin_slack`` is a block-only input)."""
+        if not PROBE_PIN_SLACK or not getattr(self.model.content, "timeline", None) or self.naive:
+            return None
+        return self.block(dict(overrides or {}, timeline_pin_slack=PROBE_PIN_SLACK), sens, rechoose=rechoose, local=local, detail=detail)
+
+    def block_or_loose(self, overrides=None, sens=None, rechoose=None, local=False):
+        """``block``, or - for a run that changes the ROTATION (a skill level, Max MP, Buff Duration, cast speed, cooldown: ``RECHOOSE_KEYS`` / ``mp_extra``) - the better by the weighted objective of the probe as it is
+        and the same probe with the carried plan's pins loosened (``slack_block``): what the pricing paths (cube lines, Equipment compare, Artifact potentials: ``line_pricing.LineRunner``) read, the same
+        two candidates as the Stat values rows (``_level_average`` / ``never_worse_block``).  The typed state itself (no override) is the baseline, never loosened."""
+        own = self.block(overrides, sens, rechoose=rechoose, local=local)
+        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in RECHOOSE_KEYS]
+        moves.append(_num((sens or {}).get("mp_extra")))
+        if not any(moves) or any(m < 0 for m in moves):
+            return own                      # the typed state itself is the baseline, and a player with LESS of a stat cannot replay the plan of one with more (the never-worse rule, ``never_worse_block``)
+        loose = self.slack_block(overrides, sens, rechoose, local)
+        if loose is None or self.weighted_ratio(loose[1], loose[2]) <= self.weighted_ratio(own[1], own[2]):
+            return own
+        return loose
+
     def line_runner(self, long_term=False):
         """This character's ``line_pricing.LineRunner`` (created on first use): the model at changed typed totals, with the smoothed curves of the noisy stats (``engine/smoothing.py``)
         every consumer of the character shares - the Attack Speed row below, the cube lines, Equipment compare.  ``long_term`` = the runner of the long-term tabs (Cubes, Equipment compare), which
@@ -452,6 +478,9 @@ class _Base:
         if key is not None and _num((overrides or {}).get(key)) < _num(self.inputs.get(key)) - 1e-12:
             return own                      # LESS of the stat than the baseline has (a milestone / potential-line total below the typed value): the baseline schedule is no longer reachable
         found = [("probe", own), ("replay", self.replay_block(overrides, sens, pin_companion=key not in OWN_COMPANION_KEYS, extras=key in SCHEDULE_BLIND_KEYS))]
+        slack = self.slack_block(overrides, sens, rechoose) if _num(self.inputs.get("total_mp")) > 0 else None
+        if slack is not None:
+            found.append(("slack", slack))
         if key in SCHEDULE_BLIND_KEYS:
             found.append(("baseline", (self.total, self.boss_only, self.normal_only)))
         best = found[0]
@@ -666,6 +695,9 @@ def _level_average(base, key, cur, new, spec, probes=None):
         sens = _stat_sens(base, key, cur, probe)
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
+        loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
+        if loose is not None:
+            r = max(r, base.weighted_ratio(loose[1], loose[2]))
         # Higher MP costs can invalidate the baseline potion and hold plan.
         # On a loss, compare with the baseline schedule replayed at the new level (one build:
         # a level that fits the MP changes nothing about when the casts happen), then with an

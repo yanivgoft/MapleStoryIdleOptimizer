@@ -39,6 +39,8 @@ share it.  No randomness: the same character gives the same curve whatever the r
 import math
 from collections import OrderedDict
 
+from .common.mp_pressure import eps as mp_eps
+
 STEP, RECORDS, ANALYTIC = "step", "records", "analytic"
 ENABLED = True                 # False = one raw model run per total everywhere (tests that compare the pricing with plain model runs; measurements)
 
@@ -152,6 +154,7 @@ class StatSmoother:
             tl = self._memo(("analytic", "timeline"), ops.timeline)                                          # the typed plan's own fight: rows per branch, its time budget
             a0 = counted(("analytic", "closed", round(x0, 6)), lambda: ops.closed_form(x0))                  # the closed-form rows at the typed total and at the probe
             a1 = counted(("analytic", "closed", round(x0 + dx, 6)), lambda: ops.closed_form(x0 + dx))
+            mp = self._memo(("analytic", "mp"), ops.mp_pressure) if hasattr(ops, "mp_pressure") else None       # the pool a faster caster drains (engine/common/mp_pressure.py); None without the mages' rule / a Total MP
             rho = a1["aps"] / a0["aps"] if a0["aps"] else 1.0
             fight, basic = tl["fight_s"], tl["basic_s"]
             eps_basic = (rho - 1.0) * (fight / basic) / dx if fight > 0 and basic > 0 else None            # the basic count grows by (rho - 1) T_fight / T_basic: the skills take 1 / rho of their time, basics fill the rest
@@ -169,12 +172,14 @@ class StatSmoother:
                         eps = 0.0
                         if share > 0:
                             missing.append((key, share))
+                    if mp is not None:
+                        eps += mp_eps(mp, key)
                     slope += share * eps
                     carriers.append((key, share, eps, share * eps))
                 ks[br] = max(0.0, slope * (100.0 + x0))                                                        # S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k  ->  slope per effective point = k / (100 + typed)
                 branches[br] = dict(slope=slope, k=ks[br], carriers=sorted(carriers, key=lambda c: -abs(c[3])), missing=sorted(missing, key=lambda m: -m[1]))
             hit = self._fit_cache["k"] = (ks["boss"], ks["normal"])
-            self.info = dict(method=ANALYTIC, k=hit, rho=rho, eps_basic=eps_basic, fight_s=fight, basic_s=basic, n_basic=tl.get("n_basic"), probe=dx, branches=branches, names=tl.get("names", {}))
+            self.info = dict(method=ANALYTIC, k=hit, rho=rho, mp=mp, eps_basic=eps_basic, fight_s=fight, basic_s=basic, n_basic=tl.get("n_basic"), probe=dx, branches=branches, names=tl.get("names", {}))
         return hit
 
     # ---- STEP: the growth of the optimum ----------------------------------------------------------------------------------------
