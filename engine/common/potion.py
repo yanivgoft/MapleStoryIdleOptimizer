@@ -77,6 +77,8 @@ def choose_potion(build, inputs, near=None):
     the full optimum in 80 - 96 % of the probes, KNOWN_GAPS "Potion timing chosen by DPS"). """
     if not timeline_on(inputs.get("timeline_mode")) or not inputs.get("total_mp"):
         return None
+    from .goals import attach
+    inputs = attach(build, inputs)         # Breakthrough: ranked by the objective with the character's goal weights, whoever asks
     key = (builder_id(build), inputs_json(inputs), near)         # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:

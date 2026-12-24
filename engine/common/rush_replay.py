@@ -82,7 +82,10 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.)):
+    """``scale`` = (normal, boss): every damage amount that reaches a normal monster / the boss is multiplied by it at the sink (``deal`` and the three boss decrements); (1, 1) is the plain replay.  The goal progress
+    of ``goals.py`` is the inverse of the scale at which the baseline just reaches a goal."""
+    nscale, bscale = scale
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -132,6 +135,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 schedule(seed)
 
     def deal(slot, amount, share=1.):
+        amount *= nscale
         if local and hit.key not in ("COMPANION", "ELEMENTAL_DRAIN"):
             amount *= lane.ratio(slot, at)
         useful = min(remaining[slot], amount)
@@ -238,7 +242,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 for i, share in hit.reserved:
                     if i == -1:
                         if boss_left and not failed:
-                            boss_left = max(0, boss_left - hit.boss_damage)
+                            boss_left = max(0, boss_left - hit.boss_damage * bscale)
                             if not boss_left:
                                 boss_death = at
                         continue
@@ -258,7 +262,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     continue
                 live = [(x, i) for x, i in live if field.contains(x)]
                 if hit.boss_damage and boss_left and not failed and field.contains(motion.target(at)):
-                    boss_left = max(0, boss_left - hit.boss_damage)
+                    boss_left = max(0, boss_left - hit.boss_damage * bscale)
                     if not boss_left:
                         boss_death = at
                     cap -= 1
@@ -321,7 +325,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if boss:
                 if hit.area and not origin - rear - 1e-8 <= anchor <= origin + front + 1e-8:
                     continue
-                boss_left = max(0, boss_left - hit.boss_damage)
+                boss_left = max(0, boss_left - hit.boss_damage * bscale)
                 if not boss_left:
                     boss_death = at
                 cap -= 1
@@ -366,8 +370,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
 
 
-def fastest_clear(plans, evaluate):
-    """Prefer fast clears. If only one objective is met, improve the other."""
+def fastest_clear(plans, evaluate, weight=None):
+    """Prefer fast clears. If only one objective is met, improve the other.  ``weight`` = the character's normal-monster goal weight (``goals.py``): when NO plan clears and neither goal is met, the plans are
+    ranked by the need-weighted goal progress ``sum_k w_k min(1.2, p_k)`` (owner 2026-12-23; the progresses come from the lazy ``r["progress"]()`` of ``evaluate``'s results) instead of the fixed-order
+    tuple; ``None`` (or results without progress) keeps the tuple."""
     winner = plans[0]
     results = [(plan, evaluate(plan)) for plan in dict.fromkeys(plans)]
     clears = [(plan, r["clear_ms"]) for plan, r in results if r and r["cleared"]]
@@ -389,6 +395,13 @@ def fastest_clear(plans, evaluate):
     # (or vice versa) just because one candidate scores higher on weighted DPS.
     def progress(r):
         return r["killed"], -r["escaped"], r["normal_fraction"], r["boss_fraction"]
+    if weight is not None and all(r and "progress" in r for _, r in results):
+        from .goals import need_weighted_progress
+        scored = [(plan, r, r["progress"]()) for plan, r in results]
+        if all(p is not None for _, _, p in scored):
+            scores = [need_weighted_progress(weight, *p) for _, _, p in scored]
+            if max(scores) - min(scores) > 1e-9:          # (all plans equally far - a stage out of reach of every one of them - the fixed-order tuple below decides, as before)
+                return scored[max(range(len(scored)), key=lambda i: (scores[i], -i))][0]          # (the earlier candidate keeps a tie)
     if all(k in first for k in ("killed", "escaped", "normal_fraction", "boss_fraction")):
         eligible = [(plan, r) for plan, r in results if r and
                     all(a >= b for a, b in zip(progress(r), progress(first)))]
@@ -444,6 +457,9 @@ def choose_clear(build, inputs, plans):
     """Replay only finalists, with their own post-hold potion choice."""
     from .potion import choose_after_hold
 
+    from .goals import RANK_P_MIN, RANK_TOL, coerce, progress
+    goal = coerce(inputs.get("_goal"))
+
     def evaluate(plan):
         params = dict(inputs, timeline_hold=plan, _no_sweet_spot=True)
         params.pop("_probe", None)
@@ -451,12 +467,15 @@ def choose_clear(build, inputs, plans):
             params["timeline_potion"] = choose_after_hold(build, params)
         model = build(params)
         if hasattr(model, "pack_samples"):
-            return report(model, outcome_only=True)
+            out = report(model, outcome_only=True)
+            if out is not None and goal is not None:
+                out["progress"] = lambda: progress(model, RANK_TOL, RANK_P_MIN)       # (lazy: only a field of plans that clear nothing is ranked by it)
+            return out
 
-    return fastest_clear(plans, evaluate)
+    return fastest_clear(plans, evaluate, None if goal is None else goal.weight)
 
 
-def report(model, outcome_only=False, clock_only=False):
+def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
     stage = model.content.chapter, model.content.stage
     motion = model.content.timeline.motion
     if stage not in STAGES or not motion or not motion.bounds or len(motion.slots) != 57:
@@ -552,7 +571,7 @@ def report(model, outcome_only=False, clock_only=False):
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
-                            getattr(model, "pack_poison", None))
+                            getattr(model, "pack_poison", None), scale)
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks

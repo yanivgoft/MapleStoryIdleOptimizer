@@ -219,6 +219,10 @@ def resolve_stars(inputs):
 def _choose_plan(class_module, inputs):
     """Put the baseline PLAN into ``inputs`` (in place): the first MP-potion moment ``timeline_potion`` and the phase placement ``timeline_hold``, each chosen by the placement objective (never by Total DPS) unless
     the inputs already carry one (memoised searches: engine/common/potion.py, placement.py).  The only place that does it: ``_Base`` and ``baseline_plan`` share it."""
+    if "_goal" not in inputs:
+        # Breakthrough: ONE pair of boss / normal weights per character, taken at the current setup (engine/common/goals.py): every block, row and pricing path reads this number
+        from .common import goals
+        inputs.update(goals.attach(class_module.model, inputs))
     if "timeline_potion" not in inputs:
         from .common.potion import choose_potion
         inputs["timeline_potion"] = choose_potion(class_module.model, inputs)      # every block compares the same first MP-potion moment (by the objective)
@@ -266,6 +270,8 @@ class _Base:
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
         _choose_plan(self.module, self.inputs)             # every block compares the same first MP-potion moment and phase placement (by the objective)
+        if "_goal" in self.inputs:
+            self.typed_inputs = dict(self.typed_inputs, _goal=self.inputs["_goal"])      # the what-if baselines built from the typed values (levels, Attack Speed re-plans) read the SAME boss / normal weights
         from .common.potion import signature
         self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))

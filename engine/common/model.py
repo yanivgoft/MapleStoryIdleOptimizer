@@ -5,6 +5,7 @@ status-engine row sets) and implements ``_build(inp)`` / ``result()``.
 from . import companion as comp_mod
 from . import content as content_mod
 from . import factors
+from . import goals
 from .. import typed_artifacts
 from .. import artifacts as art_mod
 
@@ -48,6 +49,9 @@ class ModelBase:
         self.typed_info = None
         if inputs.get(typed_artifacts.FLAG):
             inputs, self.typed_info = typed_artifacts.strip(type(self), inputs)
+        # Chapter Breakthrough: the boss / normal time weights come from the goal progress of the character's baseline (engine/common/goals.py), computed ONCE per character and carried to
+        # every build of it (potion, placement, Sensitivity blocks ...) as the engine input ``_goal``; unchanged inputs = the content keeps the emphasis dropdown (Hero Dungeon, the frozen workbooks)
+        inputs = goals.attach(type(self), inputs)
         if "timeline_potion" not in inputs and not inputs.get("_sens"):
             from .potion import choose_potion
             inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs))    # first MP-potion moment, by the placement objective (engine/common/potion.py); None = nothing to choose
@@ -127,11 +131,13 @@ class ModelBase:
         self.raw_inputs = inp.d
         stage = (inp("world_boss_stage") or 20) if self.content_type == "World Boss" else inp("chapter_stage")
         ct = self.content = content_mod.Content(self.content_type, stage, inp("defense") if defense is None else defense,
-                                                inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"))
+                                                inp("boss_normal_weight_choice"), extensions=inp.raw("exp_extensions"), goal=goals.coerce(inp.raw("_goal")))
         if self.content_type in content_mod.INPUT_APPLICABLE_CONTENT_TYPES["max_enemies_hit"]:
             from .geometry import apply
             apply(ct, self.DATA.__name__.split(".")[-1], level, inp)
         self.notes = ct.notes                       # appended to by the timeline projection; ``result()["notes"]`` when non-empty
+        if ct.goal is not None and ct.monster_type == "breakthrough" and goals.note(ct.goal):
+            self.notes.append(goals.note(ct.goal))
         from .timeline import Timeline, timeline_on
         pvp_len = inp("pvp_fight_length") or content_mod.DEFAULT_PVP_FIGHT_LENGTH
         if ct.content_type == "PvP" and timeline_on(inp("timeline_mode")) and 0 < pvp_len <= MAX_TIMED_PVP:
@@ -340,6 +346,8 @@ class ModelBase:
             # the time weights the two branches count with (owner, 2026-12-23: the app shows the boss and the normal-monster DPS, never their dollar blend ``total_dps``):
             # both strictly between 0 and 1 = a blended fight (Breakthrough / Hero Dungeon), (1, 0) a boss fight or a PvP duel, (0, 1) a pack fight
             weights=dict(boss=1 - self.normal_weight, normal=self.normal_weight),
+            # Chapter Breakthrough (production engine): the goal progress the weights come from (engine/common/goals.py); absent elsewhere
+            **({"goals": goals.report(self.content.goal)} if self.content.goal is not None and self.monster_type == "breakthrough" else {}),
             player_boss_dps=self.pb_total,
             player_normal_dps=self.pn_total,
             skills=rows,
