@@ -131,6 +131,17 @@ KNOWN_GAPS "Shared character pool").  Now there is ONE store, `api/pool.py`, and
   numbers are never trusted unsigned.  `MSI_POOL_SECRET` unset = a random key per process (hints verify on the issuing instance only); `deploy/deploy_api.sh` generates one per deployment so both instances share it.  The Stat
   values stream itself still builds its rows on a cold instance (a hint carries the rates, not the 30 rows the page shows).
 
+## Plan hint: the warm start of the placement search (2026-12-24)
+
+`POST /api/classes/{id}/compute` answers with an additive field **`plan_hint`** = `{v, kind: "plan", cls, content, structure, rev, state, sig}` (about 2 - 4 KB; `sig` = HMAC-SHA256 of the rest with `MSI_POOL_SECRET`, `api/hint.py` `issue_plan`): the STATE of the plan the compute displays
+(`engine/common/warm.py`: the hold entries, the potion chosen for them, their gain over the plain rotation, their macro signature, the id of the character's structure and its numbers).  The client sends it back as the optional key **`plan_hint`** of the next `compute` of the same profile and
+content AND of every tab request (`sensitivity`, `cubes`, `cubes/prepare`, `equipment-compare`, `artifact-potentials`; not validated as an input, removed from the body first).  A hint this deployment issued for this class and content type is verified (`verify_plan`) and its state becomes the hidden
+engine input `_plan_hint` of that request; anything else - unsigned, forged, edited, another class / content / older revision, a pool hint, a malformed value, `null` - is IGNORED and the request is exactly what it is without one (never a 4xx).
+
+* **A hint of another character of the same structure** (everything that is not a plain number is equal, the numbers within `warm.MAX_CHANGE`): the placement search starts from its plan when the plan keeps its macro structure here (`engine/common/macro.py`) - a repeated compute at 17 - 25 % of the CPU time of the full search (KNOWN_GAPS "Performance 2026-12-24").
+* **A hint of exactly this character**: its plan IS the plan (the tabs price the plan of the displayed compute).
+* `compute` is a pure function of (inputs, hint): the same inputs and the same hint give the same answer on any instance; without a hint nothing changes (bit-identical).  The hint is part of the cleaned inputs, so the pool, the result caches and the pool hint tell two plans of the same inputs apart.
+
 ## Cubes, Equipment compare, Artifact potentials
 
 Same capability gate as `/sensitivity` (`registry.SENSITIVITY_CLASSES`, today FP-Mage; the stat prices come from the sensitivity module): every other class answers
@@ -183,7 +194,8 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 | `MSI_CUBES_WORKERS` | 2 | cube evaluations running at the same time |
 | `MSI_POOL_ENTRIES` | 32 | characters whose stat rows the shared pool keeps (api/pool.py); 0 disables the pool |
 | `MSI_POOL_TTL_S` | 600 | lifetime of a pooled character, from the end of its build |
-| `MSI_POOL_SECRET` | unset | HMAC key of the signed pool hints; set the same value on every instance (`deploy/deploy_api.sh` generates one per deployment); unset = random per process |
+| `MSI_PLAN_HINT` | 1 | the signed plan hint of `compute` (section "Plan hint"): 0 = none is issued and a received one is ignored (every request runs the full placement search) |
+| `MSI_POOL_SECRET` | unset | HMAC key of the signed pool and plan hints; set the same value on every instance (`deploy/deploy_api.sh` generates one per deployment); unset = random per process |
 | `MSI_PROXY_HOPS` | 0 | trusted reverse proxies in front; >0 reads the client IP from `X-Forwarded-For` (verify the right count on Cloud Run before relying on it) |
 | `MSI_LOG_LEVEL` | INFO | one JSON line per request (`event`, `id`, `method`, `path`, `status`, `ms`, `ip`) on stdout |
 | `MSI_INCLUDE_UNPUBLISHED` | unset | `1` = also serve the classes whose engine module exports `PUBLISHED = False` (classes under development). Unset (production, the Docker image, `deploy/`) = they are hidden: not in `GET /api/classes`, every `/api/classes/<id>/...` route answers 404 `unknown class`, `/api/health` does not count them. `tests/run_all.py` and `api/tests/conftest.py` set it so such a class is still tested; `web/scripts/gen_fixtures.py --include-unpublished` sets it for fixture generation |
