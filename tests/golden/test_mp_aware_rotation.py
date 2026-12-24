@@ -6,8 +6,8 @@
 Owner, 2026-12-24: 'a good plan will make sure only BASIC attacks lose the buff (Element Amplification), so the cost of less MP margin is more basic attacks that do not get the boost ... I would guess the same
 issue goes into attack speed gains as well'.  KNOWN_GAPS "MP-aware rotation" has the measurements.  What this pins:
 
-* the MP-aware DEFERRAL rule of ``timeline.rotate`` (a cooldown attack skill that would land below the Element Amplification line is held for a potion that is due soon, basic attacks fill the gap) works as designed
-  on data - and is OFF in production: it never raised the placement objective on the matrix, so the production rotation of the owner profile is the one the potion rule gives, pinned by digest;
+* the production rotation of the owner profile is the one the constant potion rule gives, pinned by digest (the MP-aware DEFERRAL rule of ``timeline.rotate`` - a cooldown attack skill below the line waits for a
+  potion that is due soon - was deleted on 2026-12-25: it never raised the placement objective on the matrix; KNOWN_GAPS "MP-aware rotation");
 * ``pin_slack``: a basic attack may run a share of its length past a pinned cast instead of idling for it (the carried plan of a probe idled for ~0.6 s at a pin, three quarters of what a skill level
   'lost' to its MP cost); 0 = the old rotation exactly;
 * the Stat values rows of the owner's Chapter Boss at 18,456 Total MP: 4th job / All Skills / Max MP / Buff Duration probes are also played with the pins loosened (never below the strict probe), Attack Speed
@@ -37,64 +37,13 @@ BASIC = dict(id=1, cd=0, duration=600, events=[0], attack=True, basic=True, cost
 SKILL = dict(id=2, cd=20000, duration=800, events=[100], attack=True, basic=False, cost=100)
 
 
-def rotate(rows, enabled, **kw):
-    """``timeline.rotate`` with the deferral rule switched on / off, a 1,000-MP pool with a potion (restores to full, first poll at 1 s)."""
-    old = T.MP_DEFER
-    T.MP_DEFER = enabled
-    try:
-        args = dict(capacity=1000, potion=1000, threshold=100, amp=AMP)
-        args.update(kw)
-        return T.rotate(rows, 5000, 0, **args)
-    finally:
-        T.MP_DEFER = old
-
-
-def start_of(casts, skill):
-    return next(c.start for c in casts if c.skill == skill)
-
-
-def test_the_deferral_holds_a_skill_below_the_line_for_the_potion():
-    """420 / 1000 MP: the skill (110 MP at / above the line) would land at 310 = below 35 %, the potion is polled at 1 s: basic attacks fill the gap, the skill follows the potion at a full pool."""
-    off = rotate([SKILL, BASIC], False, initial=420)
-    assert start_of(off, 2) == 0 and not off[0].basic                                     # greedy: the skill at once, its hit below the line
-    on = rotate([SKILL, BASIC], True, initial=420)
-    assert on[0].basic and on[1].basic and start_of(on, 2) >= 1000                        # two basic attacks (0 - 1200 ms), the potion drunk at 1,000, then the skill
-    uses = []
-    rotate([SKILL, BASIC], True, initial=420, uses=uses)
-    assert uses and uses[0][0] == 1000
-    skill = next(c for c in on if c.skill == 2)
-    assert skill.amped and skill.cost == 110                                               # cast at a full pool: Element Amplification's cost AND its Final Damage
-    assert len(on) == len(off)                                                             # the gap is filled, nothing idles
-
-
-def test_a_planned_cast_is_the_plans_own_decision():
-    """A cast with a hold floor was placed by the search (judged by the full model, Element Amplification included): the rule leaves it alone."""
-    planned = rotate([SKILL, BASIC], True, initial=420, holds={2: (1,)})
-    assert start_of(planned, 2) < 1000
-    free = rotate([SKILL, BASIC], True, initial=420, holds={2: (0,)})                      # (a zero floor is no floor)
-    assert start_of(free, 2) >= 1000
-
-
-def test_the_deferral_has_a_horizon_and_needs_a_pool_that_pays_the_filler():
-    # waiting w costs w / cooldown of a cast, the line is worth fd / (100 + fd) = 21.5 % of it: a 2 s cooldown accepts 0.43 s, the potion is 1 s away
-    short = dict(SKILL, cd=2000)
-    assert T.mp_defer_horizon(short, AMP) < 1000 < T.mp_defer_horizon(SKILL, AMP)
-    assert start_of(rotate([short, BASIC], True, initial=420), 2) == 0
-    # the pool must pay the basic attacks that fill the wait: here it cannot (2 x 60 > 100), the cheaper skill is cast
-    poor = dict(BASIC, cost=60)
-    assert start_of(rotate([dict(SKILL, cost=50), poor], True, initial=100), 2) == 0
-    # buffs, basic attacks and classes without Element Amplification never wait
-    buff = dict(SKILL, attack=False)
-    assert T.mp_defer_horizon(buff, AMP) == 0 and T.mp_defer_horizon(BASIC, AMP) == 0 and T.mp_defer_horizon(SKILL, (35, 10)) == 0
-    assert start_of(rotate([buff, BASIC], True, initial=420), 2) == 0
-    assert rotate([SKILL, BASIC], True, initial=420, amp=None)[0].skill == 2
-
-
-def test_the_rule_is_off_in_production_and_off_means_the_old_rotation():
-    assert T.MP_DEFER is False and T.PIN_SLACK == 0.0
+def test_the_rule_is_gone_and_slack_zero_is_the_old_rotation():
+    """The deferral rule (``MP_DEFER`` / ``mp_defer_horizon`` / ``filler_ok``) was deleted (owner, 2026-12-25): nothing of it is left in the module, and ``pin_slack`` 0 is the old rotation exactly."""
+    assert not any(hasattr(T, name) for name in ("MP_DEFER", "mp_defer_horizon", "filler_ok")) and T.PIN_SLACK == 0.0
     a = T.rotate([SKILL, BASIC], 20000, 0, capacity=1000, potion=1000, threshold=100, amp=AMP, initial=420)
     b = T.rotate([SKILL, BASIC], 20000, 0, capacity=1000, potion=1000, threshold=100, amp=AMP, initial=420, pin_slack=0.0)
     assert a == b
+    assert a[0].skill == 2 and a[0].start == 0                                              # a skill below the line is cast at once (greedy): nothing holds it for the potion
 
 
 def test_pin_slack_lets_a_basic_attack_run_slightly_past_a_pin():
@@ -224,8 +173,7 @@ def test_average_mode_and_a_closed_form_fight_read_the_old_numbers():
 
 
 def main():
-    fns = (test_the_deferral_holds_a_skill_below_the_line_for_the_potion, test_a_planned_cast_is_the_plans_own_decision, test_the_deferral_has_a_horizon_and_needs_a_pool_that_pays_the_filler,
-           test_the_rule_is_off_in_production_and_off_means_the_old_rotation, test_pin_slack_lets_a_basic_attack_run_slightly_past_a_pin, test_the_loosened_candidate_is_only_for_a_move_up_of_a_rotation_stat,
+    fns = (test_the_rule_is_gone_and_slack_zero_is_the_old_rotation, test_pin_slack_lets_a_basic_attack_run_slightly_past_a_pin, test_the_loosened_candidate_is_only_for_a_move_up_of_a_rotation_stat,
            test_average_mode_and_a_closed_form_fight_read_the_old_numbers, test_the_production_rotation_of_the_owner_profile_is_the_constant_rules, test_the_attack_speed_mp_term_exists_only_where_the_pool_matters,
            test_the_owner_rows_price_the_mp_cost_on_the_real_costs)
     for fn in fns:

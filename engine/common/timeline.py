@@ -1,6 +1,5 @@
 """Finite encounters. All internal times and cooldowns are integer milliseconds."""
 import json
-import os
 from ..data import companion_rules as ally, timeline_rules as player
 from ..data.dashes import DASHES
 import math
@@ -94,37 +93,13 @@ def queued_time(remaining, at, speed, boundaries=()):
 
 
 PIN_SLACK = 0.0               # share of a basic attack's length that a basic may run past a PINNED cast (``Pin`` / ``Strict`` floors) instead of idling for it: 0 = never (the plan search and every plan evaluation); the Sensitivity probes of a carried plan use ``sensitivity.PROBE_PIN_SLACK`` through the block-only input ``timeline_pin_slack``
-MP_DEFER = os.environ.get("MSI_MP_DEFER", "0") == "1"     # the MP-aware deferral rule of ``rotate`` (below): OFF in production (KNOWN_GAPS "MP-aware rotation": it never raised the objective, it lowered it in 4 of 30 owner-profile and 4 of 32 mage cases); env MSI_MP_DEFER=1 / the flag switch it on (tests, measurements)
-
-
-def mp_defer_horizon(row, amp):
-    """Longest wait (ms) for the next MP potion that a cooldown attack skill ``row`` accepts to keep Element Amplification's Final Damage, or 0 (the rule does not apply): casting it now, below the
-    line, loses ``fd / (100 + fd)`` of the cast (``amp[2]`` = the Final Damage %), waiting ``w`` costs ``w / cooldown`` of a cast (the cast chain of the skill slips by ``w``), so waiting pays while
-    ``w < cooldown x fd / (100 + fd)``.  Only attacking cooldown skills: the basic attack fills the gap (it is cheap, a skill is not), buffs do no damage of their own."""
-    if len(amp) < 3 or not amp[2] or not row["cd"] or row.get("basic", False) or not row.get("attack"):
-        return 0
-    return row["cd"] * amp[2] / (100 + amp[2])
-
-
-def filler_ok(actions, mp, wait, speed, windows, time, capacity, eater):
-    """Can the pool ``mp`` pay the basic attacks that fill ``wait`` ms until the potion?  An empty pool leaves the caster idle (a skill is cheaper than the basic attack), so a skill is only held back
-    while the basic attacks can be paid: the last one that starts before the potion needs ``(n - 1)`` times the net cost of a basic attack (its MP minus MP Eater's expected recovery) plus its own cost."""
-    basic = next((r for r in reversed(actions) if r.get("basic", not r["cd"])), None)
-    if basic is None or not basic.get("cost"):
-        return True
-    length = max(1, int(basic["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5))
-    n = max(1, -(-wait // length))                              # basic attacks that start before the potion
-    net = max(0, basic["cost"] - (eater * capacity if eater else 0))
-    return mp >= (n - 1) * net + basic["cost"]
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
            potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %, Final Damage %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification) and, with the Final Damage given, an attack
-    only gets it if the pool is still at / above the share when its first hit lands (after its cost).  MP-AWARE RULE (``MP_DEFER``, 2026-12-24, owner: 'a good plan makes only BASIC attacks lose the buff'):
-    with a potion, a cooldown attack skill that would land below the line is HELD while the next potion is due within ``mp_defer_horizon`` - the basic attacks (cheap) fill the gap, the skill is cast
-    right after the potion at a full pool;
+    only gets it if the pool is still at / above the share when its first hit lands (after its cost);
     ``threshold`` (MP %) = the FIRST potion trigger (``trigger_for``): the pool is refilled at the first once-per-second poll with the pool at / below it, and from then on at every poll the 12 s cooldown allows
     while the pool is not full;
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
@@ -147,7 +122,6 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         windows[("support", index)] = span
     if initial_speed:
         windows["ally"] = initial_speed
-    defer_rule = bool(MP_DEFER and amp and capacity and potion)
     pin_slack = PIN_SLACK if pin_slack is None else pin_slack
     pulse = bishop[0] + 2000 if bishop else end + 1
     if bishop and pulse >= bishop[1]:
@@ -226,17 +200,6 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if recovery and cost <= capacity:
                     wake = min(wake, tick)
                 continue
-            if defer_rule and cost and not (holds.get(group) and made.get(group, 0) < len(holds[group]) and holds[group][made.get(group, 0)]):          # (a PLANNED cast - a hold floor - is the plan's own decision: the search judged its Element Amplification)
-                horizon = mp_defer_horizon(row, amp)
-                if horizon:
-                    after = min(capacity, mp - cost + (eater * capacity if eater else 0))          # the pool when its first hit lands (the cost is paid at the start, MP Eater's expected recovery with it)
-                    if 100 * after < amp[0] * capacity:
-                        # the next potion: drunk at the next poll ``check`` (the cooldown is over) once the pool is at / below the trigger, a poll later when it is not yet
-                        restore = check if (drunk or 100 * mp <= capacity * threshold) else check + 1000
-                        first = row["events"][0] if row["events"] else row["duration"]
-                        if restore - time <= horizon and restore + first < end and filler_ok(actions, mp, restore - time, speed, windows, time, capacity, eater):
-                            wake = min(wake, restore)
-                            continue
             if deferred is not None and not row["cd"]:
                 # a pinned cast (``Pin``) is due within the length of this basic attack: wait for it if the basic would run PAST it (one that ends exactly at it fits); the length is the one the cast below computes
                 after = min(capacity, mp - cost + (eater * capacity if eater and row.get("attack") else 0)) if capacity else 0
