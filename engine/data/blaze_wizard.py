@@ -192,6 +192,11 @@ STARTUP_BUFFS = ["FLAME_ELEMENTAL", "FLASHFIRE", "BURNING_CONDUIT", "ELEMENTAL_H
 PLAYER_STUN = [dict(id="MAELSTROM", key="CINDER_MAELSTROM", typ="cast", dur=1.5, p=1.0),
                dict(id="TEMPEST", key="FLAME_TEMPEST", typ="cast", dur=1.0, p=1.0, level=90)]
 
+# MP-related gains (``while MP >= x %``): ``((unlock level, MP %), ...)``.  The model counts them inside the typed stats (MP is not simulated for this class: STAT_SCREEN_EFFECTS below), so only the constant
+# MP potion rule reads them (``engine/common/timeline.py`` ``mp_gain_marks`` / ``trigger_for``: the first potion at the mark rounded UP to the next 10 % = 40 %, so the pool stays where the class does its
+# maximum damage): Controlled Burn's mastery (Attack Speed +7, Lv49) and Liberated Magic (Final Damage +15, 3rd job, Lv75), both at 35 %.
+MP_GAINS = ((49, 35), (75, 35))
+
 # ---- always-on effects classed as "already in the stat screen" (documentation + the Sensitivity spec's PASSIVE_LEVELS; NOT added to the model) ----
 STAT_SCREEN_EFFECTS = (
     "Fire Repulsion (Attack +3, +5 pp at Lv24; its Defense is not a DPS stat)", "Word of Fire (Attack Speed +5)", "Controlled Burn mastery (Lv49: Attack Speed +7 while MP >= 35 %)",

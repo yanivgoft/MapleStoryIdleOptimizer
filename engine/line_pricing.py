@@ -26,7 +26,7 @@ from .common import weight_band as WB
 # ---- the model runs of a character, shared by every runner of it in the process (2026-12-24, KNOWN_GAPS "Cube pricing speed") --------------------------------------------------------------
 # A ``LineRunner`` run is a pure function of the character's model inputs and the changed totals: the Cubes pricing of one character is rebuilt whenever the gear's Max MP % total (a part of the
 # pricing key) changes, Equipment compare builds a runner of its own, the pricing cache expires - each used to repeat every model run of the character.  Keyed by the canonical inputs
-# (``memokey.inputs_json``: the tab-only keys are not in it), the changed totals (plus the Max MP % lines of the gear when an MP stat is among them: only those runs read it), the potion mode.
+# (``memokey.inputs_json``: the tab-only keys are not in it), the changed totals (plus the Max MP % lines of the gear when an MP stat is among them: only those runs read it).
 RUN_MEMO_SIZE = 4096            # entries (a key digest + three floats: < 1 MB), least recently used first
 _RUNS = OrderedDict()
 _RUNS_LOCK = threading.Lock()
@@ -116,8 +116,6 @@ class LineRunner:
     clamps the derived ``base.w`` into the LONG-TERM band (``engine/common/weight_band.py``: where both phases count, each side keeps at least 30 %); the default is the derived weight (the Stat
     values' runner, tests).  Only the BLEND moves: the model runs, the plan and every decision inside a block keep the derived weights of ``base``."""
 
-    knot_local_potion = False      # APPROXIMATION switch (default OFF, KNOWN_GAPS "Cube pricing speed"): a knot of a smoothed stat chooses its MP-potion moment by the LOCAL search around the baseline's choice, not the full one
-
     def __init__(self, base, smooth=True, long_term=False):
         self.base = base
         self.smooth = smooth
@@ -155,7 +153,7 @@ class LineRunner:
         sm = self._smoothers.get(key)
         if sm is None:
             plans = _AnalyticOps(self, key) if spec.method == SM.ANALYTIC else None
-            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key, "local" if self.knot_local_potion else ""),
+            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
                                                         floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
         return sm
 
@@ -178,7 +176,7 @@ class LineRunner:
             self.evaluations += 1
             overrides, sens = self._apply([(key, float(x))])
             return self.base.cooldown_block(key, float(x), sens)
-        return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None, local=bool(self.knot_local_potion))
+        return self._run([(key, float(x))])
 
     def _anchor(self):
         """The typed totals' own run (the reference every smoothed ratio is taken against)."""
@@ -229,18 +227,18 @@ class LineRunner:
                 overrides[k] = new
         return overrides, sens
 
-    def _memo_key(self, items, rechoose, local):
+    def _memo_key(self, items):
         """The key of one model run in ``_RUNS`` (see there)."""
         ident = self.__dict__.get("_ident")
         if ident is None:
             from .common.memokey import builder_id, inputs_json
             ident = self._ident = hashlib.sha1(repr((builder_id(self.base.module.model), inputs_json(self.base.inputs), bool(self.base.naive))).encode()).hexdigest()
         mp = float(_num(self.base.inputs.get("mp_pct_potentials"))) if any(k in ("mp_flat", "mp_pct_equips") for k, _v in items) else 0.0
-        return (ident, tuple(sorted((k, float(v)) for k, v in items)), rechoose, bool(local), mp)
+        return (ident, tuple(sorted((k, float(v)) for k, v in items)), mp)
 
-    def _run(self, items, rechoose=None, local=False):
+    def _run(self, items):
         self.evaluations += 1                    # (a run of THIS runner's own work, whoever made it: the count is a function of the request - ``equipment_exact`` answers it - never of the process memo's history)
-        key = self._memo_key(items, rechoose, local) if RUN_MEMO_SIZE else None
+        key = self._memo_key(items) if RUN_MEMO_SIZE else None
         if key is not None:
             with _RUNS_LOCK:
                 hit = _RUNS.get(key)
@@ -249,7 +247,7 @@ class LineRunner:
                     self.memo_hits += 1
                     return hit
         overrides, sens = self._apply(items)
-        out = self.base.block_or_loose(overrides or None, sens, rechoose=rechoose, local=local)
+        out = self.base.block_or_loose(overrides or None, sens)
         if key is not None:
             with _RUNS_LOCK:
                 _RUNS[key] = out
@@ -311,7 +309,6 @@ class _AnalyticOps:
         overrides, sens = self.runner._apply([(self.key, float(x))])
         d = base._block_inputs(overrides, sens)
         d.pop("timeline_hold", None)
-        d.pop("timeline_potion", None)
         d["timeline_mode"] = "Average"
         self.runner.evaluations += 1
         res = base.module.model(d).result()
@@ -319,7 +316,7 @@ class _AnalyticOps:
 
 
 class _PlanOps:
-    """What ``smoothing.StatSmoother`` needs of the model to find the OPTIMUM at a total of one stat (Attack Speed): the placement plan (hold + potion) a player would find there, played with
+    """What ``smoothing.StatSmoother`` needs of the model to find the OPTIMUM at a total of one stat (Attack Speed): the placement plan (hold) a player would find there, played with
     the block-only terms of that stat.  Every call is one stat changed to the total ``x`` and nothing else (the same ``_apply`` as ``LineRunner._run``)."""
 
     def __init__(self, runner, key):
@@ -332,10 +329,9 @@ class _PlanOps:
         return self.runner.base.baseline_plan()
 
     def exact_replay(self):
-        """The baseline's rotation replayed exactly (strict floors: ``placement.replay_exact``) with the baseline's potion: the floor candidate of every point."""
+        """The baseline's rotation replayed exactly (strict floors: ``placement.replay_exact``): the floor candidate of every point."""
         from .common.placement import replay_exact
-        base = self.runner.base
-        return tuple(replay_exact(base.model)), base.baseline_plan()[1]
+        return tuple(replay_exact(self.runner.base.model))
 
     def search(self, x):
         """The plan of the normal placement search at ``x`` (one full search: seconds on the heaviest class)."""

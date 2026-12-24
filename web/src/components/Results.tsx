@@ -36,8 +36,8 @@ export function MpSweetSpot({ spot, totalMp }: { spot?: { full: number | null; a
   return (
     <div className="card mp-sweet" data-testid="mp-sweet-spot">
       <div className="label">MP sweet spot</div>
-      {spot.full != null && <p>More than <strong>{mp(spot.full)}</strong> Total MP adds no DPS: the pool is just empty when the potion is used.{mine}</p>}
-      {spot.amp != null && <p>More than <strong>{mp(spot.amp)}</strong> Total MP adds no DPS: the pool goes down to exactly 35% (Element Amplification) before the next potion.{mine}</p>}
+      {spot.full != null && <p>More than <strong>{mp(spot.full)}</strong> Total MP adds no DPS: every cast is paid for, with the potion drunk as soon as its 12 s cooldown allows.{mine}</p>}
+      {spot.amp != null && <p>More than <strong>{mp(spot.amp)}</strong> Total MP adds no DPS: every attack is cast with the pool at 35% (Element Amplification) or more.{mine}</p>}
       {spot.icy != null && <p>Staying at 75% MP or more for Icy Soul Rock takes <strong>{mp(spot.icy)}</strong> Total MP.</p>}
     </div>
   );

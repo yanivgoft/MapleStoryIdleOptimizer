@@ -389,7 +389,7 @@ class PricingService:
         self.pricing = TTLCache(pricing_entries, ttl_s, **kw)
         self.runners = TTLCache(pricing_entries, ttl_s, **kw)
         self.ctxs = TTLCache(rates_entries, ttl_s, **kw)       # rates contexts by (class, character, Max MP % total): derived from a pool flight or SEEDED by a verified hint
-        self.plans = TTLCache(rates_entries, ttl_s, **kw)      # baseline plans (potion moment, phase placement) taken over from a verified hint
+        self.plans = TTLCache(rates_entries, ttl_s, **kw)      # baseline plans (phase placement) taken over from a verified hint
         self.hints = TTLCache(rates_entries, ttl_s, **kw)      # issued hints
         self.light = TTLCache(rates_entries, ttl_s, **kw)      # the cube pricing's LIGHT stat rows by (class, character, Max MP % total): a handful of rows, not the table (``light_keys``)
         self.pool = pool if pool is not None else pool_mod.CharacterPool(0)         # (no pool = every build private: the pre-pool behaviour)
@@ -441,12 +441,12 @@ class PricingService:
 
     # -- cross-instance hints (api/hint.py) ---------------------------------------------------------------------------------------------------
     def with_plan(self, entry, clean):
-        """``clean`` plus the baseline plan of a verified hint (``timeline_potion`` / ``timeline_hold``): the searches are not run again on this instance.  Without a hint: ``clean`` as it is
-        (the searches are memoised per process: ``engine/common/memokey.py``)."""
+        """``clean`` plus the baseline plan of a verified hint (``timeline_hold``): the search is not run again on this instance.  Without a hint: ``clean`` as it is
+        (the search is memoised per process: ``engine/common/memokey.py``).  A plan issued before 2026-12-24 also carries ``potion``: ignored (the MP potion is the constant rule of ``timeline.trigger_for``)."""
         plan = self.plans.get(cache_key("plan", entry.id, pool_mod.character_inputs(clean)))
         if plan is None:
             return clean
-        return dict(clean, timeline_potion=plan["potion"], timeline_hold=hint_mod.tuplify(plan["hold"]))
+        return dict(clean, timeline_hold=hint_mod.tuplify(plan["hold"]))
 
     def seed(self, entry, clean, mp, hint):
         """Take over the context and plan of a hint THIS deployment issued for exactly this character (HMAC + class + character key + Max MP % total + revision), unless the instance
@@ -462,8 +462,8 @@ class PricingService:
         if self.ctxs.get(ckey) is None and isinstance(ctx, dict) and isinstance(ctx.get("rates"), dict) and isinstance(ctx.get("rates_long_term"), dict) and ctx.get("total_dps"):
             self.ctxs.put(ckey, ctx)
             self.hints.put(ckey, hint)
-        if self.plans.get(pkey) is None and isinstance(plan, dict) and "potion" in plan and isinstance(plan.get("hold"), list):
-            self.plans.put(pkey, plan)
+        if self.plans.get(pkey) is None and isinstance(plan, dict) and isinstance(plan.get("hold"), list):
+            self.plans.put(pkey, {"hold": plan["hold"]})
         self.hints_seeded += 1
         return True
 
@@ -487,8 +487,8 @@ class PricingService:
         plan = self.plans.get(cache_key("plan", entry.id, pool_mod.character_inputs(clean)))
         if plan is None:
             from engine import sensitivity
-            potion, hold = sensitivity.baseline_plan(entry.module, clean)                # (memoised: this instance has just searched it)
-            plan = {"potion": potion, "hold": json.loads(json.dumps(hold))}
+            hold = sensitivity.baseline_plan(entry.module, clean)                # (memoised: this instance has just searched it)
+            plan = {"hold": json.loads(json.dumps(hold))}
         hint = self.signer.issue(entry.id, pool_mod.CharacterPool.character_key(entry.id, clean), mp, ctx, plan)
         if hint is not None:
             self.hints.put(ckey, hint)

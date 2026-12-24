@@ -26,6 +26,11 @@ def ms(value):
 
 
 POTION_COOLDOWN_MS = 12000        # an MP potion restores to full MP; it can be used again after 12 s (the rotation checks once per second)
+# THE CONSTANT MP POTION RULE (owner, 2026-12-24: "you take your first potion when you go below where you're doing max damage ... everything after that we just take the 12 sec cooldown for the potion,
+# that's it"; no search, no input): ``trigger_for`` below is the whole rule.
+POTION_TRIGGER_ICY = 70           # Icy Soul Rock equipped: its crit damage stacks follow the pool, the first potion at 70 %
+POTION_TRIGGER_BASE = 10          # a class with no MP-related gain: 10 %, or the dearest cast rounded UP to the next 10 % of Total MP when that is more (a skill is never unaffordable when the trigger fires)
+POTION_STEP = 10                  # the trigger is a multiple of 10 %
 FACTORS = json.loads((DATA / "mpFactors.json").read_text())
 EFFECTS = {int(k): v for k, v in json.loads((DATA / "timedEffects.json").read_text()).items()}
 
@@ -120,6 +125,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     only gets it if the pool is still at / above the share when its first hit lands (after its cost).  MP-AWARE RULE (``MP_DEFER``, 2026-12-24, owner: 'a good plan makes only BASIC attacks lose the buff'):
     with a potion, a cooldown attack skill that would land below the line is HELD while the next potion is due within ``mp_defer_horizon`` - the basic attacks (cheap) fill the gap, the skill is cast
     right after the potion at a full pool;
+    ``threshold`` (MP %) = the FIRST potion trigger (``trigger_for``): the pool is refilled at the first once-per-second poll with the pool at / below it, and from then on at every poll the 12 s cooldown allows
+    while the pool is not full;
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
     ``agile`` = (MP %, Attack Speed %): while the current MP is at / above that share the cast speed gets the bonus (MP Eater's mastery; always with unlimited MP)."""
     time = start
@@ -127,6 +134,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     if balances is not None:
         balances.append((start, mp))
     ice_tick = 2000 if capacity and icy else end + 1
+    drunk = False              # the FIRST potion waits for the pool to fall to ``threshold`` %; every later one is drunk as soon as its 12 s cooldown is over and the pool is not full
     interval = max(1, interval)
     tick = interval if capacity and recovery else end + 1
     check = 1000 if capacity and potion else end + 1
@@ -166,11 +174,12 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 pulse += 2000
                 if pulse >= bishop[1]:
                     pulse = end + 1
-            elif mp < capacity and 100 * mp <= capacity * threshold:
+            elif mp < capacity and (drunk or 100 * mp <= capacity * threshold):
                 restored = min(potion, capacity - mp)
                 if uses is not None:
                     uses.append((check, restored))
                 mp += restored
+                drunk = True
                 check += POTION_COOLDOWN_MS
             else:
                 check += 1000
@@ -223,7 +232,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                     after = min(capacity, mp - cost + (eater * capacity if eater else 0))          # the pool when its first hit lands (the cost is paid at the start, MP Eater's expected recovery with it)
                     if 100 * after < amp[0] * capacity:
                         # the next potion: drunk at the next poll ``check`` (the cooldown is over) once the pool is at / below the trigger, a poll later when it is not yet
-                        restore = check if 100 * mp <= capacity * threshold else check + 1000
+                        restore = check if (drunk or 100 * mp <= capacity * threshold) else check + 1000
                         first = row["events"][0] if row["events"] else row["duration"]
                         if restore - time <= horizon and restore + first < end and filler_ok(actions, mp, restore - time, speed, windows, time, capacity, eater):
                             wake = min(wake, restore)
@@ -299,12 +308,6 @@ def class_cooldowns(job, level):
     return out
 
 
-def potion_floor(job):
-    """Lowest MP % (in 10 % steps) the potion is first drunk at: 10 %, but the mages (Element Amplification) use ``MP_POTION_FLOOR`` = 40 % of their class data."""
-    from importlib import import_module
-    return int(getattr(import_module(f"engine.data.{job}"), "MP_POTION_FLOOR", 10))
-
-
 def mp_rules(job, inputs):
     """``(amp, eater, agile)`` of the class at this character level: ``amp`` = (MP %, cost increase %, Final Damage %) or None (Element Amplification), ``eater`` = share of maximum MP one attacking cast
     recovers on average (MP Eater: chance x amount), ``agile`` = (MP %, Attack Speed %) of MP Eater's mastery or None - all from the mage's ``MP_RULES`` class data, None / 0 for the other classes."""
@@ -324,42 +327,76 @@ def mp_rules(job, inputs):
     return amp_rule, fraction, agile
 
 
-def potion_candidates(job):
-    """The first-potion thresholds (MP %, 10 % steps from the class floor to 100 %) the choice considers."""
-    return tuple(range(potion_floor(job), 101, 10))
+def mp_gain_marks(job, inputs):
+    """The MP % marks the class's gains depend on at this character level (the pool "at or above" the mark keeps the gain): Element Amplification's and MP Eater's Attack Speed mastery (the mages'
+    ``MP_RULES``, resolved by ``mp_rules`` with their unlock levels) and the other ``while MP >= x %`` gains a class data module lists as ``MP_GAINS`` = ``((unlock level, MP %), ...)`` (Blaze Wizard:
+    Controlled Burn's Attack Speed, Liberated Magic's Final Damage; the model counts them inside the typed stats, so only the potion rule reads them)."""
+    from importlib import import_module
+    amp, _eater, agile = mp_rules(job, inputs)
+    marks = [rule[0] for rule in (amp, agile) if rule]
+    level = inputs["level"]
+    marks += [mark for unlock, mark in getattr(import_module(f"engine.data.{job}"), "MP_GAINS", ()) if level >= unlock]
+    return tuple(marks)
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, only_floor=False, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None):
-    """The rotation with the MP potion drunk at the best moment (owner, 2026-12-16): it restores to full, can be used again after 12 s, and the first use is chosen in 10 %
-    steps.  ``threshold`` (MP %) given = exactly that first-use threshold (the engine's DPS-driven choice, ``engine/common/potion.py``, hands it down as the hidden input
-    ``timeline_potion``); otherwise every threshold from the class floor to 100 % is simulated and the one that funds the most MP worth of casts wins (a tie keeps the lowest:
-    drink as late as possible) - the fallback of callers that have no model to ask (the steady-state simulation, bare ``Timeline`` use).  ``only_floor`` = the lowest only (the
-    MP sweet-spot search).  Unlimited MP (capacity 0): no potion.  Returns ``(casts, potion uses, MP balances, threshold %)``."""
-    base_costs = {a["id"]: a.get("cost", 0) for a in actions} if amp else {}
-    def run(threshold):
-        uses, balances = [], ([] if capacity else None)
+def trigger_for(marks, actions, capacity, icy=False):
+    """``(first-potion trigger in MP %, reason)`` of THE CONSTANT MP POTION RULE (owner, 2026-12-24; KNOWN_GAPS "Constant MP potion rule 2026-12-24"), a function of the character and nothing else:
+
+    * Icy Soul Rock equipped -> ``POTION_TRIGGER_ICY`` (70 %), ``"icy_soul_rock"``;
+    * else a class with an MP-related gain (``mp_gain_marks``) -> its HIGHEST mark rounded UP to the next 10 % (35 -> 40), ``"mp_gain"``: the first potion comes when the pool leaves the range where the
+      class does its maximum damage;
+    * else ``POTION_TRIGGER_BASE`` (10 %), or - when the dearest cast of the rotation (``actions``: the model's own MP cost at the character's levels, as the cast table prints it) costs more than 10 % of
+      Total MP - that cost as a share of Total MP rounded UP to the next 10 % (``"max_cost"``, else ``"base"``), so the skill is never unaffordable when the trigger fires.
+
+    Every later potion is drunk as soon as the 12 s cooldown is over (``rotate``).  Unlimited MP (``capacity`` 0) has no potion: ``(None, None)``.  The potion is never searched for: the mid-2026-12 search
+    (a full model run per threshold) is gone."""
+    if not capacity:
+        return None, None
+    if icy:
+        return POTION_TRIGGER_ICY, "icy_soul_rock"
+    if marks:
+        return min(100, math.ceil(max(marks) / POTION_STEP) * POTION_STEP), "mp_gain"
+    cost = max((a.get("cost", 0) for a in actions), default=0)
+    if 100 * cost > POTION_TRIGGER_BASE * capacity:
+        return min(100, math.ceil(100 * cost / (POTION_STEP * capacity) - 1e-9) * POTION_STEP), "max_cost"          # (the cost as a share of Total MP, rounded up to the next 10 %)
+    return POTION_TRIGGER_BASE, "base"
+
+
+def potion_rule(job, inputs, actions=None):
+    """``trigger_for`` of a character: ``(trigger, reason)`` from the class data and the inputs (Total MP with the Sensitivity ``mp_extra``, the equipped artifacts with the ``eq`` what-if of a block, the
+    cast costs from ``player_actions`` unless the caller already has them)."""
+    from ..artifacts import resolve_slots
+    sens = inputs.get("_sens") or {}
+    capacity = (inputs.get("total_mp") or 0) + (sens.get("mp_extra", 0) if inputs.get("total_mp") else 0)
+    if not capacity:
+        return None, None
+    slots = sens["eq"] if "eq" in sens else resolve_slots(inputs.get("artifacts"))
+    return trigger_for(mp_gain_marks(job, inputs), tuple(player_actions(job, inputs)) if actions is None else actions, capacity, "icy_soul_rock" in slots)
+
+
+def potion_trigger(job, inputs, actions=None):
+    """The first MP-potion trigger (MP %) of a character, ``None`` for unlimited MP: the single entry point of THE CONSTANT MP POTION RULE (``trigger_for``)."""
+    return potion_rule(job, inputs, actions)[0]
+
+
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None):
+    """The rotation with the MP potion (owner, 2026-12-24): the pool is refilled to full at the first poll with the pool at / below ``threshold`` % - the first-potion trigger of ``trigger_for``, which every
+    caller derives from the character and hands down - and again at every poll the 12 s cooldown allows while the pool is not full.  Unlimited MP (capacity 0): no potion, no threshold needed.
+    Returns ``(casts, potion uses, MP balances, threshold %)``."""
+    if not capacity:
+        uses, balances = [], None
         if boosts is not None:
             boosts.clear()
-        casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
+        casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=0, uses=uses,
                        recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack)
-        fd = 1 + amp[2] / 100 if amp else 1.0
-        # MP worth of casts funded, the amplified ones at their base cost x Element Amplification's Final Damage
-        return sum((base_costs[c.skill] * fd) if c.amped else c.cost for c in casts), casts, uses, balances
-    if not capacity:
-        _, casts, uses, balances = run(0)
         return casts, uses, balances, 0
-    if threshold is not None:
-        _, casts, uses, balances = run(threshold)
-        return casts, uses, balances, threshold
-    best = None
-    for threshold in ([potion_floor(job)] if only_floor else potion_candidates(job)):
-        result = run(threshold)
-        if best is None or result[0] > best[0][0]:
-            best = (result, threshold)
-            best_boosts = list(boosts or ())
+    if threshold is None:
+        raise ValueError("a first-potion trigger is required with a Total MP (timeline.trigger_for)")
     if boosts is not None:
-        boosts[:] = best_boosts
-    (_, casts, uses, balances), threshold = best
+        boosts.clear()
+    uses, balances = [], []
+    casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
+                   recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack)
     return casts, uses, balances, threshold
 
 
@@ -496,40 +533,16 @@ def hold_floors(actions, entries, boss_ms=0):
 
 
 class Timeline:
-    def potion_variants(self):
-        """{first-potion threshold %: rotation key} of every candidate threshold for this timeline's rotation (the MP limit, holds, speed ... as built); ``engine/common/potion.py``
-        builds the model once per DISTINCT key.  The key is what the damage can see of a rotation: every cast's timing and amplification flag, and - only for the MP thresholds the
-        model reads (Element Amplification's / MP Eater's 35 %) - when the pool is at or above it - and Icy Soul Rock's crit-damage windows (``icy_windows``).  MP amounts, costs and the potion moments themselves
-        are not part of it: two thresholds with the same key give the same Total DPS."""
-        marks = sorted({rule[0] for rule in (self.amp, self.agile) if rule})
-        out = {}
-        for threshold in potion_candidates(self.job):
-            boosts = []
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, self.capacity, self._regen, self.bdi, self.icy,
-                                                       self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile, threshold=threshold, boosts=boosts, pin_slack=self.pin_slack)
-            flags, last = [], None
-            for at, mp in balances or ():
-                state = tuple(100 * mp >= mark * self.capacity for mark in marks)
-                if state != last:
-                    flags.append((at, state))
-                    last = state
-            icy = ()
-            if self.icy_equipped and balances and self.icy_crit:  # Icy Soul Rock reads the pool through its own 200 ms polls (``timed_artifacts.icy_windows``): key on the stacks it yields
-                from .timed_artifacts import icy_windows
-                icy = tuple(icy_windows(balances, self.capacity, self.duration))
-            out[threshold] = (tuple((c.skill, c.start, c.release, c.events, c.amped) for c in casts), tuple(flags) if marks else (), icy, tuple(boosts))
-        return out
-
     def sweet_spots(self):
-        """The Total MP above which MORE MP adds no DPS (owner, 2026-12-16), found by bisection on the rotation (each candidate is simulated with the best potion timing):
-        ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule: the pool is empty right as the potion is
-        used); ``amp`` = the mages: the least MP that keeps every attack cast at / above Element Amplification's threshold (the pool goes down to exactly 35 % before the next
-        potion); ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
+        """The Total MP above which MORE MP adds no DPS (owner, 2026-12-16), found by bisection on the rotation (each candidate is simulated with the constant potion rule at ITS Total MP, ``trigger_for``):
+        ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule); ``amp`` = the mages: the least MP that keeps every attack cast at / above
+        Element Amplification's threshold; ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
         reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile))
         attack_ids = {a["id"] for a in self.actions if a["attack"]}
 
         def run(capacity):
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, only_floor=True, bishop=self.bishop, haste=self.haste, agile=self.agile, pin_slack=self.pin_slack)
+            trigger = trigger_for(self.mp_marks, self.actions, capacity, self.icy_equipped)[0]
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, threshold=trigger, bishop=self.bishop, haste=self.haste, agile=self.agile, pin_slack=self.pin_slack)
             return casts, balances
 
         def mp_before(balances, time):
@@ -544,7 +557,10 @@ class Timeline:
             return len(casts) >= reference
 
         def amped(casts, balances, capacity):
-            return funded(casts, balances, capacity) and all(c.amped for c in casts if c.skill in attack_ids or c.basic)
+            # (the pool when the first hit LANDS, after the cast's cost - the moment the damage model reads Element Amplification at, ``event_damage.amp_factor`` - not the pool the cast started with: with the
+            # constant potion rule a cast can start at 36 % and its own cost takes the hit below 35 %)
+            return funded(casts, balances, capacity) and all(c.amped and (not c.events or 100 * mp_before(balances, c.events[0] + 1) >= self.amp[0] * capacity)
+                                                              for c in casts if c.skill in attack_ids or c.basic)
 
         def high(casts, balances, capacity):
             return funded(casts, balances, capacity) and all(100 * mp_before(balances, c.start) >= 75 * capacity for c in casts if c.cost)
@@ -606,11 +622,12 @@ class Timeline:
         # phase-aware placement (engine/common/placement.py): the held skills' first cast waits for the boss
         self.holds = hold_floors(self.actions, inputs.get("timeline_hold"), boss_ms)
         self.pin_slack = inputs.get("timeline_pin_slack") or None            # Sensitivity probes only (``_Base.slack_block``): a basic attack may run this share of its length past a pinned cast
-        self.potion_arg = inputs.get("timeline_potion")      # the potion threshold the model was built with (None = the funded-MP fallback rule): the placement search re-derives rotations with the SAME one
+        self.mp_marks = mp_gain_marks(job, inputs)
+        self.potion_threshold, self.potion_reason = trigger_for(self.mp_marks, self.actions, self.capacity, self.icy_equipped)       # THE CONSTANT MP POTION RULE: a function of the character (None = unlimited MP); every re-derivation of the rotation (placement, MP term) hands the same trigger down
         self.boosts = []
-        self.casts, self.potions, balances, self.potion_threshold = rotate_with_potion(
+        self.casts, self.potions, balances, _ = rotate_with_potion(
             job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile,
-            threshold=inputs.get("timeline_potion"), boosts=self.boosts, pin_slack=self.pin_slack)          # the DPS-driven choice of engine/common/potion.py (None = the funded-MP fallback)
+            threshold=self.potion_threshold, boosts=self.boosts, pin_slack=self.pin_slack)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))
@@ -829,15 +846,15 @@ STEADY_WINDOW_S = 600       # long enough that the full pool the character start
 STEADY_KEYS = ("level", "total_mp", "mp_regen", "attack_speed", "buff_duration_increase_pct", "skill_cooldown_decrease", "skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
 
 
-def _steady_run(job, inputs, capacity, window_s, icy=False, threshold=None):
+def _steady_run(job, inputs, capacity, window_s, icy=False):
     actions = tuple(player_actions(job, inputs))
     speed = inputs.get("attack_speed") or 0
     bdi = inputs.get("buff_duration_increase_pct") or 0
     amp, eater, agile = mp_rules(job, inputs)
     end = window_s * 1000
     reference = rotate(actions, end, speed, bdi=bdi, agile=agile)
-    casts, _, balances, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, icy, amp, eater, agile=agile, only_floor=(window_s != STEADY_WINDOW_S),
-                                               threshold=threshold)
+    casts, _, balances, _ = rotate_with_potion(job, actions, end, speed, capacity, inputs.get("mp_regen") or 0, bdi, icy, amp, eater, agile=agile,
+                                               threshold=trigger_for(mp_gain_marks(job, inputs), actions, capacity, icy)[0])           # (the constant potion rule at THIS Total MP: the sweet-spot search varies it)
     from collections import Counter
     ref, got = Counter(c.skill for c in reference), Counter(c.skill for c in casts)
     funded = {skill: min(1.0, got.get(skill, 0) / n) for skill, n in ref.items() if n}
@@ -868,26 +885,16 @@ def _icy_average(balances, capacity, end):
 @lru_cache(maxsize=256)
 def _steady_cached(job, key):
     inputs = dict(key)
-    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")), threshold=inputs.get("_potion"))
+    return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")))
 
 
 def steady_mp(job, inputs, icy=False):
     """Continuous content (Chapter Hunt): the share of each cast the character can pay for in steady state (``funded`` {skill id: 0..1}), and the share of attacks cast while
     Element Amplification is active (``amped``) - from a long simulation of the same rotation with the same MP rules (``icy``: with Icy Soul Rock's MP recovery,
-    and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered.  ``inputs["timeline_potion"]`` = the potion threshold the DPS-driven choice
-    made (``engine/common/potion.py``); absent / None = the funded-MP fallback rule."""
+    and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered.  The potion follows the constant rule (``trigger_for``)."""
     if not inputs.get("total_mp"):
         return None
-    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))), ("_potion", inputs.get("timeline_potion"))))
-
-
-def steady_potion_variants(job, inputs, icy=False):
-    """{threshold: (funded, amped)} of every potion candidate for the steady-state simulation (the DPS-driven choice evaluates the distinct ones)."""
-    out = {}
-    for threshold in potion_candidates(job):
-        run = steady_mp(job, dict(inputs, timeline_potion=threshold), icy)
-        out[threshold] = (tuple(sorted(run["funded"].items())), run["amped"])
-    return out
+    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))),))
 
 
 @lru_cache(maxsize=64)

@@ -18,8 +18,8 @@ Definitions (everything below is fixed; nothing is tuned):
   / 75 % boss -> distances 30 : 45 -> 40 % normal / 60 % boss; a goal at 100 % keeps weight 20; at >= 120 % its weight is 0.  ``normal_weight = (1.2 - p_n)+ / ((1.2 - p_n)+ + (1.2 - p_b)+)``.
   Both goals at >= 120 % (nothing matters): EQUAL weights.  The result is kept inside ``[FLOOR, 1 - FLOOR]`` (2 %): a branch with weight exactly 0 would turn the model's Breakthrough into a single-branch
   content (the status engine reads ``normal_weight == 0``, the app shows one figure) - a goal that is met by 120 % still counts 2 %.
-* THE BASELINE (no circularity): the weights are computed ONCE per character from the PLAIN rotation at the fallback potion rule (no placement, no potion search: both are ranked by the weights), by a
-  build with EQUAL weights, memoised per character (``memokey``: the plan keys are not part of the character), and then every consumer - placement, potion, Stat values, artifacts, companions, cubes,
+* THE BASELINE (no circularity): the weights are computed ONCE per character from the PLAIN rotation (no placement: it is ranked by the weights; the MP potion is the constant rule, ``timeline.trigger_for``), by a
+  build with EQUAL weights, memoised per character (``memokey``: the plan keys are not part of the character), and then every consumer - placement, Stat values, artifacts, companions, cubes,
   equipment - reads that one number as ``Content.normal_weight`` (the engine input ``_goal`` carries it to every model built from the character).  'At the current setup', documented in the app.
 * FALLBACK: stages without replay data (chapter < 20, a stage the HP tables lack, no motion) and Average mode (no timeline) use EQUAL weights and say so in ``result["notes"]``.
 * ONLY the production engine: ``factors.legacy_clamp_enabled()`` (the workbook goldens) keeps the dropdown, and Hero Dungeon keeps it as well.
@@ -36,7 +36,7 @@ FLOOR = 0.02         # a branch keeps at least this weight (module docstring)
 EQUAL = 0.5
 
 # engine inputs that belong to the PLAN being searched or to a what-if, not to the character: never part of the memo key (every underscore-prefixed input - ``_sens`` hooks, ``_probe``, ``_support_*``,
-# ``_bishop`` ... - plus these)
+# ``_bishop`` ... - plus these; ``timeline_potion`` is the carrier of the removed potion search: an old input / hint may still send it, nothing reads it)
 PLAN_KEYS = frozenset(("timeline_hold", "timeline_potion", "timeline_seed", "timeline_summon", "timeline_shield", "artifact_effect_scale"))
 
 
@@ -152,7 +152,7 @@ def _derive(build, inputs):
     STATS["derived"] += 1
     if not timeline_on(inputs.get("timeline_mode")):
         return Goal(EQUAL, None, None, "the timeline is off, so there is no replay")
-    model = build(dict(character_of(inputs), timeline_hold=(), timeline_potion=None, _no_sweet_spot=True, _goal=BASELINE))
+    model = build(dict(character_of(inputs), timeline_hold=(), _no_sweet_spot=True, _goal=BASELINE))
     got = progress(model)
     if got is None:
         return Goal(EQUAL, None, None, f"the replay has no data for stage {int(model.content.chapter)}-{int(model.content.stage)}")
@@ -160,7 +160,7 @@ def _derive(build, inputs):
 
 
 def attach(build, inputs):
-    """``inputs`` carrying the character's ``_goal`` (resolved when absent) and without the ignored Emphasis: what every search entry point (the model, ``placement.choose_hold``, ``potion.choose_potion``,
+    """``inputs`` carrying the character's ``_goal`` (resolved when absent) and without the ignored Emphasis: what every search entry point (the model, ``placement.choose_hold``,
     the Sensitivity base) starts from, so that they all read - and memoise on - the same weights.  ``inputs`` itself when the content keeps the dropdown or already carries a goal."""
     if "_goal" in inputs:
         return inputs

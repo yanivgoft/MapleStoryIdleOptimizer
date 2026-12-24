@@ -11,8 +11,7 @@ _local = local()
 def support_plan(build, inputs, choice, level):
     """Cache only immutable results on this worker. Never retain models or skip diagnostic writes."""
     from .timeline import ally_rotation
-    data = dict(inputs, _support_probe=True, _timeline_only=False, _no_sweet_spot=True,
-                timeline_hold=inputs.get("timeline_hold", ()), timeline_potion=inputs.get("timeline_potion"))
+    data = dict(inputs, _support_probe=True, _no_sweet_spot=True, timeline_hold=inputs.get("timeline_hold", ()))
     trace = any(k.endswith("_trace") for k in data)
     cache = vars(_local).setdefault("plans", {})
     key = (build, inputs_json(data)) if not trace else None

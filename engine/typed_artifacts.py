@@ -122,7 +122,7 @@ def _crit_rate(probe, eq, typed):
 
 
 # The effect rows ``strip`` reads that depend on nothing a probe run decides: the equipped artifacts' stars, the content type and (Icy Soul Rock, Chapter Hunt's steady state only) the
-# time-averaged icy stacks - never on the placement plan, the potion moment or the goal weights.  A probe that only has to read these rows needs no placement / potion search.
+# time-averaged icy stacks - never on the placement plan or the goal weights.  A probe that only has to read these rows needs no placement / potion search.
 PLAN_FREE_ROWS = frozenset({"icy_soul_rock", "flaming_lava", "sealed_bottle_final_damage", "sayrams_necklace_boss", "sayrams_necklace_normal"})
 CHEAP_PROBE = True       # False = the plain model on ``out`` is always built (the behaviour before 2026-12-24; tests/golden/test_strip_probe.py compares the two)
 
@@ -130,15 +130,13 @@ CHEAP_PROBE = True       # False = the plain model on ``out`` is always built (t
 def probe_inputs(out, needed, crit_needed):
     """The inputs of the probe run of ``strip``.  The probe reads ``art_effects.rows`` of the equipped, non-exempt artifacts; when every row it reads is plan free (``PLAN_FREE_ROWS``) and the content is
     not continuous (Chapter Hunt's Icy Soul Rock stacks come from the potion-dependent steady-state simulation), it is built WITHOUT the full search the model would otherwise run for it
-    (placement + potion + the Breakthrough goal weights: the probe's inputs differ from the final model's, so that search was done twice and discarded) - the rows are bit-identical (tests/golden/test_strip_probe.py).
+    (placement + the Breakthrough goal weights: the probe's inputs differ from the final model's, so that search was done twice and discarded) - the rows are bit-identical (tests/golden/test_strip_probe.py).
     Any other probe (a crit-rate artifact that is not exempt, a row not listed here, Chapter Hunt) is the plain model on ``out`` as before."""
     if not CHEAP_PROBE or crit_needed or not needed <= PLAN_FREE_ROWS or out.get("content_type") == "Chapter Hunt":
         return dict(out)
     extra = {"_no_sweet_spot": True}
     if "timeline_hold" not in out:
         extra["timeline_hold"] = ()
-    if "timeline_potion" not in out:
-        extra["timeline_potion"] = None
     from .common import goals
     if "_goal" not in out and goals.applies(out):
         extra["_goal"] = goals.BASELINE

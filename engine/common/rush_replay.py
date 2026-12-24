@@ -487,9 +487,7 @@ def opener_with_holds(run, opening, plan):
 
 
 def choose_clear(build, inputs, plans):
-    """Replay only finalists, with their own post-hold potion choice."""
-    from .potion import choose_after_hold
-
+    """Replay only finalists."""
     from .goals import RANK_P_MIN, RANK_TOL, coerce, progress
     from .placement import objective
     goal = coerce(inputs.get("_goal"))
@@ -507,8 +505,6 @@ def choose_clear(build, inputs, plans):
     def evaluate(plan):
         params = dict(inputs, timeline_hold=plan, _no_sweet_spot=True)
         params.pop("_probe", None)
-        if plan:
-            params["timeline_potion"] = choose_after_hold(build, params)
         model = build(params)
         if hasattr(model, "pack_samples"):
             out = report(model, outcome_only=True)

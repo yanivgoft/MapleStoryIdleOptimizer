@@ -2,7 +2,7 @@
 
 Cloud Run runs up to two instances with in-memory caches, and consecutive requests of one user may hit different ones (session affinity is a best-effort cookie and does not work for
 a cross-origin web app: see KNOWN_GAPS).  So the CLIENT carries the pool's reusable result: after a character's stat rows exist the server answers with a ``pool`` hint (the rates
-context the Equipment compare / Artifact potentials / Cube prices price with, and the baseline plan = the potion moment and the phase placement the searches found), the web keeps
+context the Equipment compare / Artifact potentials / Cube prices price with, and the baseline plan = the phase placement the search found), the web keeps
 the last hint of the current character and sends it back as the ``pool_hint`` body key of the cube / equipment / potentials requests.  An instance that does not have the character
 verifies the hint and seeds its own pool from it instead of rebuilding (13 - 20 s on FP Mage for the stat rows, 2 - 5 s more for the baseline searches).
 
@@ -58,7 +58,7 @@ class HintSigner:
         return dict(body, sig=self._mac(body))
 
     def issue_plan(self, class_id, content, state):
-        """The signed PLAN hint of a compute (2026-12-24): the plan STATE of the plan the compute displays (``engine.common.warm.make_state``: the hold, the potion, its gain, its macro signature, the character's
+        """The signed PLAN hint of a compute (2026-12-24): the plan STATE of the plan the compute displays (``engine.common.warm.make_state``: the hold, its gain, its macro signature, the character's
         structure id and numbers), bound to the class, the content type, the state's structure id and the code revision.  The web sends it back with the next compute of the same profile and content (the warm start of the
         placement search) and with the other tabs (they price the plan of the displayed compute).  None when the state cannot be signed."""
         body = {"v": HINT_VERSION, "kind": PLAN_KIND, "cls": class_id, "content": content, "structure": state.get("structure"), "rev": self.revision, "state": state}

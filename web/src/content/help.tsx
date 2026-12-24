@@ -268,7 +268,8 @@ export const LIMITATIONS: ReactNode[] = [
     <strong>MP and cast timing.</strong> Your DPS and equipment comparisons use individual casts (a timeline) in every fixed-length fight.
     The calculator estimates enemies in range and incoming hits. It assumes the first knockdown starts 24 seconds into World Boss and 21 seconds into Enhancement Dungeon. World Boss repeats it 35 seconds later if time allows.
     Enter your Total MP, the MP % of your equipment and your MP recovery per second. Total MP is required: until you type yours a typical placeholder is used and the result says so. Icy Soul Rock's crit damage bonuses follow your simulated MP. You start full and an MP potion (full restore, 12 s cooldown) is used
-    at the best moment. The MP sweet spot under the DPS figures is the Total MP after which more MP adds no DPS.
+    by a fixed rule, the same for everybody: the first one when your MP falls to the level where your class stops doing its best damage (40% for the mages, whose Element Amplification needs 35%, and for Blaze Wizard; 70% with Icy Soul Rock; otherwise 10%, or the cost of your most expensive skill when that is more), every later one as soon as the 12 s cooldown is over.
+    The MP sweet spot under the DPS figures is the Total MP after which more MP adds no DPS.
     Scored rotation shows the times used in your result as a COUNTDOWN, like the timer in the game (EXP Dungeon assumes all five bonus kills for a total of 42 seconds). It also says which skills can stay on full auto and which have to be set to manual: a skill whose cast the plan holds later, or puts in a set order, is cast by hand; the rest fire as soon as they are ready. The companion always casts by itself.
     Event times may precede projectile impacts. PvP is timed like the other fixed-length fights (one opponent, the PvP Fight Length you enter). Chapter Hunt averages a long steady state of the same rotation.
   </>,

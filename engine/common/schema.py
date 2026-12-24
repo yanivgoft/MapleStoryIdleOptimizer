@@ -152,7 +152,7 @@ def common_fields(main_stat_fields, companion_choices):
         f("mp_pct_equips", "MP % from equipment", "Additional bonuses", "float", "%", 0, min=0, max=100000,
           help="Add up the Max MP % lines of your equipment by hand (the game does not show the split between flat and %). The potential lines entered on the Cubes tab are added automatically, so leave those out of this number."),
         f("mp_regen", "MP recovery per second", "Additional bonuses", "float", "MP/s", 0, min=0, max=100000000,
-          help="MP recovery per second from your stats page. Potions are assumed to be used at the best moment (they restore to full, 12 s cooldown)."),
+          help="MP recovery per second from your stats page. MP potions follow a fixed rule (they restore to full, 12 s cooldown): the first one when your MP falls to your class's trigger (40% for the mages and Blaze Wizard, 70% with Icy Soul Rock, otherwise 10% or your dearest skill's cost), then one every 12 s."),
         f("companion_summon_time_increase_pct", "Companion Summoning Time Increase", "Additional bonuses", "float", "%", 0,
           help="The companion stays 30 s x (1 + this/100); its 90 s summon cooldown never changes."),
         f("boss_normal_weight_choice", "Boss/Normal Emphasis", "Additional bonuses", "enum", "", "A Little More Normal",

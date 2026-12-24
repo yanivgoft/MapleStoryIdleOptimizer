@@ -17,7 +17,7 @@ def world_ranking(job, preset, level, independent=False):
     inputs.pop("companion_levels", None)
     inputs.update(companion_level=level, _no_sweet_spot=True)
     if independent:
-        for key in ("timeline_hold", "timeline_summon", "timeline_potion"):
+        for key in ("timeline_hold", "timeline_summon"):
             inputs.pop(key, None)
     base = sensitivity._Base(inputs, class_module=module)
     if not base.model.content.timeline:

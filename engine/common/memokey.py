@@ -1,6 +1,6 @@
-"""Canonical memo keys of the baseline searches (``potion.choose_potion``, ``placement.choose_hold``), 2026-12-21 ("Shared character pool").
+"""Canonical memo keys of the baseline search (``placement.choose_hold``; until 2026-12-24 also the potion search), 2026-12-21 ("Shared character pool").
 
-Both searches are memoised per (model builder, inputs).  The old key was the builder's qualified name plus the JSON of EVERY input, which made two requests for the SAME character miss
+The search is memoised per (model builder, inputs).  The old key was the builder's qualified name plus the JSON of EVERY input, which made two requests for the SAME character miss
 each other's memo although their searches are identical:
 
 * the API tabs add keys that only ``engine.sensitivity`` / ``engine.cubes`` read and no class model ever does (``NON_MODEL_KEYS``: the artifact stars / potential lines of the Artifacts
@@ -8,7 +8,7 @@ each other's memo although their searches are identical:
   an Equipment compare (neither) were three different keys and each ran its own ~2 - 5 s FP Mage search;
 * ``compute`` builds ``_Model`` (``type(self)`` in ``ModelBase``), the Sensitivity blocks call the class's ``model()`` function: the same model under two names (``builder_id``).
 
-Dropping them from the KEY (never from the inputs the builds see) cannot change a result: the searches are deterministic functions of what the model reads, and a source scan in
+Dropping them from the KEY (never from the inputs the builds see) cannot change a result: the search is a deterministic function of what the model reads, and a source scan in
 ``tests/golden/test_pool_memo.py`` fails when a class module or the common model code starts to read one of the keys.
 """
 import json

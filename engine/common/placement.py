@@ -42,18 +42,17 @@ Effect Damage), inside a Boss KO window, once the boss has arrived, at a higher 
    strongest windows of that skill's OWN value curve (chosen by ABSOLUTE value, not by how steep their edge is) are scanned; the cast start that lands its first hit a small margin inside the window (cast start = anchor
    minus the skill's real hit delay; the middle of the feasible range when several hits must fit) is judged ON ITS OWN by the full model and kept when the objective rises; a failed move is retried with the skills it shifts
    moved one / two slots (cascade repair); best promised gain first, until no move helps or ``ANCHOR_BUILDS`` evaluations are spent.  It never ends below the plan it starts from.
-7. AFTER THE SEARCH (``choose_hold``, 2026-12-23): ``_chip`` climbs the plan briefly under the other potion rotations that can differ (the potion a caller hands over is only the search's seed), and ``_summon_pass`` judges
-   the companion's candidate summon moments - and, for a companion that changes the leader's rotation, one cast moved to the summon - by full builds with ``objective`` (the companion model's own score is closed form and
-   cannot see the leader's support effects).  Both are bounded, memoised with the plan and never below the plan they start from.
+7. AFTER THE SEARCH (``choose_hold``, 2026-12-23): ``_summon_pass`` judges the companion's candidate summon moments - and, for a companion that changes the leader's rotation, one cast moved to the summon - by full
+   builds with ``objective`` (the companion model's own score is closed form and cannot see the leader's support effects).  Bounded, memoised with the plan and never below the plan it starts from.  (The chip search
+   of 2026-12-23 - short climbs under the other potion rotations - is gone with the potion search: the MP potion is the constant rule of ``timeline.trigger_for`` now, 2026-12-24.)
 8. PINNED MOVES, CHAINS, FIELD SKILLS (2026-12-23, ``_pinned`` = the LAST stage of ``choose_hold``; owner: 'each skill is placed individually: moving Meteor puts a basic attack in that slot'): a move of one skill that
    leaves every other cast to the greedy rotation frees a slot that the NEXT READY skill takes (the opening Poison Mist slid from 3.1 s to 2.3 s when only Meteor's floor moved; the boss-phase Mist Eruption fell
    by 57 %).  ``_Search.moved`` is the move with every other non-basic cast HELD at its start (``timeline.Pin``: waited for only by a basic attack that would run past it, never blocking a skill that is ready now).
-   ``_pinned`` runs the anchoring sweep once more from the plan that is final after the chip search and the summon pass (``anchors.sweep(pinned=True)``, at the potion chosen again for that plan): every move of
+   ``_pinned`` runs the anchoring sweep once more from the plan that is final after the summon pass (``anchors.sweep(pinned=True)``): every move of
    it is the pinned form, it also moves a cast past the cooldown limit of its neighbour (the later casts are pushed by the cooldown: Meteor #2 at 39.0 s in the last Blaze stun asks for #1 at 6.0 s in the
    first one) and a FIELD SCAN closes it (``anchors.field_scan``: the casts of the skills behind a row only a full build sees - ``FIELD_ROWS``, Mist Eruption <- Poison Mist, Flame Haze - in steps of 0.3 s, judged by
-   full builds); a duration skill's coverage of its lifetime is already on the value curve (its DoT ticks belong to its cast).  Why last and not inside ``_choose``: a pin is potion dependent (a pin that holds nothing at
-   one potion can hold a cast at the potion that is chosen again) and a plan that is better at the seed potion can end below another one after the chip search; as the last stage it only ADDS to the plan the search
-   already returned - accepted only when the plan scores higher with the potion chosen again for it, so the result is never below the plan before it (``PINS`` = False reproduces it exactly).
+   full builds); a duration skill's coverage of its lifetime is already on the value curve (its DoT ticks belong to its cast).  Why last and not inside ``_choose``: as the last stage it only ADDS to the plan the
+   search already returned - accepted only when the plan scores higher, so the result is never below the plan before it (``PINS`` = False reproduces it exactly).
 
 The search only ever accepts improvements of the objective: the result is never below the plain rotation's.  Average mode (no timeline) holds nothing.
 """
@@ -107,9 +106,6 @@ SUMMON_PASS = True       # the full-model summon pass after the plan (``_summon_
 SUMMON_BUILDS = 6        # full-model evaluations of the candidate summon moments of one plan
 SUMMON_ALL = False      # measurement: also judge single-branch contents with a companion that keeps the leader's rotation (skipped: the closed-form choice is the objective there)
 SUMMON_ALIGN = True      # a companion that changes the leader's rotation also gets the World Boss companion timing (``support_pass``) in the summon pass
-CHIP = True              # the chip search after the main search (``_chip``): short climbs of the plan under the other potion rotations; False = off
-CHIP_BUILDS = 10         # full-model evaluations of one chip climb
-CHIP_ALTERNATIVES = 2    # other potion rotations a plan is tried under
 ANCHOR_BUILDS = 36       # full-model evaluations of the anchoring sweep (engine/common/anchors.py): ~6 skills x ~3 windows x 2 casts
 SECOND_BUILDS = 5        # ... of the pipeline's attacks-again round on the true curves (the scheduler's proposals)
 PIPELINE_BUILDS = 2 + 4 + SECOND_BUILDS + POLISH_BUILDS + 8     # one pipeline run: the attack plan, the buffs (all at once, then one by one), the second round, the polish, the closing climb of v2 / v3
@@ -167,7 +163,7 @@ WARM_REPAIR_BUILDS = 12   # the warm start (engine/common/warm.py, PROTOTYPE, of
 WARM_ANCHOR_BUILDS = 12   # ... and of the anchoring sweep after them
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0, "warm_cheap": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0, "warm_cheap": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
@@ -184,11 +180,6 @@ def choose_hold(build, inputs):
             STATS["warm_cheap"] += 1
     from .goals import attach
     inputs = attach(build, inputs)         # Breakthrough: the character's goal weights are part of the search (and of its memo key) whoever calls it
-    if "timeline_potion" not in inputs and not inputs.get("_sens"):
-        # the plan is searched under the first MP-potion moment the model itself would choose (``ModelBase.__init__`` chooses it BEFORE the placement): a caller that hands over bare inputs
-        # (Cubes pricing) gets the same plan - and the same search key - as the model, and the search does not choose a potion again in every one of its builds
-        from .potion import choose_potion
-        inputs = dict(inputs, timeline_potion=choose_potion(build, inputs))
     key = (VARIANT, builder_id(build), inputs_json(inputs))          # (canonical: engine/common/memokey.py - the same character asked for by another tab / endpoint hits)
     if key not in _CACHE:
         if len(_CACHE) >= _CACHE_SIZE:
@@ -215,13 +206,13 @@ def choose_hold(build, inputs):
 
 
 def _full_search(build, inputs):
-    """The whole search from the plain rotation: ``_choose``, the chip search, the summon pass, the closing pinned sweep and (Breakthrough) the clear rule."""
+    """The whole search from the plain rotation: ``_choose``, the summon pass, the closing pinned sweep and (Breakthrough) the clear rule."""
     initial = _choose(build, inputs)
-    settled = _summon_pass(build, inputs, _chip(build, inputs, initial))
+    settled = _summon_pass(build, inputs, initial)
     final = _pinned(build, inputs, settled)
     if (CLEAR_RULE and (initial != final or settled != final) and inputs.get("content_type") == "Breakthrough"
             and VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe")):
-        # Potion and summon refinement score weighted DPS. Restore the
+        # Summon and pinned refinement score weighted DPS. Restore the
         # earlier finalist if its lane replay strictly improves the result.
         from .rush_replay import choose_clear
         final = choose_clear(build, inputs, list(dict.fromkeys([final, settled, initial])))
@@ -229,19 +220,18 @@ def _full_search(build, inputs):
 
 
 def plan_state(build, inputs, plan):
-    """The STATE of ``plan``, found for ``inputs`` (the dict ``choose_hold`` saw): what a signed plan hint carries and the in-process store keeps (``warm.make_state``) - the plan, the potion chosen for it, its objective gain
-    over the plain rotation and its macro signature (two builds, the potion search is memoised).  None for a content without placement, an empty plan or a model without a probe."""
+    """The STATE of ``plan``, found for ``inputs`` (the dict ``choose_hold`` saw): what a signed plan hint carries and the in-process store keeps (``warm.make_state``) - the plan, its objective gain
+    over the plain rotation and its macro signature (two builds).  None for a content without placement, an empty plan or a model without a probe."""
     if not plan or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
         return None
-    from . import macro, potion
-    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=plan))
+    from . import macro
     STATS["builds"] += 2
     plain = build(dict(inputs, timeline_hold=(), _probe=True))
-    base = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+    base = build(dict(inputs, timeline_hold=plan, _probe=True))
     if plain.content.timeline is None or not getattr(plain, "probe", None) or base.content.timeline is None or not getattr(base, "probe", None):
         return None
     gain = objective(base, branch_totals(plain))
-    return warm.make_state(inputs, plan, chosen, gain, macro.signature(base)) if gain > 0 else None
+    return warm.make_state(inputs, plan, gain, macro.signature(base)) if gain > 0 else None
 
 
 def _remember(build, inputs, plan):
@@ -252,17 +242,17 @@ def _remember(build, inputs, plan):
 def _warm(build, inputs, neighbour):
     """The WARM START (``engine/common/warm.py``; KNOWN_GAPS "Performance 2026-12-24"): the plan of the neighbour character (the same structure, the numbers a little apart) is used only when it keeps its MACRO structure
     here (``engine/common/macro.py``: every non-basic cast in the same window - KO / stun / buff / Hexagon / Charm / boss on the field / a coarse time-left bucket - and the same casts of every skill; slack inside a window
-    is ignored; else None: the caller runs the full search), is judged by the full model at THIS character (one build at the potion chosen for it), kept only when its objective gain over the plain rotation still reaches
+    is ignored; else None: the caller runs the full search), is judged by the full model at THIS character (one build), kept only when its objective gain over the plain rotation still reaches
     ``warm.FIT`` of the gain it had (else None), repaired by the pipeline's local moves (``WARM_REPAIR_BUILDS``) and the anchoring sweep (``WARM_ANCHOR_BUILDS``) - both accept improvements only, and a move that changes
     the macro signature is refused (``macro.Gate``: the repair only adjusts timing inside the windows) - and, Breakthrough from chapter 20, put through the clear rule with the neighbour's plan as the other candidate.
     The old plan is never replaced by anything the objective scores lower."""
     if inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
         return None
-    from . import anchors, macro, pipeline, potion
+    from . import anchors, macro, pipeline
     previous = neighbour["plan"]
-    # the macro test first, at the potion the plan was found with: one build decides whether the rest is worth doing
+    # the macro test first: one build decides whether the rest is worth doing
     STATS["builds"] += 1
-    first = build(dict(inputs, timeline_hold=previous, timeline_potion=neighbour["potion"], _probe=True))
+    first = build(dict(inputs, timeline_hold=previous, _probe=True))
     if first.content.timeline is None or not getattr(first, "probe", None):
         return None
     signature = macro.signature(first)
@@ -271,23 +261,14 @@ def _warm(build, inputs, neighbour):
         warm.LAST.update(macro_ok=False, macro_diff=macro.diff(signature, neighbour["macro"])[:4])
         return None
     warm.LAST.update(macro_ok=True)
-    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=previous))
-    memo = {}
-    if chosen == neighbour["potion"]:
-        memo[previous] = first
+    memo = {previous: first}
 
     def run(plan):
         if plan not in memo:
             STATS["builds"] += 1
-            memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+            memo[plan] = build(dict(inputs, timeline_hold=plan, _probe=True))
         return memo[plan]
-    base = run(previous)
-    if base is not first:
-        signature = macro.signature(base)
-        if warm.MACRO_RULE and not macro.same(signature, neighbour["macro"]):
-            return None
-    if base.content.timeline is None or not getattr(base, "probe", None):
-        return None
+    base = first
     STATS["builds"] += 1
     plain = build(dict(inputs, timeline_hold=(), _probe=True))
     if plain.content.timeline is None or not getattr(plain, "probe", None):
@@ -312,62 +293,23 @@ def _warm(build, inputs, neighbour):
     return final
 
 
-def _chip(build, inputs, entries):
-    """The CHIP SEARCH after the main search (owner decision 2026-12-23, replacing the full second search of ``SEEDS`` = 2): the potion the caller hands over is only the SEED of the search - chosen on the
-    plain rotation, where the candidates differ by ~1 %, while a placed plan moves the objective by 5 - 10 % - and the search is path dependent (the owner's Breakthrough 39-16 at 62 % attack speed ended 3.1 %
-    below the search of 2026-12-22 from the seed the objective picks).  So for the plan the main search returned, the other potion rotations that can differ (``potion.alternatives``: the lowest threshold and
-    the neighbours of the chosen one, distinct rotations only, at most ``CHIP_ALTERNATIVES``) each get a short climb of THAT plan under their potion (``CHIP_BUILDS`` full-model evaluations, never from scratch);
-    every plan is scored with the potion that is chosen again for it (what ``ModelBase`` plays: ``potion.choose_after_hold``) by ``objective`` against ONE reference (the plain rotation at the caller's seed), and a
-    plan replaces the main one only when it scores higher (a tie keeps the main plan).  Skipped without a timeline / Total MP, in a duel, in Chapter Hunt, for a plan without any hold, and in the Sensitivity
-    blocks that carry their own plan.  ``CHIP`` = False switches it off."""
-    if not CHIP or not entries or inputs.get("_sens") or "timeline_hold" in inputs or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode")):
-        return entries
-    from . import potion
-    held = dict(inputs, timeline_hold=entries)
-    chosen = potion.choose_after_hold(build, held)
-    alternatives = potion.alternatives(build, held, chosen, CHIP_ALTERNATIVES) if chosen is not None else []
-    if not alternatives:
-        return entries
-    STATS["builds"] += 1
-    plain = build(dict(inputs, timeline_hold=(), _probe=True))
-    if plain.content.timeline is None or not getattr(plain, "probe", None):
-        return entries
-    ref = branch_totals(plain)
-
-    def score(plan):
-        STATS["builds"] += 1
-        d = dict(inputs, timeline_hold=plan)
-        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
-    best, winner = score(entries), entries
-    for alternative in alternatives:
-        plan = _chip_climb(build, dict(inputs, timeline_potion=alternative), ref, entries)
-        if plan != entries and plan != winner:
-            got = score(plan)
-            if got > best * (1 + MIN_GAIN):
-                best, winner = got, plan
-    STATS["chips"] += winner != entries
-    return winner
-
-
 def _pinned(build, inputs, entries):
-    """The CLOSING PINNED SWEEP (owner, 2026-12-23: 'each skill is placed individually: moving Meteor puts a basic attack in that slot'): the anchoring sweep once more from the plan that is final after the chip search
-    and the summon pass, every move of it in its pinned form (``_Search.moved``: every other non-basic cast held where it is, ``timeline.Pin``), the moves along the cooldown chain of a skill (Meteor #2 in the last
-    Blaze boss stun asks for #1 in the first pack stun) and the field scan (the cast times of the skills behind a row only a full build sees: Mist Eruption <- Poison Mist, Flame Haze).  It runs at the potion chosen
-    again for the incoming plan against ONE reference (the plain rotation at the caller's seed, like ``_chip``), at most ``PIN_BUILDS`` + ``FIELD_BUILDS`` builds, and its result replaces the plan only when it scores higher
-    with the potion chosen again for IT (a pin is potion dependent): never below the plan it starts from, the stages before it are unchanged (``PINS`` = False).  Skipped like the sweep it repeats (no timeline,
-    duel, Chapter Hunt, Average mode, Sensitivity blocks that carry their own plan, a variant without the anchoring sweep)."""
+    """The CLOSING PINNED SWEEP (owner, 2026-12-23: 'each skill is placed individually: moving Meteor puts a basic attack in that slot'): the anchoring sweep once more from the plan that is final after the summon
+    pass, every move of it in its pinned form (``_Search.moved``: every other non-basic cast held where it is, ``timeline.Pin``), the moves along the cooldown chain of a skill (Meteor #2 in the last
+    Blaze boss stun asks for #1 in the first pack stun) and the field scan (the cast times of the skills behind a row only a full build sees: Mist Eruption <- Poison Mist, Flame Haze).  It runs against ONE reference
+    (the plain rotation), at most ``PIN_BUILDS`` + ``FIELD_BUILDS`` builds, and its result replaces the plan only when it scores higher: never below the plan it starts from, the stages before it are unchanged
+    (``PINS`` = False).  Skipped like the sweep it repeats (no timeline, duel, Chapter Hunt, Average mode, Sensitivity blocks that carry their own plan, a variant without the anchoring sweep)."""
     if (not PINS or not ANCHORS or not FINAL_POLISH or inputs.get("_sens") or "timeline_hold" in inputs
             or inputs.get("content_type") in NOT_PLACED + NO_WAITING or not timeline_on(inputs.get("timeline_mode"))):
         return entries
-    from . import anchors, potion
+    from . import anchors
     entries = tuple(entries)
-    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=entries))
     memo = {}
 
     def run(plan):
         if plan not in memo:
             STATS["builds"] += 1
-            memo[plan] = build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
+            memo[plan] = build(dict(inputs, timeline_hold=plan, _probe=True))
         return memo[plan]
     plain = build(dict(inputs, timeline_hold=(), _probe=True))
     STATS["builds"] += 1
@@ -376,7 +318,8 @@ def _pinned(build, inputs, entries):
         return entries
     ref = branch_totals(plain)
     from . import pipeline
-    state = (entries, base, objective(base, ref))
+    start = objective(base, ref)
+    state = (entries, base, start)
     for number in range(max(1, PIN_ROUNDS)):
         before = state
         state = anchors.sweep(run, ref, *state, None, pinned=True)
@@ -388,12 +331,7 @@ def _pinned(build, inputs, entries):
     plan = state[0]
     if plan == entries:
         return entries
-
-    def score(candidate):
-        STATS["builds"] += 1
-        d = dict(inputs, timeline_hold=candidate)
-        return objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
-    if score(plan) > score(entries) * (1 + MIN_GAIN):
+    if objective(run(plan), ref) > start * (1 + MIN_GAIN):
         STATS["pinned"] += 1
         return plan
     return entries
@@ -402,9 +340,9 @@ def _pinned(build, inputs, entries):
 def _summon_pass(build, inputs, entries):
     """The FULL-MODEL SUMMON PASS (owner decision 2026-12-23): the companion model scores its three candidate summon moments in closed form (its own damage, its effect through the stuns, the Hexagon / Charm
     snapshots and the boss-phase extension) and cannot see what runs through the LEADER's rotation - Bishop's buff, the haste of Night Walker and the haste companions (``support_plan``) - nor the time
-    split of a blended fight.  So once the plan is final (after the chip search), each distinct candidate moment - the earliest summon, the one that lasts to the fight's end, the 20 / 40 / 60 s aligned ones, never
-    the incumbent's - is judged by a full build with ``objective`` against one reference (the plain rotation at the caller's seed), through the hold tag ``MUSIC_SUMMON`` (honoured with or without the Old Music Box;
-    all at the potion chosen for the incumbent), the best replaces the incumbent only when it scores higher (a tie keeps it): at most ``SUMMON_BUILDS`` candidate builds.  A companion that changes the leader's
+    split of a blended fight.  So once the plan is final (after the main search), each distinct candidate moment - the earliest summon, the one that lasts to the fight's end, the 20 / 40 / 60 s aligned ones, never
+    the incumbent's - is judged by a full build with ``objective`` against one reference (the plain rotation), through the hold tag ``MUSIC_SUMMON`` (honoured with or without the Old Music Box),
+    the best replaces the incumbent only when it scores higher (a tie keeps it): at most ``SUMMON_BUILDS`` candidate builds.  A companion that changes the leader's
     rotation (``support.changes_rotation``) then gets the World Boss companion timing (``support_pass``: a cast moved to the summon, at most ``SUPPORT_BUILDS`` builds) on the incumbent and on the best other
     candidate, and the best of the four wins: the summon only pays through those casts (measured: Breakthrough with Bishop 6 s -> 20 s +0.4 % alone, +6.9 % aligned, the incumbent aligned at 6 s +9.5 %).
     Never below the plan it starts from.  Skipped without a timeline, in a duel, in World Boss (``support_pass`` / the box passes own its summon), when a summon is pinned (``timeline_summon``, or a tag the Old Music
@@ -413,7 +351,6 @@ def _summon_pass(build, inputs, entries):
     if (not SUMMON_PASS or inputs.get("_sens") or "timeline_hold" in inputs or not timeline_on(inputs.get("timeline_mode"))
             or inputs.get("content_type") in NOT_PLACED + NO_WAITING + ("World Boss",) or inputs.get("timeline_summon")):
         return entries
-    from . import potion
     from .companion import EARLIEST_SUMMON, normalise_companion
     from .support import changes_rotation
     from .timeline import MUSIC_SUMMON
@@ -421,18 +358,17 @@ def _summon_pass(build, inputs, entries):
     if choice == "None" or level < 1 or any(e[0] == MUSIC_SUMMON for e in entries):
         return entries
     support = changes_rotation(choice, level)
-    base = build(dict(inputs, timeline_hold=tuple(entries), _probe=True))                 # (the caller's seed potion: only to see what the content and the companion are)
+    base = build(dict(inputs, timeline_hold=tuple(entries), _probe=True))
     STATS["builds"] += 1
     clock, result = base.content.timeline, base.companion_result
     if (clock is None or not getattr(base, "probe", None) or clock.summon or not result or base.monster_type == "pvp"
             or not (SUMMON_ALL or 0 < branch_weight(base) < 1 or support)):
         return entries
-    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=entries))
 
     def run(plan):
         STATS["builds"] += 1
-        return build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True))
-    memo = {}
+        return build(dict(inputs, timeline_hold=plan, _probe=True))
+    memo = {tuple(entries): base}
 
     def model(plan):
         if plan not in memo:
@@ -463,34 +399,12 @@ def _summon_pass(build, inputs, entries):
             aligned = tuple(support_pass(model, ref, plan, None))
             if aligned != plan:
                 scored.append((objective(model(aligned), ref), aligned))
-    # the finalists - the incumbent and the two best others by the score at the incumbent's potion - are compared once more with the potion that is chosen AGAIN for each (what ``ModelBase`` plays: the
-    # re-choice ranks by its own reference, so a plan that wins at the fixed potion can lose there): the best final score wins, a tie keeps the incumbent
     best, winner = scored[0]
-    finalists = sorted((x for x in scored[1:] if x[0] > best * (1 + MIN_GAIN)), key=lambda x: -x[0])[:2]
-    for _, plan in finalists:
-        STATS["builds"] += 1
-        d = dict(inputs, timeline_hold=plan)
-        final = objective(build(dict(d, timeline_potion=potion.choose_after_hold(build, d))), ref)
-        if final > best * (1 + MIN_GAIN):
-            best, winner = final, plan
+    better = [x for x in scored[1:] if x[0] > best * (1 + MIN_GAIN)]           # (a tie keeps the incumbent; of equal scores the first candidate wins)
+    if better:
+        best, winner = max(better, key=lambda x: x[0])
     STATS["summons"] += winner != tuple(entries)
     return winner
-
-
-def _chip_climb(build, inputs, ref, entries):
-    """``entries`` climbed at ``inputs`` (their own potion): the first ``CHIP_BUILDS`` full-model evaluations of the search's passes from that plan, then ``_prune``; never below ``entries`` there."""
-    memo = {}
-
-    def run(candidate):
-        if candidate not in memo:
-            STATS["builds"] += 1
-            memo[candidate] = build(dict(inputs, timeline_hold=candidate, _probe=True))
-        return memo[candidate]
-    start = run(entries)
-    if start.content.timeline is None or not getattr(start, "probe", None):
-        return entries
-    state = _climb(run, ref, (entries, start, objective(start, ref), set(), {}), MAX_PASSES, CHIP_BUILDS)
-    return tuple(_prune(state[1], state[0]))
 
 
 _CLIMBS = {}
@@ -500,7 +414,7 @@ def climb_from(build, inputs, entries):
     """A WARM START of the search (2026-12-22, the Attack Speed curve of ``engine/smoothing.py``): the plan ``entries`` - cast floors of a plan found for ANOTHER setting of the same character, e.g. another
     attack speed - is evaluated as a plan of its own at THESE ``inputs`` and climbed from (``SEED_BUILDS`` full-model evaluations, then the per-skill scheduler, then ``_prune``); the result is never
     below ``entries`` itself by the objective, whatever the plain search of ``choose_hold`` would have found here.  ``()`` when the content has no placement.  Memoised per (class, inputs, entries) like the
-    plain search (``inputs`` carry the potion moment: ``timeline_potion``)."""
+    plain search."""
     if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
         return ()
     entries = tuple(tuple(e) if e and e[0] != ORDER else (ORDER, tuple(e[1])) for e in entries)
@@ -742,7 +656,7 @@ class _Search:
         """The exact cast list under ``entries`` (cheap: nothing is scored)."""
         t = self.t
         actions = apply_order(t.actions, order_of(entries))
-        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
+        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
 
     def moved(self, entries, entry, who="", keep=()):
         """``entries`` with the single-skill move ``entry`` = ``(skill, cast number, floor, reason)`` - and every OTHER non-basic cast of this plan held at the start it has now (``timeline.PIN_REASON``).  The
@@ -1073,7 +987,7 @@ def _neighbours(order):
 def _cast_signature(t, entries, order):
     """The cast sequence a priority order produces (cheap: no scoring): two orders with the same one give the same model, so only the first is evaluated."""
     actions = apply_order(t.actions, order)
-    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
+    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
     return tuple((c.skill, c.start) for c in casts)
 
 
@@ -1354,7 +1268,7 @@ def rotation_under(t, entries):
     """The exact cast list of the timeline ``t`` under hold ``entries`` (cheap: the rotation only, nothing is scored) - ``_Search.casts_under`` for a bare timeline."""
     actions = apply_order(t.actions, order_of(entries))
     return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste,
-                              agile=t.agile, threshold=t.potion_arg)[0]
+                              agile=t.agile, threshold=t.potion_threshold)[0]
 
 
 NEVER_MS = 10 ** 9           # a pin this far out is never reached: the cast it holds does not happen (``replay_pinned``, ``extras`` False: no cast beyond the baseline's)
@@ -1495,7 +1409,7 @@ def describe(model, entries):
     t = model.content.timeline
     info = model.event_info
     names = {s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}
-    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_arg)[0]
+    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
     out = []
     for entry in entries:
         if not isinstance(entry, (tuple, list)) or len(entry) < 4:

@@ -21,7 +21,7 @@ row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch
   before a floor with a whole basic attack and the boss's first stun moves half a second); the optimum of six placement searches played at six totals read 7.37 (``STEP``, below) but cost 21 of 27 s and
   depended on search luck (Breakthrough 4.3 .. 7.3 with different three-search pools, Enhancement Dungeon 21.7 for a two-step version); the analytic stack is 6.90 (timeline-off model 7.08).
 * ``STEP`` (the search-based estimator, ``STEP_REFERENCE``): kept ONLY as an opt-in REFERENCE for tests (``LineRunner.step_reference``; production never reaches it).  More attack speed can never lose under
-  OPTIMAL play, so the curve is the growth of the OPTIMUM: the model played with the best placement plan (hold + potion) FOUND AT each total, the best of the baseline's plan, its EXACT REPLAY (strict floors,
+  OPTIMAL play, so the curve is the growth of the OPTIMUM: the model played with the best placement plan (hold) FOUND AT each total, the best of the baseline's plan, its EXACT REPLAY (strict floors,
   ``timeline.Strict``) and six light placement searches at typed -6 .. +30, all played at the typed total and at +6 .. +30 effective points and chosen by the placement objective of that total (reference = the
   plain rotation there).  Both branches carry one exponent, the least-squares slope of ``ln`` of the running maximum of the blended growth on ``ln((100 + x) / (100 + typed))``.  EDGE totals - the winning
   plan has FEWER stun events than the baseline's fight (the companion's action grid is a knife-edge: Breakthrough, typed 68, its third Maelstrom at 39380 ms is dropped at 77 and 80, the fight ends
@@ -31,7 +31,7 @@ row) through ``line_pricing.LineRunner`` and the process memo below.  Per branch
 * ``RECORDS`` (Cooldown Decrease, Buff Duration, Max MP %, Companion Summoning Time, skill levels): a player with more of the stat can always play the plan of a player with less (hold
   casts back, spend less MP), so the response is the running maximum of the knots (the envelope: a search failure can only be a dip) interpolated linearly between the knots; flat past the
   last knot and below the first.  Skill levels follow the same envelope (owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss).  Every knot is one model
-  run of the ONE changed stat with the Sensitivity block-only terms (``LineRunner``), the potion chosen again; knots are computed on demand (a curve only needs the knots below the queried total).
+  run of the ONE changed stat with the Sensitivity block-only terms (``LineRunner``; the MP potion follows the constant rule of the changed character by itself); knots are computed on demand (a curve only needs the knots below the queried total).
 
 Everything the smoother computes is stored in a process-wide memo keyed by (class, character, stat), so the Stat values stream, the cube pricing and Equipment compare of one character
 share it.  No randomness: the same character gives the same curve whatever the request order.
@@ -47,15 +47,14 @@ ENABLED = True                 # False = one raw model run per total everywhere 
 
 class Spec:
     """One stat's smoothing rule.  ``RECORDS``: the window of knots around the typed total (``below`` / ``above`` in the stat's own units, ``step`` apart, the grid anchored at the typed total and
-    floored at 0), and whether the knots keep the baseline potion (a negative trend is worth 0 for every stat, skill levels included: the envelope).  ``STEP``: ``points`` = the totals (effective points
+    floored at 0; a negative trend is worth 0 for every stat, skill levels included: the envelope).  ``STEP``: ``points`` = the totals (effective points
     above the typed one) whose OPTIMUM is measured, ``extra`` = the totals (effective points from the typed one, 0 = the baseline's own search) whose placement search is one start of every optimum,
     ``climb`` = a warm start (``placement.climb_from``) from the best start at every point; a total at which the winning plan LOSES a stun against the baseline is an ``edge`` (not a sample), so the
     grid grows by ``grow`` points (each with a search of its own) until ``min_valid`` totals are valid or ``cap`` points above the typed total are reached (then every total counts, as before).
     ``ANALYTIC``: ``probe`` = the effective points of the finite difference of the closed-form rows."""
 
-    def __init__(self, method, below=0.0, above=0.0, step=1.0, fixed_potion=False, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0, probe=8.0):
+    def __init__(self, method, below=0.0, above=0.0, step=1.0, points=(), extra=(), climb=False, min_valid=4, cap=48.0, grow=6.0, probe=8.0):
         self.method, self.below, self.above, self.step = method, float(below), float(above), float(step)
-        self.fixed_potion = fixed_potion
         self.points, self.extra, self.climb = tuple(float(p) for p in points), tuple(float(e) for e in extra), climb
         self.min_valid, self.cap, self.grow, self.probe = int(min_valid), float(cap), float(grow), float(probe)
 
@@ -75,11 +74,10 @@ _STORE = OrderedDict()         # (builder, character json, stat key) -> {knot to
 _STORE_SIZE = 128
 
 
-def store_for(base, key, variant=""):
-    """The shared knot memo of ``key`` for the character of ``base`` (``engine.sensitivity._Base``): two bases of one character (Stat values, cube pricing, Equipment compare) see the same dict.
-    ``variant`` names HOW the knots are made (``"local"`` = the opt-in local potion search of ``LineRunner.knot_local_potion``): knots of two methods never share a memo."""
+def store_for(base, key):
+    """The shared knot memo of ``key`` for the character of ``base`` (``engine.sensitivity._Base``): two bases of one character (Stat values, cube pricing, Equipment compare) see the same dict."""
     from .common.memokey import builder_id, inputs_json
-    ident = (builder_id(base.module.model), inputs_json(base.inputs), float(base.inputs.get("mp_pct_potentials") or 0.0) if key in MP_KEYS else 0.0, key, variant)
+    ident = (builder_id(base.module.model), inputs_json(base.inputs), float(base.inputs.get("mp_pct_potentials") or 0.0) if key in MP_KEYS else 0.0, key)
     hit = _STORE.get(ident)
     if hit is None:
         if len(_STORE) >= _STORE_SIZE:

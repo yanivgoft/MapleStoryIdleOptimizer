@@ -56,7 +56,7 @@ def slopes(timeline, basic_key, points=PROBE_POINTS):
     series = []
     for d in points:
         casts, _uses, balances, _thr = TL.rotate_with_potion(timeline.job, timeline.actions, timeline.duration, timeline.speed + d, timeline.capacity, timeline._regen, timeline.bdi, timeline.icy,
-                                                             timeline.amp, timeline.eater, None, bishop=timeline.bishop, haste=timeline.haste, agile=timeline.agile, threshold=timeline.potion_arg)
+                                                             timeline.amp, timeline.eater, None, bishop=timeline.bishop, haste=timeline.haste, agile=timeline.agile, threshold=timeline.potion_threshold)
         series.append((d, _phi(timeline, casts, balances or [], attack_rows)))
     n = len(series)
     mx = sum(d for d, _ in series) / n

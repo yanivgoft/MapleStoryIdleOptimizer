@@ -149,9 +149,8 @@ for _gid, _cast, _ents in STATUS_GROUPS:
 STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] in ("dot", "end")]
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 
-# The timed rotation drinks its (full-restore) MP potion at 40 % MP or below at the latest: the potion check works in 10 % steps and Element Amplification needs 35 %
-# (owner, 2026-12-16).  Other classes: 10 %.
-MP_POTION_FLOOR = 40
+# The first MP potion of the timed rotation comes at the first poll with the pool at or below 40 % (Element Amplification and MP Eater's Attack Speed need 35 %, rounded UP to the next 10 %), every
+# later one as soon as the 12 s cooldown is over: ``engine/common/timeline.py`` ``trigger_for`` reads the marks below (``MP_RULES``) - there is no per-class constant any more (owner, 2026-12-24).
 # MP rules of the mages (owner, 2026-12-16).  Element Amplification (skill text): "when current MP is 35 % or higher, increases MP cost by 10 % and also increases final damage"
 # (the Final Damage value is the class model's ``element_amp_pct``: it is counted in the averaged model; the timeline scores it per impact by the MP at that moment).
 # MP Eater: "when attacking, recovers MP by 2.4 % with a 50 % chance" - 2.4 % at total skill level 215, 1.5 % at level 1 (owner); factor 22 (trunc 2.46 -> 2.4); 2nd-job skill, unlocked at Lv45 (owner), unlock

@@ -12,8 +12,9 @@ A neighbour comes from ONE of two places and never from both:
   the request (same structure, same numbers) pins its plan - this is how Stat values / cubes / equipment price the plan of the DISPLAYED compute;
 * the in-process store (``ENABLED`` / env ``MSI_WARM_START=1``: a measurement / test switch, default OFF), which makes a result depend on the history of the process.
 
-State = ``dict(v, plan, potion, gain, macro, structure, numbers)`` (JSON data): the hold entries, the potion chosen for them, their objective gain over the plain rotation at that character, their macro signature,
-the id of the character's structure (everything that is not a plain number, hashed) and its numbers.
+State = ``dict(v, plan, gain, macro, structure, numbers)`` (JSON data): the hold entries, their objective gain over the plain rotation at that character, their macro signature,
+the id of the character's structure (everything that is not a plain number, hashed) and its numbers.  A state issued before 2026-12-24 also carries ``potion`` (the threshold of the searched potion): it is still
+ACCEPTED, its potion is ignored (the MP potion is the constant rule of ``timeline.trigger_for`` now; ``VERSION`` and the structure id are unchanged).
 
 * NEIGHBOUR = same structure (class module, content, stage, companion choice and level, artifacts and stars, level, Total MP, hidden inputs) and every number within ``MAX_CHANGE`` (relative) of the state's.
 * MACRO RULE (``placement._warm``): the plan, evaluated at the new character, must have the state's macro signature; FIT RULE: its objective gain must reach ``FIT`` of the state's gain.
@@ -100,10 +101,10 @@ def tuplify_plan(entries):
     return tuple((ORDER, tuple(e[1])) if e and e[0] == ORDER else tuple(e) for e in entries)
 
 
-def make_state(inputs, plan, potion, gain, macro):
+def make_state(inputs, plan, gain, macro):
     """The state of a plan found for ``inputs`` (JSON data)."""
     structure, numbers = split(inputs)
-    return dict(v=VERSION, plan=plain(plan), potion=potion, gain=float(gain), macro=plain(macro), structure=structure_id(structure), numbers=numbers)
+    return dict(v=VERSION, plan=plain(plan), gain=float(gain), macro=plain(macro), structure=structure_id(structure), numbers=numbers)
 
 
 def _entry_ok(e, order):
@@ -120,14 +121,14 @@ def well_formed(state):
     from .timeline import ORDER
     try:
         return (isinstance(state, dict) and state.get("v") == VERSION and isinstance(state["plan"], list) and all(_entry_ok(e, ORDER) for e in state["plan"])
-                and (state["potion"] is None or _numeric(state["potion"])) and _numeric(state["gain"]) and state["gain"] > 0 and isinstance(state["macro"], list)
+                and (state.get("potion") is None or _numeric(state["potion"])) and _numeric(state["gain"]) and state["gain"] > 0 and isinstance(state["macro"], list)
                 and isinstance(state["structure"], str) and isinstance(state["numbers"], dict) and all(_numeric(v) for v in state["numbers"].values()))
     except (KeyError, TypeError):
         return False
 
 
 def neighbour_of(state, inputs):
-    """The neighbour dict (``plan`` as tuples, ``potion``, ``gain``, ``macro``, ``distance``; ``exact`` = the very same character) when ``state`` is a state of ``inputs``' structure within ``MAX_CHANGE``, else None."""
+    """The neighbour dict (``plan`` as tuples, ``gain``, ``macro``, ``distance``; ``exact`` = the very same character) when ``state`` is a state of ``inputs``' structure within ``MAX_CHANGE``, else None."""
     if not well_formed(state):
         return None
     structure, numbers = split(inputs)
@@ -136,7 +137,7 @@ def neighbour_of(state, inputs):
     d = distance(state["numbers"], numbers)
     if d > MAX_CHANGE:
         return None
-    return dict(plan=tuplify_plan(state["plan"]), potion=state["potion"], gain=state["gain"], macro=state["macro"], distance=d, exact=d == 0.0)
+    return dict(plan=tuplify_plan(state["plan"]), gain=state["gain"], macro=state["macro"], distance=d, exact=d == 0.0)
 
 
 def remember(build, inputs, state):

@@ -52,16 +52,10 @@ class ModelBase:
         # Chapter Breakthrough: the boss / normal time weights come from the goal progress of the character's baseline (engine/common/goals.py), computed ONCE per character and carried to
         # every build of it (potion, placement, Sensitivity blocks ...) as the engine input ``_goal``; unchanged inputs = the content keeps the emphasis dropdown (Hero Dungeon, the frozen workbooks)
         inputs = goals.attach(type(self), inputs)
-        if "timeline_potion" not in inputs and not inputs.get("_sens"):
-            from .potion import choose_potion
-            inputs = dict(inputs, timeline_potion=choose_potion(type(self), inputs))    # first MP-potion moment, by the placement objective (engine/common/potion.py); None = nothing to choose
         if "timeline_hold" not in inputs and not inputs.get("_sens"):
             from .placement import choose_hold
             hold = choose_hold(type(self), inputs)               # held long-cooldown skills (phase-aware placement); () when the content has no boss phase / no timeline
-            inputs = dict(inputs, timeline_hold=hold)
-            if hold:
-                from .potion import choose_after_hold
-                inputs = dict(inputs, timeline_potion=choose_after_hold(type(self), inputs))     # the held skills change the rotation: choose the potion again (around the first choice)
+            inputs = dict(inputs, timeline_hold=hold)            # (the MP potion is no search: the constant rule of ``timeline.trigger_for``, derived by the ``Timeline`` itself)
         # Choose the summon on the unassisted clock, then replay it once.
         # Pin the choice so the added casts cannot move their own cause.
         from .timeline import timeline_on
@@ -154,9 +148,6 @@ class ModelBase:
             if isinstance(trace, ShieldTrace) and self.content_type == "Chapter Boss" and trace.chapter == ct.chapter:
                 ct.timeline.shield_durations = trace.durations(ct.timeline.duration)
             ct.timeline.stuns = {e["id"]: e["key"] for e in getattr(self.DATA, "PLAYER_STUN", ())}
-        if inp.raw("_timeline_only"):             # the potion choice enumerates its candidates from the bare timeline (engine/common/potion.py)
-            from .potion import TimelineOnly
-            raise TimelineOnly(ct.timeline)
         self.fixed_duration_active = ct.fixed_duration_active
         self.sl = factors.SkillLevels(level, inp("skill_lvl_1st"), inp("skill_lvl_2nd"), inp("skill_lvl_3rd"), inp("skill_lvl_4th"),
                                       inp("skill_lvl_all"))

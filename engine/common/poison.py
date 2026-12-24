@@ -96,7 +96,7 @@ def distribution(events, end, tol=1e-13):
 
 class Poison:
     def __init__(self, model, events, ticks, split, end, fire=(), random_fire=None):
-        tol = model.raw_inputs.get("_poison_tol") or 1e-13        # (the potion choice's cheap ranking builds only, engine/common/potion.py)
+        tol = 1e-13
         attempts = [(at, False) for skill in D.POISON_ATTEMPT_SKILLS for at in events[skill]]
         attempts.extend((at, False) for key in D.POISON_ATTEMPT_ROWS
                         for at in ticks.get(key, ()))

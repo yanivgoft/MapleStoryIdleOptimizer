@@ -160,10 +160,10 @@ MIN_VERIFY = 1e-3         # a chain change the curves promise less than this sha
 JOINT = False            # play the best proposal of every skill together as one more candidate (owner decision pending: 'no synergy validation across skills')
 MAX_VERIFY = 5            # chain changes played with the model per Skill Cooldown Decrease value (the best-promising first)
 OWN_COMPANION_KEYS = ("companion_summon_time_increase_pct",)          # the stat moves the companion's own window: the replay does not pin its summon (``comp_pin``)
-# Blocks that change the ROTATION (its MP cost, cast speed or cooldowns: these keys, ``_sens["mp_extra"]``, or an artifact toggle = ``_sens["eq"]``) choose the first MP-potion moment
-# again; every other block (damage-only stats) keeps the baseline's, so a tiny stat never flips it.  Measured in KNOWN_GAPS "Potion timing chosen by DPS".
+# Blocks that change the ROTATION (its MP cost, cast speed or cooldowns: these keys, ``_sens["mp_extra"]``, or an artifact toggle = ``_sens["eq"]``): the pricing candidates of ``block_or_loose`` and the
+# work estimate of the stream read them.  The MP potion needs nothing from a block: the constant rule (``timeline.trigger_for``) follows the changed character by itself (KNOWN_GAPS "Constant MP potion rule 2026-12-24").
 ROTATION_ARTIFACTS = ("icy_soul_rock", "athena_gloves", "shamaness_marble")       # the artifacts that change the player's rotation itself (MP recovery, attack speed, buff duration); a test checks no other one does
-RECHOOSE_KEYS = LEVEL_KEYS + ("total_mp", "attack_speed", "skill_cooldown_decrease", "buff_duration_increase_pct")
+ROTATION_KEYS = LEVEL_KEYS + ("total_mp", "attack_speed", "skill_cooldown_decrease", "buff_duration_increase_pct")
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -232,31 +232,25 @@ def resolve_stars(inputs):
 
 
 def _choose_plan(class_module, inputs):
-    """Put the baseline PLAN into ``inputs`` (in place): the first MP-potion moment ``timeline_potion`` and the phase placement ``timeline_hold``, each chosen by the placement objective (never by Total DPS) unless
-    the inputs already carry one (memoised searches: engine/common/potion.py, placement.py).  The only place that does it: ``_Base`` and ``baseline_plan`` share it."""
+    """Put the baseline PLAN into ``inputs`` (in place): the phase placement ``timeline_hold``, chosen by the placement objective (never by Total DPS) unless the inputs already carry one (memoised search:
+    engine/common/placement.py).  The MP potion is no part of a plan any more: the constant rule of ``timeline.trigger_for``.  The only place that does it: ``_Base`` and ``baseline_plan`` share it."""
     if "_goal" not in inputs:
         # Breakthrough: ONE pair of boss / normal weights per character, taken at the current setup (engine/common/goals.py): every block, row and pricing path reads this number
         from .common import goals
         inputs.update(goals.attach(class_module.model, inputs))
-    if "timeline_potion" not in inputs:
-        from .common.potion import choose_potion
-        inputs["timeline_potion"] = choose_potion(class_module.model, inputs)      # every block compares the same first MP-potion moment (by the objective)
     if "timeline_hold" not in inputs:
         from .common.placement import choose_hold
         inputs["timeline_hold"] = choose_hold(class_module.model, inputs)          # every block compares the same phase placement
-        if inputs["timeline_hold"]:
-            from .common.potion import choose_after_hold
-            inputs["timeline_potion"] = choose_after_hold(class_module.model, inputs)     # the held skills change the rotation (around the first choice)
     return inputs
 
 
 def baseline_plan(class_module, inputs):
-    """``(timeline_potion, timeline_hold)`` a ``_Base`` of ``inputs`` plays (the typed-artifact strip first, then the searches: cheap right after a build, they are memoised).  What the API's
-    pool hint carries so that another server instance can build the same character without searching again (``_Base(dict(inputs, timeline_potion=..., timeline_hold=...))`` is the same model)."""
+    """The ``timeline_hold`` a ``_Base`` of ``inputs`` plays (the typed-artifact strip first, then the search: cheap right after a build, it is memoised).  What the API's pool hint carries so that
+    another server instance can build the same character without searching again (``_Base(dict(inputs, timeline_hold=...))`` is the same model)."""
     stripped, _info = typed_artifacts.strip_if_flagged(class_module, dict(inputs))
     stripped.pop("_sens", None)
     _choose_plan(class_module, stripped)
-    return stripped["timeline_potion"], stripped["timeline_hold"]
+    return stripped["timeline_hold"]
 
 
 def stun_signature(timeline):
@@ -284,11 +278,9 @@ class _Base:
         self.typed_inputs = self.inputs
         self.inputs, self.typed_info = typed_artifacts.strip_if_flagged(self.module, self.inputs)
         self.naive = naive
-        _choose_plan(self.module, self.inputs)             # every block compares the same first MP-potion moment and phase placement (by the objective)
+        _choose_plan(self.module, self.inputs)             # every block compares the same phase placement (by the objective)
         if "_goal" in self.inputs:
             self.typed_inputs = dict(self.typed_inputs, _goal=self.inputs["_goal"])      # the what-if baselines built from the typed values (levels, Attack Speed re-plans) read the SAME boss / normal weights
-        from .common.potion import signature
-        self.potion_signature = signature(self.module.model, self.inputs)          # the baseline's candidate rotations: a probe that leaves them alone keeps its choice
         self.model = self.module.model(dict(self.inputs, _sens={"want_comp_host": True}))
         m = self.model
         self.total = m.total_dps
@@ -329,97 +321,70 @@ class _Base:
 
     # ---- placement plans of a changed block (the optimum a player would find there; ``engine/smoothing.py`` Attack Speed) ----
     def plan_inputs(self, overrides=None, sens=None):
-        """The block's inputs WITHOUT the baseline's plan (``timeline_hold`` / ``timeline_potion``): what a placement search at the changed inputs starts from."""
+        """The block's inputs WITHOUT the baseline's plan (``timeline_hold``): what a placement search at the changed inputs starts from."""
         d = self._block_inputs(overrides, sens)
         d.pop("timeline_hold", None)
-        d.pop("timeline_potion", None)
         return d
 
     def baseline_plan(self):
-        """``(timeline_hold, timeline_potion)`` the baseline plays."""
-        return tuple(self.inputs.get("timeline_hold") or ()), self.inputs.get("timeline_potion")
+        """The ``timeline_hold`` the baseline plays (a plan IS its hold: the MP potion is the constant rule)."""
+        return tuple(self.inputs.get("timeline_hold") or ())
 
     def search_plan(self, overrides=None, sens=None, light=False):
-        """The plan the placement search finds at the changed inputs (potion for the plain rotation first, then the hold, then the potion for the held rotation - ``_choose_plan``'s order);
-        memoised by the searches themselves (``engine/common/placement.py`` / ``potion.py``).  ``light`` = without the Old Music Box refinement (``_no_music``: 40 - 50 % of a search on a character that
-        wears it; the plan is one more candidate, the baseline's refined rotation stays in the pool)."""
-        from .common.potion import choose_potion, choose_after_hold
+        """The plan (hold) the placement search finds at the changed inputs; memoised by the search itself (``engine/common/placement.py``).  ``light`` = without the Old Music Box refinement (``_no_music``:
+        40 - 50 % of a search on a character that wears it; the plan is one more candidate, the baseline's refined rotation stays in the pool)."""
         from .common.placement import choose_hold
         d = self.plan_inputs(overrides, sens)
         if light:
             d["_no_music"] = True
-        d["timeline_potion"] = choose_potion(self.module.model, d)
-        hold = tuple(choose_hold(self.module.model, d))
-        if hold:
-            d["timeline_hold"] = hold
-            d["timeline_potion"] = choose_after_hold(self.module.model, d)
-        return hold, d.get("timeline_potion")
+        return tuple(choose_hold(self.module.model, d))
 
     def climb_plan(self, plan, overrides=None, sens=None):
-        """``plan`` (found for another setting) played at the changed inputs and climbed from (``placement.climb_from``: never below it by the placement objective), with the potion chosen again for the climbed rotation."""
-        from .common.potion import choose_potion, choose_after_hold
+        """``plan`` (found for another setting) played at the changed inputs and climbed from (``placement.climb_from``: never below it by the placement objective)."""
         from .common.placement import climb_from
-        hold0, pot0 = plan
         d = self.plan_inputs(overrides, sens)
-        d["timeline_potion"] = pot0
-        hold = tuple(climb_from(self.module.model, d, hold0))
-        if hold == tuple(hold0):
-            return hold, pot0
-        d["timeline_hold"] = hold
-        return hold, choose_after_hold(self.module.model, d)
+        return tuple(climb_from(self.module.model, d, plan))
 
     def play_plan(self, plan, overrides=None, sens=None, detail=None):
-        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with ``plan`` (hold + potion, nothing chosen again); ``detail`` as in ``block``."""
-        hold, pot = plan
-        return self.block(dict(overrides or {}, timeline_hold=hold, timeline_potion=pot), sens, rechoose=False, detail=detail)
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with ``plan`` (a hold, nothing searched); ``detail`` as in ``block``."""
+        return self.block(dict(overrides or {}, timeline_hold=plan), sens, detail=detail)
 
     def baseline_stuns(self):
         """``stun_signature`` of the baseline's own fight (the stun events the typed character gets)."""
         return stun_signature(getattr(self.model, "event_info", None))
 
     def plain_branches(self, overrides=None, sens=None):
-        """``(boss-only, normal-only)`` DPS of the PLAIN rotation (no placement) at the changed inputs, with the potion the plain rotation chooses: the reference of the placement objective there."""
-        from .common.potion import choose_potion
-        d = self.plan_inputs(overrides, sens)
-        pot = choose_potion(self.module.model, d)
-        _t, b, n = self.block(dict(overrides or {}, timeline_hold=(), timeline_potion=pot), sens, rechoose=False)
+        """``(boss-only, normal-only)`` DPS of the PLAIN rotation (no placement) at the changed inputs: the reference of the placement objective there."""
+        _t, b, n = self.block(dict(overrides or {}, timeline_hold=()), sens)
         return b, n
 
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False, detail=None):
-        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block keeps the baseline's first MP-potion
-        moment (``timeline_potion``) except the ones that change the rotation itself (``RECHOOSE_KEYS``, MP, the artifacts of ``ROTATION_ARTIFACTS``): a player with more MP, other
-        levels or a faster cast picks the best potion moment again, so those blocks choose it again (by the objective; KNOWN_GAPS "Potion timing chosen by DPS");
-        ``rechoose`` True / False forces either; ``local`` = the cheaper local potion search around the baseline's choice (bulk pricing: ``cubes._block_runner``).
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, detail=None):
+        """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block plays the baseline's phase placement (``timeline_hold``) and the
+        constant MP potion rule of ITS OWN character (``timeline.trigger_for``: a block with more MP, other levels or the Icy Soul Rock toggled gets its own trigger from the same function, nothing is chosen).
         ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events."""
         d = self._block_inputs(overrides, sens)
-        if rechoose is None:
-            rechoose = bool((overrides and any(k in RECHOOSE_KEYS for k in overrides)) or (sens and "mp_extra" in sens))
-        if rechoose and _num(d.get("total_mp")) > 0:
-            from .common.potion import choose_potion, signature
-            if self.potion_signature is None or signature(self.module.model, d) != self.potion_signature:        # (the same candidate rotations = only the damage moved: keep the choice)
-                d["timeline_potion"] = choose_potion(self.module.model, d, near=self.inputs.get("timeline_potion") if local else None)
         m = self.module.model(d)
         if detail is not None:
             detail["stuns"] = stun_signature(m.event_info if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``)
         return m.dps_triple()                                                                      # (the three numbers of ``result()``, without the rest of it: ``ModelBase.dps_triple``)
 
-    def slack_block(self, overrides=None, sens=None, rechoose=None, local=False, detail=None):
-        """``block`` with the carried plan's pins loosened (``PROBE_PIN_SLACK``): the same plan and potion rules, only a basic attack may run slightly past a pinned cast instead of idling for it.  The candidate
+    def slack_block(self, overrides=None, sens=None, detail=None):
+        """``block`` with the carried plan's pins loosened (``PROBE_PIN_SLACK``): the same plan and MP potion rule, only a basic attack may run slightly past a pinned cast instead of idling for it.  The candidate
         of ``_level_average`` / ``never_worse_block`` next to the probe as it is; the baseline itself is never played with it (``timeline_pin_slack`` is a block-only input)."""
         if not PROBE_PIN_SLACK or not getattr(self.model.content, "timeline", None) or self.naive:
             return None
-        return self.block(dict(overrides or {}, timeline_pin_slack=PROBE_PIN_SLACK), sens, rechoose=rechoose, local=local, detail=detail)
+        return self.block(dict(overrides or {}, timeline_pin_slack=PROBE_PIN_SLACK), sens, detail=detail)
 
-    def block_or_loose(self, overrides=None, sens=None, rechoose=None, local=False):
-        """``block``, or - for a run that changes the ROTATION (a skill level, Max MP, Buff Duration, cast speed, cooldown: ``RECHOOSE_KEYS`` / ``mp_extra``) - the better by the weighted objective of the probe as it is
+    def block_or_loose(self, overrides=None, sens=None):
+        """``block``, or - for a run that changes the ROTATION (a skill level, Max MP, Buff Duration, cast speed, cooldown: ``ROTATION_KEYS`` / ``mp_extra``) - the better by the weighted objective of the probe as it is
         and the same probe with the carried plan's pins loosened (``slack_block``): what the pricing paths (cube lines, Equipment compare, Artifact potentials: ``line_pricing.LineRunner``) read, the same
         two candidates as the Stat values rows (``_level_average`` / ``never_worse_block``).  The typed state itself (no override) is the baseline, never loosened."""
-        own = self.block(overrides, sens, rechoose=rechoose, local=local)
-        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in RECHOOSE_KEYS]
+        own = self.block(overrides, sens)
+        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in ROTATION_KEYS]
         moves.append(_num((sens or {}).get("mp_extra")))
         if not any(moves) or any(m < 0 for m in moves):
             return own                      # the typed state itself is the baseline, and a player with LESS of a stat cannot replay the plan of one with more (the never-worse rule, ``never_worse_block``)
-        loose = self.slack_block(overrides, sens, rechoose, local)
+        loose = self.slack_block(overrides, sens)
         if loose is None or self.weighted_ratio(loose[1], loose[2]) <= self.weighted_ratio(own[1], own[2]):
             return own
         return loose
@@ -436,9 +401,9 @@ class _Base:
             setattr(self, attr, runner)
         return runner
 
-    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False):
+    def block_rel(self, overrides=None, sens=None, rebuild=False, full_search=False):
         """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
-        return self.block(overrides, sens, rebuild, full_search, rechoose, local)
+        return self.block(overrides, sens, rebuild, full_search)
 
     # ---- rows that can never lose: the better of the probe and the baseline schedule replayed ----
     def pinned_replay(self, extras=False):
@@ -452,15 +417,15 @@ class _Base:
         return hit[extras]
 
     def replay_block(self, overrides=None, sens=None, detail=None, pin_companion=True, extras=False):
-        """``(total, boss-only, normal-only)`` DPS of the changed inputs with the BASELINE schedule replayed (``placement.replay_pinned``) and the baseline's potion: what a player with more of a
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs with the BASELINE schedule replayed (``placement.replay_pinned``): what a player with more of a
         'more is never worse' stat gets by casting every skill at its old time (``never_worse_block``).  The companion keeps the baseline's summon moment (``comp_pin``) unless the stat IS the
         companion's (``pin_companion`` False).  One full-model build.  ``detail`` as in ``block``."""
-        d = dict(overrides or {}, timeline_hold=self.pinned_replay(extras), timeline_potion=self.inputs.get("timeline_potion"))
+        d = dict(overrides or {}, timeline_hold=self.pinned_replay(extras))
         if pin_companion and self.pin is not None and not self.naive:
             sens = dict(sens or {}, comp_pin=self.pin)
-        return self.block(d, sens, rechoose=False, detail=detail)
+        return self.block(d, sens, detail=detail)
 
-    def never_worse_block(self, key, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False, detail=None):
+    def never_worse_block(self, key, overrides=None, sens=None, rebuild=False, full_search=False, detail=None):
         """``block_rel`` for a stat that can only HELP (owner, 2026-12-24: 'Cooldown Decrease cannot be negative ... we could always delay casting back to the previous value'): the player with more of it can
         always play the baseline schedule with every cast back at its baseline start, so the value is the BETTER, by the weighted objective (``weighted_ratio``: the time-weighted growth of the two
         branches, never the dollar blend), of (a) the probe as ``block_rel`` evaluates it - the baseline's PLAN played at the changed inputs, whose floors do not hold every cast, so a cast that is ready
@@ -472,16 +437,18 @@ class _Base:
         ``key`` = the swept stat (None: the MP probes; a total BELOW the baseline's own value keeps the probe: the player has less, not more).  Fights without a cast timeline (Chapter Hunt, Average
         mode) and the workbook semantics (``naive``) keep ``block_rel`` alone.  ``detail`` (a dict) gets ``"won"`` = ``"probe"`` / ``"replay"`` / ``"baseline"`` (ties keep the earlier one) and the
         candidate triples under ``"candidates"``."""
-        own = self.block_rel(overrides, sens, rebuild, full_search, rechoose, local)
+        own = self.block_rel(overrides, sens, rebuild, full_search)
         if self.naive or not getattr(self.model.content, "timeline", None):
             return own
         if key is not None and _num((overrides or {}).get(key)) < _num(self.inputs.get(key)) - 1e-12:
             return own                      # LESS of the stat than the baseline has (a milestone / potential-line total below the typed value): the baseline schedule is no longer reachable
         found = [("probe", own), ("replay", self.replay_block(overrides, sens, pin_companion=key not in OWN_COMPANION_KEYS, extras=key in SCHEDULE_BLIND_KEYS))]
-        slack = self.slack_block(overrides, sens, rechoose) if _num(self.inputs.get("total_mp")) > 0 else None
+        slack = self.slack_block(overrides, sens) if _num(self.inputs.get("total_mp")) > 0 else None
         if slack is not None:
             found.append(("slack", slack))
-        if key in SCHEDULE_BLIND_KEYS:
+        if key in SCHEDULE_BLIND_KEYS or key is None:
+            # the baseline itself: a schedule-blind stat cannot be felt by a replay; Max MP (``key`` None) cannot be replayed exactly under the constant potion rule (a bigger pool moves the first
+            # potion, 40 % of another pool, by a poll: the replay of the baseline's casts lost up to 0.001 % of the owner's World Boss at +1000 MP) - the player with more MP can only do better
             found.append(("baseline", (self.total, self.boss_only, self.normal_only)))
         best = found[0]
         for name, triple in found[1:]:
@@ -501,11 +468,11 @@ class _Base:
         return self._chains
 
     def plan_block(self, entries, overrides=None, sens=None, detail=None):
-        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with the plan ``entries`` (``timeline_hold``), the baseline's potion and the companion's summon pinned: one full-model build."""
-        d = dict(overrides or {}, timeline_hold=tuple(entries), timeline_potion=self.inputs.get("timeline_potion"))
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with the plan ``entries`` (``timeline_hold``) and the companion's summon pinned: one full-model build."""
+        d = dict(overrides or {}, timeline_hold=tuple(entries))
         if self.pin is not None and not self.naive:
             sens = dict(sens or {}, comp_pin=self.pin)
-        return self.block(d, sens, rechoose=False, detail=detail)
+        return self.block(d, sens, detail=detail)
 
     def cooldown_block(self, key, new, sens=None, detail=None, **kw):
         """``(total, boss-only, normal-only)`` of Skill Cooldown Decrease at ``new`` (owner, 2026-12-24: 'we just need a smarter model for cooldowns'; KNOWN_GAPS "Cooldown Decrease read off the plan"): the
@@ -698,7 +665,7 @@ def _level_average(base, key, cur, new, spec, probes=None):
         loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
         if loose is not None:
             r = max(r, base.weighted_ratio(loose[1], loose[2]))
-        # Higher MP costs can invalidate the baseline potion and hold plan.
+        # Higher MP costs can invalidate the baseline hold plan.
         # On a loss, compare with the baseline schedule replayed at the new level (one build:
         # a level that fits the MP changes nothing about when the casts happen), then with an
         # independently scheduled rotation at the same skill level.  Keep real losses when
@@ -707,11 +674,10 @@ def _level_average(base, key, cur, new, spec, probes=None):
             _, b, n = base.replay_block({key: probe}, sens)
             r = max(r, base.weighted_ratio(b, n))
         if r < 1 and base.model.content.timeline:
-            raw = {k: v for k, v in base.typed_inputs.items() if k not in ("timeline_hold", "timeline_potion")}
+            raw = {k: v for k, v in base.typed_inputs.items() if k != "timeline_hold"}
             raw[key] = _num(raw.get(key)) + amount * (new - cur)
-            potion, hold = baseline_plan(base.module, raw)
-            _, b, n = base.block({key: probe, "timeline_potion": potion, "timeline_hold": hold},
-                                 sens, rechoose=False)
+            hold = baseline_plan(base.module, raw)
+            _, b, n = base.block({key: probe, "timeline_hold": hold}, sens)
             r = max(r, base.weighted_ratio(b, n))
         per_level.append((r - 1) / amount)
     # owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss
@@ -741,7 +707,7 @@ def _replanned_average(base, key, cur_typed, step, probes):
     player could play at the faster cast: the whole model re-built with its OWN placement search, and the BASELINE schedule replayed (a faster cast can always wait for the old cast
     times, so a search that missed the baseline's plan, or a plan that wins a discrete stun at one speed only, must not make a faster cast look worthless).
     Returns (ratio, gain, pct, new total, new boss, new normal) like ``_level_average``."""
-    hidden = ("timeline_hold", "timeline_potion")
+    hidden = ("timeline_hold",)
     replay = _replay_hold(base)
     per_unit = []
     for amount in probes:
@@ -1041,7 +1007,7 @@ def _toggle_block(base, art, equipped, star, steps=(), scale=None):
                 sens[k] = sens[k] + v if (isinstance(v, (int, float)) and isinstance(sens.get(k), (int, float))) else v
             rebuild = rebuild or skey in base.spec.status_rebuild_keys
             full = full or skey in base.spec.companion_full_search_keys
-    return base.block_rel(overrides or None, sens, rebuild=rebuild, full_search=full, rechoose=True if art in ROTATION_ARTIFACTS else None)
+    return base.block_rel(overrides or None, sens, rebuild=rebuild, full_search=full)
 
 
 def _compose(base, equipped, total, boss, normal, pot=0.0):
@@ -1233,7 +1199,7 @@ def summon_time_rows(base):
             results[x] = comp_mod.run(host, choice, lvl, b0 + x)
             # the WHOLE model at every total (2026-12-17): the companion-only columns hold the player's DPS fixed, so a stun that raises the PLAYER's boss damage (Blaze Wizard's
             # 2nd Maelstrom) is invisible in ``weighted_dps_change``; ``exact_weighted_dps_change`` is the real gain (Arwen's Glass Shoes is added by the model itself)
-            exact[x] = base.never_worse_block("companion_summon_time_increase_pct", {"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True, rechoose=False)
+            exact[x] = base.never_worse_block("companion_summon_time_increase_pct", {"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True)
         return results[x], exact[x]
 
     def dm(r):
@@ -1279,7 +1245,7 @@ def cdr_rows(base):
     def block_at(i):
         if i not in totals:
             cdr = CDR_SWEEP_VALUES[i]
-            totals[i] = base.cooldown_block("skill_cooldown_decrease", cdr, {}, rebuild=True, full_search=True, local=True)       # (the chains a shorter cooldown allows; a total at or below the baseline's own keeps the probe)
+            totals[i] = base.cooldown_block("skill_cooldown_decrease", cdr, {}, rebuild=True, full_search=True)       # (the chains a shorter cooldown allows; a total at or below the baseline's own keeps the probe)
             if i > 0 and CDR_SWEEP_VALUES[i - 1] > _num(base.inputs.get("skill_cooldown_decrease")) and not base.naive and base.chains() is not None:
                 # more cooldown decrease can only help: every chain of the smaller decrease is still possible, so the table never steps down (the verified builds of two milestones differ by a few hundredths)
                 before = block_at(i - 1)
@@ -1333,14 +1299,14 @@ def _which(which):
 # Work estimate of one row, in units of ~0.05 s of the dev laptop (a plain +1 step block): used only to ORDER the stream (cheap rows first) and to scale a progress bar.
 # Calibrated on the owner profile (FP Mage Chapter Boss / Breakthrough, KNOWN_GAPS "Streamed stat values (2026-12-21)"); an estimate, never an input of any number.
 COST_PLAIN = 1.0              # a stat's +1 step, a closed-form companion row costs less (COST_COMPANION)
-COST_RECHOOSE = 12.0          # Total MP / Skill Cooldown Decrease: the block chooses its MP-potion moment again
-COST_BUFF_DURATION = 6.0      # (re-chooses too, but most contents keep the baseline's candidate rotations)
-COST_LEVEL_MP = 20.0          # skill level rows with a Total MP: three probes, each re-choosing the potion
-COST_MP_FLAT = 30.0           # Max MP (flat): four probes (their memoised choices make Max MP % cheaper)
+COST_ROTATION = 12.0          # a stat that changes the rotation (``ROTATION_KEYS``): the block plays a new cast timeline
+COST_BUFF_DURATION = 6.0
+COST_LEVEL_MP = 20.0          # skill level rows with a Total MP: three probes, each with its loosened-pin candidate
+COST_MP_FLAT = 30.0           # Max MP (flat): four probes
 COST_MP_PCT = 3.0
 COST_ATTACK_SPEED = COST_PLAIN  # Attack Speed in a timed fight: the analytic stack (smoothing.ANALYTIC): the typed plan's own result + two closed-form (Average mode) runs, milliseconds (it was 400: six placement searches); shared with the cube lines / Equipment compare
 COST_ARTIFACT = 1.0           # an equip toggle
-COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the block chooses the potion again
+COST_ARTIFACT_ROTATION = 12.0   # ROTATION_ARTIFACTS: the toggle changes the rotation itself
 COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)
 COST_COMPANION = 0.2          # closed-form companion run
 COST_COMPANION_ROTATION = 2.0  # a companion that changes the player's rotation (Bishop, the haste companions: engine/common/support.py) in a timed fight: a whole model build + its support probe
@@ -1361,8 +1327,8 @@ def _stat_cost(key, has_mp):
         return COST_CDR
     if key == "buff_duration_increase_pct":
         return COST_BUFF_DURATION
-    if key in RECHOOSE_KEYS:
-        return COST_RECHOOSE
+    if key in ROTATION_KEYS:
+        return COST_ROTATION
     return COST_PLAIN
 
 
@@ -1423,7 +1389,7 @@ def run_iter(class_module, inputs, which=None, naive=False, companion_level=None
 
     * ``(None, "plan", {parts, items: {part: [{key, label, cost}]}, total, cost})`` first, from the inputs alone: the parts, every row of every part in TABLE order and the number of rows
       (``total``) / their estimated work (``cost``, relative units, only for a progress bar);
-    * ``(None, "base", header)`` once the baseline model is built (the potion / placement choice happens once per stream): ``header`` = the top-level fields of ``run``'s result;
+    * ``(None, "base", header)`` once the baseline model is built (the placement choice happens once per stream): ``header`` = the top-level fields of ``run``'s result;
     * ``(part, "row", {index, key, row, done, total, cost_done, cost_total, t})`` per finished row: ``row`` is the row as the final table has it (``index`` = its table position; the ranking
       fields ``rank_position`` of the artifact / companion rows are ``None`` until the part is complete), ``t`` = seconds since the start of the run;
     * ``(part, "part", {data, done, total, cost_done, cost_total, t})`` when a part is complete: ``data`` = the part exactly as ``run`` returns it;
