@@ -56,7 +56,7 @@ Use `tests/golden/test_encounter_replay.py`, `test_music_box.py`, `test_lava.py`
 
 ## Checking companion rankings against a recorded fight
 
-Use the same character inputs, fight length, potion threshold, summon time,
+Use the same character inputs, fight length, summon time,
 artifact set and attack holds for each companion in a matched comparison.
 Then vary the summon time across the observed cooldown transition and
 repeat with immediate skills and delayed burst. Test gear uncertainty
@@ -67,7 +67,7 @@ In the level 122 FP Mage World Boss replay, 16 level 2 companions were
 compared at 42.50, 42.64, 42.75, 42.85 and 43.01 s. The first time is the
 earlier baseline. The others sample the approximate recorded interval.
 The two scenarios used Old Music Box and Hexagon Necklace both at zero
-or both at five stars, with an 80% potion threshold. Delayed first-cast
+or both at five stars (the potion of that replay was fixed at an 80% threshold; the app now plays the constant rule of `timeline.trigger_for`). Delayed first-cast
 floors in milliseconds were:
 
     9000 2400, 51030 3700, 52040 2500, 54050 26500, 52030 5000

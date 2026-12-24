@@ -15,7 +15,7 @@ Minimal example for testing the format
   "inputs": {
     "content_type": "World Boss", "level": 122, "world_boss_stage": 20,
     "companion_choice": "Bishop", "companion_level": 2,
-    "timeline_summon": 42.5, "timeline_potion": 80, "timeline_hold": [],
+    "timeline_summon": 42.5, "timeline_hold": [],
     "total_mp": 18602
   },
   "observations": {
@@ -53,7 +53,7 @@ PYTHONHASHSEED=0 python3 tests/benchmark_rotation.py tests/golden/fp_mage_owner_
 PYTHONHASHSEED=0 python3 tests/benchmark_rotation.py run.json --replan
 ```
 
-The first command takes an inputs-only preset. The second reads a local validation record and frees the player’s holds, summon time and potion. Omit `--replan` to preserve recorded settings. The timer covers model construction including the planner. Peak memory includes the Python process and result serialization. Neither metric includes the web server or network.
+The first command takes an inputs-only preset. The second reads a local validation record and frees the player’s holds and summon time (the MP potion is the constant rule of `timeline.trigger_for`: nothing to free). Omit `--replan` to preserve recorded settings. The timer covers model construction including the planner. Peak memory includes the Python process and result serialization. Neither metric includes the web server or network.
 
 Compare `result_sha256` before interpreting timings. It covers the entire serialized model result, including action times and labels. A difference warrants a field-by-field check because even ordering or display changes can change the digest.
 

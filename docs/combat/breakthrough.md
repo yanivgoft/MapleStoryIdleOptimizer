@@ -77,7 +77,7 @@ first table also includes those hits on the survivors.
 ## Rotation selection and limits
 
 The production planner compares the polished candidate, its finalists
-and the natural rotation with their post-hold potion choices. The quickest
+and the natural rotation (the MP potion is the constant rule of `timeline.trigger_for`, the same for every candidate). The quickest
 projected full clear wins; clears within 250 ms of the earliest one (`CLEAR_TIE_MS`,
 owner 2026-12-24) are tied and the weighted objective decides among them
 (a few milliseconds are noise in an expected-damage replay). If no plan clears, preserve the objective the
@@ -119,8 +119,8 @@ mark target-cap estimates without verified normal rectangles.
 
 Run `python3 tests/golden/test_rush_replay.py` for wave counts, target
 selection, timing, class and companion checks. Run `python3 tests/benchmark_rush.py`
-for the 418-stage comparison with the saved FP Mage fixture, no holds,
-no potion search and a six-second summon. Use
+for the 418-stage comparison with the saved FP Mage fixture, no holds
+and a six-second summon. Use
 `python3 tests/benchmark_rush.py --plan 32-2 39-2 40-2` to let the optimizer
 select the rotation per stage. The two experiments answer different questions.
 
@@ -305,11 +305,11 @@ remain uncalibrated. Do not add a fixed grace period from one observed clear.
 
 ### Checking the FP Mage opener
 
-Run `python3 tests/benchmark_rush_opener.py` for a fixed potion (50) and
+Run `python3 tests/benchmark_rush_opener.py` for the constant potion rule and
 the owner's six opening casts followed by normal priority. The benchmark
 isolates movement latency. It does not search again or revise already priced
 damage samples. The optimizer separately tries this sequence when available
-and compares finalists again after potion and summon adjustments. No companion
+and compares finalists again after the summon adjustments. No companion
 casts are reordered. Other plans can still fill gaps with basics when a hold
 sets an earliest start for a skill. A non-strict hold can be overrun by a
 whole basic attack.

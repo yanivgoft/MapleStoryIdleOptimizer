@@ -714,6 +714,8 @@ The rows of the API (`cubes` answers, both tracks, 32 rows) of the owner's four 
 
 ### 13.5 Approximations measured (default OFF, nothing of this is switched on)
 
+*(2026-12-24, later: the `local` mode below is gone - the potion search it approximated was removed by the constant MP potion rule, section 14; `cubes_accuracy.py` keeps `exact` and `cdr2`.)*
+
 `python3 tests/perf/cubes_accuracy.py run <content> [<stage>] --mode <mode>` + `compare`: the 32 rows (both tracks) of the owner's gear, the owner's character; differences in PERCENTAGE POINTS of DPS of what the rows show (`current_value_pct`, `row_loss_pct`, each `line_loss_pct`, the EV % at 5 / 25 / 100 / 300 / 1 000 cubes).  Time = prepare + rows, % of the exact mode of the same content.
 
 | mode | what | Breakthrough 40-2 | Breakthrough 32-2 | World Boss | Chapter Boss |
@@ -726,6 +728,8 @@ The rows of the API (`cubes` answers, both tracks, 32 rows) of the owner's four 
 * `cdr2` is harmless (<= 0.012 pp) but saves only 4 - 11 %; `MAX_VERIFY` is one module constant of the Stat values' Cooldown Decrease row too, so a cube-only value would need a parameter on `cooldown_block`.  Not done.
 
 ### 13.6 The only lever that reaches the target: carry a neighbouring character's work over (PROTOTYPE, `tests/perf/cubes_neighbour_reuse.patch`, not in the engine)
+
+*(2026-12-24, later: the prototype reused the knots' POTION decisions; with the constant MP potion rule there is nothing to reuse of that kind and the patch no longer applies - kept as the record of the measurement.  The value-reuse half is untouched by the rule and is the lever that remains, section 14.)*
 
 After a stat edit that moves only DAMAGE numbers (boss / normal / final / skill / crit damage, attack %, flat attack ...) a neighbour's knots and curve totals are still right: the same casts, cooldowns and MP costs, only every branch is a little larger.  The prototype keeps, in PROCESS MEMORY, (a) the MP-potion decision of every knot
 (`DECISION_REUSE`: the edited character plays the neighbour's potion moment at that knot instead of searching it: 1 build per knot instead of ~10), and (b) the neighbour's plain model runs scaled by the ratio of the two anchors, after ONE real run of the same stat group agreed within 5e-4 (`VALUE_REUSE`).  The neighbour must have EXACTLY the same plan (hold, potion) and every non-damage input.
@@ -758,3 +762,55 @@ Measured after the owner's flow (compute with the warm-start `plan_hint`, then C
 .venv/bin/python tests/perf/cubes_flow.py "Breakthrough" 40-2 [--track Both] [--no-plan-hint] [--steps compute,prepare,rows,gear,stat]   # the table of 13.4 (needs the owner's profile json; MSI_OWNER_PROFILE=<path>)
 .venv/bin/python tests/perf/cubes_accuracy.py run "World Boss" --mode exact|local|cdr2|local+cdr2 [--edit boss_damage:1.10 [--prime]]   # one process per mode, then:  ... compare "World Boss" --modes local cdr2
 ```
+
+## 14. After the constant MP potion rule (2026-12-24; owner: "let's get rid of that [the potion search] ... save the compute because it is SO NOT WORTH IT")
+
+The MP potion is no search any more (KNOWN_GAPS "Constant MP potion rule 2026-12-24"): the first potion at a constant trigger (Icy Soul Rock 70 %; the mages and Blaze Wizard 40 %; otherwise 10 % or the dearest cast rounded up), every later one when the 12 s cooldown is over.  Removed from the cost: the potion search of every compute (`choose_potion` before the placement, `choose_after_hold` after it, the chip search's alternatives and their re-choices, the summon pass's and the pinned sweep's finalist re-choices), the per-block re-choice of every Stat values probe, the per-knot re-choice of every cube / equipment / potentials knot, the cheap-estimate ranking builds of FP Mage (`_poison_tol`).
+
+**Method.**  One process per measurement, `time.process_time()` (CPU seconds of the process), model builds = `ModelBase.__init__` calls, the owner's FP Mage profile of 2026-12-24 (`Fire_Poison_Arch_Mage_Excel_import_ (1).json`: Chapter Boss 18,456 / Breakthrough 19,349 / World Boss 18,602 Total MP).  BEFORE = the Part A merged tree (`89d833c`, exported with `git archive`), AFTER = this branch, measured one after the other, sequentially, on a machine with a load average of 3 - 5 (other agents share it: the seconds are good to ~10 %, the builds are exact).  A first pass run in parallel at load 30 - 60 read 10 - 25 % more seconds on both sides and the same builds.  "one stat edit" = boss damage +10 % after the cold compute in the same process (placement memos warm, no plan hint).  Tools: `tests/perf/owner_profile_cost.py` (compute / Stat values rows of the owner's import JSON, with the sha256 of the whole row dump), `tests/perf/cubes_flow.py` for the Cubes flow.
+
+| flow (owner FP Mage profile) | before cold | after cold | before one stat edit | after one stat edit | before repeat | after repeat |
+|---|---|---|---|---|---|---|
+| Chapter Boss (Total MP 18,456) | 18.2 s / 246 | 13.4 s / 171 | 8.6 s / 245 | 9.2 s / 178 | 0.0 s / 1 | 0.0 s / 1 |
+| Breakthrough 32-2 (19,349) | 9.2 s / 230 | 6.6 s / 175 | 9.4 s / 229 | 5.5 s / 174 | 0.1 s / 2 | 0.1 s / 2 |
+| Breakthrough 40-2 (19,349) | 14.3 s / 290 | 11.4 s / 201 | 14.6 s / 286 | 12.0 s / 209 | 0.1 s / 2 | 0.1 s / 2 |
+| World Boss (18,602) | 15.6 s / 208 | 13.4 s / 171 | 8.2 s / 207 | 6.9 s / 170 | 0.0 s / 1 | 0.0 s / 1 |
+
+| Stat values stream (all stat rows) | before | after |
+|---|---|---|
+| Chapter Boss, Total MP 18,456 | 27.5 s / 641 builds | 15.5 s / 242 builds |
+| Breakthrough 40-2, Total MP 19,349 | 23.0 s / 682 builds | 13.6 s / 272 builds |
+| Chapter Boss, Total MP 99,999,999 | 16.3 s / 302 builds | 16.0 s / 255 builds |
+| Breakthrough 40-2, Total MP 99,999,999 | 13.6 s / 318 builds | 13.1 s / 265 builds |
+
+| row (units per 1 % DPS) | CB 18,456 before | after | BT 40-2 19,349 before | after | CB 99,999,999 | BT 99,999,999 |
+|---|---|---|---|---|---|---|
+| skill_lvl_4th | 5.45 | 7.20 | 4.39 | 4.12 | 3.86 | 3.64 |
+| skill_lvl_all | 2.76 | 3.18 | 2.53 | 2.42 | 2.29 | 2.27 |
+| attack_speed | 6.72 | 7.05 | 8.12 | 7.98 | 5.87 | 6.84 |
+| buff_duration_increase_pct | 2.19 | 3.10 | 33.56 | 1.73 | 2.70 | 1.16 |
+| skill_cooldown_decrease | 0.91 | 0.89 | 0.77 | 21.26 | 0.81 | 2.79 |
+| mp_flat | 628.08 | 1391.05 | 1834.21 | 402.56 | - | - |
+| mp_pct_equips | 6.52 | 14.44 | 18.16 | 3.98 | 7631926160.60 | - |
+
+sha big CB before/after: edea32b3b24b299c edea32b3b24b299c  BT: e563d74423cf00ba e563d74423cf00ba
+
+
+**Cubes tab** (`tests/perf/cubes_flow.py`, through the API test client, 32 gear rows / 16 rows of the default track "Potential", plan hint on; CPU s / builds):
+
+| step | Breakthrough 40-2 before | after | Chapter Boss before | after |
+|---|---|---|---|---|
+| compute, cold | 14.4 / 293 | 11.5 / 204 | 16.6 / 223 | 17.4 / 183 |
+| `cubes/prepare` | 0.69 / 23 | 0.68 / 21 | 0.46 / 21 | 0.46 / 19 |
+| the 16 rows (6 requests) | 7.83 / 290 | 3.93 / 102 | 8.44 / 228 | 3.53 / 79 |
+| **first open (prepare + rows)** | **8.5 / 313** | **4.6 / 123** | **8.9 / 249** | **4.0 / 98** |
+| after a Max MP % line edit: prepare + rows | 0.34 + 2.14 / 81 | 0.33 + 0.89 / 18 | 0.21 + 1.41 / 48 | 0.21 + 0.88 / 16 |
+| after ONE stat edit: compute (plan hint) | 1.85 / 43 | 1.55 / 28 | 2.70 / 57 | 1.82 / 30 |
+| after one stat edit: prepare + rows | 0.66 + 7.70 / 313 | 0.62 + 3.74 / 123 | 0.52 + 8.26 / 246 | 0.46 + 3.15 / 98 |
+| **after one stat edit, whole** | **10.2 / 356** | **5.9 / 151** | **11.5 / 303** | **5.4 / 128** |
+
+**What the rule removed, by consumer** (builds, Breakthrough 40-2 before -> after): a cold compute 290 -> 201 (the potion search, the chip alternatives and the finalist re-choices); the Stat values stream 682 -> 272 (every level / MP / CDR / Buff Duration probe chose its potion again: 3 x ~10 builds per skill-level row); the 16 cube rows 290 -> 102 (each smoothed-stat knot re-chose it, ~10 builds a knot).  The cheap-estimate builds of FP Mage (`_poison_tol`) are gone with it.  What stays in the Cubes flow is the knots' own model run (1 build per knot) and the pricing's two-candidate probe (`block_or_loose`).
+
+**At unlimited MP nothing changed**: the Stat values tables of the owner profile at 99,999,999 Total MP are bit-identical (sha256 of the whole row dump equal, Chapter Boss and Breakthrough 40-2); their time is the same (16.3 -> 16.0 s, 13.6 -> 13.1 s; the build counts fall 302 -> 255 and 318 -> 265 because the cheap potion estimate builds of the plan search are gone too).
+
+**The floor**: the cold compute is the placement search (~170 - 200 builds at ~65 ms), unchanged by this rule; a warm start through the plan hint (section 5) remains the lever for an edit loop.

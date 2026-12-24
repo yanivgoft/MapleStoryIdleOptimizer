@@ -83,7 +83,7 @@ the stream.  Same body, same validation, same limits as the plain call: **422 / 
 | `event` | when | fields |
 |---|---|---|
 | `plan` | first, at once (nothing is built yet) | `parts` (the asked parts in table order), `items` = `{part: [{key, label, cost}]}` (EVERY row of every part in table order: stat key / artifact id / companion name / summon total % / CDR value; `cost` = estimated work, relative units, only for a progress bar), `total` rows in all, `cost` |
-| `base` | when the character is built (the potion / placement choice happens ONCE per stream) | the top-level fields of the plain answer (`class_id`, `content_type`, `baseline_total`, `baseline_boss_total`, `baseline_normal_total`, `normal_weight`, `semantics`, `typed_notes`?) + `t` |
+| `base` | when the character is built (the placement choice happens ONCE per stream) | the top-level fields of the plain answer (`class_id`, `content_type`, `baseline_total`, `baseline_boss_total`, `baseline_normal_total`, `normal_weight`, `semantics`, `typed_notes`?) + `t` |
 | `row` | per finished row | `part`, `index` (its table position), `key`, `row` (exactly as the final table has it; the ranking fields `rank_position` of artifact / companion rows are `null` until their part is complete), `done`, `total`, `cost_done`, `cost_total`, `t` (seconds since the stream started) |
 | `part` | when a part is complete | `part`, `data` (the part exactly as the plain answer has it, ranking and notes included), the same counters |
 | `done` | last | the counters; `cached` on `cubes/prepare` |
@@ -119,11 +119,11 @@ KNOWN_GAPS "Shared character pool").  Now there is ONE store, `api/pool.py`, and
   per-endpoint builds (`api/tests/test_pool_api.py` compares with the pool switched off).
 * **Policy**: `MSI_POOL_ENTRIES` (32 characters, LRU; **0 = off**: every request builds its own rows, the pre-pool behaviour), `MSI_POOL_TTL_S` (600, from the END of the build), at most 4 Max MP % variants per character; a failed or
   abandoned flight is not kept.  Per instance, in memory (see the hint below for the other instance).  The result cache `sens_cache`, the `rates` / `pricing` caches and the cube row cache are unchanged on top of it.
-* **Search memo**: the potion / placement searches that make the baseline (2 - 5 s on FP Mage) were memoised per EXACT inputs, so a Stat values call (`artifact_stars` in the inputs), a Cubes call (`mp_pct_potentials: 0.0`) and an
+* **Search memo**: the placement search that makes the baseline (2 - 5 s on FP Mage; the MP potion is the constant rule of `timeline.trigger_for`, no search) is memoised per EXACT inputs, so a Stat values call (`artifact_stars` in the inputs), a Cubes call (`mp_pct_potentials: 0.0`) and an
   Equipment call (neither) each searched again.  The memo key now ignores `NON_MODEL_KEYS` and treats a class's `model()` and its `_Model` as one builder.  This alone cut FP Mage's Equipment compare after the Stat values stream from
   13.6 s to 1.9 s.
 * **Pool hint (cross-instance)**: Cloud Run runs up to two instances with in-memory caches.  After a character's rows exist the server answers with `pool` = `{v, cls, k, mp, rev, ctx, plan, sig}` (~1.6 KB): `ctx` = the rates the
-  Equipment / Potentials / Cube pricing use (+ crit-cap facts), `plan` = the baseline's potion moment and phase placement, `k` = the hash of the character, `mp` its Max MP % total, `rev` the code revision (`K_REVISION`), `sig` =
+  Equipment / Potentials / Cube pricing use (+ crit-cap facts), `plan` = the baseline's phase placement (`hold`; a plan issued before 2026-12-24 also carries `potion`: accepted, ignored), `k` = the hash of the character, `mp` its Max MP % total, `rev` the code revision (`K_REVISION`), `sig` =
   HMAC-SHA256 of all of it with `MSI_POOL_SECRET`.  Where: the `done` event of `sensitivity?stream=1` (also of a cached replay) and of `cubes/prepare`, the JSON of `equipment-compare` and `artifact-potentials` (not the plain
   `/sensitivity` answer, which stays byte-identical to its cache).  The client sends it back as the extra key **`pool_hint`** of `equipment-compare`, `artifact-potentials`, `cubes` and `cubes/prepare`.  An instance that does not have the
   character checks it against the character IT computes from the request (class, cleaned inputs, Max MP % total, revision) and the HMAC; a match seeds its caches (no stat rows, no baseline searches: FP Mage Equipment compare on a
@@ -134,7 +134,7 @@ KNOWN_GAPS "Shared character pool").  Now there is ONE store, `api/pool.py`, and
 ## Plan hint: the warm start of the placement search (2026-12-24)
 
 `POST /api/classes/{id}/compute` answers with an additive field **`plan_hint`** = `{v, kind: "plan", cls, content, structure, rev, state, sig}` (about 2 - 4 KB; `sig` = HMAC-SHA256 of the rest with `MSI_POOL_SECRET`, `api/hint.py` `issue_plan`): the STATE of the plan the compute displays
-(`engine/common/warm.py`: the hold entries, the potion chosen for them, their gain over the plain rotation, their macro signature, the id of the character's structure and its numbers).  The client sends it back as the optional key **`plan_hint`** of the next `compute` of the same profile and
+(`engine/common/warm.py`: the hold entries, their gain over the plain rotation, their macro signature, the id of the character's structure and its numbers).  The client sends it back as the optional key **`plan_hint`** of the next `compute` of the same profile and
 content AND of every tab request (`sensitivity`, `cubes`, `cubes/prepare`, `equipment-compare`, `artifact-potentials`; not validated as an input, removed from the body first).  A hint this deployment issued for this class and content type is verified (`verify_plan`) and its state becomes the hidden
 engine input `_plan_hint` of that request; anything else - unsigned, forged, edited, another class / content / older revision, a pool hint, a malformed value, `null` - is IGNORED and the request is exactly what it is without one (never a 4xx).
 
