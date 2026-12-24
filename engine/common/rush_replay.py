@@ -7,6 +7,7 @@ from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
 from ..data.rush_hp import RUN_BUFFS, RUN_PASSIVES, WALK_LOCKS
 from .factors import operation_value
 from .mist import Mist
+from .content import boss_stun_factor
 from .chalice import Clock, ratio
 from heapq import heappush, heappop
 from ..data.dashes import AREAS as FIELDS
@@ -82,10 +83,11 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.)):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset()):
     """``scale`` = (normal, boss): every damage amount that reaches a normal monster / the boss is multiplied by it at the sink (``deal`` and the three boss decrements); (1, 1) is the plain replay.  The goal progress
     of ``goals.py`` is the inverse of the scale at which the baseline just reaches a goal."""
     nscale, bscale = scale
+    boss_log = []                      # (ms, kind) of every damage line that reached the boss: the first contact and the count per kind are outcomes of the replay
     boss_left = boss_hp
     boss_death = None
     failed = False
@@ -243,6 +245,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     if i == -1:
                         if boss_left and not failed:
                             boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                            boss_log.append((at, "field"))
                             if not boss_left:
                                 boss_death = at
                         continue
@@ -263,6 +266,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 live = [(x, i) for x, i in live if field.contains(x)]
                 if hit.boss_damage and boss_left and not failed and field.contains(motion.target(at)):
                     boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                    boss_log.append((at, "field"))
                     if not boss_left:
                         boss_death = at
                     cap -= 1
@@ -326,6 +330,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if hit.area and not origin - rear - 1e-8 <= anchor <= origin + front + 1e-8:
                     continue
                 boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                boss_log.append((at, "ally" if hit.key == "COMPANION" else "stun" if hit.key in jumpers else "attack"))
                 if not boss_left:
                     boss_death = at
                 cap -= 1
@@ -364,7 +369,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         outcome = dict(boss_fraction=1 - boss_left / boss_hp, boss_death_ms=boss_death,
                        cleared=cleared, clear_ms=max(boss_death, *deaths) if cleared else None,
                        killed=len(hp) - deaths.count(None), escaped=len(escaped),
-                       normal_fraction=1 - sum(remaining) / sum(hp))
+                       normal_fraction=1 - sum(remaining) / sum(hp),
+                       boss_first_ms=boss_log[0][0] if boss_log else None,
+                       boss_hits={kind: sum(k == kind for _, k in boss_log) for kind in ("attack", "stun", "ally", "field")})
     return dict(outcome=outcome, killed=sum(v == 0 for v in remaining), escaped=len(escaped),
                 killed_at_spawn=at_spawn, removed_fraction=1 - sum(remaining) / sum(hp),
                 deaths_ms=deaths, escaped_slots=sorted(escaped), rows=dict(totals))
@@ -506,6 +513,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         return None
     hp = population(motion, stage)
     basic = model.DATA.DPS_ROW_ORDER[0]
+    stun_keys = frozenset((getattr(model.content.timeline, "stuns", None) or {}).values()) if boss_stun_factor(model.content_type, model.content.resist_ignore) > 0 else frozenset()
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
@@ -595,7 +603,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
-                            getattr(model, "pack_poison", None), scale)
+                            getattr(model, "pack_poison", None), scale, stun_keys)
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks
