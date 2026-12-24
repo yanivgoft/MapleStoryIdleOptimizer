@@ -44,6 +44,10 @@ TABLE = {
     "night_lord": (10, "base"), "shadower": (10, "base"), "dawn_warrior": (10, "base"), "night_walker": (10, "base"), "wind_archer": (10, "base"),
 }
 ICY = [dict(key="icy_soul_rock", star=1)]
+# the Bishop COMPANION (owner, 2026-12-25): its pulse gives +8 % Final Damage while the leader's pool is at / above 50 %, so while the model builds that pulse (the companion is Bishop and summoned: ``_bishop``) the
+# 50 % mark joins the character's marks: the first potion at the next 10 % above the HIGHEST mark.  class -> trigger with a Bishop companion (30,000 Total MP, Chapter Boss): the mages 40 -> 60, every 10 % class -> 60,
+# Icy Soul Rock stays 70 (it wins over every mark).
+BISHOP_COMPANION_TABLE = {cid: (60, "mp_gain") for cid in TABLE}
 
 
 def timed(cid, total_mp=30000, **over):
@@ -111,7 +115,71 @@ def test_a_tiny_pool_makes_the_dearest_cast_the_trigger_rounded_up_to_the_next_1
     assert T.trigger_for((35,), [dict(cost=2000)], 3000) == (40, "mp_gain")
     assert T.trigger_for((35,), [dict(cost=2000)], 3000, True) == (70, "icy_soul_rock")
     assert T.trigger_for((35, 45), [], 3000) == (50, "mp_gain")                         # the HIGHEST mark
+    assert T.trigger_for((35, 50), [], 3000) == (60, "mp_gain")                         # a mark at an exact multiple of 10 rounds up to the NEXT one (the Bishop companion's 50 % pulse -> 60 %)
+    assert T.trigger_for((50,), [dict(cost=1)], 3000, True) == (70, "icy_soul_rock")    # Icy Soul Rock still wins
+    assert T.trigger_for((95,), [], 3000) == (100, "mp_gain") and T.trigger_for((100,), [], 3000) == (100, "mp_gain")      # capped at 100 %
     assert T.trigger_for((), [dict(cost=1)], 0) == (None, None)                         # unlimited MP: no potion
+
+
+def _with_bishop(cid, **over):
+    """The model of ``cid`` with a Bishop companion (World Boss: the pulse needs a timeline; a manual summon at 10 s keeps the support probe simple), its Timeline."""
+    inputs = timed(cid, companion_choice="Bishop", companion_level=4, timeline_summon=10, content_type="World Boss", **over)
+    return class_module(cid).model(dict(inputs, timeline_hold=())).content.timeline
+
+
+def test_a_bishop_companion_pulse_makes_the_first_potion_come_at_60_percent():
+    """Owner, 2026-12-25: the pulse (+8 % Final Damage while the leader's MP >= 50 % at its 2 s pulse) is an MP mark of the rotation whenever the model builds it (the companion is Bishop and summoned);
+    the first potion is then at the next 10 % above the highest mark = 60 % (a mage 40 -> 60, a 10 % class -> 60, Icy Soul Rock stays 70).  Every later potion stays 'every 12 s'."""
+    for cid, (trigger, reason) in BISHOP_COMPANION_TABLE.items():
+        plain = class_module(cid).model(dict(timed(cid, content_type="World Boss", timeline_summon=10), timeline_hold=())).content.timeline
+        assert plain.bishop is None and (plain.potion_threshold, plain.potion_reason) == (TABLE[cid][0], TABLE[cid][1]), cid
+        t = _with_bishop(cid)
+        assert t.bishop and (t.potion_threshold, t.potion_reason) == (trigger, reason), (cid, t.potion_threshold, t.potion_reason)
+        assert all(b[0] - a[0] == 12000 for a, b in zip(t.potions, t.potions[1:])), (cid, t.potions)
+        # the same function, from the character's inputs (what the Companions tab what-ifs and every block build): the plan the model hands the timeline (``_bishop``) is what the rule reads
+        assert T.potion_rule(cid, dict(timed(cid), _bishop=t.bishop)) == (trigger, reason), cid
+        assert T.potion_rule(cid, timed(cid)) == TABLE[cid], cid
+    t = _with_bishop("fp_mage", artifacts=ICY)
+    assert t.bishop and (t.potion_threshold, t.potion_reason) == (70, "icy_soul_rock")
+    # the other companions change nothing; neither does a Bishop that is not (yet) summoned inside a fight that cannot hold a pulse
+    other = class_module("fp_mage").model(dict(timed("fp_mage", content_type="World Boss", companion_choice="Wind Archer", companion_level=4, timeline_summon=10), timeline_hold=())).content.timeline
+    assert other.potion_threshold == 40
+    assert not T.bishop_pulse_active(None) and not T.bishop_pulse_active((0, 2000, 4)) and not T.bishop_pulse_active((5000, 6000, 4)) and T.bishop_pulse_active((0, 2001, 4))
+    assert T.mp_gain_marks("hero", dict(timed("hero"), _bishop=(0, 40000, 4))) == (T.BISHOP_PULSE_MARK,)
+    assert T.mp_gain_marks("fp_mage", dict(timed("fp_mage"), _bishop=(0, 40000, 4))) == (35, 35, T.BISHOP_PULSE_MARK)
+
+
+def test_the_bishop_companion_trigger_reaches_the_sweet_spot_search_and_the_blocks():
+    """The Max MP sweet-spot search and a Sensitivity block (more Max MP) play the rule at THEIR character: with the Bishop pulse the trigger of every candidate pool is 60 %."""
+    t = _with_bishop("fp_mage")
+    assert t.potion_threshold == 60
+    spots = t.sweet_spots()
+    assert spots["amp"] and spots["amp"] > 1000
+    inputs = dict(timed("fp_mage", content_type="World Boss", companion_choice="Bishop", companion_level=4, timeline_summon=10, total_mp=18456), timeline_hold=())
+    base = class_module("fp_mage").model(inputs).content.timeline
+    bigger = class_module("fp_mage").model(dict(inputs, _sens={"mp_extra": 2000})).content.timeline
+    assert base.potion_threshold == bigger.potion_threshold == 60 and bigger.capacity == 20456
+
+
+def test_the_companions_tab_whatif_of_a_bishop_plays_the_60_percent_trigger():
+    """Choosing a Bishop companion in a what-if (the Companions tab builds the model with that companion) changes the trigger through the same constructor: 40 % with the chosen Wind Archer, 60 % for the Bishop row."""
+    inputs = timed("fp_mage", content_type="World Boss", companion_choice="Wind Archer", companion_level=4, timeline_summon=10, total_mp=18456)
+    base = sensitivity._Base(inputs, class_module=fp_mage)
+    assert base.model.content.timeline.potion_threshold == 40
+    built = []
+    real = fp_mage.model
+
+    def spy(d):
+        m = real(d)
+        built.append((d.get("companion_choice"), m.content.timeline.potion_threshold if m.content.timeline else None))
+        return m
+    fp_mage.model = spy
+    try:
+        names, one, _finish = sensitivity.companion_rows(base, level=4)
+        one("Bishop")
+    finally:
+        fp_mage.model = real
+    assert ("Bishop", 60) in built, built
 
 
 def test_the_trigger_follows_the_character_inside_a_block():

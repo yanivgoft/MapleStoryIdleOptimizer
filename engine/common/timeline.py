@@ -290,15 +290,27 @@ def mp_rules(job, inputs):
     return amp_rule, fraction, agile
 
 
+BISHOP_PULSE_MARK = 50        # the Bishop COMPANION's pulse (``rotate(bishop=)``: +8 % Final Damage while the leader's MP is at / above 50 % at its 2 s pulse, and 3 % of the pool restored)
+
+
+def bishop_pulse_active(bishop):
+    """Does ``rotate`` get a Bishop pulse from this ``_bishop`` plan = ``(start, stop, level[, hp trace])`` (``support.support_plan``: the companion is Bishop and summoned)?  The very condition of ``rotate``:
+    the first pulse comes 2 s after the summon and must be inside the companion's window."""
+    return bool(bishop) and bishop[0] + 2000 < bishop[1]
+
+
 def mp_gain_marks(job, inputs):
-    """The MP % marks the class's gains depend on at this character level (the pool "at or above" the mark keeps the gain): Element Amplification's and MP Eater's Attack Speed mastery (the mages'
-    ``MP_RULES``, resolved by ``mp_rules`` with their unlock levels) and the other ``while MP >= x %`` gains a class data module lists as ``MP_GAINS`` = ``((unlock level, MP %), ...)`` (Blaze Wizard:
-    Controlled Burn's Attack Speed, Liberated Magic's Final Damage; the model counts them inside the typed stats, so only the potion rule reads them)."""
+    """The MP % marks the character's gains depend on at this character level (the pool "at or above" the mark keeps the gain): Element Amplification's and MP Eater's Attack Speed mastery (the mages'
+    ``MP_RULES``, resolved by ``mp_rules`` with their unlock levels), the other ``while MP >= x %`` gains a class data module lists as ``MP_GAINS`` = ``((unlock level, MP %), ...)`` (Blaze Wizard:
+    Controlled Burn's Attack Speed, Liberated Magic's Final Damage; the model counts them inside the typed stats, so only the potion rule reads them) and - whatever the class - the Bishop
+    COMPANION's pulse mark (``BISHOP_PULSE_MARK``) while the model builds that pulse (``inputs["_bishop"]``, ``bishop_pulse_active``; owner, 2026-12-25)."""
     from importlib import import_module
     amp, _eater, agile = mp_rules(job, inputs)
     marks = [rule[0] for rule in (amp, agile) if rule]
     level = inputs["level"]
     marks += [mark for unlock, mark in getattr(import_module(f"engine.data.{job}"), "MP_GAINS", ()) if level >= unlock]
+    if bishop_pulse_active(inputs.get("_bishop")):
+        marks.append(BISHOP_PULSE_MARK)
     return tuple(marks)
 
 
@@ -306,8 +318,8 @@ def trigger_for(marks, actions, capacity, icy=False):
     """``(first-potion trigger in MP %, reason)`` of THE CONSTANT MP POTION RULE (owner, 2026-12-24; KNOWN_GAPS "Constant MP potion rule 2026-12-24"), a function of the character and nothing else:
 
     * Icy Soul Rock equipped -> ``POTION_TRIGGER_ICY`` (70 %), ``"icy_soul_rock"``;
-    * else a class with an MP-related gain (``mp_gain_marks``) -> its HIGHEST mark rounded UP to the next 10 % (35 -> 40), ``"mp_gain"``: the first potion comes when the pool leaves the range where the
-      class does its maximum damage;
+    * else a character with an MP-related gain (``mp_gain_marks``: the class's, and the Bishop companion's pulse while the model builds it) -> its HIGHEST mark rounded UP to the next 10 % ABOVE it
+      (35 -> 40, 50 -> 60), ``"mp_gain"``: the first potion comes when the pool leaves the range where the character does its maximum damage;
     * else ``POTION_TRIGGER_BASE`` (10 %), or - when the dearest cast of the rotation (``actions``: the model's own MP cost at the character's levels, as the cast table prints it) costs more than 10 % of
       Total MP - that cost as a share of Total MP rounded UP to the next 10 % (``"max_cost"``, else ``"base"``), so the skill is never unaffordable when the trigger fires.
 
@@ -318,7 +330,7 @@ def trigger_for(marks, actions, capacity, icy=False):
     if icy:
         return POTION_TRIGGER_ICY, "icy_soul_rock"
     if marks:
-        return min(100, math.ceil(max(marks) / POTION_STEP) * POTION_STEP), "mp_gain"
+        return min(100, (int(max(marks) // POTION_STEP) + 1) * POTION_STEP), "mp_gain"          # (the next multiple of 10 ABOVE the mark: 35 -> 40, 45 -> 50, 50 -> 60 - a pool exactly at the mark still has the gain)
     cost = max((a.get("cost", 0) for a in actions), default=0)
     if 100 * cost > POTION_TRIGGER_BASE * capacity:
         return min(100, math.ceil(100 * cost / (POTION_STEP * capacity) - 1e-9) * POTION_STEP), "max_cost"          # (the cost as a share of Total MP, rounded up to the next 10 %)
