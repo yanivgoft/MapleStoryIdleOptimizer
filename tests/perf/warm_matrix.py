@@ -87,6 +87,7 @@ def main():
         macro.BUFF_COVERAGE = a.buff_coverage
     if a.fit is not None:
         warm.FIT = a.fit
+    warm.CHEAP_CONTENTS = ()                  # the matrix measures the warm start itself, also on the contents the production gate keeps cold (``warm.CHEAP_CONTENTS``)
     print(f"macro.BUFF_COVERAGE={macro.BUFF_COVERAGE} warm.FIT={warm.FIT} MAX_CHANGE={warm.MAX_CHANGE}", flush=True)
     rows = []
     for cls in a.classes:

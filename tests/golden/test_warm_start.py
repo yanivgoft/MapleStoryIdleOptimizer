@@ -36,6 +36,8 @@ MODULE = importlib.import_module("engine.classes.fp_mage")
 
 
 FIT_DEFAULT = warm.FIT                                              # (the production value: ``reset`` restores it after a test that moved it)
+CHEAP_DEFAULT = warm.CHEAP_CONTENTS                                 # (the production gate: ``reset`` EMPTIES it - the warm machinery is tested on the cheap Weapon Dungeon, which the gate would keep cold - and
+                                                                    # ``test_a_cheap_content_never_starts_warm...`` switches it back on)
 
 
 def character(**over):
@@ -48,12 +50,13 @@ def character(**over):
 def reset():
     warm.ENABLED = False
     warm.MACRO_RULE, warm.GATE, warm.FIT = True, True, FIT_DEFAULT
+    warm.CHEAP_CONTENTS = ()
     warm.clear()
     placement._CACHE.clear()
     placement._CLIMBS.clear()
     potion._CACHE.clear()
     goals._CACHE.clear()
-    placement.STATS.update(builds=0, chips=0, summons=0, pinned=0, warm=0, warm_fallback=0, hint_pinned=0)
+    placement.STATS.update(builds=0, chips=0, summons=0, pinned=0, warm=0, warm_fallback=0, hint_pinned=0, warm_cheap=0)
 
 
 def hold_of(inputs):
@@ -211,6 +214,39 @@ def test_the_memo_key_contains_the_state():
     hold_of(dict(b, _plan_hint=state))
     assert len(placement._CACHE) == n + 1                              # same inputs, another plan source: a separate entry
     assert potion.CHOICE_IGNORES >= {"_plan_hint"}                      # (the potion choice never reads it: one search for every plan source)
+
+
+def test_a_cheap_content_never_starts_warm_an_exact_hint_still_pins():
+    """Owner decision 2026-12-24 (``warm.CHEAP_CONTENTS``): the four dungeons whose whole search is a few seconds are not warm-started - a hint that is not exactly this character's is DROPPED (the answer and the memo
+    entry are the plain search's, bit for bit), the in-process store neither remembers nor serves them, an exact hint still pins its plan.  Every other content keeps the warm start."""
+    assert CHEAP_DEFAULT == ("Weapon Dungeon", "EXP Dungeon", "Equipment Dungeon", "Enhancement Dungeon")
+    for kept in ("Hero Dungeon", "Chapter Boss", "World Boss", "Breakthrough"):
+        assert not warm.cheap({"content_type": kept}), kept
+    reset()
+    a = character()
+    plan_a = hold_of(a)
+    state = state_of(a)
+    b = character(boss_damage=a["boss_damage"] * 1.1)
+    reset()
+    warm.CHEAP_CONTENTS = CHEAP_DEFAULT
+    assert warm.cheap(b)
+    plain_b = hold_of(b)
+    searched, entries = placement.STATS["builds"], len(placement._CACHE)
+    got = hold_of(dict(b, _plan_hint=state))
+    assert got == plain_b and placement.STATS["warm"] == placement.STATS["warm_fallback"] == placement.STATS["hint_pinned"] == 0
+    assert placement.STATS["warm_cheap"] == 1
+    assert placement.STATS["builds"] == searched and len(placement._CACHE) == entries            # the dropped hint hits the plain memo entry: nothing is searched twice
+    reset()
+    warm.CHEAP_CONTENTS = CHEAP_DEFAULT
+    assert hold_of(dict(a, _plan_hint=state)) == tuple(plan_a) and placement.STATS["hint_pinned"] == 1 and placement.STATS["builds"] == 0       # the EXACT hint pins
+    reset()
+    warm.CHEAP_CONTENTS = CHEAP_DEFAULT
+    warm.ENABLED = True                                                                          # the measurement store: nothing is remembered, nothing is served
+    hold_of(a)
+    assert warm._PLANS == {} and warm.STATS["remembered"] == 0
+    hold_of(b)
+    assert placement.STATS["warm"] == placement.STATS["warm_fallback"] == 0
+    reset()
 
 
 if __name__ == "__main__":

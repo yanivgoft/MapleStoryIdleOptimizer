@@ -544,8 +544,8 @@ Chapter Boss, owner profile, through the API test client (`POST /api/classes/fp_
    `MSI_PLAN_HINT=0` switches it off on the server (none issued, received ones ignored).  The price: a taken case is on average 0.08 % ABOVE the full search over 98 cases, 12 are below it (worst -4.4 % in a 1.4 s Weapon Dungeon compute, -1.0 % elsewhere), and a change that moves a cast across a window or time bucket runs the full search (31 % of a matrix
    that is mostly "other" stats than damage; 2 % of the damage-only changes).  Gain: the repeated compute is 14 - 20 % of the cold one (estimated quiet machine: Chapter Boss 2.3 s against 12.2 s before, World Boss 3.1 against 11.4, Breakthrough 32-2 1.6 against 24.3, 45-7 2.9 against 37.4, Weapon Dungeon 0.5 against 1.3).
    Knobs: `warm.FIT` 0.99, `warm.MAX_CHANGE` 0.9 / `MIN_SCALE` 25, `macro.TIME_BUCKET_MS` 5 000 (a smaller bucket = stricter), `macro.BUFF_COVERAGE` "off", `placement.WARM_REPAIR_BUILDS` / `WARM_ANCHOR_BUILDS` 12 / 12.
-   Sub-decisions: (a) the repair is GATED (it may only keep the signature); ungated it finds +0.36 % (Chapter Boss) / +0.50 % (World Boss) / +3.1 % (Weapon Dungeon) more in the first matrix but may drift to another structure - kept gated, the structure is the owner's point; (b) a content whose full search is cheap (Weapon Dungeon 1.4 s) could skip the
-   warm start altogether (it saves 1 s and carries the worst loss); not done, it is one line (`warm.MIN_...`) if wanted; (c) for a Cloud Run service with two instances `MSI_POOL_SECRET` must be shared (the deploy script already does it): otherwise a hint verifies only on the instance that issued it and the other instance runs the full search.
+   Sub-decisions: (a) the repair is GATED (it may only keep the signature); ungated it finds +0.36 % (Chapter Boss) / +0.50 % (World Boss) / +3.1 % (Weapon Dungeon) more in the first matrix but may drift to another structure - kept gated, the structure is the owner's point; (b) a content whose full search is cheap (Weapon Dungeon 1.4 s) skips the
+   warm start altogether (it saves 1 s and carries the worst loss): DONE at integration (owner decision, `warm.CHEAP_CONTENTS`, section 11); (c) for a Cloud Run service with two instances `MSI_POOL_SECRET` must be shared (the deploy script already does it): otherwise a hint verifies only on the instance that issued it and the other instance runs the full search.
 2. **Equipment compare / Artifact potentials wait for the whole Stat values part** of the character (`PricingService.rates_context`, the pool design): the first Equipment compare after a compute costs the full stat table (5.0 s CPU / 199 builds in Chapter Boss) although the answer only needs the total and the crit facts
    (`rate_by_stat` is informational).  Making the rates lazy changes no priced number but is an API / design change of the pool; not done.
 3. **Stat values' heavy rows** (`engine/sensitivity.py`, another agent's file): skill-level rows with a Total MP cost ~30 builds each (3 probes x potion re-choice, plus a full `baseline_plan` search when a probe loses), Max MP % 34 + Max MP 8, Cooldown Decrease 10: together 164 of the 185 builds (90 %) and 4.97 of the 5.46 s CPU (91 %) of the Chapter Boss rows of the table.
@@ -570,3 +570,27 @@ python3 tests/perf/profile_compute.py "Breakthrough" 32-2          # cold + repe
 python3 tests/perf/warm_matrix.py --classes fp_mage --contents "Chapter Boss" --changes boss_damage:1.10 attack_speed:1.10 [--buff-coverage exact|off] [--fit 0.99] [--ungated]
                                                                    # warm vs full (accuracy, CPU), the decision per case, and the macro structure the full search found
 ```
+
+## 11. Cheap contents never start warm (integration, owner decision 2026-12-24)
+
+Decision 1(b) of section 8 was taken at integration: a content whose whole cold compute is a few seconds is not warm-started (`warm.CHEAP_CONTENTS` = Weapon Dungeon, EXP Dungeon, Equipment Dungeon, Enhancement Dungeon).  The criterion is the measured cold compute, line = 4 s CPU, by
+`python3 tests/perf/content_cost.py` (a fresh process per content; COLD = the first compute, REPEATED = the full search after boss damage +10 %, WARM = the same compute with the plan state of the first as a hint, the gate emptied for the measurement).  Late-game FP Mage sample with Total MP 12 000 for the
+dungeons, the committed owner fixtures for Breakthrough 40-2 / Chapter Boss / World Boss (CPU seconds, load average 8 - 10 from other agents' jobs):
+
+| content | cold s | builds | repeated (full search) s | warm s | warm builds | verdict |
+|---|---:|---:|---:|---:|---:|---|
+| Weapon Dungeon | 1.4 | 62 | 0.6 | 0.3 | 19 | cheap |
+| EXP Dungeon | 1.5 | 56 | 0.9 | 0.4 | 19 | cheap |
+| Equipment Dungeon | 3.0 | 102 | 1.4 | 0.6 | 26 | cheap |
+| Enhancement Dungeon | 2.8 | 118 | 1.2 | 0.5 | 25 | cheap |
+| Hero Dungeon | 4.7 | 113 | 2.2 | 0.5 | 18 | keeps the warm start (above the line; the owner profile reads 6.8 - 7.1 s) |
+| Chapter Boss | 18.5 | 177 | 8.5 | 2.2 | 25 | keeps it |
+| World Boss | 16.3 | 180 | 8.3 | 3.1 | 23 | keeps it |
+| Breakthrough 40-2 | 15.1 | 217 | 15.7 | 1.0 | 19 | keeps it |
+
+Owner profile (`msi-profiles (4).json`, Total MP 30 000 where the profile has 0, the API's placeholder; the same tree, load 5 - 14): Weapon Dungeon 3.5 - 4.0 s cold (96 builds) / 1.4 - 1.8 s repeated / 0.6 s warm, EXP Dungeon 2.7 - 2.9 / 1.6 - 1.9 / 1.1, Equipment Dungeon 3.1 - 3.6 / 1.6 - 1.8 / 0.6, Enhancement Dungeon 3.7 / 1.6,
+Hero Dungeon 6.8 - 7.1 / 3.2 - 3.4 / 1.2.  A change the macro rule REFUSES (attack speed +10 %) cost 3.1 - 3.8 s on those dungeons against 1.4 - 1.9 s for the plain full search: the failed attempt plus a search that has not yet warmed the memos.  So on the four dungeons the warm start saves 0.3 - 1.0 s
+when it is taken, costs 1.5 - 2 s when it is refused, and carried the worst accuracy loss of the matrix (-4.4 %, Weapon Dungeon Cooldown Decrease +2).
+
+What the gate does (`placement.choose_hold`): for these contents a hint that is not EXACTLY the request's character is dropped before the memo key is made, so the answer and the memo entry are the plain search's, bit for bit; an exact hint still pins its plan (two builds instead of the search: the other tabs price the plan the compute displayed);
+the in-process store (`MSI_WARM_START=1`) neither remembers nor serves them.  `STATS["warm_cheap"]` counts the dropped hints.  The matrix tool `warm_matrix.py` empties the gate (it measures the warm start itself).

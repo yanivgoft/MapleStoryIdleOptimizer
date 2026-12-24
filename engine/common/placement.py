@@ -167,13 +167,21 @@ WARM_REPAIR_BUILDS = 12   # the warm start (engine/common/warm.py, PROTOTYPE, of
 WARM_ANCHOR_BUILDS = 12   # ... and of the anchoring sweep after them
 _CACHE = {}
 _CACHE_SIZE = 256
-STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
+STATS = {"builds": 0, "chips": 0, "summons": 0, "pinned": 0, "warm": 0, "warm_fallback": 0, "hint_pinned": 0, "warm_cheap": 0}                    # full-model builds of the searches (``run`` / ``trial``): the cost the matrix measurements report and the tests bound
 
 
 def choose_hold(build, inputs):
     """Placement entries for these inputs.  ``build(inputs)`` -> an evaluated model (with ``total_dps`` and ``content.timeline``).  Memoised per (class, inputs)."""
     if not timeline_on(inputs.get("timeline_mode")) or inputs.get("content_type") in NOT_PLACED:
         return ()
+    cheap = warm.cheap(inputs)             # a content whose whole search costs about what a warm start would save (``warm.CHEAP_CONTENTS``): it never starts warm
+    if cheap and inputs.get("_plan_hint") is not None:
+        near = warm.neighbour_of(inputs["_plan_hint"], inputs)
+        if near is None or not near["exact"]:
+            # a hint that is not this very character's is dropped, not merely unused: the answer, and the memo entry, are then the plain search's - bit for bit what a request without a hint gets
+            # (an EXACT hint still pins its plan: two builds instead of the search, the tabs price the displayed plan)
+            inputs = {k: v for k, v in inputs.items() if k != "_plan_hint"}
+            STATS["warm_cheap"] += 1
     from .goals import attach
     inputs = attach(build, inputs)         # Breakthrough: the character's goal weights are part of the search (and of its memo key) whoever calls it
     if "timeline_potion" not in inputs and not inputs.get("_sens"):
@@ -188,7 +196,7 @@ def choose_hold(build, inputs):
         final = None
         usable = VARIANT == DEFAULT_VARIANT and not inputs.get("_sens") and not inputs.get("_probe") and not inputs.get("_no_music")
         hint = inputs.get("_plan_hint")
-        if usable and (hint is not None or warm.ENABLED):
+        if usable and (hint is not None or (warm.ENABLED and not cheap)):
             # the neighbour's plan: from a plan state the REQUEST carries (a verified signed hint: the result is a pure function of the inputs and the hint), else from the in-process store (a measurement switch)
             neighbour = warm.neighbour_of(hint, inputs) if hint is not None else warm.lookup(build, inputs)
             if neighbour is not None:
@@ -201,7 +209,7 @@ def choose_hold(build, inputs):
         if final is None:
             final = _full_search(build, inputs)
         _CACHE[key] = final
-        if usable and warm.ENABLED and hint is None:
+        if usable and warm.ENABLED and hint is None and not cheap:
             _remember(build, inputs, final)
     return _CACHE[key]
 

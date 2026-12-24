@@ -20,8 +20,9 @@ from api.cache import cache_key
 from api.main import create_app
 from api.settings import Settings
 from api.validation import validate_inputs
-from engine.common import goals, placement, potion
+from engine.common import goals, placement, potion, warm
 
+CHEAP_DEFAULT = warm.CHEAP_CONTENTS                                       # the production gate of ``warm.CHEAP_CONTENTS`` (the four dungeons are never warm-started)
 SECRET = "plan-hint-secret"
 CLASS = "fp_mage"
 BASE = f"/api/classes/{CLASS}"
@@ -52,6 +53,13 @@ def norm(x):
 
 def without_hint(answer):
     return {k: v for k, v in answer.items() if k != "plan_hint"}
+
+
+@pytest.fixture(autouse=True)
+def the_warm_start_on_the_cheap_content(monkeypatch):
+    """BODY is a Weapon Dungeon, one of the cheap contents the production gate keeps cold: the gate is switched off here so that these tests keep exercising the warm start through the API
+    (``test_a_cheap_content_ignores_a_hint_that_is_not_exactly_its_character`` switches it back on)."""
+    monkeypatch.setattr(warm, "CHEAP_CONTENTS", ())
 
 
 @pytest.fixture(scope="module")
@@ -125,6 +133,23 @@ def test_the_hint_of_another_class_or_content_is_ignored(client, first):
     chapter = client.post(BASE + "/compute", json=dict(BODY2, content_type="Chapter Boss", chapter_stage="39"))
     forced = client.post(BASE + "/compute", json=dict(BODY2, content_type="Chapter Boss", chapter_stage="39", plan_hint=first["plan_hint"]))
     assert without_hint(forced.json()) == without_hint(chapter.json())           # a Weapon Dungeon hint on a Chapter Boss request
+
+
+def test_a_cheap_content_ignores_a_hint_that_is_not_exactly_its_character(client, first, monkeypatch):
+    """Owner decision 2026-12-24 (``warm.CHEAP_CONTENTS``): a Weapon Dungeon (the whole search is ~3 s) is never warm-started - the answer with a neighbour's hint is the answer without one, and the hint of exactly
+    this character still pins its plan."""
+    monkeypatch.setattr(warm, "CHEAP_CONTENTS", CHEAP_DEFAULT)
+    assert "Weapon Dungeon" in warm.CHEAP_CONTENTS
+    cold()
+    reference = client.post(BASE + "/compute", json=BODY2).json()
+    cold()
+    before = placement.STATS["warm_cheap"]
+    hinted = client.post(BASE + "/compute", json=dict(BODY2, plan_hint=first["plan_hint"]))
+    assert hinted.status_code == 200 and placement.STATS["warm_cheap"] > before
+    assert without_hint(hinted.json()) == without_hint(reference)
+    cold()
+    again = client.post(BASE + "/compute", json=dict(BODY, plan_hint=first["plan_hint"])).json()
+    assert without_hint(again) == without_hint(first)
 
 
 def test_the_hint_of_exactly_this_character_pins_its_plan_and_the_tabs_price_it(client, first):
