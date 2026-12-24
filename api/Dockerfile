@@ -24,5 +24,7 @@ COPY api/__init__.py api/cache.py api/features.py api/hint.py api/main.py api/mi
 RUN useradd --system --no-create-home app
 USER app
 
-# Cloud Run injects $PORT; one worker (instances scale horizontally, the in-memory rate limiter is per instance)
+# Cloud Run injects $PORT.  uvicorn reads the number of worker PROCESSES from $WEB_CONCURRENCY (default 1; deploy_api.sh sets it to WORKERS = one per vCPU): the engine is CPU bound pure
+# Python, so one process uses one core.  The caches, the shared character pool and the in-memory rate limiter are per worker; the signed hints (MSI_POOL_SECRET, shared by the workers of a
+# deployment) carry a character's stat rows and plan from one worker / instance to another.
 CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT}"]

@@ -18,9 +18,11 @@ SERVICE="${SERVICE:-msi-api}"
 PROXY_HOPS="${PROXY_HOPS:-1}"
 MAX_INSTANCES="${MAX_INSTANCES:-2}"
 MIN_INSTANCES="${MIN_INSTANCES:-0}"
-CONCURRENCY="${CONCURRENCY:-10}"
-CPU="${CPU:-1}"
-MEMORY="${MEMORY:-512Mi}"
+CONCURRENCY="${CONCURRENCY:-4}"          # requests handled at once per container (CPU bound: about one per worker process plus a little queueing)
+CPU="${CPU:-2}"                          # 2 vCPU (2026-12-24: the engine is CPU bound; production logs showed one shared vCPU serialising compute + stat values + cubes)
+WORKERS="${WORKERS:-2}"                  # uvicorn worker PROCESSES (the container env var WEB_CONCURRENCY, read by uvicorn): one per vCPU, the GIL lets a single process use only one core
+CPU_BOOST="${CPU_BOOST:-1}"              # 1 = --cpu-boost (extra CPU while a container starts: shorter cold starts)
+MEMORY="${MEMORY:-2Gi}"                  # each worker holds its own caches / pool (about 8 MB + 8 MB memos, 192 poison results, 32 pooled characters): 2 GiB leaves room for 2 workers
 TIMEOUT="${TIMEOUT:-300}"
 RATE_LIMIT_PER_MINUTE="${RATE_LIMIT_PER_MINUTE:-120}"
 LOG_LEVEL="${LOG_LEVEL:-INFO}"
@@ -30,6 +32,8 @@ DRY_RUN="${DRY_RUN:-0}"
 
 [[ "$PROXY_HOPS" =~ ^[0-9]+$ ]] || die "PROXY_HOPS must be a non-negative integer"
 [[ "$MAX_INSTANCES" =~ ^[0-9]+$ ]] && [ "$MAX_INSTANCES" -ge 1 ] || die "MAX_INSTANCES must be >= 1 (it is the spending cap)"
+[[ "$WORKERS" =~ ^[0-9]+$ ]] && [ "$WORKERS" -ge 1 ] || die "WORKERS must be a positive integer (uvicorn worker processes per container; one per vCPU)"
+[[ "$CPU_BOOST" =~ ^[01]$ ]] || die "CPU_BOOST must be 0 or 1"
 case "$CORS_ORIGINS" in
   *'*'*) log "WARNING: CORS_ORIGINS contains '*' - any website may call your API from a browser" ;;
   *"/ "*|*"/,"*|*/) die "CORS_ORIGINS entries must not end with '/' (an origin has no path)" ;;
@@ -82,6 +86,7 @@ MSI_CORS_ORIGINS: "${CORS_ORIGINS}"
 MSI_PROXY_HOPS: "${PROXY_HOPS}"
 MSI_RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE}"
 MSI_LOG_LEVEL: "${LOG_LEVEL}"
+WEB_CONCURRENCY: "${WORKERS}"
 YAML
 # The key of the signed pool hints (api/hint.py, KNOWN_GAPS "Shared character pool"): the web carries the hint of a character's build back to the API so that the OTHER Cloud Run instance
 # (max-instances 2, in-memory caches) can skip the stat rows; every instance of this deployment must share the key, a new deployment gets a new one (hints of an older revision
@@ -114,6 +119,7 @@ DEPLOY_CMD=("${GCLOUD[@]}" run deploy "$SERVICE"
   --timeout "$TIMEOUT"
   --env-vars-file "$ENV_FILE"
   --quiet)
+if [ "$CPU_BOOST" = "1" ]; then DEPLOY_CMD+=(--cpu-boost); fi
 
 if [ "$DRY_RUN" = "1" ]; then
   log "DRY_RUN=1: nothing is sent to Google.  Staged files:"
@@ -133,7 +139,7 @@ if [ "$ENABLE_APIS" = "1" ]; then
   "${GCLOUD[@]}" services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
 fi
 
-log "deploying $SERVICE to $PROJECT_ID/$REGION (max-instances=$MAX_INSTANCES, concurrency=$CONCURRENCY, cpu=$CPU, memory=$MEMORY, min-instances=$MIN_INSTANCES) ..."
+log "deploying $SERVICE to $PROJECT_ID/$REGION (max-instances=$MAX_INSTANCES, concurrency=$CONCURRENCY, cpu=$CPU, workers=$WORKERS, memory=$MEMORY, min-instances=$MIN_INSTANCES, cpu-boost=$CPU_BOOST) ..."
 "${DEPLOY_CMD[@]}"
 
 URL="$("${GCLOUD[@]}" run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')"
