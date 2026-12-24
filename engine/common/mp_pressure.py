@@ -30,8 +30,9 @@ the skill levels and of Max MP (flat / %), the cube lines and Equipment compare 
 ``engine/smoothing.py``) adds ``Economy.speed_eps``.  The economy exists only for a timed fight of a mage with a Total MP and without Icy Soul Rock / a Bishop pulse (``economy``); every other character keeps
 the carried-plan pricing, Average mode and unlimited MP are untouched bit for bit.
 
-NOT PRICED (named): MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a very low pool cannot afford, the companion's damage, and the plan's
-own adaptation - a plan can shift an expensive skill to just after a potion, which keeps the pool of the cycle's end higher (the owner's fresh-plan searches read a level's cost between 4 % and 55 % of
+NOT PRICED (named): MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a pool cannot FUND (the price is the whole MP cost while the pool pays
+every attack cast of the unlimited-MP rotation - the owner's Chapter Boss down to 14,000 Total MP, Breakthrough 40-2 down to ~15,000; below that MP also binds through lost casts, elasticity 0.35 - 0.66 of DPS to
+the pool against ~0.1 here: a lower bound for the value of MP, an upper bound for a level), the companion's damage, and the plan's own adaptation - a plan can shift an expensive skill to just after a potion, which keeps the pool of the cycle's end higher (the owner's fresh-plan searches read a level's cost between 4 % and 55 % of
 its damage; this price, at his pool, reads 33 %: an upper bound for the plan that keeps its cast times).
 """
 import math
@@ -42,6 +43,9 @@ from . import timeline as TL
 
 ENABLED = True                    # False = no analytic MP pricing anywhere (measurements; the old carried-plan rows)
 NOISE = True                      # False = hard thresholds (the model's own deterministic accounting; measurements)
+ROWS = "all"                      # which rows' damage events are priced below the line: "all" = every damage event of the plan (the model's own accounting: a below-line basic attack's procs and the DoT ticks that land at the
+                                  # same low-pool moments lose the buff too); "basic" = only the Basic Attack row's own events (the owner's principle taken literally: ~4.4 units for the owner's 4th job instead of 5.9,
+                                  # Max MP flat ~3,500 instead of 1,578).  A measurement / owner-decision switch, KNOWN_GAPS "MP rows priced by analytic MP pressure 2026-12-25" decision 1
 
 
 def economy(base):
@@ -104,6 +108,7 @@ class Economy:
         out = {}
         self.rows = {}                                               # branch -> {row key: (full, den, ((pool, sd, weight), ...))}: the events of a row with the weight they would have above the line
         skills = {s["key"]: s for s in result["skills"]}
+        basic_key = result["skills"][0]["key"]
         for branch, field in (("boss", "boss_dps"), ("normal", "normal_dps")):
             total = float(result[field])
             fixed = total                                            # the DPS of everything that has no events (closed-form pieces, the companion)
@@ -113,7 +118,7 @@ class Economy:
             for key, (smp, _rows) in samples.items():
                 d = skills[key][field] if key in skills else 0.0
                 picked = [(at, w) for at, w in smp if (at >= split if branch == "boss" else (not split or at < split))]
-                if d <= 0 or not picked:
+                if d <= 0 or not picked or (ROWS == "basic" and key != basic_key):
                     continue
                 items, kept = [], 0.0                                # items: the events of the potion cycles on the 12 s cadence; kept: the part of the row's loss that does not move
                 for at, w in picked:

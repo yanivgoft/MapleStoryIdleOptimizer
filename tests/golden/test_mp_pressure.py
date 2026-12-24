@@ -123,6 +123,25 @@ def test_a_level_costs_mp_in_proportion_and_levels_of_different_tiers_combine():
     assert all(abs(eps["boss"].get(k, 0.0)) < 1e-4 for k in ("IFRIT", "MIST_ERUPTION", "POISON_MIST_BURST")) and abs(eps["boss"]["POISON_BREATH"]) < abs(eps["boss"]["BASIC_ATTACK"])        # the bursts the plan casts above the line barely feel the pool
 
 
+def test_the_rows_switch_prices_only_the_basic_attack_when_asked():
+    """``ROWS = "basic"`` (the owner's principle taken literally, KNOWN_GAPS decision 1) prices only the Basic Attack row's own events: a level costs 0.033 points instead of 0.085 and a pool of 1,000 MP is worth
+    0.2 % instead of 0.4 % (measured: 4th row 4.4 units, Max MP flat ~3,500 per 1 %).  The default stays the model's own accounting (every damage event)."""
+    base = owner_base()
+    model = base.model
+    assert MP.ROWS == "all"
+    MP.ROWS = "basic"
+    try:
+        basic = MP.Economy(model.content.timeline, base.inputs, model.result(), model.impact_samples, model.event_info)
+    finally:
+        MP.ROWS = "all"
+    full = MP.economy(base)
+    assert set(basic.rows["boss"]) == {"BASIC_ATTACK"} and len(full.rows["boss"]) > 8
+    levels = (("skill_lvl_4th", 10),)
+    per_basic, per_all = (1 - basic.factors(levels=levels)["boss"]) / 10, (1 - full.factors(levels=levels)["boss"]) / 10
+    assert 0.0002 < per_basic < 0.0005 and 0.0007 < per_all < 0.0011 and per_basic < per_all, (per_basic, per_all)
+    assert 1 < basic.factors(pool=1000)["boss"] < 1 + 0.6 * (full.factors(pool=1000)["boss"] - 1)
+
+
 def _rows_at(args):
     """A worker process: the owner's character at Total MP ``mp`` -> the rows of ``KEYS`` (units per 1 %, pct gain)."""
     path, mp = args
