@@ -4,7 +4,7 @@
 The companion model scores its three candidate summon moments in closed form and cannot see what runs through the LEADER's rotation (Bishop's buff, the haste companions: ``support_plan``).  The pass
 judges each distinct candidate moment by a full build with ``placement.objective`` (never Total DPS), through the hold tag ``MUSIC_SUMMON`` - honoured with or without the Old Music Box - and, for a companion
 that changes the leader's rotation, moves one cast to the summon (``support_pass``, what World Boss always did).  On the owner's 40-2 fixture the fifth-kill Chalice clock
-changes the rotation. Compare the aligned Bishop plan against both the incumbent and the late summon.
+changes the rotation. Compare the Bishop plan against both the incumbent and the late summon (since 2026-12-25 the Bishop companion makes the leader's first potion come at 60 %: no alignment pays there; the Bow Master's does).
 
     python3 tests/golden/test_summon_pass.py        (also pytest-collectable)
 """
@@ -56,25 +56,26 @@ def tags(hold):
 class Bishop(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.seed, cls.off = plan(BISHOP, SUMMON_PASS=False)
-        _, cls.on = plan(BISHOP)
-        _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False)
+        # the weighted winner is tested (``CLEAR_RULE`` off), like ``Alignment`` below: at chapter 40 nothing clears, and the replay-ranked clear rule picks by the goal progress (engine/common/goals.py), which
+        # is not what the summon pass judges
+        cls.seed, cls.off = plan(BISHOP, SUMMON_PASS=False, CLEAR_RULE=False)
+        _, cls.on = plan(BISHOP, CLEAR_RULE=False)
+        _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False, CLEAR_RULE=False)
 
-    def test_the_pass_aligns_a_cast_to_the_six_second_summon_and_keeps_the_summon_when_no_other_moment_scores_higher(self):
-        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock) the pass found +1.8 % here by moving the summon to 20 s; under the new clock (and until the constant MP potion
-        rule) the incumbent scored highest.  Under the constant potion rule (2026-12-24) the pass finds +5.1 % (1.377 against 1.309) by ALIGNING one cast to the 6 s summon (the World Boss companion timing:
-        the Bishop's buff is worth a cast at the summon), not by moving the summon: no tag, the 6 s summon, a different plan from the pass-off search; the late summon (20 s, with or without an aligned cast)
-        scores 1.147 / 1.184, far below."""
+    def test_the_pass_keeps_the_six_second_summon_when_nothing_scores_higher(self):
+        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock) the pass found +1.8 % here by moving the summon to 20 s; under the new clock the incumbent scored highest; under
+        the constant potion rule (2026-12-24, first potion at 40 %) the pass found +5.1 % (1.377 against 1.312) by ALIGNING one cast to the 6 s summon.  Since the Bishop companion's pulse is an MP mark of the
+        potion rule (2026-12-25: its 50 % mark, first potion at 60 % - the leader drinks earlier to keep the +8 % Final Damage pulse) no alignment pays any more: the pass-off plan scores 1.248, the pass changes
+        nothing (the same plan, no tag, the 6 s summon), and the late summon (20 s, with or without an aligned cast) scores 1.082, far below.  The alignment itself is pinned with the Bow Master below."""
         chosen = score(self.seed, self.on)
-        self.assertNotEqual(self.on, self.off)
-        self.assertGreater(chosen, score(self.seed, self.off) * 1.04)
+        self.assertEqual(self.on, self.off)
+        self.assertEqual(self.tag_only, self.off)
         self.assertEqual(tags(self.on), [])
         self.assertAlmostEqual(summon_of(self.seed, self.on), 6.0)
-        self.assertTrue(any(len(e) in (4, 5) and e[3] == "align with companion summon" for e in self.on), self.on)
-        for plan in (self.off, self.on):
-            late = plan + ((MUSIC_SUMMON, 0, 20000),)
-            self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
-            self.assertGreater(chosen, score(self.seed, late))                                                    # the late summon gets Chalice but loses more player damage than it gains
+        self.assertAlmostEqual(chosen, 1.2479, places=3)
+        late = self.on + ((MUSIC_SUMMON, 0, 20000),)
+        self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
+        self.assertGreater(chosen, score(self.seed, late) * 1.1)                                                  # the late summon gets Chalice but loses more player damage than it gains
 
     def test_the_alignment_is_never_below_the_summon_alone_and_never_below_the_incumbent(self):
         self.assertGreaterEqual(score(self.seed, self.on), score(self.seed, self.tag_only) * (1 - 1e-9))
@@ -112,14 +113,15 @@ class IncumbentKept(unittest.TestCase):
 class BoxEquipped(unittest.TestCase):
     def test_the_old_music_box_passes_decide_and_the_summon_pass_changes_nothing_with_them(self):
         """With the Old Music Box (the owner's Chapter Boss profile) its own passes decide the summon and the general pass leaves the plan bit-identical, with or without the pass (the box's behaviour is
-        unchanged: the tag was always honoured with it).  Under the constant MP potion rule (2026-12-24) the box passes set no tag for Bishop any more (it was at 20 s) and both companions summon at 36.4 s."""
-        for companion, expected in (("Bishop", []), ("FP Mage", [])):
+        unchanged: the tag was always honoured with it).  Under the constant MP potion rule (2026-12-24) the box passes set no tag for Bishop any more (it was at 20 s) and both companions summoned at 36.4 s;
+        with the Bishop companion's pulse as an MP mark of the rule (2026-12-25: first potion at 60 %) the box's passes put the Bishop's summon back at 20 s (the tag), the FP Mage companion stays at 36.4 s."""
+        for companion, expected, summon in (("Bishop", [20000], 20.0), ("FP Mage", [], 36.4)):
             inp = dict(CB, companion_choice=companion, companion_level=4)
             seed, off = plan(inp, SUMMON_PASS=False)
             _, on = plan(inp)
             self.assertEqual(on, off, companion)
             self.assertEqual([e[2] for e in tags(on)], expected, companion)
-            self.assertAlmostEqual(summon_of(seed, on), 36.4, places=1, msg=companion)
+            self.assertAlmostEqual(summon_of(seed, on), summon, places=1, msg=companion)
 
 
 class Skips(unittest.TestCase):
