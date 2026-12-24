@@ -225,6 +225,10 @@ def test_compute_matches_golden(client, cid, case_id, case):
     if "reference_error" in case["out"]:
         SKIPPED.append((cid, case_id, "verify script itself crashes here (no reference number)"))
         pytest.skip("no reference number")
+    if case["inputs"].get("content_type") == "Breakthrough" and case["inputs"].get("boss_normal_weight_choice") != "A Little More Normal":
+        # since 2026-12-24 Breakthrough ignores the emphasis (the API sends None, which the frozen workbooks' legacy mode - how these goldens run - reads as its default 'A Little More Normal'): only those cases are the same fight
+        SKIPPED.append((cid, case_id, f"Breakthrough ignores the emphasis, the golden used {case['inputs'].get('boss_normal_weight_choice')!r}"))
+        pytest.skip("Breakthrough emphasis is ignored")
     fields = {f["key"] for f in client.get(f"/api/classes/{cid}/schema").json()["fields"] if not f["computed"]}
     missing = sorted(set(case["inputs"]) - fields)
     if missing:

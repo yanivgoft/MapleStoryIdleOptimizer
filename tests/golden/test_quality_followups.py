@@ -56,7 +56,10 @@ class Notes(unittest.TestCase):
     def test_no_notes_for_early_chapters(self):
         # owner 2026-12-16: nobody optimises chapters this early - no "no boss record" note
         art = [dict(key="peach_tree", star=7)]
-        self.assertFalse(self.notes(fp_mage, "Breakthrough", chapter_stage="2-3", artifacts=art))
+        notes = self.notes(fp_mage, "Breakthrough", chapter_stage="2-3", artifacts=art)
+        self.assertEqual([n for n in notes if "weights" not in n], [])
+        self.assertEqual(len(notes), 1)                                # the one note Breakthrough below chapter 20 carries since 2026-12-24: no replay data, so Equal boss / normal weights (engine/common/goals.py)
+        self.assertIn("Equal (50 % / 50 %)", notes[0])
         self.assertNotIn("notes", fp_mage.compute(dict(fp_mage.defaults("Chapter Boss"), level=200, timeline_mode="Average")))
 
 

@@ -21,18 +21,19 @@ FACTOR_MODE = factor_mode.pin("extended")
 
 from engine import sensitivity  # noqa: E402
 from engine.classes import fp_mage, hero  # noqa: E402
+from engine.common import goals  # noqa: E402
 from engine.common.damage import effective_defense  # noqa: E402
 
 STAGES = ("1-1", "2-1", "3-1", "5-1", "10-1", "20-1", "30-1", "39-2")           # enemy defence 1, 20, 200, 560, 1460, 3260, 5160, 7700
 PENS = (0, 25, 50, 75, 90, 95, 98, 99, 99.5)
 
 
-def inputs(cls, content, stage, pen):
-    return dict(cls.defaults(content), level=200, timeline_mode="Average", typed_includes_artifacts=False, chapter_stage=stage, def_pen=pen)
+def inputs(cls, content, stage, pen, **extra):
+    return dict(cls.defaults(content), level=200, timeline_mode="Average", typed_includes_artifacts=False, chapter_stage=stage, def_pen=pen, **extra)
 
 
-def rows(cls, content, stage, pen):
-    p = inputs(cls, content, stage, pen)
+def rows(cls, content, stage, pen, **extra):
+    p = inputs(cls, content, stage, pen, **extra)
     out = sensitivity.run(cls, p, which="stats")["stats"]["rows"]
     by = {r["key"]: r for r in out}
     return cls._Model(p).monster_defense, by["def_pen"], by["crit_rate"]
@@ -107,8 +108,11 @@ class DefPenIsAStaircase(unittest.TestCase):
 
     def test_known_non_monotone_pair_is_a_one_point_artefact(self):
         """pen 95 -> 98 at defence 1460 (Breakthrough 10-1 of the Lv200 hero): the value goes UP by exactly the quantum, not by a modelling effect."""
-        _, a, _ = rows(hero, "Breakthrough", "10-1", 95)
-        _, b, _ = rows(hero, "Breakthrough", "10-1", 98)
+        # measured under the weights of the old default emphasis 'A Little More Normal' (normal 0.6): the pair is a property of the staircase AND of the blend, and the Breakthrough weights are derived now
+        # (Equal at chapter 10: no replay data), under which the same Lv200 hero reads 95 -> +0.01648 %, 98 -> +0.01659 % (the quantum shows at 98 -> 99 instead); the weights are pinned through the engine input ``_goal``
+        old = dict(_goal=goals.Goal(0.6, None, None, None))
+        _, a, _ = rows(hero, "Breakthrough", "10-1", 95, **old)
+        _, b, _ = rows(hero, "Breakthrough", "10-1", 98, **old)
         self.assertEqual(a["dps_per_1"], 0.0)
         self.assertGreater(b["dps_per_1"], 0.0)
         quantum = point_pct(effective_defense(1460, real_pen(hero, "Breakthrough", "10-1", 98)))

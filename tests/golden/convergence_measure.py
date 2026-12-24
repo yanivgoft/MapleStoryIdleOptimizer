@@ -16,6 +16,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 
 import engine  # noqa: E402
+from engine.common.goals import Goal  # noqa: E402
 from engine.common.passive import activations  # noqa: E402
 
 CLASSES = list(engine.CLASSES)
@@ -29,7 +30,12 @@ def module(job):
 
 
 def inputs(job, content, level=LEVEL, **extra):
-    return dict(module(job).defaults(content), level=level, **extra)
+    p = dict(module(job).defaults(content), level=level, **extra)
+    if content == "Breakthrough":
+        # Breakthrough's boss / normal weights are derived per character (engine/common/goals.py; Average mode has no replay and reads Equal): the timed and the averaged model of the same
+        # character must blend with the SAME weights here, the table measures the model gap and not a weight difference - Equal, the weights of Average mode
+        p.setdefault("_goal", Goal(0.5, None, None, None))
+    return p
 
 
 # ---- 1. totals: class x content ---------------------------------------------------------------------------------------------------------------------

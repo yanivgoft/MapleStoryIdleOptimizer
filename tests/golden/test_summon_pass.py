@@ -21,11 +21,13 @@ import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import placement as P, potion, timeline as T  # noqa: E402
+from engine.common import goals, placement as P, potion, timeline as T  # noqa: E402
 from engine.common.potion import choose_potion  # noqa: E402
 from engine.common.timeline import MUSIC_SUMMON  # noqa: E402
 
-BT = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())          # Blaze Wizard Lv4, Total MP 19,349, boss 0.6 / normal 0.4
+# Blaze Wizard Lv4, Total MP 19,349.  The numbers below were traced under boss 0.6 / normal 0.4 ('A Little More Boss' of the profile); the Breakthrough weights are derived from the goal progress since
+# 2026-12-24 (0.4747 here), so the weights these plans were traced with are pinned through the engine input ``_goal`` (the summon pass is what is tested, not the weights)
+BT = dict(json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text()), _goal=goals.Goal(0.4, None, None, None))
 CB = json.loads((HERE / "fp_mage_owner_chapter_boss_inputs.json").read_text())                # Wind Archer, wears the Old Music Box
 BISHOP = dict(BT, companion_choice="Bishop", companion_level=4)
 
@@ -84,9 +86,12 @@ class Alignment(unittest.TestCase):
         """Bow Master in the owner's Breakthrough 40-2: no other summon moment scores higher, but moving one cast to the 6 s summon (the World Boss companion timing, now run for every content with a companion that
         changes the leader's rotation) does: +1.8 % of the objective, no summon tag."""
         inp = dict(BT, companion_choice="Bow Master", companion_level=4)
-        seed, off = plan(inp, SUMMON_PASS=False)
-        _, tag_only = plan(inp, SUMMON_ALIGN=False)
-        _, on = plan(inp)
+        # the weighted winner is tested (``CLEAR_RULE`` off): at chapter 40 nothing clears, and since 2026-12-24 ``rush_replay.fastest_clear`` ranks such plans by the need-weighted goal progress
+        # (engine/common/goals.py), which prefers the plan WITHOUT the aligned cast here (progress normal 51.0 % / boss 67.1 % against 48.5 % / 67.3 %: 0.6064 against 0.5977 at weight 0.4, objective 1.338
+        # against 1.3729) - the replay's decision, not the pass's
+        seed, off = plan(inp, SUMMON_PASS=False, CLEAR_RULE=False)
+        _, tag_only = plan(inp, SUMMON_ALIGN=False, CLEAR_RULE=False)
+        _, on = plan(inp, CLEAR_RULE=False)
         self.assertEqual(tag_only, off)
         self.assertEqual(tags(on), [])
         self.assertTrue(any(len(e) in (4, 5) and e[3] == "align with companion summon" for e in on), on)           # (a 5th element "pin" = the closing pinned sweep kept the cast where the alignment put it)

@@ -62,12 +62,20 @@ def test_every_content_type_is_one_of_the_three_kinds():
 
 
 def test_the_emphasis_choice_sets_the_blended_weights():
+    """Hero Dungeon keeps the dropdown; Breakthrough derives its weights from the goal progress (engine/common/goals.py, owner 2026-12-23) and ignores it."""
     for cid in CLASSES:
         m = module(cid)
         for ct in BLENDED:
+            seen = set()
             for choice, normal in EMPHASIS.items():
                 r = m.compute(make_inputs(m, ct, "late", True, level=140, boss_normal_weight_choice=choice))
-                assert r["weights"] == {"boss": 1 - normal, "normal": normal}, (cid, ct, choice, r["weights"])
+                if ct == "Hero Dungeon":
+                    assert r["weights"] == {"boss": 1 - normal, "normal": normal}, (cid, ct, choice, r["weights"])
+                else:
+                    seen.add(r["weights"]["normal"])
+                    assert 0 < r["weights"]["normal"] < 1 and r["weights"]["boss"] == 1 - r["weights"]["normal"] and "goals" in r, (cid, ct, choice, r["weights"])
+            if ct != "Hero Dungeon":
+                assert len(seen) == 1, (cid, ct, seen)                           # the emphasis changes nothing in Breakthrough
 
 
 def test_a_chapter_boss_finale_is_a_boss_fight():

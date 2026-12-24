@@ -51,7 +51,8 @@ def test_unknown_class_404(client):
     assert client.post("/api/classes/nope/compute", json={}).status_code == 404
 
 
-GOLDEN_IDS = list(GOLDEN)[:6] + [k for k in GOLDEN if "PvP" in k][:1] + [k for k in GOLDEN if "Breakthrough" in k][:2]
+# (Breakthrough: only the workbook cases that chose 'A Little More Normal' - the emphasis is ignored since 2026-12-24 (the API sends None), which the frozen workbooks' legacy mode, as these goldens run, reads as that default)
+GOLDEN_IDS = list(GOLDEN)[:6] + [k for k in GOLDEN if "PvP" in k][:1] + [k for k in GOLDEN if "Breakthrough" in k and GOLDEN[k]["inputs"].get("boss_normal_weight_choice") == "A Little More Normal"][:2]
 
 
 @pytest.mark.workbook_golden
