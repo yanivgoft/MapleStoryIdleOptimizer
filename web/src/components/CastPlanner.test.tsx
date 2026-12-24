@@ -95,6 +95,8 @@ test("times count down like the in-game timer, and the EXP Dungeon says it inclu
   expect(html).toContain("2.115 s after resistance");             // a LENGTH stays a length
   expect(html).toContain("29 s left (+500)");                     // the potion at 11 s
   expect(html).toContain("<td>36.5</td>");                        // Meteor Shower activated 3.5 s after the start
+  expect(html).toContain("Time past (s)");                          // the same times read from the start of the fight, next to the countdown
+  expect(html).toContain("<td>36.5</td><td>3.5</td><td>Player</td><th>Meteor Shower</th><td>35.4</td><td>4.6</td>");   // left / past: activation 3.5 s and its impact 4.6 s after the start
   expect(html).toContain("includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)");
   const other = renderToStaticMarkup(<CastPlanner classId="fp_mage" inputs={{content_type: "Chapter Boss"}} duration={40} timeline={timeline} />);
   expect(other).not.toContain("seconds gained from killing");
@@ -133,7 +135,7 @@ test("boss schedule explains when to take a debuff and when to dodge", () => {
         {at_ms: 6900, skill: 9100110, damage: true, states: ["Stun"], action: "take", proc: true},
         {at_ms: 15900, skill: 9100110, damage: true, states: ["Stun"], action: "avoid", proc: false},
       ]}} />);
-  for (const text of ["summon at 13.4 s left", "snapshots +25.0%", "Take hit", "Dodge", "Damage, Stun", "67.7%", "Buff duration 35 s", "Triggers", "<td>15.1</td>", "<td>6.1</td>"]) {   // (22 s countdown: contacts 6.9 s and 15.9 s after the start)
+  for (const text of ["summon at 13.4 s left", "snapshots +25.0%", "Take hit", "Dodge", "Damage, Stun", "67.7%", "Buff duration 35 s", "Triggers", "<td>15.1</td><td>6.9</td>", "<td>6.1</td><td>15.9</td>", "Time past (s)"]) {   // (22 s countdown: contacts 6.9 s and 15.9 s after the start)
     expect(html).toContain(text);
   }
 });

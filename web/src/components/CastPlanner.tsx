@@ -48,7 +48,7 @@ export function CastPlanner(props: Props) {
       <strong>{planGain}</strong> Follow the scored rotation below to get it.</p>}
     {t && <details className="sec cast-plan">
       <summary>Scored rotation · counts down from {seconds(t.end_ms)} s · {t.mp_spent} MP</summary>
-      <p>Times are the time left on the countdown, like the timer in the game (it starts at {seconds(t.end_ms)} s). Player times show activation and events. Companion times show the first event.
+      <p>Times are the time left on the countdown, like the timer in the game (it starts at {seconds(t.end_ms)} s). The two tables also show the time past since the start of the fight, so read whichever is easier. Player times show activation and events. Companion times show the first event.
         {props.inputs.content_type === "EXP Dungeon" && " The countdown includes the 20 seconds gained from killing the 5 monsters that give extra time (4 s each)."}
         {t.snapshot_speed != null && <> Estimated speed at summon +{Number(t.snapshot_speed.toFixed(2))}%.</>}
         {t.rush_replay ? <> Boss spawns with {left(t.rush_replay.spawn_ms)} s left.
@@ -100,9 +100,9 @@ export function CastPlanner(props: Props) {
         {t.music_box && <p>Buff duration {seconds(t.music_box.duration_ms)} s · cooldown 20 s.
           {t.music_box.replay ? " Using recorded applications." : " Take each marked hit as soon as the box is ready (20 s after the last one). Dodge other avoidable attacks."}</p>}
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Boss attack schedule">
-          <table><thead><tr><th>Time left (s)</th><th>Skill ID</th><th>Effect on you</th><th>Plan</th><th>Music Box</th></tr></thead>
+          <table><thead><tr><th>Time left (s)</th><th>Time past (s)</th><th>Skill ID</th><th>Effect on you</th><th>Plan</th><th>Music Box</th></tr></thead>
             <tbody>{t.boss_contacts.map((c, i) => <tr key={i}>
-              <td>{left(c.at_ms)}</td><td>{c.skill}</td>
+              <td>{left(c.at_ms)}</td><td>{seconds(c.at_ms)}</td><td>{c.skill}</td>
               <td>{[...(c.damage ? ["Damage"] : []), ...c.states.map(s => s.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2"))].join(", ")}</td>
               <td>{{take: "Take hit", avoid: "Dodge", expected: "Expected"}[c.action]}</td>
               <td>{c.proc ? "Triggers" : "—"}</td>
@@ -176,9 +176,9 @@ export function CastPlanner(props: Props) {
         <ul>{t.pack_stun_events.map(([actor, time, length, chance], i) =>
           <li key={i}>{actor} at {left(time)} s left · {seconds(length)} s{chance < 1 && <> · {Number((chance * 100).toFixed(1))}% chance</>}</li>)}</ul>
       </>}
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scored rotation table"><table><thead><tr><th>Time left (s)</th><th>Actor</th><th>Skill</th><th>Events (s left)</th></tr></thead>
-        <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{left(at)}</td><td>{actor}</td>
-          <th>{names.get(id) ?? id}</th><td>{events.map(left).join(", ")}</td></tr>)}</tbody></table></div>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scored rotation table"><table><thead><tr><th>Time left (s)</th><th>Time past (s)</th><th>Actor</th><th>Skill</th><th>Events (s left)</th><th>Events (s past)</th></tr></thead>
+        <tbody>{rows.map(({id, at, events, actor}, i) => <tr key={i}><td>{left(at)}</td><td>{seconds(at)}</td><td>{actor}</td>
+          <th>{names.get(id) ?? id}</th><td>{events.map(left).join(", ")}</td><td>{events.map(seconds).join(", ")}</td></tr>)}</tbody></table></div>
       {t.expected_rows.length > 0 && <p>Rows using estimated rates — {t.expected_rows.map(k => k.replaceAll("_", " ").toLowerCase()).join(", ")}.</p>}
     </details>}
   </>;
