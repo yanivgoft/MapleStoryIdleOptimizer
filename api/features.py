@@ -87,7 +87,7 @@ def split_body(body, keys):
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Cubes
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-CUBES_EXTRA_KEYS = ("gear", "only", "pool_hint")        # ``pool_hint``: the signed hint of api/hint.py (checked by ``PricingService.seed``, never validated here)
+CUBES_EXTRA_KEYS = ("gear", "only", "pool_hint", "plan_hint")        # ``pool_hint``: the signed hint of api/hint.py (checked by ``PricingService.seed``, never validated here)
 
 
 def _validate_lines(raw, name, errors, stats, n):
@@ -269,7 +269,7 @@ def cubes_meta():
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Equipment compare
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-EQUIPMENT_EXTRA_KEYS = ("current", "new", "pool_hint")
+EQUIPMENT_EXTRA_KEYS = ("current", "new", "pool_hint", "plan_hint")
 
 
 def _validate_equip(raw, name, errors):
@@ -297,7 +297,7 @@ def validate_equipment_extras(extras):
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Artifact potentials
 # ----------------------------------------------------------------------------------------------------------------------------------------------
-POTENTIALS_EXTRA_KEYS = ("potentials", "pool_hint")
+POTENTIALS_EXTRA_KEYS = ("potentials", "pool_hint", "plan_hint")
 
 
 def validate_potentials_extras(extras):

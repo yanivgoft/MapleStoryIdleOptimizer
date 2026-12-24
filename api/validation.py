@@ -206,7 +206,7 @@ def validate_inputs(schema, defaults_for, body):
 
 
 # ---- extra keys of POST /api/classes/{id}/sensitivity (everything else in the body is a normal compute input) ----------------------------------
-SENSITIVITY_EXTRA_KEYS = ("which", "companion_comparison_level", "artifact_stars", "companion_levels", "companion_potential_lines_pct", "artifact_lines")
+SENSITIVITY_EXTRA_KEYS = ("which", "companion_comparison_level", "artifact_stars", "companion_levels", "companion_potential_lines_pct", "artifact_lines", "plan_hint")
 
 
 def split_sensitivity_body(body):

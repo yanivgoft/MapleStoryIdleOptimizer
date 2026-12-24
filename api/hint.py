@@ -19,6 +19,7 @@ import os
 import secrets
 
 HINT_VERSION = 1
+PLAN_KIND = "plan"
 
 
 def _canonical(body):
@@ -55,6 +56,35 @@ class HintSigner:
         if not _finite(body):
             return None
         return dict(body, sig=self._mac(body))
+
+    def issue_plan(self, class_id, content, state):
+        """The signed PLAN hint of a compute (2026-12-24): the plan STATE of the plan the compute displays (``engine.common.warm.make_state``: the hold, the potion, its gain, its macro signature, the character's
+        structure id and numbers), bound to the class, the content type, the state's structure id and the code revision.  The web sends it back with the next compute of the same profile and content (the warm start of the
+        placement search) and with the other tabs (they price the plan of the displayed compute).  None when the state cannot be signed."""
+        body = {"v": HINT_VERSION, "kind": PLAN_KIND, "cls": class_id, "content": content, "structure": state.get("structure"), "rev": self.revision, "state": state}
+        if not _finite(body):
+            return None
+        return dict(body, sig=self._mac(body))
+
+    def verify_plan(self, hint, class_id, content):
+        """The state of a plan hint this deployment issued for this class and content type, else None (unsigned, forged, edited, another class / content / revision, a pool hint): the request then runs as if
+        it had none."""
+        if not isinstance(hint, dict) or not isinstance(hint.get("sig"), str):
+            return None
+        body = {k: v for k, v in hint.items() if k != "sig"}
+        if set(body) != {"v", "kind", "cls", "content", "structure", "rev", "state"}:
+            return None
+        try:
+            expected = self._mac(body)
+        except (TypeError, ValueError):
+            return None
+        if not hmac.compare_digest(expected, hint["sig"]):
+            return None
+        state = body["state"]
+        if (body["v"] != HINT_VERSION or body["kind"] != PLAN_KIND or body["cls"] != class_id or body["content"] != content or body["rev"] != self.revision
+                or not isinstance(state, dict) or state.get("structure") != body["structure"]):
+            return None
+        return state
 
     def verify(self, hint, class_id, character, mp):
         """``(ctx, plan)`` of a hint that this deployment issued for exactly this class / character / Max MP % total, else None."""

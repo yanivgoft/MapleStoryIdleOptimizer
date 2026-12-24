@@ -71,6 +71,13 @@ function hintOf(id: string, inputs: Record<string, unknown>): { pool_hint?: unkn
   return hint === undefined ? {} : { pool_hint: hint };
 }
 
+/** `{ plan_hint }` for a request about these inputs: the signed plan hint of the last main compute of this profile / class / content type (lib/poolStore.ts), or nothing.  The server uses it only when it issued it
+ *  for this class and content type; it never changes what a request without it returns. */
+function planOf(id: string, inputs: Record<string, unknown>): { plan_hint?: unknown } {
+  const hint = appPool.planFor(id, inputs);
+  return hint === undefined ? {} : { plan_hint: hint };
+}
+
 /** Keep the hint a server answer carries (`pool`: the `done` event of a stream, a key of a JSON answer) for the next request about the same character. */
 function keepHint(id: string, inputs: Record<string, unknown>, answer: unknown): void {
   const hint = (answer as { pool?: unknown } | null)?.pool;
@@ -255,12 +262,15 @@ export const api = {
     return request<Record<string, Replay>>(`/api/classes/${encodeURIComponent(id)}/companion-replay`,
       {method: "POST", body: JSON.stringify(inputs)}, signal);
   },
-  async compute(id: string, inputs: Record<string, unknown>, signal?: AbortSignal): Promise<ComputeResult> {
+  /** `compute`; `main` = the page's own calculation (not a what-if of a panel): its answer's `plan_hint` is kept and sent back with the next requests (the other tabs price the plan it shows). */
+  async compute(id: string, inputs: Record<string, unknown>, signal?: AbortSignal, main = false): Promise<ComputeResult> {
     if (MOCK) {
       await wait(150);
       return await mockCompute(id, inputs);
     }
-    return request<ComputeResult>(`/api/classes/${encodeURIComponent(id)}/compute`, { method: "POST", body: JSON.stringify(inputs) }, signal);
+    const res = await request<ComputeResult>(`/api/classes/${encodeURIComponent(id)}/compute`, { method: "POST", body: JSON.stringify({ ...inputs, ...planOf(id, inputs) }) }, signal);
+    if (main) appPool.rememberPlan(id, inputs, (res as { plan_hint?: unknown }).plan_hint);
+    return res;
   },
   /** Stat values (POST .../sensitivity); `which` limits the parts (default all).  501 = not modelled for this class.  Mock mode serves the class's
    *  fixture as it is (numbers do not follow the inputs). */
@@ -270,7 +280,7 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockSensitivity(id, which, inputs);
     }
-    const body = which ? { ...inputs, which } : inputs;
+    const body = { ...(which ? { ...inputs, which } : inputs), ...planOf(id, inputs) };
     return request<SensitivityResult>(`/api/classes/${encodeURIComponent(id)}/sensitivity`, { method: "POST", body: JSON.stringify(body) }, signal);
   },
   /**
@@ -286,7 +296,7 @@ export const api = {
       yield* eventsOfResult(full, which ?? ["stats", "artifacts", "companions", "summon_time", "cdr"], MOCK_STREAM_ROW_MS, signal);
       return;
     }
-    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/sensitivity?stream=1`, which ? { ...inputs, which } : inputs, signal));
+    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/sensitivity?stream=1`, { ...(which ? { ...inputs, which } : inputs), ...planOf(id, inputs) }, signal));
   },
   /** The heavy first step of a cube Calculate as a stream (POST .../cubes/prepare): progress of the character's stat values, then a `stage` event while the pricing model is built;
    *  the `cubes` requests after it are quick.  Same events and error behaviour as `sensitivityStream`; mock mode plays a short made-up progress. */
@@ -296,7 +306,7 @@ export const api = {
       yield* eventsOfPrepare(MOCK_STREAM_ROW_MS * 4, signal);
       return;
     }
-    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/cubes/prepare`, { ...inputs, gear, ...hintOf(id, inputs) }, signal));
+    yield* keeping(id, inputs, ndjsonEvents(`/api/classes/${encodeURIComponent(id)}/cubes/prepare`, { ...inputs, gear, ...hintOf(id, inputs), ...planOf(id, inputs) }, signal));
   },
   /** Static tables of the cube tabs (GET .../cubes/meta): slots, rarities, stat options, pity caps, equipment stats, artifact-potential values.  501 = not modelled. */
   async cubesMeta(id: string, signal?: AbortSignal): Promise<CubesMeta> {
@@ -310,7 +320,7 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockCubes(id, gear, only);
     }
-    return request<CubesResult>(`/api/classes/${encodeURIComponent(id)}/cubes`, { method: "POST", body: JSON.stringify({ ...inputs, gear, only, ...hintOf(id, inputs) }) }, signal);
+    return request<CubesResult>(`/api/classes/${encodeURIComponent(id)}/cubes`, { method: "POST", body: JSON.stringify({ ...inputs, gear, only, ...hintOf(id, inputs), ...planOf(id, inputs) }) }, signal);
   },
   async equipmentCompare(id: string, inputs: Record<string, unknown>, body: ReturnType<typeof equipPayload>, signal?: AbortSignal): Promise<EquipResult> {
     if (MOCK) {
@@ -318,7 +328,7 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockEquipment(id, body);
     }
-    const res = await request<EquipResult>(`/api/classes/${encodeURIComponent(id)}/equipment-compare`, { method: "POST", body: JSON.stringify({ ...inputs, ...body, ...hintOf(id, inputs) }) }, signal);
+    const res = await request<EquipResult>(`/api/classes/${encodeURIComponent(id)}/equipment-compare`, { method: "POST", body: JSON.stringify({ ...inputs, ...body, ...hintOf(id, inputs), ...planOf(id, inputs) }) }, signal);
     keepHint(id, inputs, res);
     return res;
   },
@@ -328,7 +338,7 @@ export const api = {
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return mockPotentials(id, inputs, potentials as unknown as PotentialsState);
     }
-    const res = await request<PotentialsResult>(`/api/classes/${encodeURIComponent(id)}/artifact-potentials`, { method: "POST", body: JSON.stringify({ ...inputs, potentials, ...hintOf(id, inputs) }) }, signal);
+    const res = await request<PotentialsResult>(`/api/classes/${encodeURIComponent(id)}/artifact-potentials`, { method: "POST", body: JSON.stringify({ ...inputs, potentials, ...hintOf(id, inputs), ...planOf(id, inputs) }) }, signal);
     keepHint(id, inputs, res);
     return res;
   },

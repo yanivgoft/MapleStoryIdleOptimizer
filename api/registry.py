@@ -161,6 +161,11 @@ class ClassEntry:
     def compute(self, inputs):
         return self.module.compute(inputs)
 
+    def plan_state(self, inputs):
+        """The state of the plan ``compute(inputs)`` displays (``engine/plan_hint.py``; what a signed plan hint carries), None without a placement plan."""
+        from engine.plan_hint import state_of
+        return state_of(self.module, inputs)
+
 
 def include_unpublished():
     """Does the environment ask for classes that are still ``PUBLISHED = False``?  (``MSI_INCLUDE_UNPUBLISHED=1``; anything else = no)"""
