@@ -145,6 +145,15 @@ def potential_line_totals():
 COMPANION_POT_TOTALS = [0] + list(potential_line_totals().keys())
 
 LEVEL_KEYS = ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
+# Stat rows that can only HELP (owner, 2026-12-24: "decreasing cooldown can only benefit us, as we could always delay casting back to the previous value"): the value of such a row is the BETTER of the probe
+# and of the baseline schedule replayed at the changed stat (``_Base.never_worse_block``).  ``SCHEDULE_BLIND_KEYS``: stats a replayed schedule cannot feel at all - every cast of the replay waits for its
+# own pin, so a shorter cooldown moves none of them - the baseline itself is one more candidate (an exact one).
+NEVER_WORSE_KEYS = ("skill_cooldown_decrease", "buff_duration_increase_pct", "companion_summon_time_increase_pct")
+SCHEDULE_BLIND_KEYS = ("skill_cooldown_decrease",)
+MIN_VERIFY = 1e-3         # a chain change the curves promise less than this share of the objective is not worth a model build (``_Base.cooldown_block``)
+JOINT = False            # play the best proposal of every skill together as one more candidate (owner decision pending: 'no synergy validation across skills')
+MAX_VERIFY = 5            # chain changes played with the model per Skill Cooldown Decrease value (the best-promising first)
+OWN_COMPANION_KEYS = ("companion_summon_time_increase_pct",)          # the stat moves the companion's own window: the replay does not pin its summon (``comp_pin``)
 # Blocks that change the ROTATION (its MP cost, cast speed or cooldowns: these keys, ``_sens["mp_extra"]``, or an artifact toggle = ``_sens["eq"]``) choose the first MP-potion moment
 # again; every other block (damage-only stats) keeps the baseline's, so a tiny stat never flips it.  Measured in KNOWN_GAPS "Potion timing chosen by DPS".
 ROTATION_ARTIFACTS = ("icy_soul_rock", "athena_gloves", "shamaness_marble")       # the artifacts that change the player's rotation itself (MP recovery, attack speed, buff duration); a test checks no other one does
@@ -402,6 +411,122 @@ class _Base:
         """``block`` (kept as the single call site name of the rows): every block re-solves the strip and re-searches the summon time, so it is already expressed against the main model."""
         return self.block(overrides, sens, rebuild, full_search, rechoose, local)
 
+    # ---- rows that can never lose: the better of the probe and the baseline schedule replayed ----
+    def pinned_replay(self, extras=False):
+        """``placement.replay_pinned`` of the baseline model (made once per form): the baseline's casts and basic attacks, each pinned at its start; ``extras`` = a cast the baseline did not make may still be added."""
+        hit = getattr(self, "_pinned_replay", None)
+        if hit is None:
+            hit = self._pinned_replay = {}
+        if extras not in hit:
+            from .common.placement import replay_pinned
+            hit[extras] = replay_pinned(self.model, extras)
+        return hit[extras]
+
+    def replay_block(self, overrides=None, sens=None, detail=None, pin_companion=True, extras=False):
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs with the BASELINE schedule replayed (``placement.replay_pinned``) and the baseline's potion: what a player with more of a
+        'more is never worse' stat gets by casting every skill at its old time (``never_worse_block``).  The companion keeps the baseline's summon moment (``comp_pin``) unless the stat IS the
+        companion's (``pin_companion`` False).  One full-model build.  ``detail`` as in ``block``."""
+        d = dict(overrides or {}, timeline_hold=self.pinned_replay(extras), timeline_potion=self.inputs.get("timeline_potion"))
+        if pin_companion and self.pin is not None and not self.naive:
+            sens = dict(sens or {}, comp_pin=self.pin)
+        return self.block(d, sens, rechoose=False, detail=detail)
+
+    def never_worse_block(self, key, overrides=None, sens=None, rebuild=False, full_search=False, rechoose=None, local=False, detail=None):
+        """``block_rel`` for a stat that can only HELP (owner, 2026-12-24: 'Cooldown Decrease cannot be negative ... we could always delay casting back to the previous value'): the player with more of it can
+        always play the baseline schedule with every cast back at its baseline start, so the value is the BETTER, by the weighted objective (``weighted_ratio``: the time-weighted growth of the two
+        branches, never the dollar blend), of (a) the probe as ``block_rel`` evaluates it - the baseline's PLAN played at the changed inputs, whose floors do not hold every cast, so a cast that is ready
+        earlier moves earlier and what was cast around it follows (owner profile, Breakthrough 40-2: Skill Cooldown Decrease -1.49 %) - and (b) the replay (``replay_block``: one more full-model build:
+        every cast and basic attack of the baseline held at its start and no cast added - except for a shorter cooldown, where an added cast is the one thing the stat can bring to a pinned schedule).  Not a clamp: when the replay is the better one the row IS the replay's own
+        value.  For a stat a pinned schedule cannot feel at all (``SCHEDULE_BLIND_KEYS``: every cast of the replay waits for its own pin, so a shorter cooldown moves none of them) the baseline itself - the
+        replay with nothing changed, bit for bit (``tests/golden/test_never_worse_rows.py``) - is a third candidate: a replay run measures there only the closed-form rows that read the cooldown
+        (a Flame Haze stack ramp built on the cast RATE the pinned schedule does not play), which can read a few tenths of a percent either way.
+        ``key`` = the swept stat (None: the MP probes; a total BELOW the baseline's own value keeps the probe: the player has less, not more).  Fights without a cast timeline (Chapter Hunt, Average
+        mode) and the workbook semantics (``naive``) keep ``block_rel`` alone.  ``detail`` (a dict) gets ``"won"`` = ``"probe"`` / ``"replay"`` / ``"baseline"`` (ties keep the earlier one) and the
+        candidate triples under ``"candidates"``."""
+        own = self.block_rel(overrides, sens, rebuild, full_search, rechoose, local)
+        if self.naive or not getattr(self.model.content, "timeline", None):
+            return own
+        if key is not None and _num((overrides or {}).get(key)) < _num(self.inputs.get(key)) - 1e-12:
+            return own                      # LESS of the stat than the baseline has (a milestone / potential-line total below the typed value): the baseline schedule is no longer reachable
+        found = [("probe", own), ("replay", self.replay_block(overrides, sens, pin_companion=key not in OWN_COMPANION_KEYS, extras=key in SCHEDULE_BLIND_KEYS))]
+        if key in SCHEDULE_BLIND_KEYS:
+            found.append(("baseline", (self.total, self.boss_only, self.normal_only)))
+        best = found[0]
+        for name, triple in found[1:]:
+            if self.weighted_ratio(triple[1], triple[2]) > self.weighted_ratio(best[1][1], best[1][2]):
+                best = (name, triple)
+        if detail is not None:
+            detail["won"] = best[0]
+            detail["candidates"] = dict(found)
+        return best[1]
+
+    # ---- Skill Cooldown Decrease: the chains the shorter cooldown allows (engine/common/cooldown_chains.py) ----
+    def chains(self):
+        """``cooldown_chains.Chains`` of this character - one probe build of the baseline plan, made on first use; None when the content has no cast timeline (or nothing scored) to read."""
+        if not hasattr(self, "_chains"):
+            from .common.cooldown_chains import Chains
+            self._chains = Chains.of(self)
+        return self._chains
+
+    def plan_block(self, entries, overrides=None, sens=None, detail=None):
+        """``(total, boss-only, normal-only)`` DPS of the changed inputs played with the plan ``entries`` (``timeline_hold``), the baseline's potion and the companion's summon pinned: one full-model build."""
+        d = dict(overrides or {}, timeline_hold=tuple(entries), timeline_potion=self.inputs.get("timeline_potion"))
+        if self.pin is not None and not self.naive:
+            sens = dict(sens or {}, comp_pin=self.pin)
+        return self.block(d, sens, rechoose=False, detail=detail)
+
+    def cooldown_block(self, key, new, sens=None, detail=None, **kw):
+        """``(total, boss-only, normal-only)`` of Skill Cooldown Decrease at ``new`` (owner, 2026-12-24: 'we just need a smarter model for cooldowns'; KNOWN_GAPS "Cooldown Decrease read off the plan"): the
+        baseline plan with what the shorter cooldown allows, skill by skill, never below it.
+
+        * the CLOSED-FORM part: the baseline schedule replayed at the new cooldown (``replay_block``, every cast pinned at its baseline start, so no cast of the timeline can move): what the model itself adds
+          for the same schedule (a buff's time-averaged uptime, the pack phase's Mist Eruption ...); a change below 0 is the model's inconsistency (rate-based averages next to a schedule that is not played
+          at that rate), not a loss of the player, and is left out;
+        * the CHAINS (``cooldown_chains.Chains.proposals``): per skill the best chain the shorter cooldown opens (one more cast inside the fight frame, a cast started earlier, fewer casts in better windows),
+          proposed from the plan's own value curves with every other cast left where it is, in order of the promised gain; each is played with the model (one build) and counts only when it beats the same
+          schedule without it (what it adds over the replay), so the baseline chain is always kept where the change does not pay.
+        A total at or below the baseline's own, content without a cast timeline and the workbook semantics keep ``never_worse_block``.  ``detail`` gets ``won`` = "chains" and the parts."""
+        cur = _num(self.inputs.get(key))
+        chains = self.chains() if (new > cur and not self.naive) else None
+        if chains is None:
+            return self.never_worse_block(key, {key: new}, sens, **kw, detail=detail)
+        r0 = self.replay_block({key: new}, sens, extras=False)
+        wr0 = self.weighted_ratio(r0[1], r0[2])
+        closed = (r0[1] / self.boss_only - 1, r0[2] / self.normal_only - 1) if wr0 >= 1 and self.boss_only and self.normal_only else (0.0, 0.0)
+        gain_b = gain_n = 0.0
+        parts, seen, accepted = [], set(), []
+        props = chains.proposals(new)
+        for p in props:
+            if p["skill"] in seen or (p["est"] < MIN_VERIFY and not p.get("stun")) or len(parts) >= MAX_VERIFY:
+                continue
+            got = self.plan_block(chains.entries(p), {key: new}, sens)
+            db = (got[1] - r0[1]) / self.boss_only if self.boss_only else 0.0
+            dn = (got[2] - r0[2]) / self.normal_only if self.normal_only else 0.0
+            verified = (1 - self.w) * db + self.w * dn
+            parts.append(dict(p, verified=verified))
+            if verified > 0:
+                seen.add(p["skill"])
+                accepted.append(p)
+                gain_b, gain_n = gain_b + db, gain_n + dn
+        if JOINT and len({p["skill"] for p in props if p["est"] >= MIN_VERIFY or p.get("stun")}) > 1:
+            # (owner decision pending, off by default: 'no synergy validation across skills') the best proposal of EVERY skill played together: the compression of a cooldown-bound chain (every later cast
+            # earlier) needs the skills to move together, which a one-skill-at-a-time check cannot show; counts when it beats the sum
+            best = {}
+            for p in props:
+                if p["est"] >= MIN_VERIFY or p.get("stun"):
+                    best.setdefault(p["skill"], p)
+            got = self.plan_block(chains.joint_entries(list(best.values())), {key: new}, sens)
+            jb, jn = (got[1] - r0[1]) / self.boss_only, (got[2] - r0[2]) / self.normal_only
+            parts.append(dict(skill=None, kind="joint", verified=(1 - self.w) * jb + self.w * jn))
+            if (1 - self.w) * jb + self.w * jn > (1 - self.w) * gain_b + self.w * gain_n:
+                gain_b, gain_n = jb, jn
+        boss = self.boss_only * (1 + closed[0] + gain_b)
+        normal = self.normal_only * (1 + closed[1] + gain_n)
+        total = self.total * self.weighted_ratio(boss, normal)
+        if detail is not None:
+            detail.update(won="chains", closed_form=closed, parts=parts, candidates={"chains": (total, boss, normal)})
+        return total, boss, normal
+
     def weighted_ratio(self, new_boss, new_normal):
         w = self.w
         return ((1 - w) * _ratio_div(new_boss, self.boss_only) + w * _ratio_div(new_normal, self.normal_only))
@@ -426,8 +551,11 @@ def _mp_row(base, key, label, kind, cur):
     p = _num(inp.get("mp_pct_equips")) + _num(inp.get("mp_pct_potentials"))
     per_unit = (1 + p / 100) if key == "mp_flat" else _mp_base(inp) / 100            # Total MP one unit adds
     gains, boss_gains, normal_gains = [], [], []
+    probes = base.__dict__.setdefault("_mp_probes", {})            # (the flat and the % row run the SAME four blocks: one set of builds)
     for amount in MP_PROBES:
-        total, boss, normal = base.block_rel({}, {"mp_extra": amount}, rebuild=True, full_search=True)
+        if amount not in probes:
+            probes[amount] = base.never_worse_block(None, {}, {"mp_extra": amount}, rebuild=True, full_search=True)       # (more Max MP: never below the baseline schedule replayed)
+        total, boss, normal = probes[amount]
         ratio = base.weighted_ratio(boss, normal)
         units = amount / per_unit
         gains.append((ratio - 1) / units)
@@ -536,8 +664,13 @@ def _level_average(base, key, cur, new, spec, probes=None):
         total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
         r, _, _ = _gain_fields(base, total, boss, normal)
         # Higher MP costs can invalidate the baseline potion and hold plan.
-        # On a loss, compare with an independently scheduled rotation at the
-        # same skill level. Keep real losses when both plans lose damage.
+        # On a loss, compare with the baseline schedule replayed at the new level (one build:
+        # a level that fits the MP changes nothing about when the casts happen), then with an
+        # independently scheduled rotation at the same skill level.  Keep real losses when
+        # every plan loses damage.
+        if r < 1 and base.model.content.timeline:
+            _, b, n = base.replay_block({key: probe}, sens)
+            r = max(r, base.weighted_ratio(b, n))
         if r < 1 and base.model.content.timeline:
             raw = {k: v for k, v in base.typed_inputs.items() if k not in ("timeline_hold", "timeline_potion")}
             raw[key] = _num(raw.get(key)) + amount * (new - cur)
@@ -634,7 +767,13 @@ def stat_row(base, key, label, kind):
         ratio, gain, pct, total, boss, normal = _smoothed_average(base, key, cur, new - cur, ATTACK_SPEED_PROBES)
     else:
         sens = _stat_sens(base, key, cur, new)
-        total, boss, normal = base.block_rel({key: new}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
+        kw = dict(rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
+        if key == "skill_cooldown_decrease":
+            total, boss, normal = base.cooldown_block(key, new, sens, **kw)                   # (the chains a shorter cooldown allows, read off the plan: engine/common/cooldown_chains.py)
+        elif key in NEVER_WORSE_KEYS:
+            total, boss, normal = base.never_worse_block(key, {key: new}, sens, **kw)       # (a stat that can only help: never below the baseline schedule replayed)
+        else:
+            total, boss, normal = base.block_rel({key: new}, sens, **kw)
         ratio, gain, pct = _gain_fields(base, total, boss, normal)
     d = pct - 100
     # Current / New show what the user TYPED and would type (the model steps the stripped base; with the flag off the two are the same number)
@@ -1033,7 +1172,7 @@ def summon_time_rows(base):
             results[x] = comp_mod.run(host, choice, lvl, b0 + x)
             # the WHOLE model at every total (2026-12-17): the companion-only columns hold the player's DPS fixed, so a stun that raises the PLAYER's boss damage (Blaze Wizard's
             # 2nd Maelstrom) is invisible in ``weighted_dps_change``; ``exact_weighted_dps_change`` is the real gain (Arwen's Glass Shoes is added by the model itself)
-            exact[x] = base.block({"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True)
+            exact[x] = base.never_worse_block("companion_summon_time_increase_pct", {"companion_summon_time_increase_pct": typed_wo_lines + x}, {}, rebuild=True, full_search=True, rechoose=False)
         return results[x], exact[x]
 
     def dm(r):
@@ -1078,7 +1217,13 @@ def cdr_rows(base):
 
     def block_at(i):
         if i not in totals:
-            totals[i] = base.block({"skill_cooldown_decrease": CDR_SWEEP_VALUES[i]}, {}, rebuild=True, full_search=True, local=True)       # (a milestone table: the potion is searched around the baseline's choice)
+            cdr = CDR_SWEEP_VALUES[i]
+            totals[i] = base.cooldown_block("skill_cooldown_decrease", cdr, {}, rebuild=True, full_search=True, local=True)       # (the chains a shorter cooldown allows; a total at or below the baseline's own keeps the probe)
+            if i > 0 and CDR_SWEEP_VALUES[i - 1] > _num(base.inputs.get("skill_cooldown_decrease")) and not base.naive and base.chains() is not None:
+                # more cooldown decrease can only help: every chain of the smaller decrease is still possible, so the table never steps down (the verified builds of two milestones differ by a few hundredths)
+                before = block_at(i - 1)
+                if base.weighted_ratio(before[1], before[2]) > base.weighted_ratio(totals[i][1], totals[i][2]):
+                    totals[i] = before
         return totals[i]
 
     def total_at(i):
@@ -1139,7 +1284,7 @@ COST_ARTIFACT_SPREAD = 3.0    # chance artifacts (p75 / p90 re-runs)
 COST_COMPANION = 0.2          # closed-form companion run
 COST_COMPANION_ROTATION = 2.0  # a companion that changes the player's rotation (Bishop, the haste companions: engine/common/support.py) in a timed fight: a whole model build + its support probe
 COST_SUMMON = 1.0             # one exact block (full summon-time search)
-COST_CDR = 6.0                # one block with the local potion search
+COST_CDR = 4.0                # one cooldown value: the pinned replay + the verified chain changes (``_Base.cooldown_block``)
 
 
 def _stat_cost(key, has_mp):
@@ -1151,6 +1296,8 @@ def _stat_cost(key, has_mp):
         return COST_LEVEL_MP
     if key == "attack_speed":
         return COST_ATTACK_SPEED
+    if key == "skill_cooldown_decrease":
+        return COST_CDR
     if key == "buff_duration_increase_pct":
         return COST_BUFF_DURATION
     if key in RECHOOSE_KEYS:

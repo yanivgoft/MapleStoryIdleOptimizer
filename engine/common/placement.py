@@ -62,7 +62,7 @@ from bisect import bisect_right
 from contextlib import contextmanager
 
 from .memokey import builder_id, inputs_json
-from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, PIN_REASON, PIN_TAG, hold_floors, rotate_with_potion, order_of, apply_order, movable
+from .timeline import timeline_on, EFFECTS, INFINITY, ORDER, STRICT_REASON, STRICT_REASONS, PIN_REASON, PIN_TAG, hold_floors, rotate_with_potion, order_of, apply_order, movable
 from ..data.timeline_rules import SOURCES
 from .content import boss_stun_factor
 
@@ -1201,6 +1201,90 @@ def replay_exact(model):
         seen[g] = n + 1
         out.append((c.skill, n, int(c.start), STRICT_REASON))
     return tuple(out)
+
+
+def rotation_under(t, entries):
+    """The exact cast list of the timeline ``t`` under hold ``entries`` (cheap: the rotation only, nothing is scored) - ``_Search.casts_under`` for a bare timeline."""
+    actions = apply_order(t.actions, order_of(entries))
+    return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste,
+                              agile=t.agile, threshold=t.potion_arg)[0]
+
+
+NEVER_MS = 10 ** 9           # a pin this far out is never reached: the cast it holds does not happen (``replay_pinned``, ``extras`` False: no cast beyond the baseline's)
+
+
+def replay_pinned(model, extras=False):
+    """The PINNED REPLAY of an evaluated model's rotation (owner, 2026-12-24: 'we could always delay casting back to the previous value'): every cast of the fight - the basic attacks too: a faster caster
+    can wait before them as well, and an attack that starts 80 ms early leaves a stun window the old one was in (a Bowmaster whose longer Attack Speed buff cost 0.18 %) - held at the start it has in
+    ``model`` by a ``timeline.Pin`` (``_Search.moved``'s entries for a move that touches no skill), plus the plan's priority / summon tags.  A player with MORE of a stat that can only help (cooldown
+    decrease, buff duration, Max MP) can play exactly this schedule: a cast cannot start before its pin, a basic attack that would run past a pin waits (one that ends exactly at it fits), a
+    lower-priority skill that is ready now still casts - at the baseline's own inputs the baseline's casts and basic attacks come out bit for bit.  Three forms are tried, the first that reproduces the
+    baseline's casts before the end of the fight exactly (checked by the cheap rotation, ``rotation_under``) is the replay: all pins; or the plan's own STRICT floors (a floor that is waited for,
+    ``timeline.Strict``: the plan idles before it) kept with their reason, moved up to the cast's start, and pins elsewhere; or the plan's own entries UNCHANGED plus pins for the casts it has no
+    entry for (a Weapon Dungeon Bishop whose plan idles before a floor that lies BEFORE the cast it holds).  None matching (a rotation that the entries cannot hold) returns the all-pins form: a
+    schedule the player can play, but not the baseline's.
+    ``replay_exact`` (``timeline.Strict`` everywhere) is NOT this: its floors idle for a whole basic attack's length before a floor, so at the SAME speed it drops the basics that fit exactly (World
+    Boss owner profile: 111 casts instead of 129, -8 % of the damage).  A cast at 0 gets no pin.  ``extras`` False (the default: the EXACT replay): the cast AFTER the last one of each skill's cooldown
+    group is pinned at ``NEVER_MS`` (far beyond the fight) - a shorter cooldown / a longer companion window makes a skill ready again before the fight ends and the greedy rotation would take the
+    extra cast, which the baseline schedule does not make and which can cost a basic attack for nothing (a Magic Guard 1 s before the end of a Weapon Dungeon: -1.1 %).  ``extras`` True: such a cast
+    is taken when the rotation can (the only thing a shorter cooldown can add to a pinned schedule).  ``()`` without a timeline."""
+    t = model.content.timeline
+    if t is None:
+        return ()
+    end = model.event_info["end_ms"] if getattr(model, "event_info", None) else t.duration
+    group_of = {a["id"]: a.get("group", a["id"]) for a in t.actions}
+    plan = {}                                               # (cooldown group, cast number) -> the entry ``hold_floors`` would act on (the highest floor; the later one on a tie)
+    for e in getattr(model, "raw_inputs", {}).get("timeline_hold") or ():
+        if isinstance(e, (tuple, list)) and len(e) > 3 and e[0] in group_of and e[2]:
+            key = (group_of[e[0]], e[1])
+            if key not in plan or int(e[2]) >= int(plan[key][2]):
+                plan[key] = e
+    tags = plan_tags(model)
+    casts, seen, skill_of, basics = [], {}, {}, set()
+    for c in sorted(t.casts, key=lambda c: c.start):
+        if c.skill not in group_of or c.start >= end:
+            continue
+        g = group_of[c.skill]
+        n = seen.get(g, 0)
+        seen[g] = n + 1
+        skill_of[g] = c.skill
+        if c.basic:
+            basics.add(g)
+        if c.start > 0:
+            casts.append((c, g, n))
+    # (a faster caster may fit one more BASIC attack at the end: no ceiling on those)
+    closing = () if extras else tuple((skill_of[g], n, NEVER_MS, PIN_REASON, PIN_TAG) for g, n in seen.items() if g not in basics)
+    all_pins = tuple(tags) + tuple((c.skill, n, int(c.start), PIN_REASON, PIN_TAG) for c, g, n in casts) + closing
+
+    def strict_kept():
+        out = list(tags)
+        for c, g, n in casts:
+            e = plan.get((g, n))
+            if e is not None and len(e) <= 4 and e[3] in STRICT_REASONS and e[3] != PIN_REASON:
+                out.append((c.skill, n, int(c.start), e[3]))
+            else:
+                out.append((c.skill, n, int(c.start), PIN_REASON, PIN_TAG))
+        return tuple(out) + closing
+
+    def plan_kept():
+        out = [tuple(e) if e[0] != ORDER else (ORDER, tuple(e[1])) for e in (getattr(model, "raw_inputs", {}).get("timeline_hold") or ())]
+        for c, g, n in casts:
+            if (g, n) not in plan:
+                out.append((c.skill, n, int(c.start), PIN_REASON, PIN_TAG))
+        return tuple(out) + closing
+
+    def signature(cs):
+        return tuple((c.skill, c.start) for c in cs if c.start < end)
+    target = signature(t.casts)
+    forms = [lambda: all_pins]
+    if any(len(e) <= 4 and e[3] in STRICT_REASONS and e[3] != PIN_REASON for e in plan.values()):
+        forms.append(strict_kept)
+    forms.append(plan_kept)
+    for form in forms:
+        entries = form()
+        if signature(rotation_under(t, entries)) == target:
+            return entries
+    return all_pins
 
 
 def seed_from(model):
