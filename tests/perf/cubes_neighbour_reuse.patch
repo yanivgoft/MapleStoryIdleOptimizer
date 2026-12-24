@@ -1,0 +1,134 @@
+--- a/engine/line_pricing.py	2026-12-24 20:44:45
++++ b/engine/line_pricing.py	2026-12-24 20:45:05
+@@ -23,6 +23,46 @@
+ 
+ from .common import weight_band as WB
+ 
++# ---- PROTOTYPE, default OFF (tests/perf/cubes_neighbour_reuse.patch; KNOWN_GAPS "Cube pricing speed"): carry a neighbouring character's work over ------------------------------------
++# DECISION_REUSE: a knot of a smoothed stat plays the MP-potion moment that a neighbouring character (the same structure: every input but the damage numbers below) chose at that knot, instead of
++# searching it again.  VALUE_REUSE: a plain model run of the neighbour, scaled to this character's anchor, after ONE real run of the same stat group agreed within VALUE_TOL.  The neighbour lives in
++# PROCESS MEMORY here: the result depends on what this server computed before - a shipped version would carry it in a signed hint like the plan hint (determinism).
++DECISION_REUSE = False
++VALUE_REUSE = False
++VALUE_TOL = 5e-4
++DAMAGE_ONLY_KEYS = frozenset(("boss_damage", "normal_damage", "damage", "damage_amp", "skill_damage", "basic_attack_damage", "crit_damage", "min_damage", "max_damage", "final_damage",
++                              "attack_pct", "flat_attack", "status_effect_damage", "_goal", "_plan_hint"))
++_DECISIONS = {}
++_DECISIONS_MAX = 16
++
++
++def _structure(base):
++    from .common.memokey import builder_id, inputs_json
++    d = {k: v for k, v in base.inputs.items() if k not in DAMAGE_ONLY_KEYS}
++    return (builder_id(base.module.model), inputs_json(d)), inputs_json(base.inputs)
++
++
++def _neighbour(runner):
++    key, ident = _structure(runner.base)
++    hit = _DECISIONS.get(key)
++    if hit is None or hit["ident"] == ident:
++        return None, None
++    return dict(hit["dec"]), ((hit["anchor"], dict(hit["vals"])) if VALUE_REUSE and hit.get("anchor") else None)
++
++
++def _register(runner):
++    key, ident = _structure(runner.base)
++    hit = _DECISIONS.get(key)
++    if hit is None or hit["ident"] != ident:
++        if len(_DECISIONS) >= _DECISIONS_MAX:
++            _DECISIONS.pop(next(iter(_DECISIONS)))
++        hit = _DECISIONS[key] = {"ident": ident, "dec": {}, "vals": {}, "anchor": None}
++    hit["dec"].update(runner._made)
++    hit["vals"].update(runner._vals_real)
++    if runner._anchor_value is not None:
++        hit["anchor"] = runner._anchor_value
++
++
+ # ---- the model runs of a character, shared by every runner of it in the process (2026-12-24, KNOWN_GAPS "Cube pricing speed") --------------------------------------------------------------
+ # A ``LineRunner`` run is a pure function of the character's model inputs and the changed totals: the Cubes pricing of one character is rebuilt whenever the gear's Max MP % total (a part of the
+ # pricing key) changes, Equipment compare builds a runner of its own, the pricing cache expires - each used to repeat every model run of the character.  Keyed by the canonical inputs
+@@ -124,6 +164,8 @@
+         self.long_term = bool(long_term)
+         self.w = WB.long_term_weight(base.w) if long_term else base.w
+         self._cache = {}
++        self._made, self._vals_real, self._valid, self.validations = {}, {}, {}, []            # (prototype) the potion decisions / real runs made here, the validated stat groups
++        self._borrowed, self._nb_vals = _neighbour(self) if DECISION_REUSE else (None, None)
+         self._smoothers = {}
+         self._references = {}
+         self._anchor_value = None
+@@ -154,7 +196,7 @@
+         sm = self._smoothers.get(key)
+         if sm is None:
+             plans = _AnalyticOps(self, key) if spec.method == SM.ANALYTIC else None
+-            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key, "local" if self.knot_local_potion else ""),
++            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key, "local" if self.knot_local_potion else ("reuse" if DECISION_REUSE else "")),
+                                                         floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
+         return sm
+ 
+@@ -177,7 +219,45 @@
+             self.evaluations += 1
+             overrides, sens = self._apply([(key, float(x))])
+             return self.base.cooldown_block(key, float(x), sens)
++        if DECISION_REUSE:
++            kx = (key, round(float(x), 6))
++            dec = self._borrowed
++            overrides, sens = self._apply([(key, float(x))])
++            self.evaluations += 1
++            if dec is not None and kx in dec:
++                self._made[kx] = dec[kx]
++                return self.base.block(dict(overrides or {}, timeline_potion=dec[kx]), sens, rechoose=False)
++            detail = {}
++            out = self.base.block(overrides or None, sens, rechoose=False if spec.fixed_potion else None, local=bool(self.knot_local_potion), detail=detail)
++            if "potion" in detail:
++                self._made[kx] = detail["potion"]
++                _register(self)
++            return out
+         return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None, local=bool(self.knot_local_potion))
++
++    def _plain(self, items):
++        """``_run`` for the plain (not smoothed) totals; with ``VALUE_REUSE`` a neighbour's run scaled to this character after one real run of its stat group agreed within ``VALUE_TOL``."""
++        if not (VALUE_REUSE and items):
++            return self._run(items)
++        rk = tuple(sorted((k, round(float(v), 6)) for k, v in items))
++        gk = tuple(sorted(k for k, _ in items))
++        nb = self._nb_vals
++        if nb is not None and rk in nb[1] and self._valid.get(gk, True):
++            a_old, a_new = nb[0], self._anchor()
++            scaled = tuple(v * (a_new[i] / a_old[i] if a_old[i] else 1.0) for i, v in enumerate(nb[1][rk]))
++            if gk not in self._valid:
++                real = tuple(float(x) for x in self._run(items))
++                err = max(abs(scaled[i] / real[i] - 1.0) for i in (1, 2) if real[i])
++                self._valid[gk] = err <= VALUE_TOL
++                self.validations.append((gk, err))
++                self._vals_real[rk] = real
++                _register(self)
++                return real
++            return scaled
++        real = tuple(float(x) for x in self._run(items))
++        self._vals_real[rk] = real
++        _register(self)
++        return real
+ 
+     def _anchor(self):
+         """The typed totals' own run (the reference every smoothed ratio is taken against)."""
+@@ -202,8 +282,8 @@
+             else:
+                 rest.append((k, v))
+         if not smooth:
+-            return tuple(float(x) for x in self._run(rest))
+-        t, b, n = self._anchor() if not rest else self._run(rest)
++            return tuple(float(x) for x in self._plain(rest))
++        t, b, n = self._anchor() if not rest else self._plain(rest)
+         w = self.w
+         old = (1 - w) * b + w * n
+         for sm, v in smooth:
+--- a/engine/sensitivity.py	2026-12-24 20:44:45
++++ b/engine/sensitivity.py	2026-12-24 20:45:05
+@@ -395,6 +395,7 @@
+                 d["timeline_potion"] = choose_potion(self.module.model, d, near=self.inputs.get("timeline_potion") if local else None)
+         m = self.module.model(d)
+         if detail is not None:
++            detail["potion"] = d.get("timeline_potion")                                             # (the first MP-potion moment this block played: the reuse prototype keeps it as the knot's decision)
+             detail["stuns"] = stun_signature(m.event_info if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``)
+         return m.dps_triple()                                                                      # (the three numbers of ``result()``, without the rest of it: ``ModelBase.dps_triple``)
+ 

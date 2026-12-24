@@ -35,7 +35,7 @@ def test_prepare_streams_progress_then_the_chunks_find_the_pricing_cached():
     ev = lines(r)
     kinds = [e["event"] for e in ev]
     assert kinds[0] == "plan" and kinds[1] == "base" and kinds[-1] == "done"
-    assert ev[0]["parts"] == ["stats"] and ev[0]["total"] == kinds.count("row") > 20           # the stat values' rows are the progress
+    assert ev[0]["parts"] == ["stats"] and ev[0]["total"] == kinds.count("row") and 3 <= ev[0]["total"] <= 9        # the stat rows the pricing reads are the progress (the light rows: test_cubes_light.py; the whole table is 29)
     assert kinds.index("stage") > max(i for i, k in enumerate(kinds) if k == "row")             # then the pricing model is built (a stage line, no rows)
     assert [e["stage"] for e in ev if e["event"] == "stage"] == ["pricing"] and ev[-1]["cached"] is False
     assert service.pricing_builds == 1
@@ -75,7 +75,7 @@ def test_validation_501_404_and_the_limit_bucket(monkeypatch):
 def test_a_failure_is_an_error_event(monkeypatch):
     c = make_client()
 
-    def boom(self, inputs, which=None, companion_level=None):
+    def boom(self, inputs, which=None, companion_level=None, stat_keys=None):
         raise RuntimeError("secret internals")
     monkeypatch.setattr(registry.ClassEntry, "sensitivity_iter", boom)
     r = c.post(PREPARE, json={**CASE, "gear": GEAR[:1]})
@@ -86,7 +86,7 @@ def test_a_failure_is_an_error_event(monkeypatch):
 def test_prepare_timeout_text_names_the_prices(monkeypatch):
     c = make_client(sens_timeout_s=1, sens_stream_ping_s=1)
 
-    def slow(self, inputs, which=None, companion_level=None):
+    def slow(self, inputs, which=None, companion_level=None, stat_keys=None):
         def gen():
             yield (None, "plan", {"parts": ["stats"], "items": {"stats": []}, "total": 0, "cost": 0.0})
             time.sleep(2.2)

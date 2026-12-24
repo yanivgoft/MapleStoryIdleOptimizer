@@ -394,10 +394,9 @@ class _Base:
             if self.potion_signature is None or signature(self.module.model, d) != self.potion_signature:        # (the same candidate rotations = only the damage moved: keep the choice)
                 d["timeline_potion"] = choose_potion(self.module.model, d, near=self.inputs.get("timeline_potion") if local else None)
         m = self.module.model(d)
-        res = m.result()
         if detail is not None:
-            detail["stuns"] = stun_signature(res.get("timeline"))
-        return res["total_dps"], res["boss_dps"], res["normal_dps"]
+            detail["stuns"] = stun_signature(m.event_info if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``)
+        return m.dps_triple()                                                                      # (the three numbers of ``result()``, without the rest of it: ``ModelBase.dps_triple``)
 
     def line_runner(self, long_term=False):
         """This character's ``line_pricing.LineRunner`` (created on first use): the model at changed typed totals, with the smoothed curves of the noisy stats (``engine/smoothing.py``)
@@ -737,9 +736,11 @@ def _smoothed_average(base, key, cur, step, probes):
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
-def stat_entries(spec, has_mp):
-    """The ``(key, label, kind)`` of the stat table in table order: the class's sweep, then the engine-only MP rows when a Total MP is entered."""
-    return tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ())
+def stat_entries(spec, has_mp, keys=None):
+    """The ``(key, label, kind)`` of the stat table in table order: the class's sweep, then the engine-only MP rows when a Total MP is entered.  ``keys`` (a set of row keys): only those rows, in table order
+    (the rows are independent of each other, ``stat_row``: a partial table holds the very numbers of the full one)."""
+    entries = tuple(spec.stat_list) + (ENGINE_STATS if has_mp else ())
+    return entries if keys is None else tuple(e for e in entries if e[0] in keys)
 
 
 def stat_row(base, key, label, kind):
@@ -1337,13 +1338,14 @@ def _artifact_cost(art):
     return COST_ARTIFACT_ROTATION if art in ROTATION_ARTIFACTS else COST_ARTIFACT_SPREAD if rng_variance.has_spread(art) else COST_ARTIFACT
 
 
-def _plan(spec, inputs, which):
-    """The stream's plan, from the inputs alone (nothing is built yet): per part the ``{key, label, cost}`` of every row in table order."""
+def _plan(spec, inputs, which, stat_keys=None):
+    """The stream's plan, from the inputs alone (nothing is built yet): per part the ``{key, label, cost}`` of every row in table order.  ``stat_keys`` (a set of stat row keys): the ``stats`` part holds
+    only those rows (``stat_entries``)."""
     has_mp = _num(inputs.get("total_mp")) > 0
     items = {}
     for part in which:
         if part == "stats":
-            items[part] = [dict(key=k, label=lab, cost=_stat_cost(k, has_mp)) for k, lab, _kind in stat_entries(spec, has_mp)]
+            items[part] = [dict(key=k, label=lab, cost=_stat_cost(k, has_mp)) for k, lab, _kind in stat_entries(spec, has_mp, stat_keys)]
         elif part == "artifacts":
             items[part] = [dict(key=k, label=lab, cost=_artifact_cost(k)) for k, lab in AD.ARTIFACT_LABELS.items()]
         elif part == "companions":
@@ -1362,11 +1364,11 @@ def _plan(spec, inputs, which):
     return items
 
 
-def plan(class_module, inputs, which=None):
+def plan(class_module, inputs, which=None, stat_keys=None):
     """The ``plan`` event of ``run_iter`` (``{parts, items, total, cost}``), from the inputs alone: nothing is built.  NotImplementedError / ValueError like ``run``."""
     spec = _spec_of(class_module)
     which = _which(which)
-    items = _plan(spec, inputs, which)
+    items = _plan(spec, inputs, which, stat_keys)
     return dict(parts=list(which), items=items, total=sum(len(v) for v in items.values()), cost=sum(i["cost"] for v in items.values() for i in v))
 
 
@@ -1384,7 +1386,7 @@ def replay_events(class_module, inputs, which, result):
     yield (None, "done", counters)
 
 
-def run_iter(class_module, inputs, which=None, naive=False, companion_level=None, cheap_first=True):
+def run_iter(class_module, inputs, which=None, naive=False, companion_level=None, cheap_first=True, stat_keys=None):
     """The tables of ``run`` as a stream of events ``(part, kind, payload)`` (``part`` is ``None`` for the whole-run events); every payload is JSON-able:
 
     * ``(None, "plan", {parts, items: {part: [{key, label, cost}]}, total, cost})`` first, from the inputs alone: the parts, every row of every part in TABLE order and the number of rows
@@ -1397,9 +1399,11 @@ def run_iter(class_module, inputs, which=None, naive=False, companion_level=None
 
     ``cheap_first`` (default) runs the rows in order of their estimated cost (plain stat steps, companions, artifacts first; Attack Speed / Skill Level / Max MP probes last): the rows
     are independent, so the tables are bit-identical to ``cheap_first=False`` (table order, what ``run`` uses).  An exception ends the iterator (what has been yielded stays valid).
-    ``close()`` / dropping the generator stops it after the row in progress.  NotImplementedError for a class without a spec, ValueError for an unknown part, both before the first event."""
+    ``close()`` / dropping the generator stops it after the row in progress.  NotImplementedError for a class without a spec, ValueError for an unknown part, both before the first event.
+    ``stat_keys`` (a set of stat row keys, default None = every row): the ``stats`` part holds only those rows - what the Cubes tab prices from (``cubes.lines_rate_keys``: the heavy rows are not read by it);
+    every row is the very row of the full table (``stat_row`` is independent of the others), the part is not a whole table (the web's Stat values never asks for one)."""
     spec = _spec_of(class_module)
-    first = plan(class_module, inputs, which)
+    first = plan(class_module, inputs, which, stat_keys)
     which, items, total, cost_total = first["parts"], first["items"], first["total"], first["cost"]
     t0 = time.perf_counter()
 
@@ -1417,7 +1421,7 @@ def run_iter(class_module, inputs, which=None, naive=False, companion_level=None
     has_mp = _num(base.inputs.get("total_mp")) > 0
     for part in which:
         if part == "stats":
-            work[part] = ([(lambda k=k, lab=lab, kind=kind: stat_row(base, k, lab, kind)) for k, lab, kind in stat_entries(spec, has_mp)], lambda rows: stats_part(base, rows))
+            work[part] = ([(lambda k=k, lab=lab, kind=kind: stat_row(base, k, lab, kind)) for k, lab, kind in stat_entries(spec, has_mp, stat_keys)], lambda rows: stats_part(base, rows))
         elif part == "artifacts":
             lines = base.inputs.get("artifact_lines")
             if lines:

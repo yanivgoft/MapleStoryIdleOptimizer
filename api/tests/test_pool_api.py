@@ -93,13 +93,15 @@ def comparable(out):
 
 
 # ---- one build, every tab ----------------------------------------------------------------------------------------------------------------
-def test_every_tab_reads_the_one_build_and_the_answers_equal_the_pool_free_ones(counters):
+def test_every_tab_reads_the_one_build_and_the_answers_equal_the_pool_free_ones(counters, monkeypatch):
     c = TestClient(make_app())
     pooled = sequence(c)
     rows, svc, pool = counters["rows"], c.app.state.pricing, c.app.state.pool
     assert rows == n_stat_rows() and pool.started == 1 and svc.rates_builds <= 1 and svc.pricing_builds == 1       # (the context may have been derived by the stream's hint already)
     assert pool.joined >= 2                                                          # prepare and the cube pricing followed the finished flight (the others found the character's context)
     counters["rows"] = 0
+    from api import features
+    monkeypatch.setattr(features, "LIGHT_STATS", False)                              # (the cube pricing's light rows are another feature, ``test_cubes_light.py``: here the old per-endpoint behaviour is the reference)
     free = sequence(TestClient(make_app(pool_entries=0)))                           # MSI_POOL_ENTRIES=0: the pre-pool behaviour (every request builds its own rows)
     assert counters["rows"] >= 3 * n_stat_rows()
     a, b = comparable(pooled), comparable(free)

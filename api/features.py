@@ -12,6 +12,7 @@ Class capability = the sensitivity module's (``ClassEntry.supports_sensitivity``
 potential / equipment stat -> sweep-key maps through ``STAT_TO_KEY_BY_CLASS`` (empty = the engine's FP-Mage / INT defaults).
 """
 import json
+import os
 import logging
 import math
 import threading
@@ -374,6 +375,9 @@ def validate_artifact_lines(raw):
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 # Pricing (expensive, cached)
 # ----------------------------------------------------------------------------------------------------------------------------------------------
+LIGHT_STATS = os.environ.get("MSI_CUBES_LIGHT_STATS", "1") != "0"        # the cube pricing builds only the stat rows it reads (``PricingService.light_keys``); "0" / False = the character's whole table through the pool, as before (kill switch, tests, measurements)
+
+
 class PricingService:
     """The shared, cached pricing of a character: ``rates_context`` (stats part) and ``cubes_pricing`` (stats part + the pricing model).  Thread-safe; one build at a time per kind
     (a second request for the same key waits for the first and then hits the cache).  The character's STAT ROWS come from the shared ``pool`` (``api/pool.py``): the Stat values stream,
@@ -387,9 +391,12 @@ class PricingService:
         self.ctxs = TTLCache(rates_entries, ttl_s, **kw)       # rates contexts by (class, character, Max MP % total): derived from a pool flight or SEEDED by a verified hint
         self.plans = TTLCache(rates_entries, ttl_s, **kw)      # baseline plans (potion moment, phase placement) taken over from a verified hint
         self.hints = TTLCache(rates_entries, ttl_s, **kw)      # issued hints
+        self.light = TTLCache(rates_entries, ttl_s, **kw)      # the cube pricing's LIGHT stat rows by (class, character, Max MP % total): a handful of rows, not the table (``light_keys``)
         self.pool = pool if pool is not None else pool_mod.CharacterPool(0)         # (no pool = every build private: the pre-pool behaviour)
         self.signer = signer                                    # api.hint.HintSigner; None = no hints issued, none accepted
         self._rates_lock = threading.Lock()
+        self._light_lock = threading.Lock()
+        self.light_builds = 0                                 # light row sets made (tests / diagnostics)
         self._pricing_lock = threading.Lock()
         self._runner_lock = threading.Lock()
         self.rates_builds = self.pricing_builds = 0           # (tests / diagnostics)
@@ -498,6 +505,55 @@ class PricingService:
             return None
         return self.ctxs.get(self._ctx_key(entry.id, clean, mp))
 
+    # -- the cube pricing's stat rows: only the ones it reads (2026-12-24) -----------------------------------------------------------------------
+    def light_keys(self, entry, clean):
+        """The stat row keys the cube pricing reads (``engine.cubes.lines_rate_keys``: the stats WITHOUT a model curve; None = everything / switched off)."""
+        if not LIGHT_STATS:
+            return None
+        return cubes.lines_rate_keys(entry.module, clean, _map(entry.id, "cubes"), _map(entry.id, "cubes_sub_stat_pct"))
+
+    def _light_key(self, entry, clean, mp):
+        return cache_key("light", entry.id, pool_mod.character_inputs(clean), pool_mod.normalize_mp(mp))
+
+    def light_events(self, entry, clean, mp, keys, box=None):
+        """The light stat rows of a character as engine events (``plan``, ``base``, ``row`` x n, ``part``, ``done``) - made here and cached, or NO events when they are cached already.  Only when nobody
+        has the character's whole table: a running / finished pool flight is followed instead (``prices_from``).  ``box`` (a list) receives the assembled result when it was made here (a disabled
+        cache keeps nothing).  The caller must run the generator to its end: the rows are stored after the last event."""
+        key = self._light_key(entry, clean, mp)
+        with self._light_lock:                                           # (one build per character at a time: a chunk request that arrives meanwhile waits and then hits the cache)
+            if self.light.get(key) is not None:
+                return
+            collected = []
+            for event in entry.sensitivity_iter(pool_mod.stats_inputs(clean, mp), which=["stats"], stat_keys=keys):
+                if event[1] in ("base", "part"):
+                    collected.append(event)
+                yield event
+            result = entry.sensitivity_assemble(collected)
+            self.light.put(key, result)
+            self.light_builds += 1
+            if box is not None:
+                box.append(result)
+
+    def prices_from(self, entry, clean, mp):
+        """``"seeded"`` / ``"light"`` / ``"pool"``: where the cube pricing takes the character's stat rows from.  A context seeded by a verified hint wins, then the character's own pool flight (running or
+        finished: the whole table is there or on its way), then the cached or freshly made light rows."""
+        if self._seeded(entry, clean, mp) is not None:
+            return "seeded"
+        if self.pool.find(entry.id, clean, mp) is not None or self.light_keys(entry, clean) is None:
+            return "pool"
+        return "light"
+
+    def light_result(self, entry, clean, mp):
+        """The ``sensitivity`` result of the light rows (header + a ``stats`` part holding only the needed rows), blocking."""
+        key = self._light_key(entry, clean, mp)
+        hit = self.light.get(key)
+        if hit is None:
+            box = []
+            for _event in self.light_events(entry, clean, mp, self.light_keys(entry, clean), box):
+                pass
+            hit = box[0] if box else self.light.get(key)
+        return hit
+
     # -- the cube optimizer's Pricing ---------------------------------------------------------------------------------------------------------
     def pricing_key(self, class_id, clean, companion_pct, mp_pct=0.0):
         # (lines mode, 2026-12-17: the summoning-time lines of the gear no longer move the pricing - the typed total contains them and every row removes its OWN lines from it)
@@ -512,8 +568,13 @@ class PricingService:
         # replacement (``engine.cubes`` lines mode), so only the stat rates of the Sensitivity run are needed here (no cooldown table, no summoning-time table): the character's
         # ``stats`` rows are the pool's (the Stat values stream / an Equipment compare of the same character has them already)
         inputs = self.with_plan(entry, dict(clean, mp_pct_potentials=mp_pct))
-        seeded = self._seeded(entry, clean, mp_pct)
-        sens = self._stub(seeded) if seeded is not None else pool_mod.stats_result(self.pool, entry, clean, mp_pct)
+        source = self.prices_from(entry, clean, mp_pct)
+        if source == "seeded":
+            sens = self._stub(self._seeded(entry, clean, mp_pct))
+        elif source == "light":
+            sens = self.light_result(entry, clean, mp_pct)
+        else:
+            sens = pool_mod.stats_result(self.pool, entry, clean, mp_pct)
         with self._pricing_lock:
             hit = self.pricing.get(key)
             if hit is not None:
@@ -536,19 +597,33 @@ class PricingService:
             return
         inputs = self.with_plan(entry, dict(clean, mp_pct_potentials=mp_pct))
         collected, last = [], None
-        seeded = self._seeded(entry, clean, mp_pct)
-        for event in (() if seeded is not None else pool_mod.stats_only_events(self.pool, entry, clean, mp_pct, cancel)):
+        source = self.prices_from(entry, clean, mp_pct)
+        seeded = self._seeded(entry, clean, mp_pct) if source == "seeded" else None
+        box = []
+        if source == "light":
+            events = self.light_events(entry, clean, mp_pct, self.light_keys(entry, clean), box)
+        elif source == "pool":
+            events = pool_mod.stats_only_events(self.pool, entry, clean, mp_pct, cancel)
+        else:
+            events = ()
+        for event in events:
             part, kind, payload = event
             if kind == "done":
-                last = payload
-                break
+                last = payload                                  # (the stream ends with it: let the generator finish - the light build stores its rows after the last event)
+                continue
             if kind in ("base", "part"):
                 collected.append(event)
             yield event
         yield (None, "stage", dict(stage="pricing"))
         with self._pricing_lock:
             if self.pricing.get(key) is None:                 # (a concurrent chunk request may have built it meanwhile)
-                self._store_pricing(entry, key, inputs, self._stub(seeded) if seeded is not None else entry.sensitivity_assemble(collected))
+                if source == "seeded":
+                    sens = self._stub(seeded)
+                elif source == "light":
+                    sens = box[0] if box else self.light_result(entry, clean, mp_pct)          # (made by the events above, or already cached: no events then)
+                else:
+                    sens = entry.sensitivity_assemble(collected)
+                self._store_pricing(entry, key, inputs, sens)
         yield (None, "done", dict(last or dict(done=0, total=0, cost_done=0.0, cost_total=0.0, t=0.0), cached=False))
 
     # -- Equipment compare: the character's model runner (the typed state, the empty-slot state ... are shared between edits of the two items) ---------------------------------------

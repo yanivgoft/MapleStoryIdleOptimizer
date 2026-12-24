@@ -279,6 +279,13 @@ class ModelBase:
         """The class's own entries of ``result()["derived"]`` (they sit between ``cast_rate`` and the stunned shares)."""
         raise NotImplementedError
 
+    def dps_triple(self):
+        """``(total_dps, boss_dps, normal_dps)`` EXACTLY as ``result()`` reports them (same operands, same order: bit-identical), without building the rest of the result - the rows, the companion block, the
+        artifact report and, in Breakthrough, the Codex replay that ``result()`` attaches to ``event_info`` (two full replays of the clear: 12 % of a cube pricing run, KNOWN_GAPS "Cube pricing speed").  What the
+        Sensitivity blocks read (``sensitivity._Base.block``): a block never shows the result, it only compares three numbers."""
+        cr = self.companion_result
+        return (self.total_dps, self.pb_total + (cr["comp_boss_dps"] if cr is not None else 0.0), self.pn_total + (cr["comp_norm_dps"] if cr is not None else 0.0))
+
     def result(self):
         D = self.DATA
         total = self.total_dps
