@@ -65,6 +65,19 @@ describe("per-skill shares are shares of their own branch", () => {
     expect(html).toContain("Percent gains elsewhere count the boss 40% and the normal monsters 60%");
     expect(render(c.result, "boss")).not.toContain("Percent gains elsewhere");
   });
+  it("a Breakthrough header names the progress of each goal and the weights derived from it (owner, 2026-12-23)", () => {
+    const goals = { normal_progress: 90.4, boss_progress: 75.2, normal_weight: 0.4, boss_weight: 0.6, source: "replay" as const, margin: 120, reason: null };
+    const html = strip(renderToString(<Results result={{ ...asKind(ALL[0].result, "blended", 0.4), goals }} busy={false} stale={false} />));
+    expect(html).toContain("Normal goal 90%, boss goal 75%. Percent gains elsewhere count the boss 60% and the normal monsters 40%");
+    expect(html).not.toMatch(/Total DPS/);
+  });
+  it("without replay data (progress unknown) or in Hero Dungeon the header names no goal", () => {
+    const equal = { normal_progress: null, boss_progress: null, normal_weight: 0.5, boss_weight: 0.5, source: "equal" as const, margin: 120, reason: "the replay has no data for stage 12-3" };
+    const html = strip(renderToString(<Results result={{ ...asKind(ALL[0].result, "blended", 0.5), goals: equal }} busy={false} stale={false} />));
+    expect(html).toContain("Percent gains elsewhere count the boss 50% and the normal monsters 50%");
+    expect(html).not.toContain("goal ");
+    expect(render(ALL[0].result, "blended")).not.toContain("goal ");
+  });
   it("every kind renders", () => {
     for (const k of KINDS) expect(render(ALL[0].result, k)).toContain("Breakdown");
   });

@@ -141,7 +141,7 @@ export function ImportXlsx({ classes, onSaved, loadSchema = api.schema }: Props)
         <ul className="note">
           <li>
             <strong>Read</strong>: the class (from the title of the Inputs sheet), the character level, every value of the Inputs sheet for each content type (columns C-L, found by their headers), the Chapter-Stage text,
-            Boss/Normal emphasis, max enemies, PvP fight length, the companion chosen per content type and each companion&apos;s level (CompanionsInput), the star level of every artifact and its potential lines (ArtifactsInput),
+            Boss/Normal emphasis (Hero Dungeon only: Breakthrough derives its weights, a value in that column is ignored), max enemies, PvP fight length, the companion chosen per content type and each companion&apos;s level (CompanionsInput), the star level of every artifact and its potential lines (ArtifactsInput),
             the artifacts in the Slot rows of each content type&apos;s column (they become that content type&apos;s Equipped artifacts) and your cube gear (the PotentialCubes sheet: rarity, pity count and the three lines of each of the 15
             slots, Potential and Bonus Potential).
           </li>

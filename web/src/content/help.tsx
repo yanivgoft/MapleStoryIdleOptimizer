@@ -119,7 +119,17 @@ export const GLOSSARY: HelpSection = {
       </div>
       <div>
         <dt>% DPS (time-weighted)</dt>
-        <dd>Every percentage outside those figures (a stat, an artifact, a cube line, an equip, a companion) is how much the boss DPS and the normal-monster DPS each grow, blended by the content&apos;s time weights (the Boss / Normal emphasis in Breakthrough and Hero Dungeon).  In a boss fight, a pack fight or PvP it is the growth of that one DPS.</dd>
+        <dd>Every percentage outside those figures (a stat, an artifact, a cube line, an equip, a companion) is how much the boss DPS and the normal-monster DPS each grow, blended by the content&apos;s time weights (Breakthrough: derived from how far your current setup is from each goal, see below; Hero Dungeon: the Boss / Normal emphasis).  In a boss fight, a pack fight or PvP it is the growth of that one DPS.</dd>
+      </div>
+      <div>
+        <dt>Goal weights (Breakthrough)</dt>
+        <dd>
+          A Chapter Breakthrough is cleared when every normal monster dies before it escapes and the boss dies.  The app asks the replay how much of the damage each goal needs your current setup
+          (the plain rotation, before any placement) delivers - for example 90% for the pack and 75% for the boss - and weighs the two by what is still missing up to 120% of the goal (the extra
+          20% is a margin for the calculator&apos;s own error): the goal further away counts more (90% / 75% gives 40% normal monsters and 60% boss), a goal that is met by 120% counts almost nothing.  There is
+          nothing to enter.  Stages without replay data (below chapter 20, or a stage the tables lack) count both equally, and the notes under the result say so.  The weights are those of your
+          setup as typed: every table (stat values, artifacts, cubes, equipment, companions) uses that same pair, they do not move while you compare.  Hero Dungeon still has its Boss / Normal emphasis.
+        </dd>
       </div>
       <div>
         <dt>Content type</dt>
@@ -201,7 +211,7 @@ export const CONVENTIONS: HelpSection = {
       <h4>Boss and normal monsters, fight length</h4>
       <ul>
         <li>
-          Content with both bosses and normal monsters (Breakthrough, Hero Dungeon) is a <strong>time-weighted blend</strong> of the boss and the normal-monster damage; "Boss/Normal Emphasis" sets how the time splits.
+          Content with both bosses and normal monsters (Breakthrough, Hero Dungeon) is a <strong>time-weighted blend</strong> of the boss and the normal-monster damage.  In Breakthrough the weights come from how far your setup is from each goal (nothing to enter); in Hero Dungeon "Boss/Normal Emphasis" sets how the time splits.
           The Stat values ranking blends the stats' <em>relative</em> gains by that same time weight, so a stat is not favoured just because normal-monster damage numbers are bigger.
         </li>
         <li>

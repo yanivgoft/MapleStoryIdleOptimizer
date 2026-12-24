@@ -176,6 +176,9 @@ export interface ComputeResult {
   /** The time weights of the two branches (absent in older answers: `derived.normal_weight` carries the normal one): both strictly between 0 and 1 = a blended fight (Breakthrough, Hero Dungeon),
    *  (1, 0) a boss fight or a PvP duel, (0, 1) a fight against normal monsters only */
   weights?: {boss: number; normal: number};
+  /** Chapter Breakthrough (production engine) only: how far the character's baseline is from each goal (clear the pack = every normal monster dies, kill the boss; % of the damage the goal
+   *  needs, the 20 % margin of 120 % included) and the weights derived from it.  `source` "equal" = no replay data for the stage (weights 50 / 50, `reason` says why), progress then null. */
+  goals?: {normal_progress: number | null; boss_progress: number | null; normal_weight: number; boss_weight: number; source: "replay" | "equal"; margin: number; reason: string | null};
   player_boss_dps: number;
   player_normal_dps: number;
   skills: SkillResult[];

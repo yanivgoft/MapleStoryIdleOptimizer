@@ -28,7 +28,8 @@ describe("render smoke (server-side), FP-Mage", () => {
     expect(wb).not.toContain("PvP Fight Length");
     expect(wb).not.toContain("Chapter-Stage");
     expect(form("fp_mage", "PvP")).toContain("PvP Fight Length");
-    expect(form("fp_mage", "Breakthrough")).toContain("Boss/Normal Emphasis");
+    expect(form("fp_mage", "Hero Dungeon")).toContain("Boss/Normal Emphasis");
+    expect(form("fp_mage", "Breakthrough")).not.toContain("Boss/Normal Emphasis");      // Breakthrough derives its weights from the goal progress (owner, 2026-12-23): nothing to enter
     expect(wb).toContain('for="f-level"');
   });
   it("renders results: the boss DPS, breakdown, companion, engine flag", () => {

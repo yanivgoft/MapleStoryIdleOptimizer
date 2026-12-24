@@ -65,7 +65,7 @@ export function CastPlanner(props: Props) {
       </details>}
       {held.length > 0 && <details>
         <summary>Held casts · {held.length}</summary>
-        <p>These delays improve the rotation score. In mixed fights, Boss / Normal emphasis determines how much each phase counts, so the boss DPS and the normal-monster DPS can move in opposite directions.</p>
+        <p>These delays improve the rotation score. In mixed fights, the boss and normal-monster weights (Breakthrough: from how far your setup is from each goal; Hero Dungeon: the Boss / Normal emphasis) determine how much each phase counts, so the boss DPS and the normal-monster DPS can move in opposite directions.</p>
         <ul>{held.map(p => <li key={p.skill + "-" + p.cast}>{label(p.skill, p.name)} (cast {p.cast}) at {left(p.start_ms)} s left{p.natural_ms != null && <> instead of {left(p.natural_ms)} s left</>}{p.reason ? `: ${p.reason}` : ""}</li>)}</ul>
       </details>}
       {!!t.cast_order?.length && <details open>
