@@ -146,6 +146,19 @@
   "baseline_total": 5.3548753078265944e+16,
   "evaluations": 10,
   "exact": true,
+  "weights_used": {
+   "boss": 1.0,
+   "normal": 0.0,
+   "clamped": false,
+   "derived": {
+    "boss": 1.0,
+    "normal": 0.0
+   },
+   "band": [
+    0.3,
+    0.7
+   ]
+  },
   "class_id": "fp_mage",
   "crit_rate_total": 152.5,
   "crit_priced_as_crit_damage": false,

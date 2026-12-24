@@ -40,16 +40,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "pigs_ribbon",
@@ -62,16 +65,19 @@
       "rarity": "Unique",
       "stat": "Defense Penetration %",
       "active": true,
-      "gain": 574082472939296.0
+      "gain": 574082472939296.0,
+      "gain_pct": 1.0720743993799946
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 574082472939296.0
+    "total": 574082472939296.0,
+    "total_pct": 1.0720743993799946
    },
    {
     "key": "shamaness_marble",
@@ -84,16 +90,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "contract_of_darkness",
@@ -106,16 +115,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "rainbow_snail_shell",
@@ -128,16 +140,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "hexagon_necklace",
@@ -150,16 +165,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "arwens_glass_shoes",
@@ -172,16 +190,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "mushmoms_cap",
@@ -194,16 +215,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "clear_spring_water",
@@ -216,16 +240,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "athena_gloves",
@@ -238,16 +265,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "zakums_stone_piece",
@@ -260,16 +290,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "horntails_scale",
@@ -282,16 +315,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "pink_beans_giant_rib",
@@ -304,16 +340,19 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "chalice",
@@ -326,22 +365,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "old_music_box",
@@ -354,22 +397,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "silver_pendant",
@@ -382,22 +429,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "star_rock",
@@ -410,22 +461,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "book_of_ancient",
@@ -438,22 +493,26 @@
       "rarity": "Legendary",
       "stat": "Damage %",
       "active": true,
-      "gain": 695051495545808.0
+      "gain": 695051495545808.0,
+      "gain_pct": 1.2979788614870873
      },
      {
       "rarity": "Epic",
       "stat": "Critical Rate %",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 695051495545808.0
+    "total": 695051495545808.0,
+    "total_pct": 1.2979788614870873
    },
    {
     "key": "lunar_dew",
@@ -466,22 +525,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "fire_flower",
@@ -494,22 +557,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "soul_contract",
@@ -522,22 +589,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "lit_lamp",
@@ -550,22 +621,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "soul_pouch",
@@ -578,22 +653,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "ancient_text_piece",
@@ -606,22 +685,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "icy_soul_rock",
@@ -634,22 +717,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "flaming_lava",
@@ -662,22 +749,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "sayrams_necklace",
@@ -690,22 +781,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "bottle_of_emotion",
@@ -718,22 +813,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "peach_tree",
@@ -746,22 +845,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "candle",
@@ -774,22 +877,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "alliance_badge",
@@ -802,22 +909,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "horn_flute",
@@ -830,22 +941,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "cursed_doll",
@@ -858,22 +973,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "reindeer_spear",
@@ -886,22 +1005,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "secret_map",
@@ -914,22 +1037,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "ring_of_cycles",
@@ -942,22 +1069,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "sealed_bottle",
@@ -970,22 +1101,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "shiny_watch",
@@ -998,22 +1133,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "mummydogs_bandages",
@@ -1026,22 +1165,26 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": false,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    },
    {
     "key": "arkarium_statue",
@@ -1054,18 +1197,34 @@
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      },
      {
       "rarity": "Rare",
       "stat": "(none)",
       "active": true,
-      "gain": 0.0
+      "gain": 0.0,
+      "gain_pct": 0.0
      }
     ],
-    "total": 0.0
+    "total": 0.0,
+    "total_pct": 0.0
    }
-  ]
+  ],
+  "weights_used": {
+   "boss": 1.0,
+   "normal": 0.0,
+   "clamped": false,
+   "derived": {
+    "boss": 1.0,
+    "normal": 0.0
+   },
+   "band": [
+    0.3,
+    0.7
+   ]
+  }
  },
  "rate_by_stat": {
   "Main Stat %": 146757196576388.44,

@@ -146,6 +146,19 @@
   "baseline_total": 6.287763390356245e+16,
   "evaluations": 10,
   "exact": true,
+  "weights_used": {
+   "boss": 1.0,
+   "normal": 0.0,
+   "clamped": false,
+   "derived": {
+    "boss": 1.0,
+    "normal": 0.0
+   },
+   "band": [
+    0.3,
+    0.7
+   ]
+  },
   "class_id": "dark_knight",
   "crit_rate_total": 157.291,
   "crit_priced_as_crit_damage": false,

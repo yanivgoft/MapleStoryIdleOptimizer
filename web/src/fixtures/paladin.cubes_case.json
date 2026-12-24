@@ -3003,6 +3003,19 @@
   "notes": [
    "cdr_lines_exceed_inputs:head/Potential",
    "companion_lines_exceed_inputs:boots/Bonus Potential"
-  ]
+  ],
+  "weights_used": {
+   "boss": 1.0,
+   "normal": 0.0,
+   "clamped": false,
+   "derived": {
+    "boss": 1.0,
+    "normal": 0.0
+   },
+   "band": [
+    0.3,
+    0.7
+   ]
+  }
  }
 }
