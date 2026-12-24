@@ -211,7 +211,7 @@ class LineRunner:
     def _run(self, items, rechoose=None):
         self.evaluations += 1
         overrides, sens = self._apply(items)
-        return self.base.block(overrides or None, sens, rechoose=rechoose)
+        return self.base.block_or_loose(overrides or None, sens, rechoose=rechoose)
 
     def ratio(self, state, reference):
         """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""
@@ -251,6 +251,15 @@ class _AnalyticOps:
         names["companion"] = "Companion"
         return dict(branches={"boss": (res["boss_dps"], rows["boss"]), "normal": (res["normal_dps"], rows["normal"])}, basic_key=res["skills"][0]["key"], fight_s=info["end_ms"] / 1000.0,
                     basic_s=n_basic / aps if aps else 0.0, n_basic=n_basic, names=names)
+
+    def mp_pressure(self):
+        """The MP term of the Attack Speed stack (``engine/common/mp_pressure.py``): per attack row the share of casts below Element Amplification's line and its slope per speed point; None without the rule."""
+        from .common import mp_pressure
+        base = self.runner.base
+        timeline = getattr(base.model.content, "timeline", None)
+        if timeline is None:
+            return None
+        return mp_pressure.slopes(timeline, base.model.result()["skills"][0]["key"])
 
     def closed_form(self, x):
         """``{"rows": {branch: {row key: DPS}}, "aps": actions per second}`` of the closed-form model with the stat at the total ``x``."""

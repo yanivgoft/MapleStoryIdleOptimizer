@@ -55,7 +55,7 @@ def _entries(base):
 
 
 def _by_hand(base, key):
-    """The best weighted ratio of the candidates of a never-worse row, computed here from the building blocks (probe, replay, baseline)."""
+    """The best weighted ratio of the candidates of a never-worse row, computed here from the building blocks (probe, replay, the probe with loosened pins, baseline)."""
     lab, kind = _entries(base)[key]
     cur = S._num(base.inputs.get(key))
     new = S._new_value(kind, cur)
@@ -63,6 +63,9 @@ def _by_hand(base, key):
     kw = dict(rebuild=key in base.spec.status_rebuild_keys, full_search=key in base.spec.companion_full_search_keys)
     found = [base.block_rel({key: new}, sens, **kw),
              base.replay_block({key: new}, sens, pin_companion=key not in S.OWN_COMPANION_KEYS, extras=key in S.SCHEDULE_BLIND_KEYS)]
+    loose = base.slack_block({key: new}, sens, None)          # the third candidate (2026-12-24, KNOWN_GAPS "MP-aware rotation"): the same probe with the carried plan's pins loosened
+    if loose is not None:
+        found.append(loose)
     if key in S.SCHEDULE_BLIND_KEYS:
         found.append((base.total, base.boss_only, base.normal_only))
     return 100 * max(base.weighted_ratio(t[1], t[2]) for t in found)

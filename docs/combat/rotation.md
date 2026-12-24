@@ -43,7 +43,9 @@ Apply growth factor 21 at the corresponding job's input level. Stage estimates c
 
 The [stat table](../../engine/sensitivity.py) evaluates increases of 5, 10 and 20 levels, divides each gain by its step and averages the three values. A higher cost can invalidate a potion or held cast choice. When a timed probe loses damage with the baseline plan, the optimizer also tries a fresh plan at the new level. It uses the higher of the two results, including a negative return if both lose damage.
 
-For regression checks use [the low MP cases](../../tests/golden/test_mp_low_and_levels.py). On 28-9 the nominal endpoint is 35.604 seconds. Compare the last funded hit before that cutoff with each plan before attributing the change to the damage coefficient.
+Every such probe is also played with the carried plan's pins loosened (`PROBE_PIN_SLACK`: a basic attack may run a quarter of its length past a pinned cast instead of idling for it) and the row takes the better of the two: the carried plan of a probe whose costs shift the basic-attack grid by a few milliseconds otherwise idles for ~0.6 s at a pin, which read as an MP effect (owner profile, +20 levels: four idle gaps = 2.4 % of the DPS). What stays is the real cost of the pool: more basic attacks below Element Amplification's 35 % line (about 0.1 % each) and 7 % slower casting there. The Attack Speed stack adds the same effect for a faster caster ([`mp_pressure.py`](../../engine/common/mp_pressure.py)). A rotation-level rule that holds a skill back for a potion due soon exists (`timeline.MP_DEFER`) and is off: the placement search already places skills inside the Element Amplification windows.
+
+For regression checks use [the low MP cases](../../tests/golden/test_mp_low_and_levels.py) and [the MP-aware tests](../../tests/golden/test_mp_aware_rotation.py). On 28-9 the nominal endpoint is 35.604 seconds. Compare the last funded hit before that cutoff with each plan before attributing the change to the damage coefficient.
 
 ## When to wait for Old Music Box
 

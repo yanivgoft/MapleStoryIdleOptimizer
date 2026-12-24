@@ -1,0 +1,63 @@
+{
+ "artifacts": [
+  {
+   "key": "hexagon_necklace",
+   "star": 5
+  },
+  {
+   "key": "horn_flute",
+   "star": 1
+  },
+  {
+   "key": "book_of_ancient",
+   "star": 1
+  },
+  {
+   "key": "ring_of_cycles",
+   "star": 1
+  },
+  {
+   "key": "old_music_box",
+   "star": 1
+  }
+ ],
+ "attack_pct": 35416.6,
+ "attack_speed": 57.6,
+ "basic_attack_damage": 38,
+ "basic_attack_target_increase": 6,
+ "boss_damage": 523.9,
+ "buff_duration_increase_pct": 23.2,
+ "chapter_stage": "39",
+ "companion_choice": "Wind Archer",
+ "companion_level": 5,
+ "companion_summon_time_increase_pct": 12,
+ "content_type": "Chapter Boss",
+ "crit_damage": 405.2,
+ "crit_rate": 209.9,
+ "damage": 942.5,
+ "damage_amp": 108.4,
+ "def_pen": 47.6,
+ "defense": 54763,
+ "final_damage": 156.2,
+ "flat_attack": 1406213,
+ "flat_int": 82281,
+ "int_pct": 353.2,
+ "level": 122,
+ "luk": 896,
+ "max_damage": 367.6,
+ "min_damage": 279.4,
+ "mp_pct_equips": 38.4,
+ "mp_regen": 5,
+ "normal_damage": 134.4,
+ "skill_cooldown_decrease": 0,
+ "skill_damage": 118.4,
+ "skill_lvl_1st": 0,
+ "skill_lvl_2nd": 70,
+ "skill_lvl_3rd": 47,
+ "skill_lvl_4th": 153,
+ "skill_lvl_all": 55,
+ "status_effect_damage": 0,
+ "timeline_mode": "Timeline",
+ "total_mp": 18456,
+ "typed_includes_artifacts": true
+}

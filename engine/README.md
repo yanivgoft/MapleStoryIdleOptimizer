@@ -570,6 +570,7 @@ Rule: the `src/verify_<class>_workbook.py` scripts stay untouched and remain the
   522 rows, 10 cases, both backends, rel 1e-9 - observed bit-identical; `cubes_reference.py --write` regenerates `cubes_golden.json`), `test_equipment.py` and `test_potentials.py`
   (engine == the builder's REAL `Equipment Compare` / `ArtifactsInput` / CubeData!J:K formulas evaluated by `formulas` in one TINY workbook with stub Total DPS / Sensitivity rates,
   ~5 s: `tiny_reference.py --write` regenerates `tiny_golden.json`).  Adding a class = a `stat_to_key` map (`cubes.dps_per_unit_table`, `equipment.compare`, `potentials`) from its builder.
+* **MP-aware pricing (2026-12-24, `engine/common/mp_pressure.py`, `sensitivity.PROBE_PIN_SLACK`, `timeline.rotate(pin_slack=)`; KNOWN_GAPS "MP-aware rotation")**: the MP-sensitive Stat values rows (skill levels, Max MP, Buff Duration, summon time) and the line-pricing runs (`LineRunner._run` -> `_Base.block_or_loose`) are the better of the strict probe and the same probe with the carried plan's pins loosened (block-only input `timeline_pin_slack`; only for a move up of the stat); the analytic Attack Speed stack adds the pool a faster caster drains (`mp_pressure.slopes`, the mages with a Total MP only).  The deferral rule of `rotate` (`MP_DEFER`) is implemented and OFF.
 
 ### Inspect one resolved direct hit
 
