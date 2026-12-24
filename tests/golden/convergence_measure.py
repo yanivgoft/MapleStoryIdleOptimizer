@@ -23,6 +23,12 @@ CLASSES = list(engine.CLASSES)
 # the fixed-length contents (PvP and Chapter Hunt have no timed fight here: PvP is being reworked on another branch, Chapter Hunt is continuous)
 CONTENTS = ("Chapter Boss", "Breakthrough", "EXP Dungeon", "Equipment Dungeon", "Weapon Dungeon", "Enhancement Dungeon", "Hero Dungeon", "World Boss")
 LEVEL = 200
+# The Breakthrough sample: with the DEFAULT stats (Flat ATTACK 10 000, everything else 0) a level-200 character is thousands of times short of even the weakest stage with replay data (20-2: the boss has 3.3e11 HP, the character
+# removes ~1e-4 of it), so the replay's NO-CLEAR tie-break (more normal kills, fewer escapes, more normal HP removed) picks the plan from differences of 1e-5 and the timed / Average ratio of a class moves by tens of points
+# with every replay rule (Shadower 0.8293 -> 0.6307, 2026-12-24).  Such 'hopeless' runs are not interesting.  The Breakthrough sample is therefore the weakest replay stage and a Flat ATTACK that brings every class NEAR the goals
+# (goal progress at the baseline, 20-2: normal 0.29 .. 1.20, boss 0.14 .. 1.20 over the 16 classes), where the replay has real progress to rank plans by.  The averaged and the timed model read the same character.
+BREAKTHROUGH_STAGE = "20-2"
+BREAKTHROUGH_FLAT_ATTACK = 7e7
 
 
 def module(job):
@@ -32,6 +38,9 @@ def module(job):
 def inputs(job, content, level=LEVEL, **extra):
     p = dict(module(job).defaults(content), level=level, **extra)
     if content == "Breakthrough":
+        for key, value in (("chapter_stage", BREAKTHROUGH_STAGE), ("flat_attack", BREAKTHROUGH_FLAT_ATTACK)):
+            if key not in extra:                                      # (the class defaults carry both keys: setdefault would keep the defaults)
+                p[key] = value
         # Breakthrough's boss / normal weights are derived per character (engine/common/goals.py; Average mode has no replay and reads Equal): the timed and the averaged model of the same
         # character must blend with the SAME weights here, the table measures the model gap and not a weight difference - Equal, the weights of Average mode
         p.setdefault("_goal", Goal(0.5, None, None, None))

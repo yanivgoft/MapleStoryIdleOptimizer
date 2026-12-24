@@ -94,6 +94,8 @@ def build():
             "ratio": "timed / averaged (1.0 = converged); tol = absolute tolerance on that ratio",
             "excluded": "PvP (timing rework on another branch) and Chapter Hunt (continuous content: no timed fight)",
             "level": C.LEVEL,
+            "breakthrough_sample": {"chapter_stage": C.BREAKTHROUGH_STAGE, "flat_attack": C.BREAKTHROUGH_FLAT_ATTACK,
+                                    "why": "near the goals (goal progress >= 10 % on both goals for every class, test_convergence.py): at the default stats the replay's no-clear tie-break picks the plan from differences of 1e-5"},
         },
         "totals": totals,
         "proc_regular_grid": {"reason": "attacks on a perfectly regular grid: an attack that lands exactly when the ICD ends can roll again, so the timed rate is ABOVE X/(1+ICD*X) (up to +100 % at chance 1, 1 attack/s, ICD 1 s)",
