@@ -23,7 +23,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine import sensitivity  # noqa: E402
 from engine.classes import fp_mage, hero, bishop  # noqa: E402
-from engine.common import placement, potion  # noqa: E402
+from engine.common import placement  # noqa: E402
 from engine.common.memokey import NON_MODEL_KEYS, builder_id, inputs_json  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
 
@@ -37,21 +37,17 @@ def timed(module, content="Chapter Boss", **over):
 
 
 def counting(monkeypatch_target):
-    """Count the real searches (``_choose`` of potion.py / placement.py): returns (counter dict, restore function)."""
-    counts = {"potion": 0, "placement": 0}
-    real_p, real_h = potion._choose, placement._choose
-
-    def p(*a, **k):
-        counts["potion"] += 1
-        return real_p(*a, **k)
+    """Count the real searches (``_choose`` of placement.py; the MP potion is no search any more): returns (counter dict, restore function)."""
+    counts = {"placement": 0}
+    real_h = placement._choose
 
     def h(*a, **k):
         counts["placement"] += 1
         return real_h(*a, **k)
-    potion._choose, placement._choose = p, h
+    placement._choose = h
 
     def restore():
-        potion._choose, placement._choose = real_p, real_h
+        placement._choose = real_h
     return counts, restore
 
 
@@ -74,7 +70,7 @@ def test_memo_key_ignores_the_tab_extras_and_names_the_builder_once():
     base = timed(hero)
     assert inputs_json(base) == inputs_json(dict(base, mp_pct_potentials=0.0, **EXTRAS))
     assert inputs_json(base) != inputs_json(dict(base, flat_attack=base["flat_attack"] + 1))
-    assert builder_id(hero.model) == builder_id(type(hero.model(dict(base, timeline_potion=None, timeline_hold=()))))
+    assert builder_id(hero.model) == builder_id(type(hero.model(dict(base, timeline_hold=()))))
     assert builder_id(hero.model) != builder_id(lambda inputs: None)
 
 
@@ -85,7 +81,7 @@ def test_a_character_searched_once_is_not_searched_again_by_another_tab():
         try:
             module.compute(base)                                                              # compute = the class's _Model (type(self) as the builder)
             first = dict(counts)
-            assert first["potion"] >= 1
+            assert first["placement"] >= 1
             sensitivity._Base(dict(base, artifact_stars=EXTRAS["artifact_stars"], mp_pct_potentials=0.0), class_module=module)          # the Stat values / Cubes build
             sensitivity._Base(dict(base, **EXTRAS), class_module=module)
             sensitivity._Base(dict(base), class_module=module)                                 # Equipment compare / potentials
@@ -115,17 +111,17 @@ def test_the_baseline_plan_is_what_a_base_plays_and_rebuilds_the_same_model_from
     for module, content in ((hero, "Breakthrough"), (bishop, "Chapter Boss")):
         base = timed(module, content, flat_attack=4242)
         a = sensitivity._Base(dict(base), class_module=module)
-        potion_ms, hold = sensitivity.baseline_plan(module, base)
-        assert (potion_ms, hold) == (a.inputs["timeline_potion"], a.inputs["timeline_hold"])
-        wire = json.loads(json.dumps({"potion": potion_ms, "hold": hold}))                      # what the signed hint carries
+        hold = sensitivity.baseline_plan(module, base)
+        assert hold == a.inputs["timeline_hold"]
+        wire = json.loads(json.dumps({"hold": hold}))                                           # what the signed hint carries (a plan issued before 2026-12-24 also has "potion": ignored)
         tup = lambda x: tuple(tup(v) for v in x) if isinstance(x, list) else x                  # noqa: E731 (api.hint.tuplify)
         assert tup(wire["hold"]) == hold
         counts, restore = counting(None)
         try:
-            b = sensitivity._Base(dict(base, timeline_potion=wire["potion"], timeline_hold=tup(wire["hold"])), class_module=module)
+            b = sensitivity._Base(dict(base, timeline_hold=tup(wire["hold"])), class_module=module)
         finally:
             restore()
-        assert counts == {"potion": 0, "placement": 0}                                          # nothing is searched
+        assert counts == {"placement": 0}                                                       # nothing is searched
         assert (b.total, b.boss_only, b.normal_only) == (a.total, a.boss_only, a.normal_only)
         assert json.dumps(sensitivity.stat_table(b), sort_keys=True) == json.dumps(sensitivity.stat_table(a), sort_keys=True)
 

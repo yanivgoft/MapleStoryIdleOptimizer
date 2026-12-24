@@ -179,7 +179,7 @@ class ClosingStage(Fixture):
             self.assertFalse([e for e in got if len(e) > 4 and e[4] == T.PIN_TAG], knobs)
         for extra in (dict(_sens=True), dict(timeline_mode="Average")):
             inp = dict(self.inp, **extra)
-            self.assertEqual(P._pinned(fp_mage.model, dict(inp, timeline_potion=0), self.before), self.before, extra)
+            self.assertEqual(P._pinned(fp_mage.model, dict(inp), self.before), self.before, extra)
 
 
 class FieldScan(Fixture):

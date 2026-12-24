@@ -1,6 +1,6 @@
 """The shared per-character pool through the API (api/pool.py + api/features.py + api/main.py, 2026-12-21): the Stat values stream, /cubes/prepare, /cubes, Equipment compare and Artifact
 potentials make a character's stat rows ONCE, in either order, with bit-identical answers; a second stream follows a running one; a signed hint lets ANOTHER instance skip the rows and the
-baseline searches, a forged / foreign hint is ignored.  Counters wrap the engine's row function and the two searches (``engine.sensitivity.stat_row``, ``potion._choose`` /
+baseline searches, a forged / foreign hint is ignored.  Counters wrap the engine's row function and the baseline search (``engine.sensitivity.stat_row``,
 ``placement._choose``)."""
 import json
 import threading
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from api.main import create_app
 from api.settings import Settings
 from engine import sensitivity
-from engine.common import placement, potion
+from engine.common import placement
 
 CLASS = "hero"
 BASE = f"/api/classes/{CLASS}"
@@ -45,8 +45,8 @@ def stats_part(events):
 
 @pytest.fixture
 def counters(monkeypatch):
-    c = {"rows": 0, "potion": 0, "placement": 0, "delay": 0.0}
-    real_row, real_p, real_h = sensitivity.stat_row, potion._choose, placement._choose
+    c = {"rows": 0, "placement": 0, "delay": 0.0}
+    real_row, real_h = sensitivity.stat_row, placement._choose
 
     def row(*a, **k):
         c["rows"] += 1
@@ -54,7 +54,6 @@ def counters(monkeypatch):
             time.sleep(c["delay"])
         return real_row(*a, **k)
     monkeypatch.setattr(sensitivity, "stat_row", row)
-    monkeypatch.setattr(potion, "_choose", lambda *a, **k: (c.__setitem__("potion", c["potion"] + 1), real_p(*a, **k))[1])
     monkeypatch.setattr(placement, "_choose", lambda *a, **k: (c.__setitem__("placement", c["placement"] + 1), real_h(*a, **k))[1])
     return c
 
@@ -195,23 +194,40 @@ def test_the_answers_carry_a_hint_and_another_instance_uses_it_without_building(
     assert again[-1]["pool"] == hint
 
     # another instance (own pool, own caches, cold search memos): the hint stands in for the stat rows AND the baseline searches
-    potion._CACHE.clear()
     placement._CACHE.clear()
-    for k in ("rows", "potion", "placement"):
+    for k in ("rows", "placement"):
         counters[k] = 0
     b = TestClient(make_app(pool_secret=SECRET))
     eq = b.post(f"{BASE}/equipment-compare", json={**CASE, **EQ, "pool_hint": hint}).json()
     pots = b.post(f"{BASE}/artifact-potentials", json={**CASE, **POT, "pool_hint": hint}).json()
     prep = lines(b.post(f"{BASE}/cubes/prepare", json={**CASE, "gear": GEAR, "pool_hint": hint}))
-    assert counters["rows"] == 0 and counters["placement"] == 0 and counters["potion"] == 0 and b.app.state.pool.started == 0
+    assert counters["rows"] == 0 and counters["placement"] == 0 and b.app.state.pool.started == 0
     cubes = b.post(f"{BASE}/cubes", json={**CASE, "gear": GEAR, "only": ["head"], "pool_hint": hint}).json()
-    assert counters["rows"] == 0 and counters["placement"] == 0 and b.app.state.pool.started == 0 and b.app.state.pricing.hints_seeded == 4      # (the cube rows' own potion probes - Cooldown Decrease, MP ... - search as ever)
+    assert counters["rows"] == 0 and counters["placement"] == 0 and b.app.state.pool.started == 0 and b.app.state.pricing.hints_seeded == 4      # (the cube rows' own probes - Cooldown Decrease, MP ... - search as ever)
     assert strip_pool(eq) == strip_pool(out["equipment"]) and strip_pool(pots) == strip_pool(out["potentials"])
     assert cubes["rows"] == out["cubes"]["rows"] and cubes["baseline_total"] == out["cubes"]["baseline_total"]
     assert [e["event"] for e in prep][-2:] == ["stage", "done"] and prep[-1]["cached"] is False
     # ... and the Stat values page of that instance still builds its own rows (a hint carries no rows)
     stream = lines(b.post(f"{BASE}/sensitivity?stream=1", json={**CASE, "which": ["stats"]}))
     assert counters["rows"] == n_stat_rows() and stats_part(stream) == stats_part(out["stream"])
+
+
+def test_a_hint_plan_that_still_carries_a_potion_is_accepted_and_the_potion_is_ignored(counters):
+    """The pool hint's plan used to be ``{"potion", "hold"}``; since 2026-12-24 (constant MP potion rule) it is ``{"hold"}``.  A hint issued with the old shape (same signer, same character) is taken over
+    like a new one: nothing is searched on the other instance, the answer is the same, the potion plays no role."""
+    a = TestClient(make_app(pool_secret=SECRET))
+    honest = a.post(f"{BASE}/equipment-compare", json={**CASE, **EQ}).json()
+    hint = honest["pool"]
+    assert set(hint["plan"]) == {"hold"}
+    old = a.app.state.pricing.signer.issue(hint["cls"], hint["k"], hint["mp"], hint["ctx"], dict(hint["plan"], potion=40))
+    assert old is not None and old["plan"]["potion"] == 40
+    placement._CACHE.clear()
+    for k in ("rows", "placement"):
+        counters[k] = 0
+    b = TestClient(make_app(pool_secret=SECRET))
+    eq = b.post(f"{BASE}/equipment-compare", json={**CASE, **EQ, "pool_hint": old}).json()
+    assert counters["rows"] == 0 and counters["placement"] == 0 and b.app.state.pool.started == 0 and b.app.state.pricing.hints_seeded == 1
+    assert strip_pool(eq) == strip_pool(honest)
 
 
 @pytest.mark.parametrize("tamper", ["rate", "plan", "character", "mp", "signature", "missing", "garbage", "revision"])
@@ -223,7 +239,7 @@ def test_a_forged_edited_or_foreign_hint_is_ignored(counters, tamper):
     if tamper == "rate":
         hint["ctx"]["rates"][next(iter(hint["ctx"]["rates"]))] *= 3                      # edited numbers
     elif tamper == "plan":
-        hint["plan"]["potion"] = 0 if hint["plan"]["potion"] != 0 else 10
+        hint["plan"]["hold"] = [] if hint["plan"]["hold"] else [[54030, 0, 5000, "x"]]                  # (an edited plan: the signature no longer matches)
     elif tamper == "character":
         body["flat_attack"] = 424242                                                      # a genuine hint of ANOTHER character
     elif tamper == "mp":

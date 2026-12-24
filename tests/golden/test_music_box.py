@@ -221,7 +221,7 @@ class MusicBoxTests(unittest.TestCase):
         # A global overlap ranking used to skip Peach at level 200.
         for level in (200, 110):
             with self.subTest(level=level):
-                d = dict(hero.defaults("World Boss"), level=level, damage=300, timeline_potion=None,
+                d = dict(hero.defaults("World Boss"), level=level, damage=300,
                          artifacts=[dict(key=k, star=0) for k in ("old_music_box", "peach_tree", "hexagon_necklace")])
                 trace = []
                 picked = P._choose(hero.model, d, trace)
@@ -238,7 +238,7 @@ class MusicBoxTests(unittest.TestCase):
         from engine.classes import hero
         from engine.common.timeline import MUSIC_SUMMON
         d = dict(hero.defaults("World Boss"), level=200, companion_choice="Blaze Wizard", companion_level=4,
-                 artifacts=[dict(key="old_music_box", star=0)], timeline_potion=None)
+                 artifacts=[dict(key="old_music_box", star=0)])
         chosen = hero.model(d)
         holds = chosen.raw_inputs["timeline_hold"]
         attacks = tuple(e for e in holds if e[0] != MUSIC_SUMMON)
@@ -262,7 +262,7 @@ class MusicBoxTests(unittest.TestCase):
         from engine.common import placement as p
         from engine.common.timeline import MUSIC_SUMMON
         d = dict(night_lord.defaults("World Boss"), level=200, damage=300, attack_speed=57.3,
-                 companion_choice="Bishop", companion_level=4, timeline_potion=None,
+                 companion_choice="Bishop", companion_level=4,
                  artifacts=[dict(key=k, star=s) for k, s in
                             (("old_music_box", 1), ("peach_tree", 1), ("hexagon_necklace", 5))])
         trace = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENGINE-ONLY: the full-model summon pass (``placement._summon_pass``, owner decision 2026-12-23) and the chip potion search (``placement._chip``) that runs before it.
+"""ENGINE-ONLY: the full-model summon pass (``placement._summon_pass``, owner decision 2026-12-23).  (The chip potion search that ran before it is gone with the potion search, 2026-12-24.)
 
 The companion model scores its three candidate summon moments in closed form and cannot see what runs through the LEADER's rotation (Bishop's buff, the haste companions: ``support_plan``).  The pass
 judges each distinct candidate moment by a full build with ``placement.objective`` (never Total DPS), through the hold tag ``MUSIC_SUMMON`` - honoured with or without the Old Music Box - and, for a companion
@@ -21,8 +21,7 @@ import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import goals, placement as P, potion, timeline as T  # noqa: E402
-from engine.common.potion import choose_potion  # noqa: E402
+from engine.common import goals, placement as P  # noqa: E402
 from engine.common.timeline import MUSIC_SUMMON  # noqa: E402
 
 # Blaze Wizard Lv4, Total MP 19,349.  The numbers below were traced under boss 0.6 / normal 0.4 ('A Little More Boss' of the profile); the Breakthrough weights are derived from the goal progress since
@@ -33,23 +32,21 @@ BISHOP = dict(BT, companion_choice="Bishop", companion_level=4)
 
 
 def plan(inp, **knobs):
-    """(inputs with the seed potion, the plan ``choose_hold`` returns) with the given module knobs (a fresh search each time)."""
-    with patch.multiple(P, **{"CHIP": P.CHIP, **knobs}):
+    """(the inputs, the plan ``choose_hold`` returns) with the given module knobs (a fresh search each time)."""
+    with patch.multiple(P, **{"SUMMON_PASS": P.SUMMON_PASS, **knobs}):
         P._CACHE.clear()
-        seed = dict(inp, timeline_potion=choose_potion(fp_mage.model, inp))
+        seed = dict(inp)
         return seed, P.choose_hold(fp_mage.model, seed)
 
 
 def score(seed, hold):
-    """The objective of ``hold`` (with the potion chosen again for it) against the plain rotation at the caller's seed."""
+    """The objective of ``hold`` against the plain rotation."""
     ref = P.branch_totals(fp_mage.model(dict(seed, timeline_hold=())))
-    pot = potion.choose_after_hold(fp_mage.model, dict(seed, timeline_hold=hold))
-    return P.objective(fp_mage.model(dict(seed, timeline_hold=hold, timeline_potion=pot)), ref)
+    return P.objective(fp_mage.model(dict(seed, timeline_hold=hold)), ref)
 
 
 def summon_of(seed, hold):
-    pot = potion.choose_after_hold(fp_mage.model, dict(seed, timeline_hold=hold))
-    return fp_mage.model(dict(seed, timeline_hold=hold, timeline_potion=pot)).companion_result["s"]
+    return fp_mage.model(dict(seed, timeline_hold=hold)).companion_result["s"]
 
 
 def tags(hold):
@@ -63,14 +60,17 @@ class Bishop(unittest.TestCase):
         _, cls.on = plan(BISHOP)
         _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False)
 
-    def test_the_pass_keeps_the_incumbent_when_no_candidate_scores_higher(self):
-        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock, docs/combat/breakthrough.md "Offline movement timing") the pass found +1.8 % here (the summon at 20 s, or
-        Poison Breath aligned to the 6 s summon at 5.4 s: +2.1 %).  Under the new clock the incumbent (6 s summon, chosen by the replay) scores 1.272 and every candidate scores lower - the best aligned cast 1.211,
-        the late summon (20 s, with or without an aligned cast) 1.169 - so the pass keeps it: no tag, the 6 s summon, the plan of the pass-off search (a tie keeps the incumbent)."""
+    def test_the_pass_aligns_a_cast_to_the_six_second_summon_and_keeps_the_summon_when_no_other_moment_scores_higher(self):
+        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock) the pass found +1.8 % here by moving the summon to 20 s; under the new clock (and until the constant MP potion
+        rule) the incumbent scored highest.  Under the constant potion rule (2026-12-24) the pass finds +5.1 % (1.377 against 1.309) by ALIGNING one cast to the 6 s summon (the World Boss companion timing:
+        the Bishop's buff is worth a cast at the summon), not by moving the summon: no tag, the 6 s summon, a different plan from the pass-off search; the late summon (20 s, with or without an aligned cast)
+        scores 1.147 / 1.184, far below."""
         chosen = score(self.seed, self.on)
-        self.assertEqual(self.on, self.off)
+        self.assertNotEqual(self.on, self.off)
+        self.assertGreater(chosen, score(self.seed, self.off) * 1.04)
         self.assertEqual(tags(self.on), [])
         self.assertAlmostEqual(summon_of(self.seed, self.on), 6.0)
+        self.assertTrue(any(len(e) in (4, 5) and e[3] == "align with companion summon" for e in self.on), self.on)
         for plan in (self.off, self.on):
             late = plan + ((MUSIC_SUMMON, 0, 20000),)
             self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
@@ -111,21 +111,20 @@ class IncumbentKept(unittest.TestCase):
 
 class BoxEquipped(unittest.TestCase):
     def test_the_old_music_box_passes_decide_and_the_summon_pass_changes_nothing_with_them(self):
-        """With the Old Music Box (the owner's Chapter Boss profile) its own passes set the tag - Bishop at 20 s - and the general pass leaves the plan bit-identical, with or without the pass; the companions
-        whose summon the box does not move keep their plan too (the box's behaviour is unchanged: the tag was always honoured with it)."""
-        for companion, expected in (("Bishop", [20000]), ("FP Mage", [])):
+        """With the Old Music Box (the owner's Chapter Boss profile) its own passes decide the summon and the general pass leaves the plan bit-identical, with or without the pass (the box's behaviour is
+        unchanged: the tag was always honoured with it).  Under the constant MP potion rule (2026-12-24) the box passes set no tag for Bishop any more (it was at 20 s) and both companions summon at 36.4 s."""
+        for companion, expected in (("Bishop", []), ("FP Mage", [])):
             inp = dict(CB, companion_choice=companion, companion_level=4)
             seed, off = plan(inp, SUMMON_PASS=False)
             _, on = plan(inp)
             self.assertEqual(on, off, companion)
             self.assertEqual([e[2] for e in tags(on)], expected, companion)
-            if expected:
-                self.assertAlmostEqual(summon_of(seed, on), 20.0)
+            self.assertAlmostEqual(summon_of(seed, on), 36.4, places=1, msg=companion)
 
 
 class Skips(unittest.TestCase):
     def count(self, inp, **knobs):
-        with patch.multiple(P, **{"CHIP": P.CHIP, **knobs}):
+        with patch.multiple(P, **{"SUMMON_PASS": P.SUMMON_PASS, **knobs}):
             P.STATS["builds"] = 0
             built = []
             real = fp_mage.model
@@ -133,7 +132,7 @@ class Skips(unittest.TestCase):
             def counting(d):
                 built.append(d)
                 return real(d)
-            seed = dict(inp, timeline_potion=choose_potion(real, inp))
+            seed = dict(inp)
             entries = P._choose(real, seed)
             before = len(built)
             out = P._summon_pass(counting, seed, entries)
@@ -143,7 +142,7 @@ class Skips(unittest.TestCase):
         # a pinned summon, a duel, World Boss (its own pass), no companion
         for label, inp in (("manual summon", dict(BISHOP, timeline_summon=12)), ("PvP", dict(BISHOP, content_type="PvP")), ("World Boss", dict(BISHOP, content_type="World Boss")),
                            ("no companion", dict(BT, companion_choice="None", companion_level=0))):
-            seed = dict(inp, timeline_potion=None)
+            seed = dict(inp)
             seen = []
 
             def counting(d, seen=seen):
@@ -165,43 +164,18 @@ class TagWithoutBox(unittest.TestCase):
     def test_the_tag_pins_the_summon_with_or_without_the_old_music_box(self):
         """The hold tag ``MUSIC_SUMMON`` set the companion's summon only when the Old Music Box was equipped; since 2026-12-23 it does for everyone (the box's own behaviour is unchanged)."""
         for artifacts in ([], [dict(key="old_music_box", star=1)]):
-            inp = dict(BT, artifacts=artifacts, timeline_potion=50)
+            inp = dict(BT, artifacts=artifacts)
             for at in (12000, 20000):
                 model = fp_mage.model(dict(inp, timeline_hold=((MUSIC_SUMMON, 0, at),)))
                 self.assertAlmostEqual(model.companion_result["s"], at / 1000, msg=(artifacts, at))
             self.assertEqual(fp_mage.model(dict(inp, timeline_hold=((MUSIC_SUMMON, 0, 12000),), timeline_summon=15)).companion_result["s"], 15.0)      # a manual summon wins
-        free = fp_mage.model(dict(BT, artifacts=[], timeline_potion=50, timeline_hold=()))
+        free = fp_mage.model(dict(BT, artifacts=[], timeline_hold=()))
         self.assertEqual(free.content.timeline.summon, 0)                                                      # no tag, no pin: the closed-form choice
 
     def test_a_plan_with_a_tag_is_left_alone_by_the_pass(self):
-        seed = dict(BISHOP, timeline_potion=choose_potion(fp_mage.model, BISHOP))
+        seed = dict(BISHOP)
         tagged = ((MUSIC_SUMMON, 0, 12000),)
         self.assertEqual(P._summon_pass(fp_mage.model, seed, tagged), tagged)
-
-
-class Chip(unittest.TestCase):
-    def test_the_alternatives_are_distinct_rotations_the_lowest_and_the_neighbours_of_the_chosen(self):
-        seed = dict(BT, timeline_potion=choose_potion(fp_mage.model, BT))
-        held = dict(seed, timeline_hold=P._choose(fp_mage.model, seed))
-        chosen = potion.choose_after_hold(fp_mage.model, held)
-        alternatives = potion.alternatives(fp_mage.model, held, chosen, 9)
-        self.assertNotIn(chosen, alternatives)
-        self.assertEqual(len(alternatives), len(set(alternatives)))
-        candidates = T.potion_candidates("fp_mage")
-        if chosen != min(candidates):
-            self.assertEqual(alternatives[0], min(candidates))                                                 # the lowest threshold first
-        self.assertEqual(potion.alternatives(fp_mage.model, held, chosen, 1), alternatives[:1])
-        self.assertEqual(potion.alternatives(fp_mage.model, dict(held, total_mp=0), chosen), [])             # no Total MP: no potion
-
-    def test_the_chip_search_is_never_below_the_main_plan_and_off_is_the_main_plan(self):
-        seed = dict(BT, timeline_potion=choose_potion(fp_mage.model, BT))
-        main = P._choose(fp_mage.model, seed)
-        with patch.object(P, "CHIP", False):
-            self.assertEqual(P._chip(fp_mage.model, seed, main), main)
-        chipped = P._chip(fp_mage.model, seed, main)
-        self.assertGreaterEqual(score(seed, chipped), score(seed, main) * (1 - 1e-9))
-        self.assertEqual(P._chip(fp_mage.model, seed, ()), ())                                                 # nothing to climb from
-        self.assertEqual(P._chip(fp_mage.model, dict(seed, content_type="PvP"), main), main)
 
 
 if __name__ == "__main__":

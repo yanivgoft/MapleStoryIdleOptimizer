@@ -21,7 +21,7 @@ class CompanionAudit(unittest.TestCase):
 
     def test_attack_is_read_on_each_dot_tick(self):
         from engine.classes import fp_mage
-        inputs = dict(fp_mage.defaults("World Boss"), timeline_hold=(), timeline_potion=None, _probe=True)
+        inputs = dict(fp_mage.defaults("World Boss"), timeline_hold=(), _probe=True)
         probe = fp_mage.model(inputs).probe
         key = "FLAME_HAZE_DOT"
         (first, x), (second, y) = probe["rows"][key][1][:2]
@@ -62,7 +62,7 @@ class CompanionAudit(unittest.TestCase):
         from engine.classes import fp_mage
         from engine.common.companion import run
         inputs = dict(fp_mage.defaults("World Boss"), companion_choice="Bishop", companion_level=2,
-                      timeline_summon=10, timeline_hold=(), timeline_potion=None, _no_sweet_spot=True)
+                      timeline_summon=10, timeline_hold=(), _no_sweet_spot=True)
         host = fp_mage.model(inputs).comp_host
         def uplift(at):
             h = dict(host, damage_window=lambda a, b: 1e15 if a <= at < b else 0.)
@@ -91,7 +91,7 @@ class CompanionAudit(unittest.TestCase):
             for level in (65, 66, 98, 122, 125):
                 with self.subTest(job=job.__name__, level=level), factors.legacy_clamp(False):
                     q = dict(job.defaults("World Boss"), level=level, companion_choice="Bishop",
-                             companion_level=2, timeline_hold=(), timeline_potion=80,
+                             companion_level=2, timeline_hold=(),
                              timeline_summon=40, _no_sweet_spot=True)
                     m = job.model(q)
                     args = (100., True, 1., dict(mastery=0))
@@ -119,7 +119,7 @@ class CompanionAudit(unittest.TestCase):
         for job in (bishop, fp_mage, ice_lightning_mage):
             with self.subTest(job=job.__name__):
                 inputs = dict(job.defaults("World Boss"), companion_choice="Night Lord", companion_level=2,
-                              timeline_summon=10, timeline_hold=(), timeline_potion=80, total_mp=10000,
+                              timeline_summon=10, timeline_hold=(), total_mp=10000,
                               _no_sweet_spot=True)
                 model = job.model(inputs)
                 timeline = model.comp_host["timeline"]
@@ -200,7 +200,7 @@ class CompanionAudit(unittest.TestCase):
         for job, skill, duration in ((night_walker, 133020, 19500), (dawn_warrior, 162020, 19500),
                                      (blaze_wizard, 151020, 18000)):
             with self.subTest(job=job.CLASS_ID):
-                m = job.model(dict(job.defaults("World Boss"), level=200, timeline_hold=(), timeline_potion=80,
+                m = job.model(dict(job.defaults("World Boss"), level=200, timeline_hold=(),
                                    companion_choice="Bishop", companion_level=2, timeline_summon=8, _no_sweet_spot=True))
                 host = m.comp_host
                 buff = host["linked_buffs"][skill]
@@ -235,7 +235,7 @@ class CompanionAudit(unittest.TestCase):
         from engine.common.companion import COMPANIONS_ORDER, run
         for job in CLASSES:
             cls = import_module("engine.classes." + job)
-            model = cls.model(dict(cls.defaults("World Boss"), level=100, timeline_hold=(), timeline_potion=None,
+            model = cls.model(dict(cls.defaults("World Boss"), level=100, timeline_hold=(),
                                    companion_choice="Bishop", companion_level=2, timeline_summon=8, _no_sweet_spot=True))
             host = model.comp_host
             self.assertEqual(host["leader_level"], 100)
@@ -259,7 +259,7 @@ class CompanionAudit(unittest.TestCase):
                                   ("shadower", 101030, 100)):
             with self.subTest(job=job):
                 cls = import_module("engine.classes." + job)
-                m = cls.model(dict(cls.defaults("World Boss"), level=200, timeline_hold=(), timeline_potion=None,
+                m = cls.model(dict(cls.defaults("World Boss"), level=200, timeline_hold=(),
                                    companion_choice="Bishop", companion_level=2, timeline_summon=8,
                                    crit_rate=95, crit_damage=120, _no_sweet_spot=True))
                 h = m.comp_host
@@ -292,7 +292,7 @@ class CompanionAudit(unittest.TestCase):
         from engine.classes import hero
         for level in (114, 115):
             m = hero.model(dict(hero.defaults("World Boss"), level=level, companion_choice="Bishop",
-                               companion_level=2, timeline_summon=8, timeline_hold=(), timeline_potion=None,
+                               companion_level=2, timeline_summon=8, timeline_hold=(),
                                buff_duration_increase_pct=0, _no_sweet_spot=True))
             b = m.comp_host.get("linked_buffs", {}).get(14050)
             if level < 115:
@@ -325,7 +325,7 @@ class CompanionAudit(unittest.TestCase):
         from engine.classes import shadower
         for level in (112, 113):
             m = shadower.model(dict(shadower.defaults("World Boss"), level=level, companion_choice="Bishop",
-                                   companion_level=2, timeline_summon=8, timeline_hold=(), timeline_potion=None,
+                                   companion_level=2, timeline_summon=8, timeline_hold=(),
                                    buff_duration_increase_pct=50, _no_sweet_spot=True))
             buffs = m.comp_host["linked_buffs"]
             first = next(c.events[0] for c in m.content.timeline.casts if c.skill == 104040) + 1600

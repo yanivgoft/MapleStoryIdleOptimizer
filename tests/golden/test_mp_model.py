@@ -3,7 +3,7 @@
 
 * the model sees only Total MP (the preset page, every % inside); the base MP is Total / (1 + MP %), MP % = the typed equipment MP % + the potential lines of the Cubes tab
   (``mp_pct_potentials``, the hidden request key); one flat point adds (1 + MP %/100) to Total MP, one percentage point adds base / 100.
-* the potion restores to full, 12 s cooldown, first use in 10 % steps (mages from 40 %).
+* the potion restores to full, 12 s cooldown, the first use at the constant trigger (mages 40 %, others 10 % / the dearest cast), then every 12 s.
 * Total MP 0 = not entered = unlimited MP (nothing changes).
 
     python3 tests/golden/test_mp_model.py        (also pytest-collectable)
@@ -131,9 +131,10 @@ def test_mp_eater_speed_bonus_follows_the_mp():
     assert T.rotate([action], 20000, 0, agile=(35, 7))[0].release - 0 == fast[0].release          # unlimited MP: always on
 
 
-def test_the_potion_floor_of_the_mages():
-    from engine.common.timeline import potion_floor
-    assert [potion_floor(j) for j in ("fp_mage", "ice_lightning_mage", "bishop", "hero", "shadower")] == [40, 40, 40, 10, 10]
+def test_the_first_potion_trigger_of_the_mages():
+    from engine.common.timeline import potion_trigger
+    base = dict(level=200, total_mp=30000, timeline_mode="Timeline")
+    assert [potion_trigger(j, dict(base)) for j in ("fp_mage", "ice_lightning_mage", "bishop", "hero", "shadower")] == [40, 40, 40, 10, 10]
 
 
 def test_mp_costs_use_the_damage_skill_level():

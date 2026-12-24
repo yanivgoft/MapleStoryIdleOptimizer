@@ -17,7 +17,7 @@ def measure(case):
     job, content, sweep = case
     module = import_module("engine.classes." + job)
     inputs = dict(module.defaults(content), level=200, damage=300, attack_speed=57.3,
-                  companion_choice="Bishop", companion_level=4, timeline_potion=None,
+                  companion_choice="Bishop", companion_level=4,
                   artifacts=[dict(key=k, star=s) for k, s in
                              (("old_music_box", 1), ("peach_tree", 1), ("hexagon_necklace", 5))])
     plain = module.model(dict(inputs, timeline_hold=()))

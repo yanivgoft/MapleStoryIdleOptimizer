@@ -11,8 +11,7 @@ from engine.common import rush_replay
 
 def compare(stage):
     fixture = Path(__file__).parent / "golden/fp_mage_owner_breakthrough_40_2_inputs.json"
-    inputs = dict(json.loads(fixture.read_text()), chapter_stage=stage,
-                  timeline_potion=50, _no_sweet_spot=True)
+    inputs = dict(json.loads(fixture.read_text()), chapter_stage=stage, _no_sweet_spot=True)
 
     def run(plan):
         return fp_mage.model(dict(inputs, timeline_hold=plan, _probe=True))

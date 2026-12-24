@@ -56,16 +56,15 @@ def weighted_growth(warm, full):
 
 
 def clear_memos():
-    from engine.common import goals, placement, potion
+    from engine.common import goals, placement
     placement._CACHE.clear()
     placement._CLIMBS.clear()
-    potion._CACHE.clear()
     goals._CACHE.clear()
 
 
 def timed(fn, *args):
     from engine.common import placement
-    placement.STATS.update(builds=0, chips=0, summons=0, pinned=0, warm=0, warm_fallback=0)
+    placement.STATS.update(builds=0, summons=0, pinned=0, warm=0, warm_fallback=0)
     c0 = time.process_time()
     out = fn(*args)
     return out, time.process_time() - c0, placement.STATS["builds"]

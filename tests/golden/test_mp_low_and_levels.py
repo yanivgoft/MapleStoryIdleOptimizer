@@ -80,7 +80,7 @@ def test_a_forced_loss_of_a_skill_level_probe_reads_exactly_zero():
     for key in ("skill_lvl_4th", "skill_lvl_all"):
         for factor, expect in ((0.97, "zero"), (1.01, "positive")):
             scaled = lambda *a, **k: (base.total * factor, base.boss_only * factor, base.normal_only * factor)
-            with patch.object(base, "block_rel", scaled), patch.object(base, "block", scaled), patch.object(S, "baseline_plan", lambda module, raw: (None, ())):
+            with patch.object(base, "block_rel", scaled), patch.object(base, "block", scaled), patch.object(S, "baseline_plan", lambda module, raw: ()):
                 row = S.stat_row(base, key, *entries[key])
             if expect == "zero":
                 assert row["dps_gain"] == 0 and row["pct_gain"] == 100 and row["units_per_1pct"] is None, (key, row["pct_gain"])

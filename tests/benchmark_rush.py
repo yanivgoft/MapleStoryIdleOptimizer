@@ -17,10 +17,10 @@ def main():
     parser.add_argument("--plan", action="store_true", help="allow placement and potion search")
     args = parser.parse_args()
     preset = json.loads((ROOT / "tests/golden/fp_mage_owner_world_boss_inputs.json").read_text())
-    for key in ("timeline_hold", "timeline_potion", "timeline_summon", "max_enemies_hit"):
+    for key in ("timeline_hold", "timeline_summon", "max_enemies_hit"):
         preset.pop(key, None)
     if not args.plan:
-        preset.update(timeline_hold=(), timeline_potion=None, timeline_summon=6)
+        preset.update(timeline_hold=(), timeline_summon=6)
     writer = csv.writer(sys.stdout)
     labels = ["Killed at 20s", "Escaped at 20s", "Basic contacts", "HP removed percent",
               "Final normal kills", "Final escapes", "Boss HP removed percent", "Clear ms", "First boss hit ms", "Stun-skill boss hits"]

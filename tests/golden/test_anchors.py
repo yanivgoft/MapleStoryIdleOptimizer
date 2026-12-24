@@ -21,8 +21,7 @@ import factor_mode  # noqa: E402
 
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import anchors as A, placement as P, potion  # noqa: E402
-from engine.common.potion import choose_potion  # noqa: E402
+from engine.common import anchors as A, placement as P  # noqa: E402
 
 BT = json.loads((HERE / "fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
 WB = json.loads((HERE / "fp_mage_owner_world_boss_inputs.json").read_text())
@@ -38,7 +37,7 @@ _CACHE = {}
 def breakthrough():
     """(inputs, run, plain branch totals, the engine plan's model, its objective, the sweep's result) of the owner's Breakthrough 40-2, once per process."""
     if not _CACHE:
-        d = dict(BT, timeline_potion=40)
+        d = dict(BT)
         memo = {}
 
         def run(entries):
@@ -76,18 +75,6 @@ class WindowTests(unittest.TestCase):
         only = A.windows(V, 50, 99)                     # between the limits only
         self.assertEqual([(w[1], w[2]) for w in only], [(70, 89)])
         self.assertLessEqual(len(A.windows([1.0, 0.0] * 50, 0, 99)), A.TOP_WINDOWS)
-
-    def test_a_potion_candidate_is_ranked_by_the_weighted_objective(self):
-        """Candidates share the reference of the first one; (1 - w) boss / boss0 + w normal / normal0 decides, Total DPS (the dollar blend) does not."""
-        def model(boss, normal):
-            return SimpleNamespace(pb_total=boss, pn_total=normal, companion_result=None, monster_type="boss", normal_weight=0.4)
-        score = potion._Score()
-        a, b, c = score(model(100.0, 1000.0)), score(model(150.0, 600.0)), score(model(100.0, 1100.0))
-        self.assertEqual(a, 1.0)
-        self.assertAlmostEqual(b, 0.6 * 1.5 + 0.4 * 0.6)                       # the boss gains 50 %, the pack loses 40 %: above the first although the dollar blend is lower
-        self.assertAlmostEqual(c, 0.6 + 0.4 * 1.1)
-        self.assertGreater(b, c)
-        self.assertLess(150.0 + 600.0, 100.0 + 1000.0)
 
 
 class BreakthroughMeteor(unittest.TestCase):
@@ -130,7 +117,7 @@ class BreakthroughMeteor(unittest.TestCase):
 class OwnerWorldBoss(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        d = dict(WB, timeline_potion=choose_potion(fp_mage.model, WB))
+        d = dict(WB)
         cls.hold = P._choose(fp_mage.model, d)
         cls.model = fp_mage.model(dict(d, timeline_hold=cls.hold, _probe=True))
 

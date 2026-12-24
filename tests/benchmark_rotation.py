@@ -31,7 +31,7 @@ def main():
     preset = record.get("inputs", record)
     inputs = dict(module.defaults(preset["content_type"]), **preset)
     if args.replan:
-        for key in ("timeline_hold", "timeline_summon", "timeline_potion"):
+        for key in ("timeline_hold", "timeline_summon"):
             inputs.pop(key, None)
 
     start = time.perf_counter()

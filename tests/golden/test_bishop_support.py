@@ -16,8 +16,7 @@ class BishopSupportTests(unittest.TestCase):
     def test_support_search_preserves_manual_summon(self):
         from engine.common import placement as p
         inputs = dict(fp_mage.defaults("World Boss"), level=122, timeline_summon=40,
-                      companion_choice="Bishop", companion_level=2, total_mp=18000,
-                      timeline_potion=80, _no_sweet_spot=True)
+                      companion_choice="Bishop", companion_level=2, total_mp=18000, _no_sweet_spot=True)
         builds = {}
         def run(entries):
             if entries not in builds:
@@ -38,7 +37,7 @@ class BishopSupportTests(unittest.TestCase):
         from engine.classes import marksman
         from engine.common import placement as p
         inputs = dict(marksman.defaults("World Boss"), level=200, attack_speed=57.3,
-                      timeline_hold=(), timeline_summon=45, timeline_potion=None,
+                      timeline_hold=(), timeline_summon=45,
                       companion_choice="Bishop", companion_level=4)
         plans = list(p.support_plans(marksman.model(inputs), ()))[:p.SUPPORT_BUILDS]
         skills = {plan[-1][0] for plan in plans}
@@ -48,7 +47,7 @@ class BishopSupportTests(unittest.TestCase):
     def test_fixed_companion_haste(self):
         from engine.common.support import haste
         inputs = dict(fp_mage.defaults("World Boss"), level=122, companion_level=2,
-                      timeline_summon=10, timeline_hold=(), timeline_potion=None, total_mp=0)
+                      timeline_summon=10, timeline_hold=(), total_mp=0)
         plain = fp_mage.model(dict(inputs, companion_choice="None"))
         for name, bonus, end in (("Bow Master", 20, 30100), ("Shadower", 15, 40000),
                                  ("Buccaneer", 15, 25100), ("Corsair", 10, 40000)):
@@ -103,7 +102,7 @@ class BishopSupportTests(unittest.TestCase):
         for summon in (6, 43):
             m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, attack_speed=57.7,
                                    companion_choice="Bishop", companion_level=2, timeline_summon=summon,
-                                   companion_summon_time_increase_pct=12, timeline_hold=(), timeline_potion=80,
+                                   companion_summon_time_increase_pct=12, timeline_hold=(),
                                    total_mp=18602, _no_sweet_spot=True))
             h = m.comp_host
             stop = summon + 33.6
@@ -141,7 +140,7 @@ class BishopSupportTests(unittest.TestCase):
     def test_bishop_refresh_and_level_gate(self):
         for level in (2, 3):
             m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, companion_choice="Bishop",
-                                   companion_level=level, timeline_summon=10, timeline_hold=(), timeline_potion=None,
+                                   companion_level=level, timeline_summon=10, timeline_hold=(),
                                    total_mp=0, _no_sweet_spot=True))
             clock = m.content.timeline
             def values(at, skill):
@@ -190,7 +189,7 @@ class BishopSupportTests(unittest.TestCase):
         self.assertEqual(half_hp_clock(20, damage, 75000)(33, 42, 300000), 75)
         from engine.common.companion import run
         d = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="Dawn Warrior",
-                 companion_level=10, timeline_hold=(), timeline_potion=None)
+                 companion_level=10, timeline_hold=())
         host = fp_mage.model(d).comp_host
         def at(cross):
             return run(dict(host, half_hp=lambda *_: cross), "Dawn Warrior", 10, 40, pin=(33, 0))["comp_boss_dps"]
@@ -213,7 +212,7 @@ class BishopSupportTests(unittest.TestCase):
     def test_duration_rows_search_again_and_keep_manual_summon(self):
         for manual in (0, 12):
             data = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="Corsair", world_boss_stage=20,
-                        companion_level=10, timeline_summon=manual, timeline_hold=(), timeline_potion=None)
+                        companion_level=10, timeline_summon=manual, timeline_hold=())
             base = sensitivity._Base(data, class_module=fp_mage)
             _, row, _ = sensitivity.summon_time_rows(base)
             before, after = row(0), row(40)
@@ -226,7 +225,7 @@ class BishopSupportTests(unittest.TestCase):
     def test_replay_retains_only_non_cast_tags_before_new_floors(self):
         from engine.common.placement import seed_from
         tags = (("music_summon", 0, 12000), ("order", (54040,)))
-        data = dict(fp_mage.defaults("World Boss"), level=200, timeline_hold=tags, timeline_potion=None)
+        data = dict(fp_mage.defaults("World Boss"), level=200, timeline_hold=tags)
         base = sensitivity._Base(data, class_module=fp_mage)
         for entries in (seed_from(base.model), sensitivity._replay_hold(base)):
             self.assertEqual(entries[:2], tags)
@@ -236,7 +235,7 @@ class BishopSupportTests(unittest.TestCase):
             inputs = dict(fp_mage.defaults("World Boss"), level=200, attack_speed=57.3,
                           companion_summon_time_increase_pct=40, companion_choice="Bishop",
                           companion_level=10, companion_levels={}, timeline_summon=summon,
-                          timeline_hold=(), timeline_potion=None)
+                          timeline_hold=())
             base = sensitivity._Base(inputs, class_module=fp_mage, naive=False)
             ranking = sensitivity.companion_table(base, 10)
             bishop = next(r for r in ranking["rows"] if r["name"] == "Bishop")
@@ -252,7 +251,7 @@ class BishopSupportTests(unittest.TestCase):
             cls = import_module("engine.classes." + job)
             inputs = dict(cls.defaults("World Boss"), level=200, attack_speed=57.3, total_mp=5000,
                           companion_summon_time_increase_pct=40, companion_level=10,
-                          companion_levels={}, timeline_hold=(), timeline_potion=None)
+                          companion_levels={}, timeline_hold=())
             def build(name):
                 return sensitivity._Base(dict(inputs, companion_choice=name), class_module=cls, naive=False)
             neutral, bishop = build("None"), build("Bishop")
@@ -273,7 +272,7 @@ class BishopSupportTests(unittest.TestCase):
 
     def test_comparison_without_equipped_companion(self):
         inputs = dict(fp_mage.defaults("World Boss"), level=200, companion_choice="None",
-                      companion_level=0, timeline_hold=(), timeline_potion=None)
+                      companion_level=0, timeline_hold=())
         base = sensitivity._Base(inputs, class_module=fp_mage, naive=False)
         m = base.model
         self.assertIsNotNone(m.content.timeline)

@@ -28,7 +28,7 @@ def compare(job, mode, stage, extras):
     inputs = make_inputs(module, mode, "late", True, level=200, attack_speed=57.3,
                          companion_choice="Blaze Wizard", companion_level=4,
                          companion_summon_time_increase_pct=40, timeline_mode="Timeline",
-                         world_boss_stage=20, chapter_stage=str(stage), timeline_potion=None,
+                         world_boss_stage=20, chapter_stage=str(stage),
                          artifacts=[dict(key=k, star=0) for k in ["old_music_box"] + extras])
 
     def score():

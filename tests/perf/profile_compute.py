@@ -45,7 +45,7 @@ def main():
 
     def one(label, inputs, profile):
         stages.reset()
-        placement.STATS.update(builds=0, chips=0, summons=0, pinned=0)
+        placement.STATS.update(builds=0, summons=0, pinned=0)
         pr = cProfile.Profile() if profile else None
         t = time.perf_counter()
         if pr:

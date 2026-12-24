@@ -12,7 +12,7 @@ class Validation(unittest.TestCase):
     def test_rank(self):
         rows = cv.world_ranking("fp_mage", dict(content_type="World Boss", level=122,
                                companion_choice="Bishop", timeline_hold=(), timeline_summon=42.5,
-                               timeline_potion=80, total_mp=18602), 2)
+                               total_mp=18602), 2)
         self.assertEqual(len(rows), 16)
         self.assertEqual(sorted(r["table_rank"] for r in rows), list(range(1,17)))
         for r in rows:
@@ -59,7 +59,7 @@ class Validation(unittest.TestCase):
     def test_meter(self):
         from engine.classes import fp_mage
         m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=122, companion_choice="Bishop",
-                               companion_level=2, timeline_hold=(), timeline_potion=80,
+                               companion_level=2, timeline_hold=(), 
                                timeline_summon=42.5, total_mp=18602))
         a,b,c = cv.meter_report(m, [(5,0),(60,1),(75,2)],1)
         self.assertEqual(a["low"],a["high"])
@@ -78,7 +78,7 @@ class Validation(unittest.TestCase):
     def test_artifact_windows(self):
         record = dict(job="fp_mage", inputs=dict(content_type="World Boss", level=122, world_boss_stage=20,
                       companion_choice="Bishop", companion_level=2, timeline_hold=[], timeline_summon=42.5,
-                      timeline_potion=80, total_mp=18602, buff_duration_increase_pct=23.5,
+                      total_mp=18602, buff_duration_increase_pct=23.5,
                       artifacts=[dict(key=k,star=0) for k in ("old_music_box","peach_tree")]),
                       observations={"peach":[[0,74999]]})
         import json

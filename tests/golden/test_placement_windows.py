@@ -149,9 +149,8 @@ def test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same():
         got = placement.choose_hold(fp_mage.model, scaled)
         if got == plan:
             continue
-        pot = fp_mage.model(scaled).raw_inputs.get("timeline_potion")
-        ref = branch_totals(fp_mage.model(dict(scaled, timeline_hold=(), timeline_potion=pot)))
-        a, b = (objective(fp_mage.model(dict(scaled, timeline_hold=h, timeline_potion=pot)), ref) for h in (plan, got))
+        ref = branch_totals(fp_mage.model(dict(scaled, timeline_hold=())))
+        a, b = (objective(fp_mage.model(dict(scaled, timeline_hold=h)), ref) for h in (plan, got))
         assert abs(a / b - 1) < 1e-3, (over, a, b)
 
 
@@ -391,7 +390,7 @@ def test_no_manual_poison_breath_hold_beats_the_search():
     ref = branch_totals(plain)
     best = objective(model, ref)
     for t0 in range(1500, 5001, 250):
-        manual = fp_mage.model(dict(inp, timeline_hold=((BREATH, 0, t0, "test"),), timeline_potion=model.raw_inputs.get("timeline_potion")))
+        manual = fp_mage.model(dict(inp, timeline_hold=((BREATH, 0, t0, "test"),)))
         assert objective(manual, ref) <= best * (1 + 1e-9), (t0, objective(manual, ref), best)
 
 
@@ -402,7 +401,7 @@ def test_the_stun_plan_does_not_depend_on_the_boss_normal_emphasis():
     for choice in ("More Normal", "A Little More Normal", "Equal", "A Little More Boss", "More Boss"):
         inp = owner_setup(boss_normal_weight_choice=choice)
         model, _ = owner_plan(inp)
-        plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.content.timeline.potion_threshold))
+        plain = fp_mage.model(dict(inp, timeline_hold=()))
         assert any(e[0] == BREATH and e[1] in (0, 1) for e in model.raw_inputs["timeline_hold"]), choice
         actors = [e[0] for e in model.event_info["stun_events"]]
         assert actors.count("Player") == actors.count("Companion") == 2, (choice, actors)
@@ -426,7 +425,7 @@ def test_the_owner_setup_variants_find_the_breath_hold():
 
 def test_the_stun_alignment_candidates_come_from_the_exact_rotation():
     inp = owner_setup()
-    base = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=fp_mage.model(inp).raw_inputs.get("timeline_potion"), _probe=True))
+    base = fp_mage.model(dict(inp, timeline_hold=(), _probe=True))
     search = placement._Search(base, branch_totals(base))
     skills = search.stun_skills()
     assert list(skills) == [BREATH] and abs(skills[BREATH][0] - 705) < 1                                           # Poison Breath: 1.5 s x the boss's 47 % in Breakthrough
@@ -443,8 +442,7 @@ def test_the_stun_stage_never_lowers_the_plan_and_the_search_stays_bounded():
         inp = owner_setup(**over)
         plain_model = fp_mage.model(dict(inp, timeline_hold=()))
         ref = branch_totals(plain_model)
-        potion = fp_mage.model(inp).raw_inputs.get("timeline_potion")
-        searched = dict(inp, timeline_potion=potion)
+        searched = dict(inp)
         builds = []
         started = time.time()
         with_stun = placement._choose(lambda i: (builds.append(1), fp_mage.model(i))[1], searched)

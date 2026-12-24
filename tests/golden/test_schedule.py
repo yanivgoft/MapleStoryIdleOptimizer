@@ -23,7 +23,6 @@ FACTOR_MODE = factor_mode.pin("extended")
 PLACEMENT_VARIANT = factor_mode.pin_variant("v0")       # this script tests the per-skill scheduler as a component of the V0 search (the climbs + the scheduler); the pipeline has its own: test_pipeline.py
 from engine.classes import fp_mage  # noqa: E402
 from engine.common import placement, schedule, timeline as T  # noqa: E402
-from engine.common.potion import choose_potion  # noqa: E402
 from engine.common.placement import objective, branch_totals  # noqa: E402
 from test_placement_windows import SAMPLES, case, check_legal, owner_setup, BREATH  # noqa: E402
 
@@ -53,13 +52,12 @@ def owner_profile(content, **over):
 
 
 def plan_of(inp, scheduler):
-    """(the model under the plan the app computes, the plain rotation under the same potion): with the scheduler switched on / off (a fresh search each time)."""
-    # (the main search alone: the chip search and the summon pass that follow it in ``choose_hold`` judge their plans with the potion chosen again, so two searches that agree on the main search can end at
-    # different potions and differ by ~0.1 % of the objective - the scheduler's own claim is the main search's; since e0331e0 (the integer boss clock) the full ``choose_hold`` of the owner setup differs that way)
-    with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "CHIP", False), patch.object(placement, "SUMMON_PASS", False):
+    """(the model under the plan the app computes, the plain rotation under the same rule): with the scheduler switched on / off (a fresh search each time)."""
+    # (the main search alone: the summon pass and the closing pinned sweep that follow it in ``choose_hold`` are other stages with their own rules - the scheduler's own claim is the main search's)
+    with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "SUMMON_PASS", False):
         placement._CACHE.clear()
         model = fp_mage.model(dict(inp, _probe=True))
-    plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.raw_inputs.get("timeline_potion")))
+    plain = fp_mage.model(dict(inp, timeline_hold=()))
     return model, plain
 
 
@@ -82,7 +80,7 @@ def test_owner_meteor_schedule_with_moving_packs():
     assert len(hits) == 6 and hits[2] < 1000 * pack[1]
     assert all(breath[1] < at < breath[1] + breath[2] for at in hits[3:])
     holds = tuple(e for e in sched.raw_inputs["timeline_hold"] if e[0] != METEOR)
-    delayed = fp_mage.model(dict(inp, _probe=True, timeline_potion=sched.raw_inputs.get("timeline_potion"),
+    delayed = fp_mage.model(dict(inp, _probe=True, 
                                  timeline_hold=holds + ((METEOR, 0, 6100), (METEOR, 1, 38500))))
     pair = [at for at, _ in delayed.probe["rows"]["METEOR_SHOWER_BURST"][1]]
     pack = next(e for e in delayed.companion_result["pack_stun_events"] if e[0] == "Companion")
@@ -120,8 +118,7 @@ def test_the_scheduler_is_never_below_the_climbs_and_every_plan_is_legal():
 def test_every_scheduled_skill_keeps_its_casts_and_none_is_squeezed_into_the_last_half_second():
     """The proposals never drop a cast of a skill they place (its first scored hit before the end of the fight) and never add one whose first scored hit lands in the last half second."""
     for label, module, inp in SAMPLES:
-        pot = module.model(inp).raw_inputs.get("timeline_potion")
-        base = module.model(dict(inp, timeline_hold=(), timeline_potion=pot, _probe=True))
+        base = module.model(dict(inp, timeline_hold=(), _probe=True))
         search = placement._Search(base, branch_totals(base))
         skills = {s.id: s for s in schedule.scheduled_skills(search)}
         for name, entries, estimate, casts, intended in schedule.proposals(search, ()):
@@ -215,7 +212,7 @@ def test_the_owner_chapter_boss_has_a_plan_at_every_attack_speed_where_neighbour
         with patch.object(placement, "SCHEDULER", True):
             placement._CACHE.clear()
             model = fp_mage.model(dict(inp, _probe=True))
-        plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.raw_inputs.get("timeline_potion")))
+        plain = fp_mage.model(dict(inp, timeline_hold=()))
         gains[a] = objective(model, branch_totals(plain))
         totals[a] = model.total_dps
         assert gains[a] > 1.015, (a, gains[a])
@@ -230,21 +227,20 @@ def test_the_owner_chapter_boss_has_a_plan_across_the_total_mp_range():
         with patch.object(placement, "SCHEDULER", True):
             placement._CACHE.clear()
             model = fp_mage.model(dict(inp, _probe=True))
-        plain = fp_mage.model(dict(inp, timeline_hold=(), timeline_potion=model.raw_inputs.get("timeline_potion")))
+        plain = fp_mage.model(dict(inp, timeline_hold=()))
         assert objective(model, branch_totals(plain)) > 1.015, mp
 
 
 def test_the_owner_breakthrough_scheduler_never_lowers_the_climbs():
     """The owner's Breakthrough 39-16 profile at four attack speeds: the scheduler's plan scores at least the climbs' (the objective is a weighted gain, the Total DPS of a plan swings by the discrete
-    third Maelstrom: KNOWN_GAPS).  Both searches run under the SAME first potion (the one the plain rotation chooses): the potion is chosen again after the hold (by the objective since 2026-12-23), which is
-    a second, path-dependent step that is not part of the scheduler's guarantee (at attack speed 62 the two routes end at different potions, 50 and 80)."""
+    third Maelstrom: KNOWN_GAPS).  Both searches play the same constant MP potion rule (``timeline.trigger_for``)."""
     for a in (53, 54, 62, 66):
         inp = owner_profile("Breakthrough", attack_speed=a)
-        seed = dict(inp, timeline_potion=choose_potion(fp_mage.model, inp))
+        seed = dict(inp)
         holds = {}
         for scheduler in (False, True):
-            # (the main search alone: the chip search and the summon pass that follow it in ``choose_hold`` judge their plans with the potion chosen again, not at the seed potion this test compares at)
-            with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "CHIP", False), patch.object(placement, "SUMMON_PASS", False):
+            # (the main search alone: the summon pass and the closing pinned sweep that follow it in ``choose_hold`` are other stages)
+            with patch.object(placement, "SCHEDULER", scheduler), patch.object(placement, "SUMMON_PASS", False):
                 placement._CACHE.clear()
                 holds[scheduler] = placement.choose_hold(fp_mage.model, seed)
         ref = branch_totals(fp_mage.model(dict(seed, timeline_hold=())))

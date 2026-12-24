@@ -86,14 +86,14 @@ class RushReplay(unittest.TestCase):
         from engine.common.rush_replay import compact_opener
         profile = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_40_2_inputs.json").read_text())
         def run(plan):
-            return fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50, _probe=True))
+            return fp_mage.model(dict(profile, timeline_hold=plan, _probe=True))
         plan = compact_opener(run)
         from engine.common.rush_replay import opener_with_holds
         mixed = opener_with_holds(run, plan, ((52030, 0, 3000), (53030, 1, 37807), (54060, 0, 11500)))
         self.assertIn((53030, 1, 37807), mixed)
         self.assertIn((54060, 0, 11500), mixed)
         self.assertNotIn((52030, 0, 3000), mixed)
-        model = fp_mage.model(dict(profile, timeline_hold=plan, timeline_potion=50))
+        model = fp_mage.model(dict(profile, timeline_hold=plan))
         timeline = model.content.timeline
         self.assertEqual(tuple(c.skill for c in timeline.casts[:6]), model.RUSH_OPENER)
         player = [at for source, at, *_ in model.event_info["stun_events"] if source == "Player"]
@@ -431,7 +431,7 @@ class RushReplay(unittest.TestCase):
         from engine.classes import fp_mage
         from engine.common.rush_replay import report
         preset = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_inputs.json").read_text())
-        preset.update(timeline_hold=(), timeline_potion=None, _no_sweet_spot=True)
+        preset.update(timeline_hold=(), _no_sweet_spot=True)
         model = fp_mage.model(preset)
         result = report(model)
         self.assertNotIn("Mist Eruption", result["omitted"])
@@ -463,7 +463,7 @@ class RushReplay(unittest.TestCase):
         preset = json.loads(Path(__file__).with_name("fp_mage_owner_breakthrough_inputs.json").read_text())
         without = [a for a in preset["artifacts"] if a["key"] != "chalice"]
         for stage, expected in (("32-2", 1), ("39-19", 0), ("50-2", 0)):
-            x = dict(preset, chapter_stage=stage, timeline_hold=(), timeline_potion=None,
+            x = dict(preset, chapter_stage=stage, timeline_hold=(),
                      timeline_summon=6, _no_sweet_spot=True)
             model = fp_mage.model(x)
             plain = fp_mage.model(dict(x, artifacts=without))

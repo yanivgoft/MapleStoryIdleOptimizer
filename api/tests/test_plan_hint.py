@@ -1,6 +1,6 @@
 """The SIGNED PLAN HINT (api/hint.py ``issue_plan`` / ``verify_plan``, engine/common/warm.py, engine/plan_hint.py; 2026-12-24).
 
-``compute`` answers with a signed ``plan_hint`` (the plan state of the plan it displays: the hold, the potion, its gain, its macro signature, the character's structure id and numbers) and accepts one back; every
+``compute`` answers with a signed ``plan_hint`` (the plan state of the plan it displays: the hold, its gain, its macro signature, the character's structure id and numbers) and accepts one back; every
 other tab request (Stat values, cubes, equipment, artifact potentials) accepts it too and prices the plan of the DISPLAYED compute.  The result is a PURE FUNCTION of (inputs, verified hint):
 
 * the answer WITHOUT a hint is bit-identical to the engine's ``compute`` (the additive ``plan_hint`` field is the only difference) and to the answer before this feature;
@@ -20,7 +20,7 @@ from api.cache import cache_key
 from api.main import create_app
 from api.settings import Settings
 from api.validation import validate_inputs
-from engine.common import goals, placement, potion, warm
+from engine.common import goals, placement, warm
 
 CHEAP_DEFAULT = warm.CHEAP_CONTENTS                                       # the production gate of ``warm.CHEAP_CONTENTS`` (the four dungeons are never warm-started)
 SECRET = "plan-hint-secret"
@@ -42,7 +42,6 @@ def make_app(**kw):
 def cold():
     placement._CACHE.clear()
     placement._CLIMBS.clear()
-    potion._CACHE.clear()
     goals._CACHE.clear()
 
 

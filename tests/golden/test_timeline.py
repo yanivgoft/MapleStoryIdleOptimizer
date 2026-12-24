@@ -265,19 +265,17 @@ class TimelineTests(unittest.TestCase):
         rotate([action], 2000, 0, capacity=250, potion=250, recovery=250, uses=uses)
         self.assertEqual(uses, [])
 
-    def test_potion_threshold_search(self):
-        from engine.common.timeline import rotate, rotate_with_potion, potion_floor
-        self.assertEqual((potion_floor("hero"), potion_floor("fp_mage"), potion_floor("ice_lightning_mage"), potion_floor("bishop")), (10, 40, 40, 40))
+    def test_constant_potion_rule(self):
+        """The first potion at the constant trigger (``trigger_for``: the class's MP-gain mark rounded up, else 10 % / the dearest cast), the next ones every 12 s (tests/golden/test_potion_rule.py has the tables)."""
+        from engine.common.timeline import rotate_with_potion, trigger_for
         actions = [dict(id=1, cost=30, duration=1000, events=[0], cd=0), dict(id=2, cost=180, duration=1500, events=[0], cd=5000)]
         end, capacity = 60000, 1000
-        for job in ("hero", "fp_mage"):
-            casts, uses, _, threshold = rotate_with_potion(job, actions, end, 0, capacity, 20, 0, False)
-            spent = sum(c.cost for c in casts)
-            self.assertGreaterEqual(threshold, potion_floor(job))
-            for other in range(potion_floor(job), 101, 10):                        # the chosen threshold funds at least as much as any other
-                alternative = rotate(actions, end, 0, capacity=capacity, potion=capacity, threshold=other, recovery=20, interval=1000)
-                self.assertGreaterEqual(spent, sum(c.cost for c in alternative))
-            self.assertTrue(all(b[0] - a[0] >= 12000 for a, b in zip(uses, uses[1:])))
+        for job, marks, expected in (("hero", (), 20), ("fp_mage", (35, 35), 40)):          # (the dearest cast is 18 % of the pool: the Hero's trigger is 20 %)
+            trigger = trigger_for(marks, actions, capacity)[0]
+            self.assertEqual(trigger, expected)
+            casts, uses, _, threshold = rotate_with_potion(job, actions, end, 0, capacity, 5, 0, False, threshold=trigger)
+            self.assertEqual(threshold, trigger)
+            self.assertTrue(uses and all(b[0] - a[0] == 12000 for a, b in zip(uses, uses[1:])))
         self.assertEqual(rotate_with_potion("hero", actions, end, 0, 0, 0, 0, False)[3], 0)       # unlimited MP: no potion
 
     def test_resource_clock(self):

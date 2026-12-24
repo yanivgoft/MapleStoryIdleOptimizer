@@ -686,7 +686,7 @@
    "applicable": null,
    "options": null,
    "computed": false,
-   "help": "MP recovery per second from your stats page. Potions are assumed to be used at the best moment (they restore to full, 12 s cooldown).",
+   "help": "MP recovery per second from your stats page. MP potions follow a fixed rule (they restore to full, 12 s cooldown): the first one when your MP falls to your class's trigger (40% for the mages and Blaze Wizard, 70% with Icy Soul Rock, otherwise 10% or your dearest skill's cost), then one every 12 s.",
    "default_by_content": null,
    "min": 0,
    "max": 100000000

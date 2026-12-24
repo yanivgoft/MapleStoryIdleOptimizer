@@ -4,15 +4,13 @@
     .venv/bin/python tests/perf/cubes_accuracy.py run "Breakthrough" 40-2 --mode exact --out /tmp/acc            # one mode in THIS process: CPU, builds, rows -> /tmp/acc/<content>_<mode>.json
     .venv/bin/python tests/perf/cubes_accuracy.py compare "Breakthrough" 40-2 --ref exact --modes local cdr2 --out /tmp/acc
 
-Each mode runs in a process of its own (the engine memoises potion choices / knots per process: a second mode in the same process would find the first one's work).  The rows are the 32 rows (both tracks)
+Each mode runs in a process of its own (the engine memoises plans / knots per process: a second mode in the same process would find the first one's work).  The rows are the 32 rows (both tracks)
 of the owner's gear through the API service layer (``PricingService.prepare_events`` + ``run_cubes``, 3 rows per call like the web), the character is the owner's saved one for that content.
 Modes (switches default OFF in production):
   exact      today's pricing                       (the reference)
-  local      knots choose the MP-potion moment by the LOCAL search (``LineRunner.knot_local_potion``)
   cdr2       the Cooldown Decrease chain verification plays 2 proposals per value instead of 5 (``sensitivity.MAX_VERIFY``)
-  local+cdr2 both
-  reuse / reuse+value   the neighbour-reuse PROTOTYPE (``tests/perf/cubes_neighbour_reuse.patch``, not part of the engine): with ``--prime --edit KEY:FACTOR`` the character BEFORE the edit is priced first in the
-             same process, then the edited one reuses its knots' potion decisions (``reuse``) and, after one validating real run per stat group, its model runs scaled to the new anchor (``reuse+value``)
+  (2026-12-24, constant MP potion rule: the ``local`` potion-search mode and the ``reuse`` / ``reuse+value`` prototype of ``cubes_neighbour_reuse.patch`` - it reused the knots' POTION decisions - are gone with the potion search;
+  the patch is kept only as the record of what was measured and no longer applies)
 What the owner reads off a row (compared): ``current_value_pct`` (what the worn lines are worth), ``row_loss_pct`` (what removing them costs), ``line_loss_pct`` (per line), ``milestone_ev_pct`` at
 5 / 25 / 100 / 300 / 1000 cubes (expected gain after n cubes, % DPS), ``smallest_n`` and the verdict at 100 cubes.  Differences in PERCENTAGE POINTS of DPS.
 """
@@ -29,7 +27,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(HERE))
 os.environ.setdefault("MSI_INCLUDE_UNPUBLISHED", "1")
 
-MODES = {"exact": {}, "local": {"local": True}, "cdr2": {"verify": 2}, "local+cdr2": {"local": True, "verify": 2}, "reuse": {"reuse": True}, "reuse+value": {"reuse": True, "value": True}}
+MODES = {"exact": {}, "cdr2": {"verify": 2}}
 MILESTONES = (5, 25, 100, 300, 1000)
 
 
@@ -45,13 +43,8 @@ def run_mode(content, stage, mode, out, edit=None, prime=False):
     from api.main import create_app
     from api.settings import Settings
     from api import validation, features
-    from engine import line_pricing, sensitivity
+    from engine import sensitivity
     flags = MODES[mode]
-    line_pricing.LineRunner.knot_local_potion = bool(flags.get("local"))
-    if flags.get("reuse"):
-        assert hasattr(line_pricing, "DECISION_REUSE"), "the neighbour-reuse prototype is not applied (tests/perf/cubes_neighbour_reuse.patch)"
-        line_pricing.DECISION_REUSE = True
-        line_pricing.VALUE_REUSE = bool(flags.get("value"))
     if "verify" in flags:
         sensitivity.MAX_VERIFY = flags["verify"]
     CF.Meter.install()
@@ -155,10 +148,10 @@ def main():
     ap.add_argument("stage", nargs="?", default=None)
     ap.add_argument("--mode", default="exact")
     ap.add_argument("--ref", default="exact")
-    ap.add_argument("--modes", nargs="*", default=["local", "cdr2", "local+cdr2"])
+    ap.add_argument("--modes", nargs="*", default=["cdr2"])
     ap.add_argument("--out", default="/tmp/acc")
     ap.add_argument("--edit", help="KEY:FACTOR - measure the character after this stat edit (e.g. boss_damage:1.10)")
-    ap.add_argument("--prime", action="store_true", help="first price the character BEFORE the edit in the same process (what the decision reuse starts from)")
+    ap.add_argument("--prime", action="store_true", help="first price the character BEFORE the edit in the same process (the warm in-process memos of a running server)")
     a = ap.parse_args()
     if a.cmd == "run":
         run_mode(a.content, a.stage, a.mode, a.out, a.edit, a.prime)

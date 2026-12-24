@@ -28,7 +28,7 @@ from engine.common import anchors, placement, schedule  # noqa: E402
 
 def search_of_owner(content="chapter_boss"):
     d = {k: v for k, v in json.load(open(HERE / f"fp_mage_owner_{content}_inputs.json")).items() if v is not None}
-    d.update(typed_includes_artifacts=False, timeline_potion=None, timeline_hold=(), _probe=True, _no_sweet_spot=True)
+    d.update(typed_includes_artifacts=False, timeline_hold=(), _probe=True, _no_sweet_spot=True)
     base = fp_mage.model(d)
     assert getattr(base, "probe", None)
     return base, placement._Search(base, placement.branch_totals(base))

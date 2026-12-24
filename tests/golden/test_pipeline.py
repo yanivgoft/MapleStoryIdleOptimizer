@@ -20,7 +20,6 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine.classes import fp_mage  # noqa: E402
 from engine.common import pipeline as PL, placement as P, schedule as S  # noqa: E402
-from engine.common.potion import choose_potion  # noqa: E402
 
 OWNER = json.loads((HERE / "fp_mage_owner_world_boss_inputs.json").read_text())
 KO = ((24000, 34000), (59000, 69000))
@@ -32,7 +31,7 @@ _CASE = {}
 def owner_plans():
     """{variant: (model of the plan, plain rotation, objective, builds, hold)} of the owner's World Boss for the old and the production search, searched once per process."""
     if not _CASE:
-        d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
+        d = dict(OWNER)
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
         ref = P.branch_totals(plain)
         for name in ("v0", P.DEFAULT_VARIANT):
@@ -160,14 +159,14 @@ class OwnerWorldBoss(unittest.TestCase):
         self.assertLessEqual(new[3], P.MAX_EVALUATIONS)
 
     def test_search_is_deterministic(self):
-        d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
+        d = dict(OWNER)
         with P.variant(P.DEFAULT_VARIANT):
             self.assertEqual(P._choose(fp_mage.model, d), owner_plans()[P.DEFAULT_VARIANT][4])
 
     def test_pipeline_never_returns_below_its_start(self):
         model, plain, objective, _, hold = owner_plans()[P.DEFAULT_VARIANT]
         ref = P.branch_totals(plain)
-        d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
+        d = dict(OWNER)
         run = lambda e: fp_mage.model(dict(d, timeline_hold=e, _probe=True))
         for entries in (tuple(hold), ()):
             base = run(entries)
@@ -179,7 +178,7 @@ class OwnerWorldBoss(unittest.TestCase):
         self.assertGreaterEqual(PL.improve(run, ref, start)[2], 1.0)
 
     def test_neutral_curves_leave_the_model_untouched(self):
-        d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
+        d = dict(OWNER)
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
         search = P.search_of(plain, P.branch_totals(plain))
         before = {k: list(v) for k, v in plain.content.timeline.effects.items()}
@@ -214,7 +213,7 @@ class Variants(unittest.TestCase):
                 self.assertEqual((P.VARIANT, P.CLIMBS, P.PIPELINE, P.WALK), ("v3", False, True, True))
             self.assertEqual(P.VARIANT, "v0")
         self.assertEqual(P.VARIANT, before)
-        d = dict(fp_mage.defaults("Weapon Dungeon"), level=200, timeline_potion=None)
+        d = dict(fp_mage.defaults("Weapon Dungeon"), level=200)
         P._CACHE.clear()
         with P.variant("v0"):
             old = P.choose_hold(fp_mage.model, d)
@@ -224,7 +223,7 @@ class Variants(unittest.TestCase):
         self.assertTrue(old and new)
 
     def test_the_order_search_needs_a_gain_outside_a_duel(self):
-        d = dict(OWNER, timeline_potion=choose_potion(fp_mage.model, OWNER))
+        d = dict(OWNER)
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
         ref = P.branch_totals(plain)
         run = lambda e: fp_mage.model(dict(d, timeline_hold=e, _probe=True))
@@ -241,14 +240,14 @@ class ObjectiveNotTotalDps(unittest.TestCase):
         self.assertNotIn("guard", inspect.signature(PL.improve).parameters)
         self.assertFalse(hasattr(P, "BLENDED_GUARD"))
         root = HERE.parents[1] / "engine" / "common"
-        for name in ("placement", "pipeline", "anchors", "schedule", "music_placement", "potion"):
+        for name in ("placement", "pipeline", "anchors", "schedule", "music_placement"):
             text = (root / f"{name}.py").read_text()
             self.assertNotIn("total_dps", text.replace("``total_dps``", ""), name)
             self.assertNotIn("BLENDED_GUARD", text, name)
 
     def breakthrough_scores(self, stage):
         raw = dict(json.loads((HERE / "fp_mage_owner_breakthrough_inputs.json").read_text()), chapter_stage=stage)
-        d = dict(raw, timeline_potion=choose_potion(fp_mage.model, raw))
+        d = dict(raw)
         plain = fp_mage.model(dict(d, timeline_hold=(), _probe=True))
         ref = P.branch_totals(plain)
         holds, scores = {}, {}
@@ -272,28 +271,27 @@ class ObjectiveNotTotalDps(unittest.TestCase):
         production plan beats the v0 plan (54 kills / 3 escaped against 52 / 5) and the natural rotation (no boss kill) in the documented ranking, and still scores above the plain rotation by the weighted objective (measured 1.239 against v0's 1.317: the
         replay picks the plan with 0.16 % more normal HP removed, the boss dying 1.7 s later)."""
         from engine.common import rush_replay as RR
-        from engine.common.potion import choose_after_hold
         d, holds, scores = self.breakthrough_scores("39-16")
         production, v0 = holds[P.DEFAULT_VARIANT], holds["v0"]
 
         def outcome(plan):
             params = dict(d, timeline_hold=plan, _no_sweet_spot=True)
             params.pop("_probe", None)
-            if plan:
-                params["timeline_potion"] = choose_after_hold(fp_mage.model, params)
             return RR.report(fp_mage.model(params), outcome_only=True)
         results = [outcome(plan) for plan in (production, v0, ())]
         # Under the survivors-first replay (2026-12-24) the production and the v0 plan CLEAR this stage (40,453 / 40,775 ms: nothing escapes, the boss dies last) and the natural rotation does not (18 escape):
         # the quickest clear wins, and 322 ms is more than the 250 ms tie margin, so the weighted objective is not asked.  (Before: no plan cleared, 3 normals escaped in every one, and the ranking
         # by boss kills / normal kills / HP removed picked the production plan at 54 kills / 3 escaped against 52 / 5.)
+        # Under the constant MP potion rule (2026-12-24) the production and the v0 search end at the SAME plan here (5 entries, clear 40,986 ms, nothing escapes; the potion no longer moves the pack phase
+        # between the two searches), so the quickest-clear rule has nothing to separate: both clear, the natural rotation does not, and the rule returns that plan whatever the order
         self.assertTrue(results[0]["cleared"] and results[1]["cleared"] and not results[2]["cleared"], results)
-        self.assertLess(results[0]["clear_ms"] + RR.CLEAR_TIE_MS, results[1]["clear_ms"])
+        self.assertLessEqual(results[0]["clear_ms"], results[1]["clear_ms"] + RR.CLEAR_TIE_MS)
         self.assertEqual(RR.fastest_clear([production, v0, ()], outcome), production)
         self.assertEqual(RR.fastest_clear([v0, production, ()], outcome), production)          # (whatever the order of the candidates)
         self.assertGreater(scores[P.DEFAULT_VARIANT], 1.0)
         self.assertGreaterEqual(results[0]["killed"], results[1]["killed"])
         self.assertLessEqual(results[0]["escaped"], results[1]["escaped"])
-        self.assertTrue(results[0]["boss_first_ms"] < results[1]["boss_first_ms"])               # the production plan clears the pack sooner, so the boss is reached sooner (20,121 against 20,689 ms)
+        self.assertTrue(results[0]["boss_first_ms"] <= results[1]["boss_first_ms"])              # the production plan clears the pack no later, so the boss is reached no later (20,701 ms for both)
 
 
 if __name__ == "__main__":

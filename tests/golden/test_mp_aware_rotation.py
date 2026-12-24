@@ -7,7 +7,7 @@ Owner, 2026-12-24: 'a good plan will make sure only BASIC attacks lose the buff 
 issue goes into attack speed gains as well'.  KNOWN_GAPS "MP-aware rotation" has the measurements.  What this pins:
 
 * the MP-aware DEFERRAL rule of ``timeline.rotate`` (a cooldown attack skill that would land below the Element Amplification line is held for a potion that is due soon, basic attacks fill the gap) works as designed
-  on data - and is OFF in production: it never raised the placement objective on the matrix, so the production rotation of the owner profile is the release's, bit for bit (digest);
+  on data - and is OFF in production: it never raised the placement objective on the matrix, so the production rotation of the owner profile is the one the potion rule gives, pinned by digest;
 * ``pin_slack``: a basic attack may run a share of its length past a pinned cast instead of idling for it (the carried plan of a probe idled for ~0.6 s at a pin, three quarters of what a skill level
   'lost' to its MP cost); 0 = the old rotation exactly;
 * the Stat values rows of the owner's Chapter Boss at 18,456 Total MP: 4th job / All Skills / Max MP / Buff Duration probes are also played with the pins loosened (never below the strict probe), Attack Speed
@@ -30,8 +30,8 @@ from engine.common import mp_pressure, timeline as T  # noqa: E402
 from snapshot_common import make_inputs  # noqa: E402
 
 CHAPTER_BOSS = HERE / "fp_mage_owner_chapter_boss_2_inputs.json"
-RELEASE_DIGEST = "bedb2b823e36a657"            # sha256[:16] of the owner's Chapter Boss production rotation (skill, start, release, amped of every cast) in the release of 2026-12-24
-RELEASE_BOSS_DPS = 2.732337831e17
+ROTATION_DIGEST = "db7ea20fccc7b2f1"            # sha256[:16] of the owner's Chapter Boss production rotation (skill, start, release, amped of every cast) under the constant MP potion rule (2026-12-24; the release of that morning: bedb2b823e36a657, potion 100 %)
+ROTATION_BOSS_DPS = 2.7401862614128384e17
 AMP = (35, 10, 27.33)
 BASIC = dict(id=1, cd=0, duration=600, events=[0], attack=True, basic=True, cost=40)
 SKILL = dict(id=2, cd=20000, duration=800, events=[100], attack=True, basic=False, cost=100)
@@ -118,15 +118,15 @@ def _owner():
     return dict(json.loads(CHAPTER_BOSS.read_text()))
 
 
-def test_the_production_rotation_of_the_owner_profile_is_the_releases():
-    """Rule off, slack 0: the plan search and the potion choice see the release's rotation (the owner's Chapter Boss: potion 100 %, 26 holds)."""
+def test_the_production_rotation_of_the_owner_profile_is_the_constant_rules():
+    """Deferral rule off, slack 0: the production rotation of the owner's Chapter Boss is the constant potion rule's (first potion at 40 %, then every 12 s; 26 holds)."""
     import hashlib
     base = S._Base(_owner(), class_module=fp_mage)
     t = base.model.content.timeline
     blob = json.dumps([(c.skill, c.start, c.release, c.amped) for c in t.casts])
-    assert hashlib.sha256(blob.encode()).hexdigest()[:16] == RELEASE_DIGEST, "the production rotation of the owner's Chapter Boss moved"
-    assert abs(base.model.result()["boss_dps"] / RELEASE_BOSS_DPS - 1) < 1e-9
-    assert base.inputs["timeline_potion"] == 100 and len(base.inputs["timeline_hold"]) == 26
+    assert hashlib.sha256(blob.encode()).hexdigest()[:16] == ROTATION_DIGEST, "the production rotation of the owner's Chapter Boss moved"
+    assert abs(base.model.result()["boss_dps"] / ROTATION_BOSS_DPS - 1) < 1e-9
+    assert t.potion_threshold == 40 and len(base.inputs["timeline_hold"]) == 26
     assert t.pin_slack is None                                                             # the baseline is never played with the loosened pins
 
 
@@ -149,9 +149,10 @@ def test_the_owner_rows_price_the_mp_cost_on_the_real_costs():
     # unlimited MP: nothing reads the pool, every row is bit-identical to the old pricing
     for key in new:
         assert json.dumps(big_new[key], sort_keys=True, default=str) == json.dumps(big_old[key], sort_keys=True, default=str), key
-    # the owner's pool (18 % below the Element Amplification sweet spot): the release read 8.27 / 3.34 units per 1 % (the same character without an MP limit: 3.86 / 2.29)
-    assert 8.0 < units(old, "skill_lvl_4th") < 8.5 and 3.2 < units(old, "skill_lvl_all") < 3.5, (units(old, "skill_lvl_4th"), units(old, "skill_lvl_all"))
-    assert 5.2 < units(new, "skill_lvl_4th") < 5.7 and 2.6 < units(new, "skill_lvl_all") < 2.95, (units(new, "skill_lvl_4th"), units(new, "skill_lvl_all"))
+    # the owner's pool (the Element Amplification sweet spot of the constant rule is 18,928: 2.5 % above his pool): the release priced 8.27 / 3.34 units per 1 % with the searched potion; with the constant rule the
+    # strict probe reads 9.47 / 3.56 and the loosened one 7.20 / 3.18 (the same character without an MP limit: 3.86 / 2.29)
+    assert 9.2 < units(old, "skill_lvl_4th") < 9.7 and 3.4 < units(old, "skill_lvl_all") < 3.7, (units(old, "skill_lvl_4th"), units(old, "skill_lvl_all"))
+    assert 7.0 < units(new, "skill_lvl_4th") < 7.4 and 3.0 < units(new, "skill_lvl_all") < 3.35, (units(new, "skill_lvl_4th"), units(new, "skill_lvl_all"))
     for key in ("skill_lvl_4th", "skill_lvl_all"):
         assert units(new, key) < units(old, key)                                           # a loosened probe is never below the strict one: never a smaller value ...
         assert units(new, key) > units(big_new, key) * 1.05                                # ... and the real MP cost is still there: a level is worth less than without an MP limit
@@ -161,7 +162,7 @@ def test_the_owner_rows_price_the_mp_cost_on_the_real_costs():
     # Attack Speed: a faster caster drains the pool, so a point is worth less at the owner's MP than the stack alone says (and than at 99,999,999)
     assert units(new, "attack_speed") > units(old, "attack_speed") * 1.05 and units(old, "attack_speed") > 5.0
     assert abs(units(big_new, "attack_speed") / units(new, "attack_speed") - 1) > 0.05
-    assert 6.4 < units(new, "attack_speed") < 7.0, units(new, "attack_speed")
+    assert 6.8 < units(new, "attack_speed") < 7.3, units(new, "attack_speed")
 
 
 def test_the_attack_speed_mp_term_exists_only_where_the_pool_matters():
@@ -225,7 +226,7 @@ def test_average_mode_and_a_closed_form_fight_read_the_old_numbers():
 def main():
     fns = (test_the_deferral_holds_a_skill_below_the_line_for_the_potion, test_a_planned_cast_is_the_plans_own_decision, test_the_deferral_has_a_horizon_and_needs_a_pool_that_pays_the_filler,
            test_the_rule_is_off_in_production_and_off_means_the_old_rotation, test_pin_slack_lets_a_basic_attack_run_slightly_past_a_pin, test_the_loosened_candidate_is_only_for_a_move_up_of_a_rotation_stat,
-           test_average_mode_and_a_closed_form_fight_read_the_old_numbers, test_the_production_rotation_of_the_owner_profile_is_the_releases, test_the_attack_speed_mp_term_exists_only_where_the_pool_matters,
+           test_average_mode_and_a_closed_form_fight_read_the_old_numbers, test_the_production_rotation_of_the_owner_profile_is_the_constant_rules, test_the_attack_speed_mp_term_exists_only_where_the_pool_matters,
            test_the_owner_rows_price_the_mp_cost_on_the_real_costs)
     for fn in fns:
         fn()

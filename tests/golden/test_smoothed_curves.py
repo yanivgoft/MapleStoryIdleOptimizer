@@ -84,21 +84,21 @@ class FakePlans:
         return (100.0 + x) ** self.k
 
     def baseline_plan(self):
-        return (("base", self.x0),), 40
+        return (("base", self.x0),)
 
     def exact_replay(self):
-        return (("exact", 0),), 40
+        return (("exact", 0),)
 
     def search(self, x):
         self.counts["search"] += 1
-        return (("srch", round(x, 6)),), 40
+        return (("srch", round(x, 6)),)
 
     def climb(self, x, plan):
         return plan
 
     def play(self, x, plan):
         self.counts["play"] += 1
-        kind, g = plan[0][0]
+        kind, g = plan[0]
         if plan in self.table:
             b, n = self.table[plan]
             return (0.0, b * self.true(x), n * self.true(x), self.stuns(x))
@@ -152,7 +152,7 @@ def test_a_failed_search_is_repaired_by_the_invariant_and_reported():
 
 def test_the_winner_is_chosen_by_the_blended_objective_not_per_branch():
     x0, w = 68.0, 0.4
-    A, B = ((("pa", 0),), 40), ((("pb", 0),), 40)                                      # A: boss rich, pack poor; B: the opposite
+    A, B = (("pa", 0),), (("pb", 0),)                                      # A: boss rich, pack poor; B: the opposite
     plans = FakePlans(x0, plans={A: (1.0, 0.5), B: (0.5, 1.0)})
     sm, _ = _step(x0=x0, w=w, plans=plans)
     best = sm.optimum(x0, [A, B])
@@ -462,7 +462,7 @@ def test_the_exact_replay_of_the_baseline_does_not_lose_the_opening_the_start_re
 def _exact_replay_of_the_baseline():
     inp, base = _base("Breakthrough", comp=True, chapter_stage="38-2", attack_speed=68)
     from engine.common.placement import replay_exact
-    hold, pot = base.baseline_plan()
+    hold = base.baseline_plan()
     runner = base.line_runner()
     exact, by_start = replay_exact(base.model), sensitivity._replay_hold(base)
     assert all(e[3] == "replay exact" for e in exact if isinstance(e[0], int)) and len(exact) >= len(hold)
@@ -471,8 +471,8 @@ def _exact_replay_of_the_baseline():
     ratios = []
     for x in (69.0, 70.0, 71.0, 72.0):
         overrides, sens = runner._apply([("attack_speed", x)])
-        _t, bs, _n = base.block(dict(overrides, timeline_hold=by_start, timeline_potion=pot), sens, rechoose=False)
-        _t, be, ne = base.block(dict(overrides, timeline_hold=exact, timeline_potion=pot), sens, rechoose=False)
+        _t, bs, _n = base.block(dict(overrides, timeline_hold=by_start), sens)
+        _t, be, ne = base.block(dict(overrides, timeline_hold=exact), sens)
         ratios.append((bs / base.boss_only, be / base.boss_only, ne / base.normal_only))
     assert min(r[0] for r in ratios) < 0.97, ratios
     # The exact replay's own loss was 0.8 % boss / 1.7 % pack at +1 point (0.9922 / 0.9829) before e0331e0.  Since the offline integer boss clock (16 mm steps on the 100 ms AI
@@ -490,7 +490,7 @@ def test_a_warm_start_is_never_below_the_plan_it_starts_from_and_a_light_search_
     runner = base.line_runner()
     overrides, sens = runner._apply([("attack_speed", 74.0)])
     own = base.search_plan(overrides, sens, light=True)
-    assert isinstance(own[0], tuple) and own[0], own
+    assert own and isinstance(own[0], tuple), own
     climbed = base.climb_plan(base.baseline_plan(), overrides, sens)                    # the typed speed's plan, started from at 74
     pb, pn = base.plain_branches(overrides, sens)
     w = base.w

@@ -28,11 +28,13 @@ def test_timeline_and_saved_profile():
     # holds (17 entries) dominates the weighted winner on both HP measures (boss +2.7 %, normal +1.6 %) and wins; it casts Poison Breath at 1.7 s (stun on the boss at 20.135 s, the second at 38.58 s)
     # and carries no priority order, so the Cast Planner has no searched order to show)
     # (re-derived 2026-12-24 for the survivors-first replay rules: the replay's clear rule now picks a plan whose Breaths stun the boss at 20.78 s and 39.23 s)
-    assert trace["stun_events"] == [["Player", 20780, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39225, 705, 1], ["Companion", 39401, 2115, 1]]
+    # (re-derived 2026-12-24 for the constant MP potion rule - the potion is no longer searched per plan, so the placement search ends at another 11-note plan: the Breaths stun at 20.761 s / 39.206 s
+    # instead of 20.78 s / 39.23 s, Magic Guard is cast twice and Infinity / Ifrit are placed; the companion's stuns, the snapshot speed and the ally impacts below are unchanged)
+    assert trace["stun_events"] == [["Player", 20761, 705, 1], ["Companion", 23085, 2115, 1], ["Player", 39206, 705, 1], ["Companion", 39401, 2115, 1]]
     # (re-derived 2026-12-24 for the goal weights: this weak preset (flat attack 50,000) reaches no goal in the replay, so its Breakthrough weights are Equal (progress 5 % / 5 %) instead of the old default
     # emphasis (60 % normal); and again for the survivors-first replay rules, whose clear rule picks this 11-note plan: the Breaths stun at 20.78 s / 39.23 s, the snapshot speed and the ally impacts below unchanged)
-    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Meditation", "Creeping Toxin", "Meteor Shower", "Flame Haze", "Nimble Feet", "Poison Mist", "Magic Guard",
-                                                       "Poison Mist", "Flame Haze"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+    assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Magic Guard", "Infinity", "Creeping Toxin", "Ifrit", "Meditation", "Poison Mist", "Meteor Shower",
+                                                       "Flame Haze", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert not trace.get("cast_order")
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]

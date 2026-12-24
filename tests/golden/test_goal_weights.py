@@ -22,7 +22,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 from engine import sensitivity  # noqa: E402
 from engine.classes import fp_mage  # noqa: E402
-from engine.common import factors, goals as G, placement as P, potion  # noqa: E402
+from engine.common import factors, goals as G, placement as P  # noqa: E402
 from engine.common.rush_replay import report  # noqa: E402
 from engine.data.rush_hp import STAGES  # noqa: E402
 
@@ -31,8 +31,8 @@ NO_STRIP = dict(OWNER, typed_includes_artifacts=False)       # (one derivation p
 
 
 def baseline(inputs):
-    """The baseline build ``goals`` measures: the plain rotation, the fallback potion rule."""
-    return fp_mage.model(dict(inputs, timeline_hold=(), timeline_potion=None, _no_sweet_spot=True, _goal=G.BASELINE))
+    """The baseline build ``goals`` measures: the plain rotation, the constant potion rule."""
+    return fp_mage.model(dict(inputs, timeline_hold=(), _no_sweet_spot=True, _goal=G.BASELINE))
 
 
 class Formula(unittest.TestCase):
@@ -89,7 +89,7 @@ class Progress(unittest.TestCase):
 
     def test_the_weight_the_baseline_is_built_with_changes_nothing(self):
         for w in (0.3, 0.7):
-            other = fp_mage.model(dict(OWNER, timeline_hold=(), timeline_potion=None, _no_sweet_spot=True, _goal=G.Goal(w, None, None, "baseline")))
+            other = fp_mage.model(dict(OWNER, timeline_hold=(), _no_sweet_spot=True, _goal=G.Goal(w, None, None, "baseline")))
             self.assertEqual(G.progress(other), self.p)
 
     def test_a_stronger_character_is_further_along(self):
@@ -107,7 +107,6 @@ class Wiring(unittest.TestCase):
     def test_the_derived_weight_is_the_one_every_consumer_reads_and_it_is_computed_once(self):
         G._CACHE.clear()
         P._CACHE.clear()
-        potion._CACHE.clear()
         G.STATS.update(derived=0, replays=0)
         P.STATS["builds"] = 0
         m = fp_mage.model(NO_STRIP)

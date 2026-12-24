@@ -30,7 +30,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 import snapshot_common as SC  # noqa: E402
 from engine import plan_hint  # noqa: E402
-from engine.common import goals, macro, placement, potion, warm  # noqa: E402
+from engine.common import goals, macro, placement, warm  # noqa: E402
 
 MODULE = importlib.import_module("engine.classes.fp_mage")
 
@@ -54,9 +54,8 @@ def reset():
     warm.clear()
     placement._CACHE.clear()
     placement._CLIMBS.clear()
-    potion._CACHE.clear()
     goals._CACHE.clear()
-    placement.STATS.update(builds=0, chips=0, summons=0, pinned=0, warm=0, warm_fallback=0, hint_pinned=0, warm_cheap=0)
+    placement.STATS.update(builds=0, summons=0, pinned=0, warm=0, warm_fallback=0, hint_pinned=0, warm_cheap=0)
 
 
 def hold_of(inputs):
@@ -70,11 +69,9 @@ def state_of(inputs):
 def objective_of(inputs, plan):
     """The placement objective of ``plan`` at ``inputs`` against the plain rotation of the same inputs."""
     build = MODULE.model
-    seed = potion.choose_potion(build, inputs)
-    plain = build(dict(inputs, timeline_hold=(), timeline_potion=seed, _probe=True))
+    plain = build(dict(inputs, timeline_hold=(), _probe=True))
     ref = placement.branch_totals(plain)
-    chosen = potion.choose_after_hold(build, dict(inputs, timeline_hold=plan))
-    return placement.objective(build(dict(inputs, timeline_hold=plan, timeline_potion=chosen, _probe=True)), ref)
+    return placement.objective(build(dict(inputs, timeline_hold=plan, _probe=True)), ref)
 
 
 def test_off_by_default_and_remembers_nothing():
@@ -92,7 +89,10 @@ def test_state_is_json_data_of_one_structure_and_the_neighbour_rule_returns_the_
     state = state_of(a)
     assert plan and state and warm.well_formed(state)
     assert json.loads(json.dumps(state)) == state
-    assert set(state) == {"v", "plan", "potion", "gain", "macro", "structure", "numbers"} and state["gain"] > 0 and state["macro"]
+    assert set(state) == {"v", "plan", "gain", "macro", "structure", "numbers"} and state["gain"] > 0 and state["macro"]          # (no potion: the MP potion is the constant rule, 2026-12-24)
+    old = dict(state, potion=40)                                                                  # a state issued before the rule carries its searched potion: accepted, ignored
+    assert warm.well_formed(old) and warm.neighbour_of(old, dict(a))["plan"] == tuple(plan) and "potion" not in warm.neighbour_of(old, dict(a))
+    assert warm.well_formed(dict(state, potion=None)) and not warm.well_formed(dict(state, potion="x"))
     near = warm.neighbour_of(state, dict(a, boss_damage=a["boss_damage"] * 1.2))
     assert near["plan"] == tuple(plan) and not near["exact"] and 0 < near["distance"] < 0.3
     assert warm.neighbour_of(state, dict(a))["exact"] is True
@@ -198,7 +198,7 @@ def test_the_repaired_plan_is_never_below_its_start_spends_a_bounded_number_of_b
     assert placement.STATS["builds"] <= 4 + placement.WARM_REPAIR_BUILDS + placement.WARM_ANCHOR_BUILDS, placement.STATS
     assert warm.LAST.get("macro_ok") is True and warm.LAST.get("fit_ratio", 0) >= warm.FIT
     assert objective_of(b, plan_b) >= objective_of(b, plan_a) * (1 - 1e-12)
-    model = MODULE.model(dict(b, timeline_hold=plan_b, timeline_potion=potion.choose_after_hold(MODULE.model, dict(b, timeline_hold=plan_b)), _probe=True))
+    model = MODULE.model(dict(b, timeline_hold=plan_b, _probe=True))
     assert macro.same(macro.signature(model), state["macro"])         # the gated repair left the macro structure alone
 
 
@@ -213,7 +213,6 @@ def test_the_memo_key_contains_the_state():
     n = len(placement._CACHE)
     hold_of(dict(b, _plan_hint=state))
     assert len(placement._CACHE) == n + 1                              # same inputs, another plan source: a separate entry
-    assert potion.CHOICE_IGNORES >= {"_plan_hint"}                      # (the potion choice never reads it: one search for every plan source)
 
 
 def test_a_cheap_content_never_starts_warm_an_exact_hint_still_pins():

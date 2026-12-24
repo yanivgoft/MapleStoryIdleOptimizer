@@ -32,7 +32,7 @@ from engine.common import movement, persistent, wave_memo  # noqa: E402
 
 def owner_inputs(**over):
     d = {k: v for k, v in json.load(open(HERE / "fp_mage_owner_breakthrough_40_2_inputs.json")).items() if v is not None}
-    d.update(timeline_hold=(), timeline_potion=None, _probe=True, _no_sweet_spot=True, typed_includes_artifacts=False)
+    d.update(timeline_hold=(), _probe=True, _no_sweet_spot=True, typed_includes_artifacts=False)
     d.update(over)
     return d
 

@@ -42,7 +42,8 @@ CDR, BDI, SUMMON, MP_PCT, MP_FLAT, LEVEL = "skill_cooldown_decrease", "buff_dura
 TOL = 1e-9
 # Companion Summoning Time cells whose raw row is below 100 in both candidates: the companion model scores its damage with the MEAN status multiplier over its window, which falls between two whole
 # casts (bishop: Blaze Wizard Lv10's window at +1 %).  Nothing the player does moves it; the cubes read the running maximum of the curve instead (engine/smoothing.py RECORDS).
-COMPANION_WINDOW_DIPS = {("bishop", "Breakthrough", "40-2"), ("bishop", "World Boss", None)}
+COMPANION_WINDOW_DIPS = {("bishop", "Breakthrough", "40-2"), ("bishop", "World Boss", None),
+                         ("fp_mage", "World Boss", None)}          # (2026-12-24, constant potion rule: -0.0146 % in both candidates - the plan the new rule finds puts the companion's window between two casts)
 
 
 def _inputs(cid, content, stage):

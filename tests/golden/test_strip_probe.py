@@ -88,15 +88,15 @@ def test_compute_matrix():
 def test_cheap_probe_inputs():
     """The plain-model probe stays where the rows are not plan free."""
     d = dict(content_type="Chapter Hunt", artifacts=[])
-    assert TA.probe_inputs(d, {"icy_soul_rock"}, False) == d                   # continuous content: the potion decides the stacks
+    assert TA.probe_inputs(d, {"icy_soul_rock"}, False) == d                   # continuous content: the steady-state simulation decides the stacks
     d = dict(content_type="World Boss")
     assert TA.probe_inputs(d, {"candle_boss_damage"}, False) == d              # a row that is not listed as plan free
     assert TA.probe_inputs(d, {"sealed_bottle_final_damage"}, True) == d       # a non-exempt crit-rate artifact needs the real ctx
     cheap = TA.probe_inputs(d, {"sealed_bottle_final_damage"}, False)
-    assert cheap["timeline_hold"] == () and cheap["timeline_potion"] is None and cheap["_no_sweet_spot"]
-    kept = dict(content_type="World Boss", timeline_hold=(("a", 0, 5, "x"),), timeline_potion=40)
+    assert cheap["timeline_hold"] == () and "timeline_potion" not in cheap and cheap["_no_sweet_spot"]
+    kept = dict(content_type="World Boss", timeline_hold=(("a", 0, 5, "x"),))
     probe = TA.probe_inputs(kept, {"sealed_bottle_final_damage"}, False)
-    assert probe["timeline_hold"] == kept["timeline_hold"] and probe["timeline_potion"] == 40
+    assert probe["timeline_hold"] == kept["timeline_hold"]
 
 
 if __name__ == "__main__":

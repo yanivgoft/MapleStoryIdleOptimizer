@@ -38,7 +38,7 @@ BASE_SLOTS = ({"key": "hexagon_necklace", "star": 5}, {"key": "horn_flute", "sta
 def timed(content="Chapter Boss", extra=(), **over):
     d = SC.make_inputs(fp_mage, content, "late", True, artifacts=[*BASE_SLOTS, *extra], timeline_mode="Timeline", typed_includes_artifacts=False,
                        artifact_stars={"silver_pendant": 2, "peach_tree": 1, "chalice": 1},
-                       timeline_hold=(), timeline_potion=None, **over)       # (a plan chosen per equipped set would make the equipped and the unequipped base differ: pin it)
+                       timeline_hold=(), **over)       # (a plan chosen per equipped set would make the equipped and the unequipped base differ: pin it)
     return d
 
 

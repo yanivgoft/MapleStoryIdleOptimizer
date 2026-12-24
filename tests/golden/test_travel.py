@@ -54,7 +54,7 @@ class TravelTests(unittest.TestCase):
         self.assertFalse(rage_hits(clock, 117, 0, 900)[1])
         for level, mp in ((116, 0), (117, 0), (200, 1), (200, 0)):
             m = buccaneer.model(dict(buccaneer.defaults("World Boss"), level=level, attack_speed=90,
-                                     timeline_hold=(), timeline_potion=None, total_mp=mp, mp_regen=0))
+                                     timeline_hold=(), total_mp=mp, mp_regen=0))
             t = m.content.timeline
             hits = [c.start + 900 for c in t.casts if c.skill == 114020 and c.start + 900 < t.duration]
             samples = m.impact_samples.get("SEA_SERPENTS_RAGE", ([],))[0]
@@ -81,7 +81,7 @@ class TravelTests(unittest.TestCase):
         self.assertNotIn("resist_ignore", dawn_warrior.defaults("Breakthrough"))
         for bonus, ignore, duration in ((0, 0, 470), (60, 0, 705), (0, 40, 470), (60, 40, 705)):
             m = dawn_warrior.model(dict(dawn_warrior.defaults("Breakthrough"), level=200,
-                                        companion_choice="None", timeline_hold=(), timeline_potion=None,
+                                        companion_choice="None", timeline_hold=(),
                                         buff_duration_increase_pct=bonus, resist_ignore=ignore))
             info = m.event_info
             first, second = [c.events[0] for c in m.content.timeline.casts if c.variant][:2]
@@ -96,8 +96,7 @@ class TravelTests(unittest.TestCase):
         for level, cooldown in ((63, 26000), (89, 26000), (90, 18200), (200, 18200)):
             for bonus in (0, 100):
                 m = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=level,
-                                            buff_duration_increase_pct=bonus, timeline_hold=(),
-                                            timeline_potion=None, total_mp=1000000))
+                                            buff_duration_increase_pct=bonus, timeline_hold=(), total_mp=1000000))
                 t = m.content.timeline
                 windows, _ = project(t, level, 0, t.duration)
                 casts = [c for c in t.casts if c.skill in (163030, 163031)]
@@ -120,8 +119,7 @@ class TravelTests(unittest.TestCase):
         for level in (102, 103, 125, 126):
             for bonus in (0, 60):
                 m = dawn_warrior.model(dict(dawn_warrior.defaults("World Boss"), level=level,
-                                            buff_duration_increase_pct=bonus, timeline_hold=(),
-                                            timeline_potion=None, total_mp=1000000,
+                                            buff_duration_increase_pct=bonus, timeline_hold=(), total_mp=1000000,
                                             companion_choice="Bishop", companion_level=10))
                 t = m.content.timeline
                 windows, _ = project(t, level, 0, t.duration)
@@ -144,8 +142,7 @@ class TravelTests(unittest.TestCase):
         from engine.classes import dawn_warrior as dw
         from engine.common.equinox import project
         from engine.common.placement import replay_exact
-        inputs = dict(dw.defaults("World Boss"), level=126, timeline_hold=(),
-                      timeline_potion=None, total_mp=1000000, attack_speed=40)
+        inputs = dict(dw.defaults("World Boss"), level=126, timeline_hold=(), total_mp=1000000, attack_speed=40)
         base = dw.model(inputs)
         fast = dw.model(dict(inputs, attack_speed=48, timeline_hold=replay_exact(base)))
         t = fast.content.timeline
@@ -162,7 +159,7 @@ class TravelTests(unittest.TestCase):
         for content in ("World Boss", "Breakthrough"):
             for mp in (1, 0):
                 m = dawn_warrior.model(dict(dawn_warrior.defaults(content), level=110,
-                                            total_mp=mp, mp_regen=0, timeline_hold=(), timeline_potion=None))
+                                            total_mp=mp, mp_regen=0, timeline_hold=()))
                 t = m.content.timeline
                 split = round(m.content.boss_appear * 1000)
                 _, hits = project(t, 110, split, m.event_info["end_ms"])
