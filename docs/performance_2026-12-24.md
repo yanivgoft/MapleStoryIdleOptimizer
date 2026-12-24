@@ -626,3 +626,135 @@ plan hint (the stream prices the displayed plan with two builds instead of its o
 
 Re-measure: `python3 tests/perf/profile_compute.py`, `tests/perf/content_cost.py` and the owner-profile scripts of this section (`/tmp` helpers are not committed: they read the profile file next to this machine's Downloads folder; the committed fixtures `tests/golden/fp_mage_owner_*_inputs.json` give the same
 Breakthrough 40-2 / Chapter Boss / World Boss characters).
+
+## 13. Cube pricing (2026-12-24, after the release f281bff; owner: "Cube pricing still takes very long")
+
+Tools: `tests/perf/cubes_flow.py` (the Cubes tab as the web drives it, through the API test client: CPU seconds, model builds, requests per step), `tests/perf/cubes_accuracy.py` (speed and accuracy of the opt-in modes, one process per mode), `tests/perf/cubes_neighbour_reuse.patch` (the reuse prototype, section 13.6).
+Owner profile (`msi-profiles (4).json`, FP Mage, Blaze Wizard Lv 4, his artifacts and the 16 x 2 cube rows he typed), CPU seconds (`time.process_time`, every thread) on a machine with load 4 - 6 (other agents' jobs: the before and after of each content were measured back to back, one fresh process each; a before / after pair is comparable to a few %,
+two measurements of the same step differ by up to 10 % between runs).  Cloud Run (1 vCPU) is about 2x slower than this machine.
+
+### 13.1 What the web does when the owner opens the Cubes tab and presses Calculate
+
+1. ONE `POST cubes/prepare` (NDJSON stream; body = the inputs + `mp_pct_potentials` + the 16 - 32 gear rows + `plan_hint` + `pool_hint`, 8 - 12 KB).  Server: the character's stat rows (the pool's single flight: the whole 29 - 31 row Stat values table) and then the pricing model (`pricing_from_sensitivity`).
+2. Then `POST cubes` with `only` = 3 rows per request, SEQUENTIALLY (`CubesRunner`, `CUBES_CHUNK_ROWS` = 3: 6 requests for the 16 rows of the default track "Potential", 11 for "Both"), each request repeating the whole body.  Server: `cubes_lookup` (row cache), the pricing (cache hit), `cubes.recommend` for the missing rows,
+   JSON of 3 rows (each with the 1 001-point EV curve: ~100 KB for 16 rows; 0.02 s for six cached requests).  Caches: row cache 256 entries (key = class + inputs + the gear's Max MP % total + the row + the gear-wide lines that exceed the typed total), pricing 16, light rows 32, pool 32, all 600 s.
+3. "Very long" is the FIRST Calculate of a character and again after EVERY edit of a stat in the calculator (a new character: its stat rows, its pricing, its knots and curves, every row); an edit of ONE gear line costs 0.03 s (the row's own roll enumeration: every model total it needs was already evaluated by the other rows) except a Max MP % line (another pricing key: every row is new).
+
+### 13.2 Where the time went (before), Breakthrough 40-2, CPU s / builds
+
+| step | CPU s | builds | what it is |
+|---|---:|---:|---|
+| `cubes/prepare` | 6.3 | 209 | the 29 Stat values rows (the pool flight): the skill-level / Max MP / Cooldown Decrease rows are 90 % of it (section 6); then the pricing model 0.7 s (a second `_Base`, the plan, the companion stand-in knots) |
+| 16 rows, 6 requests | 7.2 | 215 | first chunk 3.4 s / 109 builds (it builds every knot its rows need), second 1.9 s / 57, third 1.3 s / 40, the remaining 7 rows 0.6 s |
+| (a Max MP % edit, then Calculate) | 7.3 | 192 | the pricing key changes: a new Stat values flight (the two MP rows) + every row |
+
+* **The rows are model builds**: 215 builds = 128 in the KNOTS of the five smoothed stats (`engine/smoothing.py` RECORDS: Buff Duration 5 knots / 50 builds / 1.35 s, Max MP % 4 / 43 / 1.05 s, Skill Level all 3 / 30 / 0.67 s, Cooldown Decrease 3 / 19 / 0.71 s, Companion Summoning Time 5 / 5), 87 in the curves
+  (main stat % 33 builds / 0.84 s - its parabola check fails in Breakthrough, so every total is a run -, Basic Attack Target Increase 9 / 0.60 s, Defense Penetration 4, Critical Rate 8, flat main stat 4).  A knot is ~10 builds because it chooses the MP-potion moment again (`potion._choose`: a light timeline build, the cheap estimate of EVERY candidate rotation, the exact build of the best two) and then runs the model once.
+  By kind: 102 full builds (2.7 s), 84 potion estimates (2.3 s: in Breakthrough a cheap `_poison_tol` build costs as much as a full one), 29 light timeline builds (0.1 s).  World Boss: knots 111 of 169 builds = 5.1 of 8.5 s, the 67 estimates alone 3.6 s.
+* `ModelBase.result()` (called by every block for three numbers) was 12.6 % of the rows (0.9 s: in Breakthrough it attaches the Codex replay, two replays of the clear).  The pure-Python part of 16 rows is about 1.3 s (the optimal-stopping trace `_trace_python` 0.6, the improvement chain 0.2, the roll enumerations `_lines_core` 0.4); there is NO numpy in the production image (the backend falls back to Python).
+* **Per gear row but depends on the character only**: nothing is redone between rows - the knots (`smoothing._STORE`), the curve runs (`LineRunner._cache`), the roll enumerations (`Pricing.shared`) and the pricing are shared by every chunk and by the second track (a second track adds 3.5 s for its 16 rows).
+  **Redone after a small stat edit**: all of it (the character is new): the stat rows, the baseline plan (hint-pinned: 2 builds), the pricing, every knot and every curve total.  **Redone after a Max MP % line edit** although it depends on the character only: the curve runs (a new `LineRunner`); the knots of the non-MP stats were already shared.
+* Serialisation, validation and request overhead: 3 ms per request (six cached requests 0.02 s); the roll-distribution enumeration is 0.4 s per 16 rows, never the bottleneck.
+
+### 13.3 What was done (bit-identical), with bounds
+
+| item | what | bound / memory | pinned by |
+|---|---|---|---|
+| light stat rows | the cube pricing in lines mode never reads the rate of a stat that has a model curve (Critical Rate, Attack Speed, Defense Penetration, every skill level line, Basic Attack Target Increase, Cooldown Decrease, Buff Duration, Companion Summoning Time, the main stat, Final Damage, Max MP %); only the stats WITHOUT a curve read a row (`engine.cubes.lines_rate_keys` / `certain_curve_stats`: 6 - 9 plain +1 steps such as Damage %, Critical Damage %, Skill Damage %), so `cubes/prepare` builds those rows (`sensitivity.run_iter(stat_keys=)`, rows are independent) instead of the 29: 6.3 s -> 0.7 s.  A running or finished pool flight is followed instead (the Stat values tab, Equipment compare), a hint-seeded context wins as before | 32 entries, 600 s (`PricingService.light`), key = the pool's character key + Max MP % total | `test_cube_pricing_speed.py` (partial table == the full table's rows; the NaN-poison audit over the 16 classes: no curve stat's rate is read; pricing from the needed rows == from all rows), `api/tests/test_cubes_light.py` |
+| `dps_triple` | `_Base.block` reads `(total, boss, normal)` straight from the model (`ModelBase.dps_triple`, the very operands of `result()`) instead of building the whole result (rows, companion block, artifact report, the Breakthrough replay) | none | `test_cube_pricing_speed.py` (every class x boss content, three classes x every content, the owner characters: bit-equal to `result()`; `block` incl. the stun signature) |
+| model-run memo | every `LineRunner` model run (`_run`) is kept per process by (canonical inputs, totals, potion mode, and the gear's Max MP % lines for the MP runs only): a pricing rebuilt for the same character (another Max MP % total, an expired pricing, Equipment compare's runner) repeats nothing | 4 096 entries (`RUN_MEMO_SIZE`, < 1 MB, least recently used first, locked) | `test_cube_pricing_speed.py` (memoised == unmemoised, a second runner makes no run, another character / another Max MP % total of an MP run never shares, bounded) |
+
+The rows of the API (`cubes` answers, both tracks, 32 rows) of the owner's four cases (Breakthrough 40-2, 32-2, World Boss, Chapter Boss) are BYTE-EQUAL to those of the tree before (`cmp` of the JSON of every chunk answer, `/tmp` helpers not committed; the golden suites are unchanged, no golden was touched).
+
+### 13.4 Result (CPU s / builds; first open = `cubes/prepare` + the 16 rows of the default track; "one stat edit" = boss damage +10 %, `plan_hint` on, then Calculate again)
+
+| content | step | before: CPU s / builds | after: CPU s / builds | after / before |
+|---|---|---:|---:|---:|
+| Breakthrough 40-2 | first open: `cubes/prepare` | 6.5 / 212 | 0.7 / 23 | 10 % |
+| Breakthrough 40-2 | first open: 16 rows, 6 requests | 7.5 / 215 | 7.1 / 217 | 95 % |
+| Breakthrough 40-2 | **first open total** | 14.0 / 427 | 7.7 / 240 | 55 % |
+| Breakthrough 40-2 | after ONE stat edit: `cubes/prepare` | 6.6 / 212 | 0.8 / 23 | 12 % |
+| Breakthrough 40-2 | after ONE stat edit: 16 rows | 7.6 / 215 | 7.4 / 217 | 97 % |
+| Breakthrough 40-2 | **after ONE stat edit total** | 14.2 / 427 | 8.2 / 240 | 57 % |
+| Breakthrough 40-2 | edit a Critical Rate line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| Breakthrough 40-2 | edit a Max MP % line (new pricing key) | 7.3 / 192 | 2.4 / 58 | 33 % |
+| Breakthrough 40-2 | edit a Damage % line of one row | 0.0 / 0 | 0.1 / 0 | 167 % |
+| Breakthrough 32-2 | first open: `cubes/prepare` | 7.4 / 220 | 0.8 / 23 | 11 % |
+| Breakthrough 32-2 | first open: 16 rows, 6 requests | 7.2 / 181 | 6.3 / 183 | 87 % |
+| Breakthrough 32-2 | **first open total** | 14.6 / 401 | 7.1 / 206 | 48 % |
+| Breakthrough 32-2 | after ONE stat edit: `cubes/prepare` | 7.3 / 220 | 0.8 / 23 | 10 % |
+| Breakthrough 32-2 | after ONE stat edit: 16 rows | 7.1 / 181 | 5.9 / 183 | 83 % |
+| Breakthrough 32-2 | **after ONE stat edit total** | 14.4 / 401 | 6.7 / 206 | 46 % |
+| Breakthrough 32-2 | edit a Critical Rate line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| Breakthrough 32-2 | edit a Max MP % line (new pricing key) | 6.9 / 159 | 2.2 / 54 | 32 % |
+| Breakthrough 32-2 | edit a Damage % line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| World Boss | first open: `cubes/prepare` | 8.1 / 216 | 0.7 / 21 | 8 % |
+| World Boss | first open: 16 rows, 6 requests | 8.4 / 167 | 8.6 / 169 | 102 % |
+| World Boss | **first open total** | 16.4 / 383 | 9.2 / 190 | 56 % |
+| World Boss | after ONE stat edit: `cubes/prepare` | 9.3 / 234 | 0.8 / 21 | 8 % |
+| World Boss | after ONE stat edit: 16 rows | 8.4 / 167 | 9.1 / 169 | 108 % |
+| World Boss | **after ONE stat edit total** | 17.7 / 401 | 9.8 / 190 | 56 % |
+| World Boss | edit a Critical Rate line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| World Boss | edit a Max MP % line (new pricing key) | 4.8 / 145 | 1.8 / 41 | 37 % |
+| World Boss | edit a Damage % line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| Chapter Boss | first open: `cubes/prepare` | 6.0 / 193 | 0.5 / 21 | 8 % |
+| Chapter Boss | first open: 16 rows, 6 requests | 7.5 / 166 | 7.7 / 168 | 103 % |
+| Chapter Boss | **first open total** | 13.5 / 359 | 8.2 / 189 | 61 % |
+| Chapter Boss | after ONE stat edit: `cubes/prepare` | 6.5 / 194 | 0.6 / 21 | 8 % |
+| Chapter Boss | after ONE stat edit: 16 rows | 7.3 / 163 | 7.6 / 165 | 104 % |
+| Chapter Boss | **after ONE stat edit total** | 13.8 / 357 | 8.1 / 186 | 59 % |
+| Chapter Boss | edit a Critical Rate line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+| Chapter Boss | edit a Max MP % line (new pricing key) | 4.3 / 143 | 1.6 / 40 | 38 % |
+| Chapter Boss | edit a Damage % line of one row | 0.0 / 0 | 0.0 / 0 | 100 % |
+
+* The first open is 48 - 61 % of before (Breakthrough 40-2 14.0 -> 7.7 s, 32-2 14.6 -> 7.1, World Boss 16.4 -> 9.2, Chapter Boss 13.5 -> 8.2; Cloud Run about twice that: 28 -> 15 s on Breakthrough 40-2), and the silence before the first row is 0.7 s instead of 6.5 s (then the first three rows after about 3.4 s: they build every knot their slots need).
+  The steady state after a stat edit is the same (46 - 59 %): everything is a new character.  `cubes/prepare` itself is 8 - 12 % of before; the 16 rows are 83 - 108 % of before - the rows are model builds, and in World Boss / Chapter Boss (poison DP: 75 - 90 ms per build) `result()` was cheap, so `dps_triple` gains nothing there (Breakthrough 5 - 13 %).
+* A Max MP % line edit costs 32 - 38 % of before (the run memo: only the MP runs and the MP knots are new); every other gear edit is one row of 0.03 s, before and after.  Both tracks (32 rows), Breakthrough 40-2: before 6.5 + 10.7 = 17.2 s, after 0.7 + 9.7 = 10.4 s (60 %).
+* **The 20 - 30 % target is NOT reached by bit-identical changes**: what is left (7 - 9 s for 16 rows) is 120 - 170 full-model builds - the knots (60 % of the builds in World Boss, 55 % in Breakthrough) and the curve totals - plus 1.3 s of pure Python.
+
+### 13.5 Approximations measured (default OFF, nothing of this is switched on)
+
+`python3 tests/perf/cubes_accuracy.py run <content> [<stage>] --mode <mode>` + `compare`: the 32 rows (both tracks) of the owner's gear, the owner's character; differences in PERCENTAGE POINTS of DPS of what the rows show (`current_value_pct`, `row_loss_pct`, each `line_loss_pct`, the EV % at 5 / 25 / 100 / 300 / 1 000 cubes).  Time = prepare + rows, % of the exact mode of the same content.
+
+| mode | what | Breakthrough 40-2 | Breakthrough 32-2 | World Boss | Chapter Boss |
+|---|---|---|---|---|---|
+| `local` (`LineRunner.knot_local_potion`) | a knot chooses its MP-potion moment by the LOCAL search around the baseline's choice (about half the builds) | 79 %; mean 0.005 / worst 0.037 pp | 84 %; 0.016 / 0.31 pp | 85 %; **0.17 / 5.4 pp**, 3 verdicts change | 89 %; 0.0003 / 0.017 pp |
+| `cdr2` (`sensitivity.MAX_VERIFY` 5 -> 2) | the Cooldown Decrease chain verification plays 2 proposals per value | 89 %; 0.0000 / 0.002 pp | 89 %; 0.0000 / 0.005 pp | 96 %; 0.0001 / 0.012 pp | 96 %; 0.0000 / 0.004 pp |
+| both | | 77 %; 0.005 / 0.037 pp | 70 %; 0.016 / 0.31 pp | 82 %; 0.17 / 5.4 pp | 87 %; 0.0003 / 0.017 pp |
+
+* `local` is NOT acceptable: the World Boss worst case is Necklace / Potential "what the worn lines are worth" 10.7 % -> 16.1 % (an All Skill Level knot whose local potion search stopped at a worse rotation) and 3 of the 32 rows change their verdict (yes / maybe / no at 100 cubes).  It is the search the KNOWN_GAPS "Potion timing chosen by DPS" section already refuses for every number shown as "the model's value".
+* `cdr2` is harmless (<= 0.012 pp) but saves only 4 - 11 %; `MAX_VERIFY` is one module constant of the Stat values' Cooldown Decrease row too, so a cube-only value would need a parameter on `cooldown_block`.  Not done.
+
+### 13.6 The only lever that reaches the target: carry a neighbouring character's work over (PROTOTYPE, `tests/perf/cubes_neighbour_reuse.patch`, not in the engine)
+
+After a stat edit that moves only DAMAGE numbers (boss / normal / final / skill / crit damage, attack %, flat attack ...) a neighbour's knots and curve totals are still right: the same casts, cooldowns and MP costs, only every branch is a little larger.  The prototype keeps, in PROCESS MEMORY, (a) the MP-potion decision of every knot
+(`DECISION_REUSE`: the edited character plays the neighbour's potion moment at that knot instead of searching it: 1 build per knot instead of ~10), and (b) the neighbour's plain model runs scaled by the ratio of the two anchors, after ONE real run of the same stat group agreed within 5e-4 (`VALUE_REUSE`).  The neighbour must have EXACTLY the same plan (hold, potion) and every non-damage input.
+Measured after the owner's flow (compute with the warm-start `plan_hint`, then Calculate; 32 rows; prepare + rows, % of the exact run of the same edited character):
+
+| edit | Breakthrough 40-2: time | mean / worst difference | note |
+|---|---:|---|---|
+| boss damage +10 % | 50 % (66 builds instead of 253) | 0.0001 / 0.003 pp | |
+| final damage +10 % | 68 % | 0.0008 / 0.084 pp | |
+| attack % +10 % | 65 % | 0.0017 / 0.105 pp | 3 rows' smallest N moves by >= 10 cubes |
+| crit damage +20 | 51 % | 0.010 / 0.178 pp | 4 rows' smallest N moves by >= 10 cubes |
+| boss damage +25 % | 98 % | - | no neighbour: the warm start refused the old plan, another hold |
+| World Boss: boss damage +10 %, final damage +10 % | 99 % / 112 % | - | no neighbour: the warm plan moved a cast by a few hundred ms inside its window (exact plan equality is too strict there) |
+
+* Even a perfect reuse stops at about 50 % of the exact run for 32 rows: 66 builds (2.4 s) plus about 2.1 s of PURE PYTHON (the optimal-stopping trace 1.3 s - ~0.1 s per row that starts at Legendary, a 714-bucket pity table x 1 000 cubes -, the improvement chain 0.5 s, the enumerations 0.8 s in a cProfile of the second pass) and the 0.7 s prepare.  With numpy in the image the trace is 2.7x faster (measured with the system numpy: second pass 5.6 -> 3.4 cProfile-seconds), the rows differ at 1e-12.
+* Why it is a prototype: the neighbour lives in server memory, so the answer would depend on what this instance computed before (the plan hint was built to avoid exactly that: the warm start's neighbour travels in a signed hint the web sends back).  A shipped version = the decisions (<= 40 small integers) and the scaled runs' key data in a signed `cube_hint`, a structure id that tolerates the macro-equal plan (the plan hint's signature) instead of the exact hold, tests like the warm start's.
+* Estimated outcome for the owner's steady state if all of it were done (reuse + numpy): prepare 0.7 s + 16 rows ~2 s = about 20 % of the 13.3 s before, for the edits the plan hint warm-starts (the majority of damage-only edits; 0 of 2 in World Boss as built).
+
+### 13.7 The floor, and the decisions for the owner
+
+* **Floor of the bit-identical work**: ~50 - 60 % of before.  A model build is 26 ms in Breakthrough (the Chalice replay 15 ms of it, the Ignite wall DP, the companion model) and 45 - 90 ms in Chapter / World Boss (the poison DPs); the 16 default rows need 120 - 170 of them because every knot re-chooses the potion (the full search is what keeps the knot values right: `local` shows what it costs to skip it) and every row's base state needs its own totals.  What was avoidable (the 29-row table, the result object, the repeated runs of one character) is gone.
+* **Decisions**: (1) Ship the bit-identical set (done, nothing to decide: byte-equal rows).  (2) Build the neighbour reuse as a signed `cube_hint` (section 13.6: to ~25 % of before in the steady state of the damage-only edits, <= 0.18 pp, a day or two of work; the numbers then depend on the hint like the plan does)?
+  (3) Put numpy into the API image (`api/requirements.txt`: ~30 MB, the cube trace 2.7x faster; the rows then equal the Python backend to 1e-12, not bit for bit - the goldens use 1e-9)?  (4) More vCPUs on Cloud Run do not speed up one Calculate (single thread); the knots are independent, so a process pool would, at 2 - 4x the CPU bill.
+  (5) Equipment compare / Artifact potentials still wait for the whole Stat values table (`PricingService.rates_context`, section 8 item 2); the same light-rows idea does not apply there without changing `rate_by_stat`.  (6) `local` stays off (5.4 pp), `cdr2` is not worth a parameter.
+* Why the first chunk still takes 3.4 s: it builds every knot the first three slots need; the web asks in slot order.  No order of the rows reduces the total (every row's own totals are needed anyway; the 7 rows after the first nine cost 0.5 s of the 7.2 s because the earlier rows already built what they share).
+
+### 13.8 Re-measuring
+
+```
+.venv/bin/python tests/perf/cubes_flow.py "Breakthrough" 40-2 [--track Both] [--no-plan-hint] [--steps compute,prepare,rows,gear,stat]   # the table of 13.4 (needs the owner's profile json; MSI_OWNER_PROFILE=<path>)
+.venv/bin/python tests/perf/cubes_accuracy.py run "World Boss" --mode exact|local|cdr2|local+cdr2 [--edit boss_damage:1.10 [--prime]]   # one process per mode, then:  ... compare "World Boss" --modes local cdr2
+```

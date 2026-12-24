@@ -101,7 +101,7 @@ the stream.  Same body, same validation, same limits as the plain call: **422 / 
   itself (`Content-Encoding: gzip`; the GZip middleware leaves an already encoded response alone), so no proxy or middleware version has to be trusted to flush.  Pure ASGI middlewares only (no `BaseHTTPMiddleware`).  Cloud Run
   streams HTTP/1.1 chunked responses unbuffered; `api/Dockerfile` needs no change (no new file).  `api/tests/test_sensitivity_stream.py` drives the whole stack message by message (sockets are not needed to see WHEN the app sends).
 * **`POST .../cubes/prepare`** (same body as `/cubes`, ignores `only`): the first `/cubes` request of a Calculate used to build the character's shared pricing (the stat values' `stats` rows + the pricing model: 6 - 17 s on FP Mage) before
-  its first row.  `prepare` is that step as its own stream - the `plan` / `base` / `row` / `part` events of the `stats` part as progress, then `{"event": "stage", "stage": "pricing"}` while the pricing model is built, then
+  its first row.  `prepare` is that step as its own stream - the `plan` / `base` / `row` / `part` events of the `stats` part as progress (since 2026-12-24 only the 6 - 9 rows the pricing reads when nobody has the character's whole table, 0.7 s instead of 6 - 8 s: `engine.cubes.lines_rate_keys`, `MSI_CUBES_LIGHT_STATS`; a pool flight that exists is followed with its whole plan), then `{"event": "stage", "stage": "pricing"}` while the pricing model is built, then
   `done` (`cached: true` and no rows when the pricing was already there) - so the UI can show progress and the `/cubes` chunks that follow take ~0.4 s each.  Same guards; counted with the stat values' rate limit (one call of the
   same cost), not with the cube rows'.
 * Equipment compare and Artifact potentials stay plain calls (the web puts the stat values stream, with its progress bar, in front of them): the character's rows come from the shared pool, see "Shared character pool" below.
@@ -199,6 +199,7 @@ The code is `api/features.py` (validation, meta, pricing caches, the three compu
 | `MSI_POOL_ENTRIES` | 32 | characters whose stat rows the shared pool keeps (api/pool.py); 0 disables the pool |
 | `MSI_POOL_TTL_S` | 600 | lifetime of a pooled character, from the end of its build |
 | `MSI_PLAN_HINT` | 1 | the signed plan hint of `compute` (section "Plan hint"): 0 = none is issued and a received one is ignored (every request runs the full placement search) |
+| `MSI_CUBES_LIGHT_STATS` | 1 | the cube pricing (`/cubes/prepare`, `/cubes`) builds only the stat rows it reads (6 - 9 of the 29 / 31: `engine.cubes.lines_rate_keys`) when nobody has the character's whole Stat values table; 0 = it always goes through the pool's whole table, as before 2026-12-24 (the numbers are the same either way) |
 | `MSI_POOL_SECRET` | unset | HMAC key of the signed pool and plan hints; set the same value on every instance (`deploy/deploy_api.sh` generates one per deployment); unset = random per process |
 | `MSI_PROXY_HOPS` | 0 | trusted reverse proxies in front; >0 reads the client IP from `X-Forwarded-For` (verify the right count on Cloud Run before relying on it) |
 | `MSI_LOG_LEVEL` | INFO | one JSON line per request (`event`, `id`, `method`, `path`, `status`, `ms`, `ip`) on stdout |

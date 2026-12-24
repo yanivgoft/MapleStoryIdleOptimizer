@@ -17,7 +17,25 @@ This module holds the pieces both ``engine.cubes`` and ``engine.sensitivity`` (E
 * ``equipment_exact``: Equipment compare of two items on the real model (what the web tab shows).
 """
 
+import hashlib
+import threading
+from collections import OrderedDict
+
 from .common import weight_band as WB
+
+# ---- the model runs of a character, shared by every runner of it in the process (2026-12-24, KNOWN_GAPS "Cube pricing speed") --------------------------------------------------------------
+# A ``LineRunner`` run is a pure function of the character's model inputs and the changed totals: the Cubes pricing of one character is rebuilt whenever the gear's Max MP % total (a part of the
+# pricing key) changes, Equipment compare builds a runner of its own, the pricing cache expires - each used to repeat every model run of the character.  Keyed by the canonical inputs
+# (``memokey.inputs_json``: the tab-only keys are not in it), the changed totals (plus the Max MP % lines of the gear when an MP stat is among them: only those runs read it), the potion mode.
+RUN_MEMO_SIZE = 4096            # entries (a key digest + three floats: < 1 MB), least recently used first
+_RUNS = OrderedDict()
+_RUNS_LOCK = threading.Lock()
+
+
+def clear_run_memo():
+    with _RUNS_LOCK:
+        _RUNS.clear()
+
 
 KIND_ADD = "add"
 DR100, DR150, MULT = "dr100", "dr150", "mult"
@@ -98,6 +116,8 @@ class LineRunner:
     clamps the derived ``base.w`` into the LONG-TERM band (``engine/common/weight_band.py``: where both phases count, each side keeps at least 30 %); the default is the derived weight (the Stat
     values' runner, tests).  Only the BLEND moves: the model runs, the plan and every decision inside a block keep the derived weights of ``base``."""
 
+    knot_local_potion = False      # APPROXIMATION switch (default OFF, KNOWN_GAPS "Cube pricing speed"): a knot of a smoothed stat chooses its MP-potion moment by the LOCAL search around the baseline's choice, not the full one
+
     def __init__(self, base, smooth=True, long_term=False):
         self.base = base
         self.smooth = smooth
@@ -107,7 +127,8 @@ class LineRunner:
         self._smoothers = {}
         self._references = {}
         self._anchor_value = None
-        self.evaluations = 0                                    # model runs made through this runner (knots included)
+        self.evaluations = 0                                    # model runs made through this runner (knots included; a run that the process memo ``_RUNS`` answered counts too)
+        self.memo_hits = 0                                      # ... of which answered by the process memo (diagnostics / tests)
 
     def weights_used(self):
         """The additive ``weights_used`` block of the answers built on this runner (``weight_band.report``)."""
@@ -134,7 +155,7 @@ class LineRunner:
         sm = self._smoothers.get(key)
         if sm is None:
             plans = _AnalyticOps(self, key) if spec.method == SM.ANALYTIC else None
-            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key),
+            sm = self._smoothers[key] = SM.StatSmoother(key, spec, self.typed(key), self.w, lambda x: self._knot_run(key, x, spec), self._anchor, SM.store_for(self.base, key, "local" if self.knot_local_potion else ""),
                                                         floor=-_num(self.base.inputs.get("mp_pct_potentials")) if key in SM.MP_KEYS else 0.0, plans=plans)
         return sm
 
@@ -157,7 +178,7 @@ class LineRunner:
             self.evaluations += 1
             overrides, sens = self._apply([(key, float(x))])
             return self.base.cooldown_block(key, float(x), sens)
-        return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None)
+        return self._run([(key, float(x))], rechoose=False if spec.fixed_potion else None, local=bool(self.knot_local_potion))
 
     def _anchor(self):
         """The typed totals' own run (the reference every smoothed ratio is taken against)."""
@@ -208,10 +229,33 @@ class LineRunner:
                 overrides[k] = new
         return overrides, sens
 
-    def _run(self, items, rechoose=None):
-        self.evaluations += 1
+    def _memo_key(self, items, rechoose, local):
+        """The key of one model run in ``_RUNS`` (see there)."""
+        ident = self.__dict__.get("_ident")
+        if ident is None:
+            from .common.memokey import builder_id, inputs_json
+            ident = self._ident = hashlib.sha1(repr((builder_id(self.base.module.model), inputs_json(self.base.inputs), bool(self.base.naive))).encode()).hexdigest()
+        mp = float(_num(self.base.inputs.get("mp_pct_potentials"))) if any(k in ("mp_flat", "mp_pct_equips") for k, _v in items) else 0.0
+        return (ident, tuple(sorted((k, float(v)) for k, v in items)), rechoose, bool(local), mp)
+
+    def _run(self, items, rechoose=None, local=False):
+        self.evaluations += 1                    # (a run of THIS runner's own work, whoever made it: the count is a function of the request - ``equipment_exact`` answers it - never of the process memo's history)
+        key = self._memo_key(items, rechoose, local) if RUN_MEMO_SIZE else None
+        if key is not None:
+            with _RUNS_LOCK:
+                hit = _RUNS.get(key)
+                if hit is not None:
+                    _RUNS.move_to_end(key)
+                    self.memo_hits += 1
+                    return hit
         overrides, sens = self._apply(items)
-        return self.base.block(overrides or None, sens, rechoose=rechoose)
+        out = self.base.block(overrides or None, sens, rechoose=rechoose, local=local)
+        if key is not None:
+            with _RUNS_LOCK:
+                _RUNS[key] = out
+                while len(_RUNS) > RUN_MEMO_SIZE:
+                    _RUNS.popitem(last=False)
+        return out
 
     def ratio(self, state, reference):
         """Relative growth of the model at ``state`` (a ``run`` result) over ``reference`` (same shape), each branch's own growth blended by the time weight."""

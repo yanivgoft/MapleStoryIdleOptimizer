@@ -73,10 +73,11 @@ _STORE = OrderedDict()         # (builder, character json, stat key) -> {knot to
 _STORE_SIZE = 128
 
 
-def store_for(base, key):
-    """The shared knot memo of ``key`` for the character of ``base`` (``engine.sensitivity._Base``): two bases of one character (Stat values, cube pricing, Equipment compare) see the same dict."""
+def store_for(base, key, variant=""):
+    """The shared knot memo of ``key`` for the character of ``base`` (``engine.sensitivity._Base``): two bases of one character (Stat values, cube pricing, Equipment compare) see the same dict.
+    ``variant`` names HOW the knots are made (``"local"`` = the opt-in local potion search of ``LineRunner.knot_local_potion``): knots of two methods never share a memo."""
     from .common.memokey import builder_id, inputs_json
-    ident = (builder_id(base.module.model), inputs_json(base.inputs), float(base.inputs.get("mp_pct_potentials") or 0.0) if key in MP_KEYS else 0.0, key)
+    ident = (builder_id(base.module.model), inputs_json(base.inputs), float(base.inputs.get("mp_pct_potentials") or 0.0) if key in MP_KEYS else 0.0, key, variant)
     hit = _STORE.get(ident)
     if hit is None:
         if len(_STORE) >= _STORE_SIZE:

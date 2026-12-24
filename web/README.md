@@ -195,7 +195,7 @@ placeholders "calculating..." / "not calculated" after a stop; the relative bars
   + "Try again".
 * **Mock mode** serves `<id>.sensitivity.json` / `<id>.sensitivity_meta.json` for every stat-values class (real engine output for the sample case, filtered by `which`, streamed row by row; the numbers do not follow your edits);
   the other classes answer the same 501 as the API.
-* **Cubes**: `CubesRunner` first runs `api.cubesPrepare` (`POST .../cubes/prepare`, the same events): "Preparing prices: 12 of 29 rows", then an indeterminate bar while the pricing model is built, then the usual "rows done / total"
+* **Cubes**: `CubesRunner` first runs `api.cubesPrepare` (`POST .../cubes/prepare`, the same events): "Preparing prices: 3 of 7 rows" (the rows the pricing reads: 6 - 9 since 2026-12-24; the whole table's 29 when the Stat values tab has made it), then an indeterminate bar while the pricing model is built, then the usual "rows done / total"
   chunks (`RunState.prepare`); a server without that route (404 / 405) is skipped, any other failure stops the run like a failed chunk.
 
 ## Shared character pool on the client (2026-12-21)

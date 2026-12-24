@@ -1141,6 +1141,67 @@ def dps_per_unit_table(rates, level=0, crit_rate_total=0.0, ring_of_cycles_equip
     return table
 
 
+def certain_curve_stats(class_module, inputs, stat_to_key=None):
+    """The potential-line stats that CERTAINLY get a model curve in lines mode (``_lines_pricing``), and so never read ``Pricing.dps_per_unit``: Critical Rate, Attack Speed, Defense Penetration, All Skill
+    Level, Basic Attack Target Increase, Cooldown Decrease, Buff Duration, Companion Summoning Time (its table entry is a display stand-in), the main stat (flat and %, per level / per 4 levels), Final
+    Damage and Max MP % with a Total MP.  A curve that depends on something only the built model knows (the Min / Max Damage pair) is NOT listed.  None = the class has no Sensitivity spec."""
+    from . import sens_specs
+    spec = sens_specs.get(getattr(class_module, "CLASS_ID", None))
+    if spec is None:
+        return None
+    mapping = dict(stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY)
+    mapping.setdefault(COMPANION_STAT, "companion_summon_time_increase_pct")
+    kinds = {k for k, _l, _t in spec.stat_list}
+    ms = spec.mainstat
+    model_keys = set(LINE_MODEL_KEYS) | {ms.pct, ms.flat}
+    sure = set()
+    for stat, key in mapping.items():
+        if key is None or key not in kinds:
+            continue
+        if key == "companion_summon_time_increase_pct" or key == "final_damage" or key in model_keys:
+            sure.add(stat)
+    if ms.pct in kinds:
+        sure.add(MAIN_PCT_PER_LEVELS)
+    if ms.flat in kinds:
+        sure.add("Main Stat Per Level")
+    if mapping.get(MP_STAT) == "mp_pct_equips" and float((inputs or {}).get("total_mp") or 0) > 0:
+        sure.add(MP_STAT)
+    return sure
+
+
+def lines_rate_keys(class_module, inputs, stat_to_key=None, sub_stat_pct_lines=None):
+    """The Stat values row keys whose RATE the lines-mode pricing (``pricing_from_sensitivity`` with ``inputs``) can read - a SUPERSET, never a guess (2026-12-24, KNOWN_GAPS "Cube pricing speed").
+
+    In lines mode a stat with a curve (``certain_curve_stats``) is priced on the real model and never reads ``Pricing.dps_per_unit``; only the stats WITHOUT a curve do (``CubeModel.lines_factor``:
+    ``1 + lines x rate / (Total - own x rate)``).  So the rows the pricing needs from the stat table are the keys those stats map to - a handful of plain +1 steps (Damage %, Critical Damage %,
+    Boss / Normal Damage, ...) - and not the eight heavy rows (skill levels, Max MP, Cooldown Decrease: 90 % of the table's cost).  ``None`` = the class has no Sensitivity spec (everything is needed).
+    The returned keys are those of the class's own table (``sens_specs``) incl. the engine-only MP rows when a Total MP is entered."""
+    from . import sens_specs, sensitivity
+    sure = certain_curve_stats(class_module, inputs, stat_to_key)
+    if sure is None:
+        return None
+    spec = sens_specs.get(getattr(class_module, "CLASS_ID", None))
+    mapping = dict(stat_to_key or POTENTIAL_STAT_TO_SWEEP_KEY)
+    ms = spec.mainstat
+    sub_lines = sub_stat_pct_lines or {}
+    needed = set()
+    for stat in all_potential_stats():
+        if stat in sure or stat == NONE_STAT or stat == COMPANION_STAT:
+            continue                               # (the Companion line's table entry is the display stand-in: it reads no rate)
+        if stat == "Main Stat Per Level":
+            needed.add(ms.flat)
+        elif stat == "Main Stat % per 4 Levels":
+            needed.add(ms.pct)
+        elif stat == "Critical Rate %":
+            needed.update(("crit_rate", "crit_damage"))
+        elif stat in sub_lines:
+            needed.add(sub_lines[stat][0])
+        elif mapping.get(stat) is not None:
+            needed.add(mapping[stat])
+    has_mp = float((inputs or {}).get("total_mp") or 0) > 0
+    return {k for k, _l, _t in sensitivity.stat_entries(spec, has_mp)} & needed
+
+
 def _cdr_points(cdr, baseline):
     """``[(cdr seconds, baseline dollars x the time-weighted growth)]`` of a CDR milestone sweep (2026-12-23, owner: the dollar blend ``total_dps`` of the boss and the normal-monster
     branch is never a decision input): a row's ``pct_gain_weighted`` is the growth of the boss and the normal-monster DPS blended by the time weights, so the interpolation of

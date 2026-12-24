@@ -105,20 +105,23 @@ class ClassEntry:
         kwargs = {} if companion_level is None else {"companion_level": companion_level}
         return sens.run(self.module, inputs, which=which, **kwargs)
 
-    def sensitivity_iter(self, inputs, which=None, companion_level=None):
-        """Engine ``sensitivity.run_iter``: the same tables as ``sensitivity`` as a stream of ``(part, kind, payload)`` events (``plan`` first; the stream endpoint's source)."""
+    def sensitivity_iter(self, inputs, which=None, companion_level=None, stat_keys=None):
+        """Engine ``sensitivity.run_iter``: the same tables as ``sensitivity`` as a stream of ``(part, kind, payload)`` events (``plan`` first; the stream endpoint's source).  ``stat_keys``: only those
+        rows of the ``stats`` part (the cube pricing's light build)."""
         sens = _sensitivity_module()
         if sens is None or not self.supports_sensitivity:
             raise NotImplementedError("stat values are not modelled for this class yet")
         kwargs = {} if companion_level is None else {"companion_level": companion_level}
+        if stat_keys is not None:
+            kwargs["stat_keys"] = stat_keys
         return sens.run_iter(self.module, inputs, which=which, **kwargs)
 
-    def sensitivity_plan(self, inputs, which=None):
+    def sensitivity_plan(self, inputs, which=None, stat_keys=None):
         """The ``plan`` event of ``sensitivity_iter`` (``{parts, items, total, cost}``) from the inputs alone: nothing is built."""
         sens = _sensitivity_module()
         if sens is None or not self.supports_sensitivity:
             raise NotImplementedError("stat values are not modelled for this class yet")
-        return sens.plan(self.module, inputs, which)
+        return sens.plan(self.module, inputs, which, stat_keys) if stat_keys is not None else sens.plan(self.module, inputs, which)
 
     def sensitivity_replay(self, inputs, which, result):
         """The events of a finished (cached) ``sensitivity`` result as a short stream (``plan``, ``base``, ``part`` x n, ``done``)."""
