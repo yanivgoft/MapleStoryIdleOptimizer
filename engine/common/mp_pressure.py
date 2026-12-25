@@ -14,8 +14,13 @@ THE PRICE.  A stat's value is split in two parts that never meet in one noisy ru
 
 The plan's pool trace is a sawtooth (the potion refills it every 12 s).  Changing the economy rescales the drain from the last potion: ``pool'(t) = C' - rho (C - pool(t))`` with ``C'`` the new Total MP and
 ``rho`` the new net drain over the old, so an event at the plan's pool ``p`` is below Element Amplification's line ``a C'`` exactly when ``p < C - (1 - a) C' / rho`` - the line slides along the plan's own
-trace.  Every damage event of the plan (``model.impact_samples``: the model's own damage per impact, a cast's hits AND the procs / DoT ticks that land while the pool is low) loses the share ``f = fd / (100 + fd)``
-of its damage below the line, so a row's DPS moves by ``S(line') / S(line)`` with ``S = sum over its events w_ideal (1 - f below)``.  This is the model's own accounting (``event_damage.amp_factor``) at the
+trace.  Every damage event of the plan (``model.impact_samples``: the model's own damage per impact) loses the share ``f = fd / (100 + fd)``
+of its damage below the line, so a row's DPS moves by ``S(line') / S(line)`` with ``S = sum over its events w_ideal (1 - f below)``.
+
+WHAT PAYS (owner, 2026-12-25: 'assume the burst skills are placed in the right window by the plan, WITHOUT verifying it, so they never pay; price the basic attack, the procs and the DoT ticks'): the Basic Attack
+row's hits, the PROCS a below-line attack triggers (Ignite, Elemental Drain, Meteor proc ... : rows of no cast) and the DoT / summon TICKS (rows the model computes as periodic ticks, ``model.periodic_counts``) are
+priced; the DIRECT HITS of a non-basic cooldown skill's cast (``burst_rows``) are not - a burst skill's own DoT row stays priced.  The classification reads the model's data (the cast table's ``basic`` flag and
+cooldown, ``timeline.SOURCES``, ``periodic_counts``), never a skill name.  This is the model's own accounting (``event_damage.amp_factor``) at the
 plan's own cast times: at a bigger pool it reproduces the carried-plan row ratios of the full model to 4 digits (owner profile, Chapter Boss at 20,000 Total MP: basic attack +1.29 % against +1.29 %, Meteor
 proc +1.29 %, Flame Haze fog +1.51 %), but it has none of the carried plan's noise (no pinned cast idles, no cast crosses a window edge): the plan keeps its cast times, only the line moves.
 
@@ -30,7 +35,7 @@ the skill levels and of Max MP (flat / %), the cube lines and Equipment compare 
 ``engine/smoothing.py``) adds ``Economy.speed_eps``.  The economy exists only for a timed fight of a mage with a Total MP and without Icy Soul Rock / a Bishop pulse (``economy``); every other character keeps
 the carried-plan pricing, Average mode and unlimited MP are untouched bit for bit.
 
-NOT PRICED (named): MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a pool cannot FUND (the price is the whole MP cost while the pool pays
+NOT PRICED (named): the BURST skills' direct hits (assumed to sit in a window above the line, unverified: a burst cast that lands below it at a small pool is not charged, ``burst_rows``; KNOWN_GAPS has Chapter Boss 12,000 / 14,000), MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a pool cannot FUND (the price is the whole MP cost while the pool pays
 every attack cast of the unlimited-MP rotation - the owner's Chapter Boss down to 14,000 Total MP, Breakthrough 40-2 down to ~15,000; below that MP also binds through lost casts, elasticity 0.35 - 0.66 of DPS to
 the pool against ~0.1 here: a lower bound for the value of MP, an upper bound for a level), the companion's damage, and the plan's own adaptation - a plan can shift an expensive skill to just after a potion, which keeps the pool of the cycle's end higher (the owner's fresh-plan searches read a level's cost between 4 % and 55 % of
 its damage; this price, at his pool, reads 33 %: an upper bound for the plan that keeps its cast times).
@@ -43,9 +48,7 @@ from . import timeline as TL
 
 ENABLED = True                    # False = no analytic MP pricing anywhere (measurements; the old carried-plan rows)
 NOISE = True                      # False = hard thresholds (the model's own deterministic accounting; measurements)
-ROWS = "all"                      # which rows' damage events are priced below the line: "all" = every damage event of the plan (the model's own accounting: a below-line basic attack's procs and the DoT ticks that land at the
-                                  # same low-pool moments lose the buff too); "basic" = only the Basic Attack row's own events (the owner's principle taken literally: ~4.4 units for the owner's 4th job instead of 5.9,
-                                  # Max MP flat ~3,500 instead of 1,578).  A measurement / owner-decision switch, KNOWN_GAPS "MP rows priced by analytic MP pressure 2026-12-25" decision 1
+
 
 
 def economy(base):
@@ -64,8 +67,18 @@ def economy(base):
     info = getattr(model, "event_info", None)
     if (t is None or not samples or not info or not t.capacity or not t.amp or len(t.amp) < 3 or not t.amp[2] or t.icy_equipped or t.bishop):
         return None
-    base._mp_economy = Economy(t, base.inputs, model.result(), samples, info)
+    base._mp_economy = Economy(t, base.inputs, model.result(), samples, info, exclude=burst_rows(model))
     return base._mp_economy
+
+
+def burst_rows(model):
+    """The damage rows whose events are the DIRECT HITS of a non-basic cooldown skill's cast - the BURST skills.  Owner decision, 2026-12-25: 'assume the burst skills are placed in the right window by the plan,
+    without verifying it, so they never pay: price the basic attack, the procs and the DoT ticks'.  Classified from the model's own data, never by name: a row of a timeline action that is an attack, is not the
+    basic attack and has a cooldown (``timeline.SOURCES`` maps the cast table's skill id to its damage rows) is a burst row UNLESS the model computes it as periodic ticks (``model.periodic_counts``: the DoT /
+    summon rows - a tick belongs to the DoT, not to the cast's direct hit, so a burst skill's own DoT row stays priced).  Rows of no action (procs, a field's explosion) and the basic attack are never burst."""
+    t = model.content.timeline
+    periodic = set(getattr(model, "periodic_counts", {}))
+    return frozenset(key for a in t.actions if a.get("attack") and not a["basic"] and a["cd"] for key in TL.SOURCES.get(a["id"], "").split() if key not in periodic)
 
 
 def _phi(z):
@@ -74,9 +87,10 @@ def _phi(z):
 
 class Economy:
     """The MP economy of one character's plan: ``t`` = its ``timeline.Timeline`` (casts, pool trace, potions), ``inputs`` = the model inputs (the skill levels), ``result`` = ``result()`` of the model
-    (the rows' DPS per branch), ``samples`` = ``model.impact_samples``, ``info`` = ``model.event_info`` (the boss split, the fight's end)."""
+    (the rows' DPS per branch), ``samples`` = ``model.impact_samples``, ``info`` = ``model.event_info`` (the boss split, the fight's end), ``exclude`` = the row keys whose events are NOT priced
+    (production: ``burst_rows``; a test / measurement passes ``()`` to price every event)."""
 
-    def __init__(self, t, inputs, result, samples, info):
+    def __init__(self, t, inputs, result, samples, info, exclude=()):
         self.t, self.inputs = t, dict(inputs)
         self.capacity = float(t.capacity)
         self.a = t.amp[0] / 100.0                                    # the line, as a share of Total MP
@@ -108,7 +122,7 @@ class Economy:
         out = {}
         self.rows = {}                                               # branch -> {row key: (full, den, ((pool, sd, weight), ...))}: the events of a row with the weight they would have above the line
         skills = {s["key"]: s for s in result["skills"]}
-        basic_key = result["skills"][0]["key"]
+        self.exclude = frozenset(exclude)
         for branch, field in (("boss", "boss_dps"), ("normal", "normal_dps")):
             total = float(result[field])
             fixed = total                                            # the DPS of everything that has no events (closed-form pieces, the companion)
@@ -118,7 +132,7 @@ class Economy:
             for key, (smp, _rows) in samples.items():
                 d = skills[key][field] if key in skills else 0.0
                 picked = [(at, w) for at, w in smp if (at >= split if branch == "boss" else (not split or at < split))]
-                if d <= 0 or not picked or (ROWS == "basic" and key != basic_key):
+                if d <= 0 or not picked or key in self.exclude:
                     continue
                 items, kept = [], 0.0                                # items: the events of the potion cycles on the 12 s cadence; kept: the part of the row's loss that does not move
                 for at, w in picked:

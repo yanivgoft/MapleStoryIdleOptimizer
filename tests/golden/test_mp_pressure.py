@@ -8,7 +8,8 @@ Max MP rows of the owner's character jumped by a factor of 2 - 4 with small chan
 moves across a window edge).  What is pinned here:
 
 * the accounting: with hard thresholds (``mp_pressure.NOISE`` off) the line sliding along the plan's own pool trace reproduces the row ratios of the FULL model with the plan carried to a bigger pool
-  (the casts are the same there: only the Element Amplification state of the events moves);
+  (the casts are the same there: only the Element Amplification state of the events moves); the BURST skills (direct hits of a non-basic cooldown skill's cast: owner, 2026-12-25, 'assume they are placed in the
+  right window') are never priced, the basic attack, the procs and the DoT ticks are - classified from the model's own data;
 * the curves: the pool factor is exactly 1 for no change, monotone, smooth (no staircase step above 0.12 points) and flat once the pool is far above the line; a level costs MP in proportion;
 * the owner rows at several Total MP: monotone in Total MP, converging to the unlimited-MP rows, every row >= its no-change value, the cube / Equipment compare lines read the same curves as the Stat values
   rows; unlimited MP and Average mode are bit-identical to the carried-plan pricing (digests of the rows without the two MP rows, pinned from the tree before this change);
@@ -62,33 +63,68 @@ def rows_of(inputs, keys=KEYS):
 
 def test_hard_accounting_reproduces_the_carried_plan_row_ratios():
     """With hard thresholds the economy is the model's own accounting at the plan's cast times: the owner's plan carried to a 20,000 pool (+1,544 MP: the casts are the same, only the Element Amplification
-    state of the events moves) gives the very row ratios the full model gives."""
+    state of the events moves) gives the very row ratios the full model gives - for the priced rows (basic attack, procs, DoT ticks); the burst rows are not priced and the full model moves none of them either."""
     base = owner_base()
     t, model = base.model.content.timeline, base.model
     old = MP.NOISE
     MP.NOISE = False
     try:
-        hard = MP.Economy(t, base.inputs, model.result(), model.impact_samples, model.event_info)
+        hard = MP.Economy(t, base.inputs, model.result(), model.impact_samples, model.event_info, exclude=MP.burst_rows(model))
     finally:
         MP.NOISE = old
     assert hard.sigma == 0
     pool = 20000 - 18456
-    carried = fp_mage.model(dict(base.inputs, total_mp=20000)).result()
-    assert [c.skill for c in fp_mage.model(dict(base.inputs, total_mp=20000)).content.timeline.casts] == [c.skill for c in t.casts]        # the same casts: only the pool moved
+    carried_model = fp_mage.model(dict(base.inputs, total_mp=20000))
+    carried = carried_model.result()
+    assert [c.skill for c in carried_model.content.timeline.casts] == [c.skill for c in t.casts]        # the same casts: only the pool moved
     rows0 = {s["key"]: s["boss_dps"] for s in model.result()["skills"]}
     rows1 = {s["key"]: s["boss_dps"] for s in carried["skills"]}
-    checked = 0
     for key in ("BASIC_ATTACK", "IGNITE", "METEOR_PROC", "FLAME_HAZE_FOG", "FLAME_HAZE_DOT", "POISON_MIST_DOT"):
         truth = rows1[key] / rows0[key]
         mine = hard.row_factor("boss", key, pool=pool)
         assert abs(mine - truth) < 0.0035, (key, mine, truth)
         assert truth > 1.005                                                                           # (a real effect, not a pair of ones)
-        checked += 1
-    for key in ("POISON_BREATH", "IFRIT", "MIST_ERUPTION"):                                           # burst skills the plan casts above the line: nothing moves
-        assert hard.row_factor("boss", key, pool=pool) == 1.0 and rows1[key] == rows0[key], key
-    assert checked == 6
+    for key in MP.burst_rows(model):                                                                   # the burst skills: not priced, and nothing moves in the full model either (their casts sit above the line)
+        assert key not in hard.rows["boss"] and hard.row_factor("boss", key, pool=pool) == 1.0 and rows1[key] == rows0[key], key
     boss = hard.factors(pool=pool)["boss"]
     assert abs(boss - carried["boss_dps"] / model.result()["boss_dps"]) < 0.0015, (boss, carried["boss_dps"] / model.result()["boss_dps"])      # (the companion's +0.3 % is not priced)
+
+
+def test_the_burst_rows_are_classified_from_the_models_data_and_never_pay():
+    """The classification (``mp_pressure.burst_rows``): the direct hits of a non-basic cooldown skill's cast are burst; the basic attack, the procs (rows of no cast) and the periodic rows (DoT / summon ticks,
+    ``model.periodic_counts``) are priced - a burst skill's own DoT row too.  Read from the cast table's ``basic`` flag and cooldown, ``timeline.SOURCES`` and ``periodic_counts``, not from names."""
+    from types import SimpleNamespace
+    base = owner_base()
+    model = base.model
+    burst = MP.burst_rows(model)
+    assert burst == {"POISON_BREATH", "POISON_MIST_BURST", "METEOR_SHOWER_BURST", "FLAME_HAZE_BURST"}, sorted(burst)
+    econ = MP.economy(base)
+    priced = set(econ.rows["boss"])
+    assert not (priced & burst) and econ.exclude == burst
+    assert {"BASIC_ATTACK", "IGNITE", "ELEMENTAL_DRAIN", "METEOR_PROC", "MIST_ERUPTION"} <= priced                          # the basic attack, the procs and a field's explosion
+    assert set(model.periodic_counts) <= priced and {"POISON_MIST_DOT", "FLAME_HAZE_DOT", "FLAME_HAZE_FOG", "IFRIT", "CREEPING_TOXIN"} <= priced      # the DoT / summon ticks, a burst skill's own DoT included
+    # data driven: a stub model whose periodic rows differ classifies differently with the same cast table; a row of a basic action or of no action is never burst
+    actions = model.content.timeline.actions
+    stub = lambda periodic: SimpleNamespace(content=SimpleNamespace(timeline=SimpleNamespace(actions=actions)), periodic_counts={k: 1 for k in periodic})
+    assert MP.burst_rows(stub(())) == burst | set(model.periodic_counts)                                                       # (no periodic rows: every row of a cooldown skill is a direct hit)
+    assert MP.burst_rows(stub(("POISON_BREATH",))) == (burst | set(model.periodic_counts)) - {"POISON_BREATH"}                  # (a row the model computes as periodic ticks is never a direct hit)
+    assert MP.burst_rows(stub(tuple(model.periodic_counts))) == burst
+    assert "BASIC_ATTACK" not in MP.burst_rows(stub(())) and "IGNITE" not in MP.burst_rows(stub(()))
+
+
+def test_a_burst_cast_below_the_line_at_a_small_pool_is_not_charged():
+    """At a small pool the plan lands burst hits below the line (the owner's Breakthrough 40-2 at 15,000 Total MP: both Meteor Shower casts); the owner's rule assumes the plan places them right, so they are not
+    charged - only the basic attack, the procs and the ticks pay.  An economy built with ``exclude=()`` prices every event: its level cost is the larger and a bigger pool is worth more."""
+    base = S._Base(_owner(BREAKTHROUGH, total_mp=15000), class_module=fp_mage)
+    model, t = base.model, base.model.content.timeline
+    econ = MP.economy(base)
+    everything = MP.Economy(t, base.inputs, model.result(), model.impact_samples, model.event_info, exclude=())
+    below = [(key, p) for key in MP.burst_rows(model) for p, _sd, _w in everything.rows["boss"].get(key, (0, 0, ()))[2] if p < econ.line]
+    assert below, "no burst event of this plan lands below the line at 15,000 Total MP"
+    assert not any(key in econ.rows["boss"] for key, _p in below)
+    levels = (("skill_lvl_4th", 10),)
+    assert 1 > econ.factors(levels=levels)["boss"] > everything.factors(levels=levels)["boss"]
+    assert 1 < econ.factors(pool=1000)["boss"] < everything.factors(pool=1000)["boss"]
 
 
 def test_the_pool_curve_is_exact_at_zero_monotone_smooth_and_flat_far_above_the_line():
@@ -120,26 +156,7 @@ def test_a_level_costs_mp_in_proportion_and_levels_of_different_tiers_combine():
     assert econ.factors(basic_rate=1.05)["boss"] < econ.factors(basic_rate=1.02)["boss"] < 1.0
     eps = econ.speed_eps({s["key"] for s in owner_base().model.result()["skills"]}, 8.0, 1.035)
     assert eps["boss"]["BASIC_ATTACK"] < 0 and all(v <= 0 for rows in eps.values() for v in rows.values())
-    assert all(abs(eps["boss"].get(k, 0.0)) < 1e-4 for k in ("IFRIT", "MIST_ERUPTION", "POISON_MIST_BURST")) and abs(eps["boss"]["POISON_BREATH"]) < abs(eps["boss"]["BASIC_ATTACK"])        # the bursts the plan casts above the line barely feel the pool
-
-
-def test_the_rows_switch_prices_only_the_basic_attack_when_asked():
-    """``ROWS = "basic"`` (the owner's principle taken literally, KNOWN_GAPS decision 1) prices only the Basic Attack row's own events: a level costs 0.033 points instead of 0.085 and a pool of 1,000 MP is worth
-    0.2 % instead of 0.4 % (measured: 4th row 4.4 units, Max MP flat ~3,500 per 1 %).  The default stays the model's own accounting (every damage event)."""
-    base = owner_base()
-    model = base.model
-    assert MP.ROWS == "all"
-    MP.ROWS = "basic"
-    try:
-        basic = MP.Economy(model.content.timeline, base.inputs, model.result(), model.impact_samples, model.event_info)
-    finally:
-        MP.ROWS = "all"
-    full = MP.economy(base)
-    assert set(basic.rows["boss"]) == {"BASIC_ATTACK"} and len(full.rows["boss"]) > 8
-    levels = (("skill_lvl_4th", 10),)
-    per_basic, per_all = (1 - basic.factors(levels=levels)["boss"]) / 10, (1 - full.factors(levels=levels)["boss"]) / 10
-    assert 0.0002 < per_basic < 0.0005 and 0.0007 < per_all < 0.0011 and per_basic < per_all, (per_basic, per_all)
-    assert 1 < basic.factors(pool=1000)["boss"] < 1 + 0.6 * (full.factors(pool=1000)["boss"] - 1)
+    assert not (set(eps["boss"]) & MP.burst_rows(owner_base().model))                                  # the burst skills never pay
 
 
 def _rows_at(args):
@@ -150,10 +167,10 @@ def _rows_at(args):
 
 
 def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_rows():
-    jobs = [(str(CHAPTER_BOSS), mp) for mp in (17000, 18456, 22000, 30000, 99999999)] + [(str(BREAKTHROUGH), mp) for mp in (12000, 19349, 25000, 99999999)]
+    jobs = [(str(CHAPTER_BOSS), mp) for mp in (17000, 18456, 22000, 30000, 99999999)] + [(str(BREAKTHROUGH), mp) for mp in (15000, 19349, 25000, 99999999)]
     with ProcessPoolExecutor(max_workers=3) as pool:
         out = list(pool.map(_rows_at, jobs))
-    cb, bt = dict(zip((17000, 18456, 22000, 30000, 99999999), out[:5])), dict(zip((12000, 19349, 25000, 99999999), out[5:]))
+    cb, bt = dict(zip((17000, 18456, 22000, 30000, 99999999), out[:5])), dict(zip((15000, 19349, 25000, 99999999), out[5:]))
     for name, table in (("Chapter Boss", cb), ("Breakthrough 40-2", bt)):
         mps = sorted(table)
         for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed"):
@@ -173,8 +190,8 @@ def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_r
     assert 5.0 < cb[18456]["skill_lvl_4th"][0] < 6.8 and 2.6 < cb[18456]["skill_lvl_all"][0] < 3.3 and 6.8 < cb[18456]["attack_speed"][0] < 8.5
     assert 1000 < cb[18456]["mp_flat"][0] < 2500 and 10 < cb[18456]["mp_pct_equips"][0] < 25
     # Breakthrough 40-2: the same shape (the old rows read 403 MP per 1 % and 3.98 units at 19,349: the cliff of the carried plan)
-    assert 4.0 < bt[19349]["skill_lvl_4th"][0] < 5.0 and 2.3 < bt[19349]["skill_lvl_all"][0] < 2.8 and 1200 < bt[19349]["mp_flat"][0] < 3500
-    assert bt[19349]["mp_flat"][0] > bt[12000]["mp_flat"][0]
+    assert 4.0 < bt[19349]["skill_lvl_4th"][0] < 5.0 and 2.3 < bt[19349]["skill_lvl_all"][0] < 2.8 and 1200 < bt[19349]["mp_flat"][0] < 3500          # (4.23 / 2.47 / 2,596)
+    assert bt[19349]["mp_flat"][0] > bt[15000]["mp_flat"][0]            # (15,000 funds 97 % of the attack casts; 12,000 funds 74 %: MP also binds through lost casts there, outside what the price covers - KNOWN_GAPS)
 
 
 def digest(fixture, **over):
