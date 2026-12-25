@@ -712,7 +712,8 @@ def _level_average(base, key, cur, new, spec, probes=None, free=None):
         r, _, _ = _gain_fields(base, total, boss, normal)
         if mp_pressure.economy(base) is not None:
             per_level.append((r - 1) / amount)                # (frozen economy + the analytic MP price: ``_Base.block``; nothing to loosen, replay or re-plan)
-            per_free.append((base.weighted_ratio(det["mp_free"][1], det["mp_free"][2]) - 1) / amount)
+            if det.get("mp_free") is not None:                # (a stubbed block reports no detail: the free reading is then not made)
+                per_free.append((base.weighted_ratio(det["mp_free"][1], det["mp_free"][2]) - 1) / amount)
             continue
         loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
         if loose is not None:
