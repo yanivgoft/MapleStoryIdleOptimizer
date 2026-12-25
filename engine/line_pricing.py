@@ -303,14 +303,14 @@ class _AnalyticOps:
         return dict(branches={"boss": (res["boss_dps"], rows["boss"]), "normal": (res["normal_dps"], rows["normal"])}, basic_key=res["skills"][0]["key"], fight_s=info["end_ms"] / 1000.0,
                     basic_s=n_basic / aps if aps else 0.0, n_basic=n_basic, names=names)
 
-    def mp_pressure(self, basic_rate, dx):
+    def mp_pressure(self, basic_rate, dx, pool=0.0):
         """The MP term of the Attack Speed stack (``engine/common/mp_pressure.py``): per branch and row the relative growth per speed point that the pool a faster caster drains takes back
         (``{branch: {row key: eps <= 0}}``; ``basic_rate`` = the growth of the basic attack count at the probe ``dx``), read off the same economy the skill-level and Max MP rows are priced with; None where the analytic MP price
         does not apply (no Element Amplification, no Total MP, Icy Soul Rock, a Bishop pulse)."""
         economy = mp_pressure.economy(self.runner.base)
         if economy is None:
             return None
-        return economy.speed_eps({s["key"] for s in self.runner.base.model.result()["skills"]}, dx, basic_rate)
+        return economy.speed_eps({s["key"] for s in self.runner.base.model.result()["skills"]}, dx, basic_rate, pool)
 
     def closed_form(self, x):
         """``{"rows": {branch: {row key: DPS}}, "aps": actions per second}`` of the closed-form model with the stat at the total ``x``."""

@@ -56,6 +56,7 @@ from . import timeline as TL
 CLASSES = ("basic", "proc", "other")
 _ONES = {"basic": 1.0, "proc": 1.0, "other": 1.0}
 ENABLED = True                    # False = no analytic MP pricing anywhere (measurements; the old carried-plan rows)
+FUNDED_TOL = 1e-3                 # a cycle is funded when its expected basic attacks are within this of what the unlimited-MP rotation wants (the dice's far tail: a thousandth of a basic attack)
 NOISE = True                      # False = hard thresholds (the model's own deterministic accounting; measurements)
 
 
@@ -263,6 +264,7 @@ class Economy:
             self.counts[br] = dict(basic=max(1, sum(1 for c in att if by_id[c.skill]["basic"])), attack=max(1, len(att)),
                                    share=[max(0.0, min(hi, hi_b) - max(lo, lo_b)) / (hi - lo) if hi > lo else 0.0 for lo, hi in ((w["lo"], w["hi"]) for w in self.windows)])
         self._count_memo = {}
+        self._grid = None
         self.base_counts = self._basic_counts(0.0, (), 1.0)
 
     def _basic_counts(self, pool, levels, basic_rate):
@@ -382,17 +384,50 @@ class Economy:
             return {"boss": 1.0, "normal": 1.0}
         return {br: self._factor(br, line, self._starve(br, pool, levels, basic_rate)) / self._base_factor[br] for br in self.branches}
 
-    def speed_eps(self, rows, dx, basic_rate):
+    def funded(self, pool=0.0, levels=(), basic_rate=1.0):
+        """Does every potion cycle pay all the basic attacks the unlimited-MP rotation wants at this economy (a Total MP ``pool`` above the typed one, the skill levels ``levels`` changed, a cast rate
+        ``basic_rate``), to ``FUNDED_TOL`` of a basic attack per cycle (the dice's far tail)?  True from the funded edge up: the price there is the line's alone."""
+        counts = self._basic_counts(pool, tuple((k, v) for k, v in levels if v), basic_rate)
+        return all(abs(n - w["nref"] * basic_rate) < FUNDED_TOL for n, w in zip(counts, self.windows))
+
+    def pool_grid(self):
+        """The pools ABOVE the typed one that the monotone envelope of the Stat values rows reads (owner, 2026-12-25: 'once a level costs more than it brings it reads 0 and stays 0 at smaller pools'): the pool
+        shifts ``step, 2 step, ...`` (``step`` = 1.5 % of Total MP, at least 100 MP) up to and including the first one at which the character's own economy (no change) is funded - its FUNDED EDGE.  Empty
+        when the typed pool is funded already (the rows above the edge keep the numbers they had; as the typed pool nears the edge the grid shrinks to the one pool at it, so the envelope is continuous) or has
+        no potion cycle to starve.  At most one Total MP of extra pool.  Cached: the same grid prices every level row and the Attack Speed row."""
+        if self._grid is None:
+            out = []
+            if self.windows and not self.funded():
+                step, d = max(100.0, 0.015 * self.capacity), 0.0
+                while d + step <= self.capacity:
+                    d += step
+                    out.append(d)
+                    if self.funded(d):
+                        break
+            self._grid = out
+        return self._grid
+
+    def speed_eps(self, rows, dx, basic_rate, pool=0.0):
         """The relative DPS growth per effective Attack Speed point that the pool a faster caster drains takes back, ``{branch: {row key: eps <= 0}}`` for the ROW keys in ``rows`` that have events (the
         branches share the plan's events, split by the boss arrival): ``dx`` = the probe (effective points), ``basic_rate`` = the growth of the basic attack count at the probe, ``eps = (S_r(line') / S_r(line) - 1) / dx``
-        times the starved term (in a starved cycle a faster caster pays no more basic attacks: the growth the closed-form stack gives them is taken back)."""
+        times the starved term (in a starved cycle a faster caster pays no more basic attacks: the growth the closed-form stack gives them is taken back).  ``pool`` = MP added to Total MP: the same term of the
+        character with that much more pool (what a faster caster costs THERE, relative to that pool without the speed: the Stat values Attack Speed row's monotone envelope)."""
         line, _rho = self._line(0.0, (), basic_rate)
         out = {}
         for branch, table in self.rows.items():
             out[branch] = {}
             starve = self._starve(branch, 0.0, (), basic_rate)
+            if pool:
+                line0, _ = self._line(pool, (), 1.0)
+                line, _ = self._line(pool, (), basic_rate)
+                starve0 = self._starve(branch, pool, (), 1.0)
+                starve = self._starve(branch, pool, (), basic_rate)
             for key, (full, den, items) in table.items():
                 if key in rows:
                     below = sum(w * self._below(p, sd, line) for p, sd, w in items)
-                    out[branch][key] = min(0.0, ((full - self.f * below) / den * starve[self.row_class[key]] - 1.0) / dx)
+                    value = (full - self.f * below) / den * starve[self.row_class[key]]
+                    if pool:
+                        below0 = sum(w * self._below(p, sd, line0) for p, sd, w in items)
+                        value /= (full - self.f * below0) / den * starve0[self.row_class[key]]
+                    out[branch][key] = min(0.0, (value - 1.0) / dx)
         return out

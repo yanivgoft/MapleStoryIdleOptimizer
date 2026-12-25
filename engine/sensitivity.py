@@ -83,6 +83,7 @@ MP_PROBES = (100, 300, 500, 1000)
 # step jump (even below 0); the per-level gain is averaged over these level probes like the MP rows.  (A mage in a timed fight reads each probe as the level's DAMAGE with the MP economy frozen times
 # the MP cost priced on the plan's own events: ``engine/common/mp_pressure.py``, ``_Base.block``.)
 LEVEL_PROBES = (5, 10, 20)
+ENVELOPE = True        # the monotone pool envelope of the skill-level / Attack Speed rows (owner, 2026-12-25); False = the raw rows (measurement and the test that compares them)
 # A pinned cast waits for its floor instead of letting a basic attack run past it (``timeline.Pin``): the carried plan of a probe whose costs / speed move the basic-attack grid by a few ms then IDLES for
 # up to a whole basic attack at every pin (owner profile, +20 levels: four 570 - 600 ms gaps = four basic attacks, 2.4 % of the DPS - three quarters of what the probe 'lost' to the higher MP costs;
 # the real MP effect was 7 more basic attacks without Element Amplification).  Every probe of an MP-sensitive row is therefore also played with this slack (a basic attack may run up to this share of its length
@@ -703,7 +704,7 @@ def _level_average(base, key, cur, new, spec, probes=None, free=None):
     """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size); never below the
     no-change value (ratio 1, gain 0, ``units_per_1pct`` None): a negative average reads as 0 (owner, 2026-12-23).  ``free`` (a dict, filled for a character priced by ``mp_pressure.economy``): ``"ratio"`` =
     the same average WITHOUT the MP price (the level's damage with the MP economy held: what the pricing of skill-level lines uses, owner 2026-12-25)."""
-    per_level, per_free = [], []
+    per_level, per_free, free_triples = [], [], []
     for amount in (LEVEL_PROBES if probes is None else probes):
         probe = cur + amount * (new - cur)
         sens = _stat_sens(base, key, cur, probe)
@@ -714,6 +715,7 @@ def _level_average(base, key, cur, new, spec, probes=None, free=None):
             per_level.append((r - 1) / amount)                # (frozen economy + the analytic MP price: ``_Base.block``; nothing to loosen, replay or re-plan)
             if det.get("mp_free") is not None:                # (a stubbed block reports no detail: the free reading is then not made)
                 per_free.append((base.weighted_ratio(det["mp_free"][1], det["mp_free"][2]) - 1) / amount)
+                free_triples.append((amount, probe - _num(base.inputs.get(key)), det["mp_free"]))
             continue
         loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
         if loose is not None:
@@ -734,10 +736,31 @@ def _level_average(base, key, cur, new, spec, probes=None, free=None):
             r = max(r, base.weighted_ratio(b, n))
         per_level.append((r - 1) / amount)
     # owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss
-    mean = max(1.0, 1 + sum(per_level) / len(per_level))
+    gain = sum(per_level) / len(per_level)
+    if free_triples and ENVELOPE:
+        gain = min(gain, _level_envelope(base, key, free_triples))
+    mean = max(1.0, 1 + gain)
     if free is not None and per_free:
         free["ratio"] = max(1.0, 1 + sum(per_free) / len(per_free))
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
+
+
+def _level_envelope(base, key, probes):
+    """The monotone envelope of a skill-level row over the pool (owner, 2026-12-25: 'once a level costs more than it brings it reads 0 and stays 0 at smaller pools' - the value of a level may never RISE as the
+    pool FALLS): ``min`` over the pools above the typed one, up to the character's funded edge (``Economy.pool_grid``), of the row's per-level gain READ AT THAT POOL - the probes' own damage (frozen-economy
+    blocks: ``probes`` = ``[(probe size, levels added, (total, boss, normal))]``) times the level's MP price at the larger pool (``Economy.factors``: the character's own plan and events with that much more pool, no model
+    build; the price of a level is the change over the same pool without it).  ``inf`` for a pool at or above the edge (empty grid): the row is the number it was.  A few ms: ~20 pools x the probes x two
+    ``factors`` calls."""
+    econ = mp_pressure.economy(base)
+    best = float("inf")
+    for d in econ.pool_grid():
+        at_pool = econ.factors(pool=d)
+        gains = []
+        for amount, added, free in probes:
+            f = econ.factors(pool=d, levels=((key, added),))
+            gains.append((base.weighted_ratio(free[1] * f["boss"] / at_pool["boss"], free[2] * f["normal"] / at_pool["normal"]) - 1) / amount)
+        best = min(best, sum(gains) / len(gains))
+    return best
 
 
 def _replay_hold(base):
@@ -785,7 +808,14 @@ def _smoothed_average(base, key, cur, step, probes):
     if smoother is None:
         return _replanned_average(base, key, _num(base.typed_inputs.get(key)), step, probes)
     per_unit = [(smoother.growth(cur, cur + amount * step) - 1) / amount for amount in probes]
-    mean = 1 + sum(per_unit) / len(per_unit)
+    gain = sum(per_unit) / len(per_unit)
+    econ = mp_pressure.economy(base)
+    if ENVELOPE and econ is not None and getattr(smoother, "basic_rate", None):
+        # the same monotone envelope as the skill-level rows (owner, 2026-12-25): a point of speed that is worth nothing at a pool reads nothing at every smaller pool - the analytic stack read at the larger
+        # pools up to the funded edge (the cube / Equipment compare Attack Speed LINES are not touched: ``LineRunner`` reads the smoother at the typed pool)
+        for d in econ.pool_grid():
+            gain = min(gain, sum((smoother.growth(cur, cur + amount * step, d) - 1) / amount for amount in probes) / len(probes))
+    mean = 1 + gain
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 

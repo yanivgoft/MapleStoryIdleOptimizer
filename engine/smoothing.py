@@ -138,8 +138,11 @@ class StatSmoother:
 
     # ---- the curves ----------------------------------------------------------------------------------------------------------------
     # ---- ANALYTIC: the stack of the Attack-Speed-dependent rows of the typed plan --------------------------------------------------
-    def _analytic_k(self):
-        hit = self._fit_cache.get("k")
+    def _analytic_k(self, pool=0.0):
+        """The exponents ``(k_boss, k_normal)`` of the analytic stack.  ``pool`` (MP added to Total MP, 0 = the typed character): the MP term of the stack read at a larger pool - what the Stat values Attack Speed
+        row's monotone envelope over the pool needs (``sensitivity._smoothed_average``); everything else of the stack (the closed-form rows, the time budget) does not depend on the pool."""
+        pool = round(float(pool), 6)
+        hit = self._fit_cache.get(("k", pool)) if pool else self._fit_cache.get("k")
         if hit is None:
             ops, x0, dx = self._plans, self.typed, self.spec.probe
 
@@ -156,7 +159,8 @@ class StatSmoother:
             eps_basic = (rho - 1.0) * (fight / basic) / dx if fight > 0 and basic > 0 else None            # the basic count grows by (rho - 1) T_fight / T_basic: the skills take 1 / rho of their time, basics fill the rest
             # the pool a faster caster drains (engine/common/mp_pressure.py; None without the mages' rule / a Total MP): the cooldown skills are cast as often as before, only the basic attacks (the cheap filler)
             # are cast more often - by the growth of their count above
-            mp = self._memo(("analytic", "mp"), lambda: ops.mp_pressure(1.0 + (eps_basic if eps_basic is not None else rho - 1.0) * dx, dx)) if hasattr(ops, "mp_pressure") else None
+            self.basic_rate = 1.0 + (eps_basic if eps_basic is not None else rho - 1.0) * dx                 # the growth of the basic attack count at the probe (the MP term reads it)
+            mp = self._memo(("analytic", "mp", pool), lambda: ops.mp_pressure(self.basic_rate, dx, pool)) if hasattr(ops, "mp_pressure") else None
             ks, branches = {}, {}
             for br in ("boss", "normal"):
                 total, rows = tl["branches"][br]
@@ -177,8 +181,12 @@ class StatSmoother:
                     carriers.append((key, share, eps, share * eps))
                 ks[br] = max(0.0, slope * (100.0 + x0))                                                        # S(x) / S(typed) = ((100 + x) / (100 + typed)) ^ k  ->  slope per effective point = k / (100 + typed)
                 branches[br] = dict(slope=slope, k=ks[br], carriers=sorted(carriers, key=lambda c: -abs(c[3])), missing=sorted(missing, key=lambda m: -m[1]))
-            hit = self._fit_cache["k"] = (ks["boss"], ks["normal"])
-            self.info = dict(method=ANALYTIC, k=hit, rho=rho, mp=mp, eps_basic=eps_basic, fight_s=fight, basic_s=basic, n_basic=tl.get("n_basic"), probe=dx, branches=branches, names=tl.get("names", {}))
+            hit = (ks["boss"], ks["normal"])
+            if pool:
+                self._fit_cache[("k", pool)] = hit
+            else:
+                self._fit_cache["k"] = hit
+                self.info = dict(method=ANALYTIC, k=hit, rho=rho, mp=mp, eps_basic=eps_basic, fight_s=fight, basic_s=basic, n_basic=tl.get("n_basic"), probe=dx, branches=branches, names=tl.get("names", {}))
         return hit
 
     # ---- STEP: the growth of the optimum ----------------------------------------------------------------------------------------
@@ -306,14 +314,14 @@ class StatSmoother:
             env.append(tuple(best))
         return env
 
-    def ratios(self, x):
-        """``(boss ratio, normal ratio)`` of the smoothed response at the total ``x`` over the typed total's."""
+    def ratios(self, x, pool=0.0):
+        """``(boss ratio, normal ratio)`` of the smoothed response at the total ``x`` over the typed total's.  ``pool``: the analytic stack read at a larger Total MP (see ``_analytic_k``)."""
         x = float(x)
         if self.spec.method in (STEP, ANALYTIC):
             if abs(x - self.typed) < 1e-9:
                 return 1.0, 1.0
             f = math.log((100.0 + max(x, 0.0)) / (100.0 + max(self.typed, 0.0)))
-            kb, kn = self._step_k() if self.spec.method == STEP else self._analytic_k()
+            kb, kn = self._step_k() if self.spec.method == STEP else self._analytic_k(pool)
             return math.exp(kb * f), math.exp(kn * f)
         xs = self.xs
         if x <= xs[0]:
@@ -338,9 +346,9 @@ class StatSmoother:
     def _index(self, x):
         return min(range(len(self.xs)), key=lambda i: abs(self.xs[i] - x))
 
-    def growth(self, x0, x1):
-        """The blended relative growth of the smoothed response from the total ``x0`` to ``x1``."""
-        (b0, n0), (b1, n1) = self.ratios(x0), self.ratios(x1)
+    def growth(self, x0, x1, pool=0.0):
+        """The blended relative growth of the smoothed response from the total ``x0`` to ``x1`` (``pool``: the analytic stack read at a larger Total MP)."""
+        (b0, n0), (b1, n1) = self.ratios(x0, pool), self.ratios(x1, pool)
         return (1 - self.w) * _ratio(b1, b0) + self.w * _ratio(n1, n0)
 
     def triple(self, x):

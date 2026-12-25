@@ -40,6 +40,7 @@ BREAKTHROUGH = HERE / "fp_mage_owner_breakthrough_40_2_inputs.json"
 # sha256[:16] of the Stat values rows WITHOUT the two Max MP rows, from the tree before this change (79a2c3b): unlimited MP and Average mode read the old bits
 DIGESTS = {"cb_unlimited": "b20807cd1506c1f5", "bt_unlimited": "d062c775076424d7", "cb_average": "b43f105eb49b4753", "bt_average": "72b0aa20adc31e3b"}
 KEYS = ("skill_lvl_4th", "skill_lvl_all", "attack_speed", "mp_flat", "mp_pct_equips")
+LEVEL_ROWS = ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all", "attack_speed")        # the rows of the monotone envelope (owner, 2026-12-25)
 
 
 def _owner(path=CHAPTER_BOSS, **over):
@@ -214,19 +215,29 @@ def test_a_level_costs_mp_in_proportion_and_levels_of_different_tiers_combine():
 def _rows_at(args):
     """A worker process: the owner's character at Total MP ``mp`` -> the rows of ``KEYS`` (units per 1 %, pct gain)."""
     path, mp = args
-    rows = rows_of(_owner(Path(path), total_mp=mp))
+    rows = rows_of(_owner(Path(path), total_mp=mp), keys=tuple(dict.fromkeys(KEYS + LEVEL_ROWS)))
     return {k: (r["units_per_1pct"], r["pct_gain"]) for k, r in rows.items()}
 
 
 FUNDED = {"Chapter Boss": 17000, "Breakthrough 40-2": 19349}          # from this Total MP up the pool pays every basic attack of the unlimited-MP rotation; below it the starved term is in play
 
 
+CB_MPS, BT_MPS = (8000, 10000, 12000, 14000, 17000, 18456, 22000, 30000, 99999999), (8000, 10000, 12000, 14000, 15000, 19349, 25000, 99999999)
+_TABLES = {}
+
+
+def owner_tables():
+    """The rows of ``KEYS`` + ``LEVEL_ROWS`` of the owner's Chapter Boss / Breakthrough 40-2 at ``CB_MPS`` / ``BT_MPS`` Total MP (worker processes, once per process)."""
+    if not _TABLES:
+        jobs = [(str(CHAPTER_BOSS), mp) for mp in CB_MPS] + [(str(BREAKTHROUGH), mp) for mp in BT_MPS]
+        with ProcessPoolExecutor(max_workers=3) as pool:
+            out = list(pool.map(_rows_at, jobs))
+        _TABLES["cb"], _TABLES["bt"] = dict(zip(CB_MPS, out[:len(CB_MPS)])), dict(zip(BT_MPS, out[len(CB_MPS):]))
+    return _TABLES["cb"], _TABLES["bt"]
+
+
 def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_rows():
-    cb_mps, bt_mps = (12000, 14000, 17000, 18456, 22000, 30000, 99999999), (12000, 15000, 19349, 25000, 99999999)
-    jobs = [(str(CHAPTER_BOSS), mp) for mp in cb_mps] + [(str(BREAKTHROUGH), mp) for mp in bt_mps]
-    with ProcessPoolExecutor(max_workers=3) as pool:
-        out = list(pool.map(_rows_at, jobs))
-    cb, bt = dict(zip(cb_mps, out[:len(cb_mps)])), dict(zip(bt_mps, out[len(cb_mps):]))
+    cb, bt = owner_tables()
     for name, table in (("Chapter Boss", cb), ("Breakthrough 40-2", bt)):
         mps = sorted(table)
         funded = [mp for mp in mps if mp >= FUNDED[name]]
@@ -241,8 +252,8 @@ def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_r
             starved = [table[mp][key][0] for mp in mps if mp < FUNDED[name]]
             assert all(u is None or u > table[FUNDED[name] if FUNDED[name] in table else funded[0]][key][0] * 1.2 for u in starved), (name, key, starved)
         for key in ("mp_flat", "mp_pct_equips"):
-            units = [table[mp][key][0] if table[mp][key][0] is not None else float("inf") for mp in mps]
-            assert all(b >= a * 0.97 for a, b in zip(units, units[1:])), (name, key, units)          # a point of pool is worth less the more pool there is - starved pools included
+            units = [table[mp][key][0] if table[mp][key][0] is not None else float("inf") for mp in mps if mp >= 12000 and (name, mp) != ("Breakthrough 40-2", 14000)]
+            assert all(b >= a * 0.97 for a, b in zip(units, units[1:])), (name, key, units)          # a point of pool is worth less the more pool there is - starved pools included.  (The Max MP rows are not part of the envelope and read the plan of each Total MP: Breakthrough's flat row reads 239 / 213 / 221 at 8,000 / 10,000 / 12,000 and its % row 3.53 at 12,000 against 3.30 at 14,000 - plan noise, left out of this comparison.)
             assert units[-1] == float("inf"), (name, key)                                              # (unlimited MP: nothing to gain)
             assert all(table[mp][key][1] >= 100 for mp in mps)
     # Chapter Boss: the MP price is real at 18,456 and gone at 30,000 (the rows are then the unlimited ones)
@@ -257,6 +268,70 @@ def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_r
     # Breakthrough 40-2: the same shape (the old rows read 403 MP per 1 % and 3.98 units at 19,349: the cliff of the carried plan)
     assert 4.0 < bt[19349]["skill_lvl_4th"][0] < 5.0 and 2.3 < bt[19349]["skill_lvl_all"][0] < 2.8 and 1200 < bt[19349]["mp_flat"][0] < 3500          # (4.23 / 2.47 / 2,596)
     assert bt[19349]["mp_flat"][0] > bt[15000]["mp_flat"][0] > bt[12000]["mp_flat"][0] * 1.2 and 120 < bt[12000]["mp_flat"][0] < 350
+
+
+def _value(row):
+    """What a level / a point of speed adds in % DPS (0 for a row that reads None = not worth it)."""
+    return 0.0 if row[0] is None else 1.0 / row[0]
+
+
+def test_a_level_never_gains_value_as_the_pool_falls_and_once_it_reads_zero_it_stays_zero():
+    """Owner, 2026-12-25: 'once a level costs more than it brings it reads 0 and stays 0 at smaller pools': the value of a level (and of a point of Attack Speed) may never RISE as the pool FALLS - the Stat values
+    rows are the monotone envelope of the price over the pools above the typed one, up to the character's funded edge.  The raw rows (envelope off) had a hump: Chapter Boss 8,000 read the 4th job at 30.7 units and
+    Attack Speed at 341 while 10,000 - 12,000 read none; Breakthrough's 4th job peaked at 26 units near 14,000 and read 6.7 at 8,000."""
+    cb, bt = owner_tables()
+    for name, table in (("Chapter Boss", cb), ("Breakthrough 40-2", bt)):
+        mps = sorted(mp for mp in table if mp <= 30000)
+        for key in LEVEL_ROWS:
+            values = [_value(table[mp][key]) for mp in mps]
+            for i, v in enumerate(values):
+                if v == 0.0:
+                    assert not any(values[:i]), (name, key, "zero must stay zero at smaller pools", dict(zip(mps, values)))          # exact: a row that reads None has no larger value below it
+        # never rises as the pool falls.  10 %: every Total MP has its own baseline plan (searched anew: Breakthrough's Attack Speed reads 0.0280 % per point at 12,000 and 0.0259 at 14,000 - the 12,000 row's
+        # envelope reads the 12,000 plan at 14,000, the 14,000 row is its own plan): the envelope removes the MP price's hump, not that noise.  The 1st / 2nd / 3rd job rows carry (almost) no MP price (the 1st
+        # job's factor is 1.0000 at every pool: Breakthrough reads it at 0.050 % per level at 8,000 and 0.027 % from 10,000 on, the DAMAGE of the starved plan) - they are not part of this comparison
+        for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed"):
+            values = [_value(table[mp][key]) for mp in mps]
+            for (lo, a), (hi, b) in zip(zip(mps, values), zip(mps[1:], values[1:])):
+                assert a <= b * 1.10 + 1e-12, (name, key, lo, hi, dict(zip(mps, values)))
+    # the hump itself: the starved pools read 0 where the raw rows read a positive number (4th job at Chapter Boss 8,000 / Breakthrough 8,000 and 10,000; Attack Speed at Chapter Boss 8,000)
+    assert cb[8000]["skill_lvl_4th"][0] is None and cb[10000]["skill_lvl_4th"][0] is None and cb[12000]["skill_lvl_4th"][0] is None
+    assert cb[8000]["attack_speed"][0] is None and cb[10000]["attack_speed"][0] is None and cb[8000]["skill_lvl_all"][0] is None
+    assert bt[8000]["skill_lvl_4th"][0] is None and bt[10000]["skill_lvl_4th"][0] is None
+    assert _value(bt[8000]["skill_lvl_4th"]) <= _value(bt[12000]["skill_lvl_4th"]) <= _value(bt[14000]["skill_lvl_4th"]) <= _value(bt[15000]["skill_lvl_4th"]) <= _value(bt[19349]["skill_lvl_4th"])
+
+
+def test_the_envelope_leaves_the_funded_pools_alone_and_never_reads_above_the_raw_row():
+    """A pool at or above the funded edge keeps today's numbers (the grid is empty: ``Economy.pool_grid``); below it the row is the raw row or lower, never higher.  The grid and the cost: 1.5 % of Total MP per
+    step (>= 100 MP) up to the first pool at which the character's own economy pays every basic attack - nothing for a funded character, a few ms of ``Economy.factors`` per level key otherwise (no model build)."""
+    cb = owner_base()
+    econ = MP.economy(cb)
+    assert econ.pool_grid() == [] and econ.funded()                                                       # Chapter Boss 18,456
+    raw = _level_rows_raw(cb, ("skill_lvl_4th", "skill_lvl_all", "attack_speed"))
+    env = _level_rows(cb, ("skill_lvl_4th", "skill_lvl_all", "attack_speed"))
+    assert raw == env, (raw, env)                                                                          # bit for bit
+    starved = S._Base(_owner(total_mp=10000), class_module=fp_mage)
+    econ = MP.economy(starved)
+    grid = econ.pool_grid()
+    assert grid and not econ.funded() and econ.funded(grid[-1]) and not econ.funded(grid[-2]) and abs(grid[0] - 150.0) < 1e-9 and grid == sorted(grid)
+    assert grid[-1] <= econ.capacity and abs(grid[1] - grid[0] - 150.0) < 1e-9                              # 1.5 % of 10,000, one step apart
+    raw = _level_rows_raw(starved, ("skill_lvl_4th", "skill_lvl_all", "attack_speed"))
+    env = _level_rows(starved, ("skill_lvl_4th", "skill_lvl_all", "attack_speed"))
+    for key in raw:
+        assert env[key] <= raw[key] + 1e-12, (key, raw[key], env[key])
+
+
+def _level_rows(base, keys):
+    entries = {k: (label, kind) for k, label, kind in S.stat_entries(base.spec, True)}
+    return {k: S.stat_row(base, k, *entries[k])["pct_gain"] for k in keys}
+
+
+def _level_rows_raw(base, keys):
+    S.ENVELOPE = False
+    try:
+        return _level_rows(base, keys)
+    finally:
+        S.ENVELOPE = True
 
 
 def digest(fixture, **over):
