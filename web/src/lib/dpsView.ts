@@ -80,6 +80,14 @@ export const WEIGHTED_HEADER = "% DPS (time-weighted)";
 
 /** The note of the long-term tabs (Cubes, Equipment compare, Artifact potentials) when their boss / pack weights were limited (owner, 2026-12-24: gear is a long-term decision, so a character that
  *  is very strong on one side is not priced as if the other side did not count); null when the weights were not changed (inside the band, single-branch content, older answers). */
+export const SKILL_LEVEL_NOTE = "Skill level lines are priced as if you had unlimited MP: an MP shortage is fixed with MP, not with gear.";
+
+/** The note of the tabs that price skill-level lines (Cubes, Equipment compare; the Artifact potentials have no skill-level stat) when the answer says it priced them by their damage alone (additive
+ *  `skill_level_pricing: "unlimited_mp"`, a character with a Total MP; owner, 2026-12-25: 'we don't want the user to think he has a bad roll when he just has MP problems to fix').  The Stat values rows keep the MP price. */
+export function skillLevelNote(pricing: string | null | undefined): string | null {
+  return pricing === "unlimited_mp" ? SKILL_LEVEL_NOTE : null;
+}
+
 export function longTermNote(w: WeightsUsed | null | undefined): string | null {
   if (!w || !w.clamped) return null;
   const [lo] = w.band ?? [0.3, 0.7];

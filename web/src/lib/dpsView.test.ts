@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL } from "../test/fixtures";
 import { asKind } from "../test/dpsVariants";
-import { branchTotal, dpsView, figureLabel, longTermNote, ofBranch, rowShare, shareHeader, weightedGainPct } from "./dpsView";
+import { SKILL_LEVEL_NOTE, branchTotal, dpsView, figureLabel, longTermNote, ofBranch, rowShare, shareHeader, skillLevelNote, weightedGainPct } from "./dpsView";
 
 const base = ALL[0].result;
 
@@ -88,5 +88,16 @@ describe("the long-term weight band note (Cubes, Equipment compare, Artifact pot
     const w = { ...used(0.05, 0.2, true), band: [0.2, 0.8] as [number, number] };
     expect(longTermNote(w)).toContain("limited to 20:80");
     expect(longTermNote(used(0.9, 0.7, true))).not.toMatch(/total\s+dps/i);
+  });
+});
+
+describe("skillLevelNote (the skill-level lines of Cubes / Equipment compare are priced as if the MP were unlimited, owner 2026-12-25)", () => {
+  it("is said only when the answer says 'unlimited_mp', and never names a Total DPS", () => {
+    expect(skillLevelNote("unlimited_mp")).toBe(SKILL_LEVEL_NOTE);
+    expect(SKILL_LEVEL_NOTE).toBe("Skill level lines are priced as if you had unlimited MP: an MP shortage is fixed with MP, not with gear.");
+    expect(skillLevelNote(undefined)).toBeNull();
+    expect(skillLevelNote(null)).toBeNull();
+    expect(skillLevelNote("something else")).toBeNull();
+    expect(SKILL_LEVEL_NOTE).not.toMatch(/total\s+dps/i);
   });
 });

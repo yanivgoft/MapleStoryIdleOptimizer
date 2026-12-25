@@ -67,6 +67,8 @@ export interface EquipResult {
   class_id: string;
   /** the boss / pack weights the comparison blended with (the long-term band, lib/dpsView.ts `longTermNote`); absent in older answers / mock fixtures */
   weights_used?: WeightsUsed;
+  /** `"unlimited_mp"`: the skill-level lines are priced by their damage alone (lib/dpsView.ts `skillLevelNote`); absent in older answers / without a Total MP */
+  skill_level_pricing?: string;
   baseline_total: number;
   crit_rate_total: number;
   crit_priced_as_crit_damage: boolean;

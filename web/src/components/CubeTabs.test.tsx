@@ -219,6 +219,23 @@ describe("the long-term weight band is said on the three long-term tabs (only wh
   });
 });
 
+describe("the skill-level pricing note (priced as if the MP were unlimited) is said on Cubes and Equipment compare", () => {
+  const note = (html: string) => html.match(/data-testid="skill-level-pricing">([^<]*)</)?.[1];
+  const NOTE = "Skill level lines are priced as if you had unlimited MP: an MP shortage is fixed with MP, not with gear.";
+  it("Cubes: under the recommendations, only when the answer says so", () => {
+    expect(note(cubesView({ run: { ...doneRun, skillLevels: "unlimited_mp" } }))).toBe(NOTE);
+    expect(note(cubesView({ run: doneRun }))).toBeUndefined();
+    expect(note(cubesView({ run: { ...doneRun, skillLevels: null } }))).toBeUndefined();
+  });
+  it("Equipment compare: in the result", () => {
+    const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
+    const view = (skill_level_pricing?: string) =>
+      strip(renderToString(<EquipmentView meta={meta} metaStatus={IDLE_STATUS} state={eqState} onState={noop} result={{ ...fx.equipment.result, skill_level_pricing }} status={IDLE_STATUS} />));
+    expect(note(view("unlimited_mp"))).toBe(NOTE);
+    expect(note(view())).toBeUndefined();
+  });
+});
+
 describe("Equipment compare tab", () => {
   const eqState = { current: { attack: 1500, lines: [{ stat: "Damage %", value: 14 }, ...blankEquip().current.lines.slice(1)] }, new: blankEquip().new };
   const view = (over: Partial<Parameters<typeof EquipmentView>[0]> = {}) =>

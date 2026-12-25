@@ -49,7 +49,7 @@ import {
   type GearRowState,
 } from "../lib/cubes";
 import { CubesRunner, IDLE_RUN, type RunState } from "../lib/cubesRunner";
-import { WEIGHTED_NOTE, longTermNote } from "../lib/dpsView";
+import { WEIGHTED_NOTE, longTermNote, skillLevelNote } from "../lib/dpsView";
 import { ProgressBar } from "./ProgressBar";
 import { groupedStatChoices } from "../lib/statGroups";
 import type { RequestStatus } from "../lib/liveRequest";
@@ -531,6 +531,11 @@ export function CubesView(p: ViewProps) {
               {longTermNote(run.weights) && (
                 <p className="note" data-testid="long-term-weights">
                   {longTermNote(run.weights)}
+                </p>
+              )}
+              {skillLevelNote(run.skillLevels) && (
+                <p className="note" data-testid="skill-level-pricing">
+                  {skillLevelNote(run.skillLevels)}
                 </p>
               )}
               {p.onCsv && (

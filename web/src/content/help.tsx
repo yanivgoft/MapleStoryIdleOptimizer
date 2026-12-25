@@ -220,6 +220,11 @@ export const CONVENTIONS: HelpSection = {
           Companions and the Cast Planner keep the derived weights (what to improve now).  Content with one side only (World Boss, the dungeons, Chapter Hunt, PvP) is never changed.
         </li>
         <li>
+          <strong>Skill level lines are priced as if you had unlimited MP</strong> on the Cubes and Equipment compare tabs (they say so under their result when you entered a Total MP): a level that costs more MP than
+          your pool can pay would otherwise make a good roll look bad.  An MP shortage is fixed with MP, not with gear.  The Stat values keep the MP-aware value of a level (what one more level is worth to you today);
+          Max MP % lines and Attack Speed lines are priced with the MP they cost in both places.
+        </li>
+        <li>
           Chapter Hunt uses sustained damage (averaged over a long steady state). When a timed fight has a stun or KO window (a stunning companion, KO phases, Status Effect
           Damage) and a single target, the calculator switches to a <strong>second-by-second schedule</strong>: it casts your buffs and cooldown skills at the moments that pay most, and damage inside a stun or KO second is
           multiplied.
