@@ -8,7 +8,7 @@ Max MP rows of the owner's character jumped by a factor of 2 - 4 with small chan
 moves across a window edge).  What is pinned here:
 
 * the accounting: with hard thresholds (``mp_pressure.NOISE`` off) the line sliding along the plan's own pool trace reproduces the row ratios of the FULL model with the plan carried to a bigger pool
-  (the casts are the same there: only the Element Amplification state of the events moves); the BURST skills (direct hits of a non-basic cooldown skill's cast: owner, 2026-12-25, 'assume they are placed in the
+  (the casts are the same there: only the Element Amplification state of the events moves); the BURST skills (direct hits of a non-basic cooldown skill's cast and its ``FIELD_ROWS`` row, Mist Eruption: owner, 2026-12-25, 'assume they are placed in the
   right window') are never priced, the basic attack, the procs and the DoT ticks are - classified from the model's own data;
 * the curves: the pool factor is exactly 1 for no change, monotone, smooth (no staircase step above 0.12 points) and flat once the pool is far above the line; a level costs MP in proportion;
 * the owner rows at several Total MP: monotone in Total MP, converging to the unlimited-MP rows, every row >= its no-change value, the cube / Equipment compare lines read the same curves as the Stat values
@@ -91,24 +91,31 @@ def test_hard_accounting_reproduces_the_carried_plan_row_ratios():
 
 
 def test_the_burst_rows_are_classified_from_the_models_data_and_never_pay():
-    """The classification (``mp_pressure.burst_rows``): the direct hits of a non-basic cooldown skill's cast are burst; the basic attack, the procs (rows of no cast) and the periodic rows (DoT / summon ticks,
-    ``model.periodic_counts``) are priced - a burst skill's own DoT row too.  Read from the cast table's ``basic`` flag and cooldown, ``timeline.SOURCES`` and ``periodic_counts``, not from names."""
+    """The classification (``mp_pressure.burst_rows``): the direct hits of a non-basic cooldown skill's cast and the field / delayed row the class links to such a cast (``FIELD_ROWS``: Mist Eruption, the second
+    burst of Poison Mist; owner, 2026-12-25) are burst; the basic attack, the procs (rows of no cast) and the periodic rows (DoT / summon ticks, ``model.periodic_counts``) are priced - a burst skill's own DoT row
+    too.  Read from the cast table's ``basic`` flag and cooldown, ``timeline.SOURCES``, ``periodic_counts`` and ``FIELD_ROWS``, not from names."""
     from types import SimpleNamespace
     base = owner_base()
     model = base.model
     burst = MP.burst_rows(model)
-    assert burst == {"POISON_BREATH", "POISON_MIST_BURST", "METEOR_SHOWER_BURST", "FLAME_HAZE_BURST"}, sorted(burst)
+    assert burst == {"POISON_BREATH", "POISON_MIST_BURST", "METEOR_SHOWER_BURST", "FLAME_HAZE_BURST", "MIST_ERUPTION"}, sorted(burst)
     econ = MP.economy(base)
     priced = set(econ.rows["boss"])
     assert not (priced & burst) and econ.exclude == burst
-    assert {"BASIC_ATTACK", "IGNITE", "ELEMENTAL_DRAIN", "METEOR_PROC", "MIST_ERUPTION"} <= priced                          # the basic attack, the procs and a field's explosion
+    assert {"BASIC_ATTACK", "IGNITE", "ELEMENTAL_DRAIN", "METEOR_PROC"} <= priced                                              # the basic attack and the procs
     assert set(model.periodic_counts) <= priced and {"POISON_MIST_DOT", "FLAME_HAZE_DOT", "FLAME_HAZE_FOG", "IFRIT", "CREEPING_TOXIN"} <= priced      # the DoT / summon ticks, a burst skill's own DoT included
-    # data driven: a stub model whose periodic rows differ classifies differently with the same cast table; a row of a basic action or of no action is never burst
+    # data driven: a stub model whose periodic / field rows differ classifies differently with the same cast table; a row of a basic action or of no action is never burst
     actions = model.content.timeline.actions
-    stub = lambda periodic: SimpleNamespace(content=SimpleNamespace(timeline=SimpleNamespace(actions=actions)), periodic_counts={k: 1 for k in periodic})
-    assert MP.burst_rows(stub(())) == burst | set(model.periodic_counts)                                                       # (no periodic rows: every row of a cooldown skill is a direct hit)
+    stub = lambda periodic, field=None: SimpleNamespace(content=SimpleNamespace(timeline=SimpleNamespace(actions=actions)), periodic_counts={k: 1 for k in periodic}, FIELD_ROWS=model.FIELD_ROWS if field is None else field)
+    direct = burst - {"MIST_ERUPTION"}
+    assert MP.burst_rows(stub(())) == direct | set(model.periodic_counts) | {"MIST_ERUPTION"}                               # (no periodic rows: every row of a cooldown skill is a direct hit)
     assert MP.burst_rows(stub(("POISON_BREATH",))) == (burst | set(model.periodic_counts)) - {"POISON_BREATH"}                  # (a row the model computes as periodic ticks is never a direct hit)
     assert MP.burst_rows(stub(tuple(model.periodic_counts))) == burst
+    # the field row: burst only while the class links it to a cooldown attack; another class's delayed field burst follows the same rule by listing its row
+    assert MP.burst_rows(stub(tuple(model.periodic_counts), field={})) == direct
+    buff = next(a["id"] for a in actions if not a.get("attack") and a["cd"])                                                    # (a cooldown BUFF is no attack: its field row is not a burst)
+    assert MP.burst_rows(stub(tuple(model.periodic_counts), field={"MIST_ERUPTION": (buff,)})) == direct
+    assert MP.burst_rows(stub(tuple(model.periodic_counts), field={"SOME_OTHER_FIELD_ROW": (53020,)})) == direct | {"SOME_OTHER_FIELD_ROW"}
     assert "BASIC_ATTACK" not in MP.burst_rows(stub(())) and "IGNITE" not in MP.burst_rows(stub(()))
 
 

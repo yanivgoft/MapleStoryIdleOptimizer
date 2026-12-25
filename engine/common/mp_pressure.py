@@ -19,8 +19,9 @@ of its damage below the line, so a row's DPS moves by ``S(line') / S(line)`` wit
 
 WHAT PAYS (owner, 2026-12-25: 'assume the burst skills are placed in the right window by the plan, WITHOUT verifying it, so they never pay; price the basic attack, the procs and the DoT ticks'): the Basic Attack
 row's hits, the PROCS a below-line attack triggers (Ignite, Elemental Drain, Meteor proc ... : rows of no cast) and the DoT / summon TICKS (rows the model computes as periodic ticks, ``model.periodic_counts``) are
-priced; the DIRECT HITS of a non-basic cooldown skill's cast (``burst_rows``) are not - a burst skill's own DoT row stays priced.  The classification reads the model's data (the cast table's ``basic`` flag and
-cooldown, ``timeline.SOURCES``, ``periodic_counts``), never a skill name.  This is the model's own accounting (``event_damage.amp_factor``) at the
+priced; the BURSTS of a cooldown skill's cast (``burst_rows``) are not: its direct hits and the field / delayed row the class links to it (``FIELD_ROWS``: Mist Eruption, the second burst of Poison Mist; the owner:
+'Mist Eruption shouldn't be priced either') - a burst skill's own DoT row stays priced.  The classification reads the model's data (the cast table's ``basic`` flag and cooldown, ``timeline.SOURCES``,
+``periodic_counts``, ``FIELD_ROWS``), never a skill name.  This is the model's own accounting (``event_damage.amp_factor``) at the
 plan's own cast times: at a bigger pool it reproduces the carried-plan row ratios of the full model to 4 digits (owner profile, Chapter Boss at 20,000 Total MP: basic attack +1.29 % against +1.29 %, Meteor
 proc +1.29 %, Flame Haze fog +1.51 %), but it has none of the carried plan's noise (no pinned cast idles, no cast crosses a window edge): the plan keeps its cast times, only the line moves.
 
@@ -35,7 +36,7 @@ the skill levels and of Max MP (flat / %), the cube lines and Equipment compare 
 ``engine/smoothing.py``) adds ``Economy.speed_eps``.  The economy exists only for a timed fight of a mage with a Total MP and without Icy Soul Rock / a Bishop pulse (``economy``); every other character keeps
 the carried-plan pricing, Average mode and unlimited MP are untouched bit for bit.
 
-NOT PRICED (named): the BURST skills' direct hits (assumed to sit in a window above the line, unverified: a burst cast that lands below it at a small pool is not charged, ``burst_rows``; KNOWN_GAPS has Chapter Boss 12,000 / 14,000), MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a pool cannot FUND (the price is the whole MP cost while the pool pays
+NOT PRICED (named): the BURSTS of the cooldown skills - direct hits and the ``FIELD_ROWS`` row (assumed to sit in a window above the line, unverified: a burst cast that lands below it at a small pool is not charged, ``burst_rows``; KNOWN_GAPS has Chapter Boss 12,000 / 14,000 / 19,800), MP Eater's +7 % Attack Speed below the line (the plan's cast grid is fixed: ~0.1 % at the owner's pool), the casts a pool cannot FUND (the price is the whole MP cost while the pool pays
 every attack cast of the unlimited-MP rotation - the owner's Chapter Boss down to 14,000 Total MP, Breakthrough 40-2 down to ~15,000; below that MP also binds through lost casts, elasticity 0.35 - 0.66 of DPS to
 the pool against ~0.1 here: a lower bound for the value of MP, an upper bound for a level), the companion's damage, and the plan's own adaptation - a plan can shift an expensive skill to just after a potion, which keeps the pool of the cycle's end higher (the owner's fresh-plan searches read a level's cost between 4 % and 55 % of
 its damage; this price, at his pool, reads 33 %: an upper bound for the plan that keeps its cast times).
@@ -72,13 +73,22 @@ def economy(base):
 
 
 def burst_rows(model):
-    """The damage rows whose events are the DIRECT HITS of a non-basic cooldown skill's cast - the BURST skills.  Owner decision, 2026-12-25: 'assume the burst skills are placed in the right window by the plan,
-    without verifying it, so they never pay: price the basic attack, the procs and the DoT ticks'.  Classified from the model's own data, never by name: a row of a timeline action that is an attack, is not the
-    basic attack and has a cooldown (``timeline.SOURCES`` maps the cast table's skill id to its damage rows) is a burst row UNLESS the model computes it as periodic ticks (``model.periodic_counts``: the DoT /
-    summon rows - a tick belongs to the DoT, not to the cast's direct hit, so a burst skill's own DoT row stays priced).  Rows of no action (procs, a field's explosion) and the basic attack are never burst."""
+    """The damage rows that are BURSTS of a cooldown skill's cast.  Owner decision, 2026-12-25: 'assume the burst skills are placed in the right window by the plan, without verifying it, so they never pay: price the
+    basic attack, the procs and the DoT ticks' (and 'Mist Eruption shouldn't be priced either': it is the second burst of the Poison Mist skill).  Classified from the model's own data, never by name:
+
+    * the DIRECT HITS of a cast: a row of a timeline action that is an attack, is not the basic attack and has a cooldown (``timeline.SOURCES`` maps the cast table's skill id to its damage rows), UNLESS the model
+      computes the row as periodic ticks (``model.periodic_counts``: the DoT / summon rows - a tick belongs to the DoT, not to the cast's direct hit, so a burst skill's own DoT row stays priced);
+    * the FIELD / delayed rows of such a cast: the class's ``FIELD_ROWS`` (``{row: skill ids}``, the data the placement uses to link the row to its casts, ``anchors.field_skills`` / ``cooldown_chains``: a field's
+      explosion that fires seconds after the cast, FP Mage's Mist Eruption <- Poison Mist / Flame Haze) when one of the listed skills is such a cooldown attack.  Another class's delayed field burst follows
+      the same rule by listing its row in its ``FIELD_ROWS``.
+
+    The basic attack, the procs (rows of no cast) and the periodic rows are never burst."""
     t = model.content.timeline
     periodic = set(getattr(model, "periodic_counts", {}))
-    return frozenset(key for a in t.actions if a.get("attack") and not a["basic"] and a["cd"] for key in TL.SOURCES.get(a["id"], "").split() if key not in periodic)
+    cooldown_attacks = {a["id"] for a in t.actions if a.get("attack") and not a["basic"] and a["cd"]}
+    direct = {key for sid in cooldown_attacks for key in TL.SOURCES.get(sid, "").split() if key not in periodic}
+    field = {row for row, ids in (getattr(model, "FIELD_ROWS", None) or {}).items() if cooldown_attacks & set(ids)}
+    return frozenset(direct | field)
 
 
 def _phi(z):
