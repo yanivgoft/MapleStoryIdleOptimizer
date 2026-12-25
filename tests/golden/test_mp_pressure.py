@@ -28,6 +28,7 @@ import factor_mode  # noqa: E402
 FACTOR_MODE = factor_mode.pin("extended")
 import hashlib  # noqa: E402
 
+from engine import cubes  # noqa: E402
 from engine import sensitivity as S  # noqa: E402
 from engine import line_pricing as LP  # noqa: E402
 from engine.classes import fp_mage, hero  # noqa: E402
@@ -69,7 +70,7 @@ def test_hard_accounting_reproduces_the_carried_plan_row_ratios():
     old = MP.NOISE
     MP.NOISE = False
     try:
-        hard = MP.Economy(t, base.inputs, model.result(), model.impact_samples, model.event_info, exclude=MP.burst_rows(model))
+        hard = MP.Economy.of(model, base.inputs)
     finally:
         MP.NOISE = old
     assert hard.sigma == 0
@@ -125,13 +126,57 @@ def test_a_burst_cast_below_the_line_at_a_small_pool_is_not_charged():
     base = S._Base(_owner(BREAKTHROUGH, total_mp=15000), class_module=fp_mage)
     model, t = base.model, base.model.content.timeline
     econ = MP.economy(base)
-    everything = MP.Economy(t, base.inputs, model.result(), model.impact_samples, model.event_info, exclude=())
+    everything = MP.Economy.of(model, base.inputs, exclude=())
     below = [(key, p) for key in MP.burst_rows(model) for p, _sd, _w in everything.rows["boss"].get(key, (0, 0, ()))[2] if p < econ.line]
     assert below, "no burst event of this plan lands below the line at 15,000 Total MP"
     assert not any(key in econ.rows["boss"] for key, _p in below)
     levels = (("skill_lvl_4th", 10),)
     assert 1 > econ.factors(levels=levels)["boss"] > everything.factors(levels=levels)["boss"]
     assert 1 < econ.factors(pool=1000)["boss"] < everything.factors(pool=1000)["boss"]
+
+
+def test_a_funded_pool_is_priced_exactly_as_before_and_the_starved_term_is_continuous_at_its_edge():
+    """Owner, 2026-12-25: 'only remove BASIC ATTACKS when we are out of MP; skills are cast exactly as the plan has them'.  While every window pays the basic attacks it wants the starved term is 1.0 exactly (the
+    numbers above the funded point are the ones before it); below it the shortfall is paid by basic attacks alone, smoothly (MP Eater's dice) - the owner's Chapter Boss plan shifted down to a starved pool."""
+    econ = MP.economy(owner_base())
+    for pool, levels, rate in ((1000, (), 1.0), (-1000, (), 1.0), (0, (("skill_lvl_4th", 20),), 1.0), (500, (), 1.05)):
+        st = econ._starve("boss", pool, levels, rate)
+        assert all(abs(v - 1.0) < 2e-5 for v in st.values()), (pool, levels, rate, st)                    # (the dice's tail 5 sd away: 1e-5 of a basic attack; exactly 1.0 for a smaller change)
+    assert econ._starve("boss", 1000, (), 1.0) is MP._ONES
+    pools = list(range(0, -9001, -150))
+    boss = [econ.factors(pool=p)["boss"] for p in pools]
+    assert all(b <= a + 1e-12 for a, b in zip(boss, boss[1:])), "a smaller pool is never worth more"
+    steps = [a - b for a, b in zip(boss, boss[1:])]
+    assert max(steps) < 0.012, max(steps)                                                              # no kink at the funded edge: at most 1.2 points per 150 MP, the whole way into starvation
+    starved = [econ._starve("boss", p, (), 1.0)["basic"] for p in pools]
+    assert starved[0] == 1.0 and starved[-1] < 0.8 and all(b <= a + 1e-12 for a, b in zip(starved, starved[1:]))
+    assert econ._starve("boss", -9000, (), 1.0)["other"] == 1.0 and econ._starve("boss", -9000, (), 1.0)["proc"] > econ._starve("boss", -9000, (), 1.0)["basic"]     # skills / DoT untouched; the procs follow the basic attacks by their share of the attack casts
+
+
+def test_a_starved_pool_drops_basic_attacks_only_and_the_pool_is_worth_it():
+    """Breakthrough 40-2 at 12,000 Total MP (74 % of the attack casts funded): the cycle model predicts the basic attacks the plan really casts per potion cycle; +1,000 MP buys basics (not skills), the plain
+    rotation of the full model (which also delays skills) reads the pool more valuable than this price, never less than 0.6 of it."""
+    base = S._Base(_owner(BREAKTHROUGH, total_mp=12000), class_module=fp_mage)
+    econ, t = MP.economy(base), base.model.content.timeline
+    by_id = {a["id"]: a for a in t.actions}
+    assert len(econ.windows) >= 4 and sum(w["nref"] for w in econ.windows) > 1.2 * sum(econ.base_counts)          # the unlimited rotation wants a third more basic attacks than the pool pays
+    for window, predicted in zip(econ.windows, econ.base_counts):
+        actual = sum(1 for c in t.casts if window["lo"] <= c.start < window["hi"] and by_id[c.skill]["basic"] and c.events)
+        assert abs(predicted - actual) < 1.6, (window["lo"], predicted, actual)
+    pools = list(range(-4000, 6001, 250))
+    boss = [econ.factors(pool=p)["boss"] for p in pools]
+    assert all(b >= a - 1e-12 for a, b in zip(boss, boss[1:])), "more pool is never worth less"
+    assert 1.02 < econ.factors(pool=1000)["boss"] < 1.06 and econ.factors(pool=-1000)["boss"] < 0.98
+    for levels in (5, 10, 20):
+        assert 0.80 < econ.factors(levels=(("skill_lvl_4th", levels),))["boss"] < 0.995 and econ.factors(levels=(("skill_lvl_4th", levels),))["boss"] > 0
+    assert econ.factors(levels=(("skill_lvl_4th", 5),))["boss"] > econ.factors(levels=(("skill_lvl_4th", 10),))["boss"] > econ.factors(levels=(("skill_lvl_4th", 20),))["boss"]
+    # the plain rotation of the full model at +10 % pool (skills may be delayed there too: the owner's simplification ignores that)
+    truth = fp_mage.model(dict(base.inputs, total_mp=13200, timeline_hold=())).result()["boss_dps"] / fp_mage.model(dict(base.inputs, total_mp=12000, timeline_hold=())).result()["boss_dps"]
+    mine = econ.factors(pool=1200)["boss"]
+    assert truth > 1.03 and 0.6 * (truth - 1) < mine - 1 < 1.2 * (truth - 1), (mine, truth)
+    # a faster caster pays no more basic attacks in a starved cycle: the growth the closed-form stack gives them is taken back (in a funded one nothing is)
+    eps = econ.speed_eps({s["key"] for s in base.model.result()["skills"]}, 8.0, 1.05)
+    assert eps["boss"]["BASIC_ATTACK"] < -0.002                                                        # (the owner's Chapter Boss reads about -0.0006 per point at its funded pool)
 
 
 def test_the_pool_curve_is_exact_at_zero_monotone_smooth_and_flat_far_above_the_line():
@@ -173,21 +218,31 @@ def _rows_at(args):
     return {k: (r["units_per_1pct"], r["pct_gain"]) for k, r in rows.items()}
 
 
+FUNDED = {"Chapter Boss": 17000, "Breakthrough 40-2": 19349}          # from this Total MP up the pool pays every basic attack of the unlimited-MP rotation; below it the starved term is in play
+
+
 def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_rows():
-    jobs = [(str(CHAPTER_BOSS), mp) for mp in (17000, 18456, 22000, 30000, 99999999)] + [(str(BREAKTHROUGH), mp) for mp in (15000, 19349, 25000, 99999999)]
+    cb_mps, bt_mps = (12000, 14000, 17000, 18456, 22000, 30000, 99999999), (12000, 15000, 19349, 25000, 99999999)
+    jobs = [(str(CHAPTER_BOSS), mp) for mp in cb_mps] + [(str(BREAKTHROUGH), mp) for mp in bt_mps]
     with ProcessPoolExecutor(max_workers=3) as pool:
         out = list(pool.map(_rows_at, jobs))
-    cb, bt = dict(zip((17000, 18456, 22000, 30000, 99999999), out[:5])), dict(zip((15000, 19349, 25000, 99999999), out[5:]))
+    cb, bt = dict(zip(cb_mps, out[:len(cb_mps)])), dict(zip(bt_mps, out[len(cb_mps):]))
     for name, table in (("Chapter Boss", cb), ("Breakthrough 40-2", bt)):
         mps = sorted(table)
+        funded = [mp for mp in mps if mp >= FUNDED[name]]
         for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed"):
-            units = [table[mp][key][0] for mp in mps]
+            units = [table[mp][key][0] for mp in funded]
             assert all(u > 0 for u in units), (name, key, units)
             assert all(b <= a * 1.05 for a, b in zip(units, units[1:])), (name, key, units)          # more Total MP never makes a level / a point of speed worth less (5 %: the baseline plan is searched anew at every Total MP, a different plan has a different event layout near the line - a 15-pool sweep of the owner's Chapter Boss shows bumps of up to 5 % between neighbours that the MP model does not make)
-            assert all(table[mp][key][1] >= 100 for mp in mps), (name, key)                           # every row >= its no-change value
+            for mp in mps:                                                                              # every row >= its no-change value, the starved pools too (a level that costs more than it brings reads 0 = None)
+                assert table[mp][key][1] >= 100, (name, key, mp)
+        # a starved pool: a level / a point of speed is worth LESS than a funded pool's (the basic attacks it costs), never negative; the pool is worth MORE the less of it there is
+        for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed"):
+            starved = [table[mp][key][0] for mp in mps if mp < FUNDED[name]]
+            assert all(u is None or u > table[FUNDED[name] if FUNDED[name] in table else funded[0]][key][0] * 1.2 for u in starved), (name, key, starved)
         for key in ("mp_flat", "mp_pct_equips"):
             units = [table[mp][key][0] if table[mp][key][0] is not None else float("inf") for mp in mps]
-            assert all(b >= a * 0.97 for a, b in zip(units, units[1:])), (name, key, units)          # a point of pool is worth less the more pool there is
+            assert all(b >= a * 0.97 for a, b in zip(units, units[1:])), (name, key, units)          # a point of pool is worth less the more pool there is - starved pools included
             assert units[-1] == float("inf"), (name, key)                                              # (unlimited MP: nothing to gain)
             assert all(table[mp][key][1] >= 100 for mp in mps)
     # Chapter Boss: the MP price is real at 18,456 and gone at 30,000 (the rows are then the unlimited ones)
@@ -196,15 +251,21 @@ def test_the_owner_rows_are_monotone_in_total_mp_and_converge_to_the_unlimited_r
         assert cb[18456][key][0] > cb[99999999][key][0] * 1.1, key
     assert 5.0 < cb[18456]["skill_lvl_4th"][0] < 6.8 and 2.6 < cb[18456]["skill_lvl_all"][0] < 3.3 and 6.8 < cb[18456]["attack_speed"][0] < 8.5
     assert 1000 < cb[18456]["mp_flat"][0] < 2500 and 10 < cb[18456]["mp_pct_equips"][0] < 25
+    # the starved Chapter Boss (12,000: 89 % of the casts funded): the carried-plan rows read flat 197 / 410 at 12,000 / 14,000 (they also delay the skills; the owner's simplification drops basic attacks only):
+    # the pool is worth 5x what the funded price says, and the rows come close to the carried plan's
+    assert 120 < cb[12000]["mp_flat"][0] < 320 and 350 < cb[14000]["mp_flat"][0] < 800 and cb[12000]["mp_flat"][0] * 3 < cb[17000]["mp_flat"][0]
     # Breakthrough 40-2: the same shape (the old rows read 403 MP per 1 % and 3.98 units at 19,349: the cliff of the carried plan)
     assert 4.0 < bt[19349]["skill_lvl_4th"][0] < 5.0 and 2.3 < bt[19349]["skill_lvl_all"][0] < 2.8 and 1200 < bt[19349]["mp_flat"][0] < 3500          # (4.23 / 2.47 / 2,596)
-    assert bt[19349]["mp_flat"][0] > bt[15000]["mp_flat"][0]            # (15,000 funds 97 % of the attack casts; 12,000 funds 74 %: MP also binds through lost casts there, outside what the price covers - KNOWN_GAPS)
+    assert bt[19349]["mp_flat"][0] > bt[15000]["mp_flat"][0] > bt[12000]["mp_flat"][0] * 1.2 and 120 < bt[12000]["mp_flat"][0] < 350
 
 
 def digest(fixture, **over):
     res = json.loads(json.dumps(S.run(fp_mage, dict(json.loads(fixture.read_text()), **over), which="stats"), default=str))
     mp_rows = [r for r in res["stats"]["rows"] if r["key"] in ("mp_flat", "mp_pct_equips")]
     res["stats"]["rows"] = [r for r in res["stats"]["rows"] if r["key"] not in ("mp_flat", "mp_pct_equips")]
+    for r in res["stats"]["rows"]:
+        free = r.pop("dps_gain_mp_free", None)                                  # (the additive field of the skill-level rows - the damage-only gain; at unlimited MP it IS the row's gain)
+        assert free is None or abs(free - r["dps_gain"]) <= 1e-9 * abs(r["dps_gain"]), r["key"]
     return hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()[:16], mp_rows
 
 
@@ -221,17 +282,23 @@ def test_unlimited_mp_and_average_mode_are_bit_identical_to_the_carried_plan_pri
     assert got == DIGESTS, got
 
 
-def test_cube_and_equipment_lines_read_the_same_curves_as_the_stat_values_rows():
+def test_cube_and_equipment_lines_price_skill_levels_by_their_damage_alone():
+    """Owner, 2026-12-25: 'let cubes price all skill levels as if we had infinite MP.  We don't want the user to think he has a bad roll when he just has MP problems to fix.  You can still show the correct value in
+    Stat values.'  The Stat values row keeps the MP price; the cube line and the Equipment compare line read the damage with the MP economy held (the unlimited-MP value of a level, the row's
+    ``dps_gain_mp_free``); Max MP % lines keep their MP price (the pool factor itself)."""
     base = owner_base()
-    rows = rows_of(_owner(), keys=("skill_lvl_all", "mp_pct_equips", "mp_flat"))
+    rows = rows_of(_owner(), keys=("skill_lvl_all", "skill_lvl_4th", "mp_pct_equips", "mp_flat"))
     runner = base.line_runner()
     reference = runner.run({})
     cur = base.inputs["skill_lvl_all"]
-    # All Skill Level: the Stat values row (the average over +5 / +10 / +20 levels) and the cube line curve (the smoothed curve through the same blocks)
-    per_level = rows["skill_lvl_all"]["pct_gain"] - 100
-    for levels in (3, 10):
+    free = rows["skill_lvl_all"]["dps_gain_mp_free"] / base.total * 100                       # % DPS per level, the damage alone
+    priced = rows["skill_lvl_all"]["pct_gain"] - 100                                           # the Stat values row: with the MP price
+    assert priced < 0.9 * free and rows["skill_lvl_4th"]["dps_gain_mp_free"] > rows["skill_lvl_4th"]["dps_gain"]
+    for levels in (3, 10, 12):
         line = (runner.ratio(runner.run({"skill_lvl_all": cur + levels}), reference) - 1) * 100 / levels
-        assert abs(line / per_level - 1) < 0.03, (levels, line, per_level)
+        assert abs(line / free - 1) < 0.03, (levels, line, free)
+        assert line > priced * 1.15, (levels, line, priced)                                      # (the line does not carry the MP price)
+    assert 4.9 < 12 * free < 5.6, 12 * free                                                    # the frozen-cost reading of the +12 line was 5.24 % at every pool
     # Max MP %: the cube line is the pool factor itself (no knots, no model run), and the Stat values row averages the same curve
     pct, econ = base.inputs["mp_pct_equips"], MP.economy(base)
     base_pool = S._mp_base(base.inputs)
@@ -240,14 +307,35 @@ def test_cube_and_equipment_lines_read_the_same_curves_as_the_stat_values_rows()
         assert abs(line - econ.factors(pool=base_pool * points / 100)["boss"]) < 1e-9, points
     probes = [(econ.factors(pool=a)["boss"] - 1) / (a / (base_pool / 100)) for a in S.MP_PROBES]
     assert abs((rows["mp_pct_equips"]["pct_gain"] - 100) / 100 - sum(probes) / len(probes)) < 1e-9
-    # Equipment compare of a +10 All Skills line against nothing: the same curve again
+    # Equipment compare of a +10 All Skills line against nothing: the same damage-only curve, and the answer says so
     mapping = {"Skill Level Bonus — All Skills": "skill_lvl_all", "Max MP %": "mp_pct_equips"}
     cur_item = {"attack": 0.0, "lines": []}
     out = LP.equipment_exact(fp_mage, base.typed_inputs, cur_item, {"attack": 0.0, "lines": [("Skill Level Bonus — All Skills", 10.0)]}, mapping, runner=base.line_runner(long_term=True))
     lt = base.line_runner(long_term=True)
     want = (lt.ratio(lt.run({"skill_lvl_all": cur + 10}), lt.run({})) - 1) * 100
     assert abs(out["new"]["pct"] - want) < 1e-9, (out["new"]["pct"], want)
-    assert out["new"]["pct"] > 0
+    assert abs(out["new"]["pct"] / 10 / free - 1) < 0.03 and out["skill_level_pricing"] == "unlimited_mp"
+    out = LP.equipment_exact(fp_mage, base.typed_inputs, cur_item, {"attack": 0.0, "lines": [("Max MP %", 10.0)]}, mapping, runner=base.line_runner(long_term=True))
+    assert abs(out["new"]["pct"] - (econ.factors(pool=base_pool * 0.10)["boss"] - 1) * 100) < 1e-9          # (a Max MP % line keeps its MP price)
+    # the rates of the cube / potential paths: a skill-level row's rate is the damage alone, every other row's is its own
+    sens = dict(stats=dict(rows=list(rows.values())), baseline_total=base.total, normal_weight=base.w)
+    rates = cubes.sweep_rates(sens)
+    assert rates["skill_lvl_all"] == rows["skill_lvl_all"]["dps_gain_mp_free"] and rates["mp_pct_equips"] == rows["mp_pct_equips"]["dps_gain"]
+
+
+def _line_at(mp):
+    base = S._Base(_owner(total_mp=mp), class_module=fp_mage)
+    runner = base.line_runner()
+    ref = runner.run({})
+    cur = base.inputs["skill_lvl_all"]
+    return (runner.ratio(runner.run({"skill_lvl_all": cur + 12}), ref) - 1) * 100
+
+
+def test_the_all_skill_level_line_does_not_depend_on_the_pool():
+    """The cube All Skill Level +12 line is the same at a starved (12,000), the owner's (18,456) and a funded pool (22,000): it carries no MP price.  (Different pools search different plans: a few %.)"""
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        lines = list(pool.map(_line_at, (12000, 18456, 22000)))
+    assert max(lines) / min(lines) < 1.06 and all(4.9 < v < 5.6 for v in lines), lines
 
 
 def test_the_attack_speed_row_uses_the_same_economy_and_never_reads_better_than_without_mp():
@@ -285,6 +373,7 @@ def test_where_the_analytic_price_does_not_apply_the_economy_is_none():
     finally:
         MP.ENABLED = True
     assert MP.economy(S._Base(_owner(total_mp=0), class_module=fp_mage)) is None
+    assert S._Base(_owner(total_mp=0), class_module=fp_mage).line_runner().skill_level_pricing() is None and owner_base().line_runner().skill_level_pricing() == "unlimited_mp"
     assert MP.economy(S._Base(_owner(timeline_mode="Average"), class_module=fp_mage)) is None
     icy = S._Base(_owner(artifacts=[dict(key="icy_soul_rock", star=1)], typed_includes_artifacts=False), class_module=fp_mage)
     assert MP.economy(icy) is None

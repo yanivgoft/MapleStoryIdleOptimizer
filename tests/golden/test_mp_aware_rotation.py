@@ -111,7 +111,10 @@ def test_the_carried_plan_rows_of_the_owner_are_what_they_were_for_the_character
     assert units(analytic, "buff_duration_increase_pct") == units(loose, "buff_duration_increase_pct")
     # unlimited MP: nothing reads the pool, every row of the analytic price is the old row bit for bit (the Max MP % row aside: a 1e-12 float residue of a model run at 100,001,000 MP read 7.6e9 units, now None)
     for key in ("skill_lvl_4th", "skill_lvl_all", "attack_speed", "buff_duration_increase_pct", "mp_flat"):
-        assert json.dumps(big_analytic[key], sort_keys=True, default=str) == json.dumps(big_loose[key], sort_keys=True, default=str), key
+        row = dict(big_analytic[key])
+        free = row.pop("dps_gain_mp_free", None)                                   # (the additive field of the level rows: the damage-only gain, which IS the row's gain at unlimited MP)
+        assert free is None or free == row["dps_gain"], key
+        assert json.dumps(row, sort_keys=True, default=str) == json.dumps(big_loose[key], sort_keys=True, default=str), key
     assert big_analytic["mp_pct_equips"]["units_per_1pct"] is None or big_analytic["mp_pct_equips"]["units_per_1pct"] > 1e6
 
 

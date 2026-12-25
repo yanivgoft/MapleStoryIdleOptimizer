@@ -394,6 +394,7 @@ class Pricing:
         self.exact = dict(exact or {})
         self.line_curves = None if line_curves is None else dict(line_curves)
         self.runner = runner
+        self.skill_level_pricing = runner.skill_level_pricing() if runner is not None and hasattr(runner, "skill_level_pricing") else None      # lines mode: 'unlimited_mp' with a Total MP (the skill-level lines carry no MP price)
         self.shared_lock = threading.Lock()
         self.shared = {}                 # lines mode: the G distributions (``CubeModel._lines_core``) and counters shared by every ``CubeModel`` built on this pricing (the web's chunked requests, both tracks)
         self.cdr_points = None
@@ -1222,8 +1223,14 @@ def sweep_rates(sens_result, long_term=False):
         wl = WB.long_term_weight(w)
         if wl != w:
             total = sens_result["baseline_total"]
-            return {r["key"]: (total * ((1 - wl) * r["boss_ratio"] + wl * r["normal_ratio"] - 1) if "boss_ratio" in r and "normal_ratio" in r else r["dps_gain"]) for r in rows}
-    return {r["key"]: r["dps_gain"] for r in rows}
+            return {r["key"]: _free_rate(r, total * ((1 - wl) * r["boss_ratio"] + wl * r["normal_ratio"] - 1) if "boss_ratio" in r and "normal_ratio" in r else r["dps_gain"]) for r in rows}
+    return {r["key"]: _free_rate(r, r["dps_gain"]) for r in rows}
+
+
+def _free_rate(row, rate):
+    """A skill-level row's rate for PRICING: the damage of a level with the MP economy held (``dps_gain_mp_free``) when the row carries it - the cube / Equipment compare lines price skill levels as if the MP were
+    unlimited (owner, 2026-12-25) - else the row's own ``rate``.  (The row's two branch ratios are the same number for a level row: the blend with the long-term band does not change it.)"""
+    return row["dps_gain_mp_free"] if row.get("dps_gain_mp_free") is not None else rate
 
 
 def pricing_from_sensitivity(sens_result, inputs=None, class_module=None, *, level=None, crit_rate_total=None, ring_of_cycles_equipped=None,

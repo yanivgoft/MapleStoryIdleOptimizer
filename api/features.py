@@ -725,7 +725,7 @@ def run_cubes(service, entry, clean, gear, indices, cache=None, class_id=None):
     notes = sorted(model.notes)
     out = {}
     for i, row in zip(sorted(indices), rows):
-        out[i] = {"row": row, "baseline_total": pricing.baseline_dps, "backend": model.backend, "notes": notes, "weights_used": pricing.weights_used}
+        out[i] = {"row": row, "baseline_total": pricing.baseline_dps, "backend": model.backend, "notes": notes, "weights_used": pricing.weights_used, "skill_level_pricing": pricing.skill_level_pricing}
         if cache is not None:
             cache.put(cubes_row_key(class_id or entry.id, clean, gear, i), out[i])
     return out
@@ -741,6 +741,8 @@ def cubes_payload(class_id, entries):
            "backend": first["backend"], "rows": rows, "notes": sorted({n for e in entries.values() for n in e["notes"]})}
     if first.get("weights_used") is not None:                       # (additive: the boss / normal weights the pricing blended with - the long-term band)
         out["weights_used"] = first["weights_used"]
+    if first.get("skill_level_pricing") is not None:                # (additive: 'unlimited_mp' = the skill-level lines are priced by their damage alone, whatever the character's MP shortage)
+        out["skill_level_pricing"] = first["skill_level_pricing"]
     return out
 
 

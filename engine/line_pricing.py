@@ -133,6 +133,12 @@ class LineRunner:
         """The additive ``weights_used`` block of the answers built on this runner (``weight_band.report``)."""
         return WB.report(self.base.w, applied=self.long_term)
 
+    def skill_level_pricing(self):
+        """The additive ``skill_level_pricing`` field of the answers built on this runner: ``"unlimited_mp"`` where the character has a Total MP (the skill-level lines of the cubes / Equipment compare are
+        priced by their damage alone - owner, 2026-12-25: 'we don't want the user to think he has a bad roll when he just has MP problems to fix' - while the Stat values rows carry the MP price), else None
+        (no MP limit: the one price there is)."""
+        return "unlimited_mp" if _num(self.base.inputs.get("total_mp")) > 0 else None
+
     def typed(self, key):
         return _num(self.base.inputs.get(key))
 
@@ -250,7 +256,7 @@ class LineRunner:
                     self.memo_hits += 1
                     return hit
         overrides, sens = self._apply(items)
-        out = self.base.block_or_loose(overrides or None, sens)
+        out = self.base.block_or_loose(overrides or None, sens, free_levels=True)          # (the PRICING of skill-level lines carries no MP price: damage only, the baseline's MP economy held)
         if key is not None:
             with _RUNS_LOCK:
                 _RUNS[key] = out
@@ -450,5 +456,5 @@ def equipment_exact(module, inputs, current, new, mapping, attack_stat="Attack (
         out[name] = dict(rows=rows, total_gain=pct / 100 * total, pct=pct)
     delta = out["new"]["pct"] - out["current"]["pct"]
     out.update(delta_pct=delta, delta_dps=out["new"]["total_gain"] - out["current"]["total_gain"], better="new" if delta > 0 else "current" if delta < 0 else "equal",
-               baseline_total=total, evaluations=runner.evaluations, exact=True, weights_used=runner.weights_used())
+               baseline_total=total, evaluations=runner.evaluations, exact=True, weights_used=runner.weights_used(), skill_level_pricing=runner.skill_level_pricing())
     return out

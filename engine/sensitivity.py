@@ -302,8 +302,9 @@ class _Base:
         return resolve_stars(self.inputs)
 
     # ---- block evaluation ----
-    def _block_inputs(self, overrides=None, sens=None):
-        """The model inputs of one block: the main inputs with ``overrides`` and the block-only terms ``sens`` (``_sens``)."""
+    def _block_inputs(self, overrides=None, sens=None, free_levels=False):
+        """The model inputs of one block: the main inputs with ``overrides`` and the block-only terms ``sens`` (``_sens``).  ``free_levels``: the skill levels of the what-if are valued as if the MP were unlimited
+        (the PRICING of skill-level lines, ``line_pricing.LineRunner``): every cast's cost and MP Eater's recovery stay at the baseline's levels, for every class with a Total MP."""
         d = dict(self.inputs)
         if overrides:
             d.update(overrides)
@@ -320,12 +321,15 @@ class _Base:
                 s["def_pen_dose_rows"] = False
             if self.spec.passive_deltas_in_model:      # the class module adds ``own passive value - the main model's`` itself (Paladin, see SensSpec)
                 s["passive_ref"] = self.model.passive_values
+            levels_moved = bool(overrides) and any(_num(v) != _num(self.inputs.get(k)) for k, v in overrides.items() if k in LEVEL_KEYS)
             if mp_pressure.economy(self) is not None:
                 # a character whose MP cost is priced analytically (engine/common/mp_pressure.py): the block carries the DAMAGE of a skill-level what-if with the MP economy (every cast's cost, MP Eater's
                 # recovery) frozen at the baseline's levels - a clean number - and plays the baseline's pool; the MP a level / the pool changes is priced by ``_Base.mp_change`` on top (``block``)
-                if overrides and any(_num(v) != _num(self.inputs.get(k)) for k, v in overrides.items() if k in LEVEL_KEYS):
+                if levels_moved:
                     s["mp_cost_levels"] = tuple(_num(self.inputs.get(k)) for k in timeline_mod.LEVEL_FIELDS)
                 s.pop("mp_extra", None)
+            elif free_levels and levels_moved and _num(self.inputs.get("total_mp")) > 0:
+                s["mp_cost_levels"] = tuple(_num(self.inputs.get(k)) for k in timeline_mod.LEVEL_FIELDS)          # (every other class with a Total MP: the same frozen economy, no analytic price on top)
             d["_sens"] = s
         return d
 
@@ -368,12 +372,14 @@ class _Base:
         _t, b, n = self.block(dict(overrides or {}, timeline_hold=()), sens)
         return b, n
 
-    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, detail=None):
+    def block(self, overrides=None, sens=None, rebuild=False, full_search=False, detail=None, free_levels=False):
         """Total / boss-only / normal-only DPS of one block: the main inputs with ``overrides`` and the block-only terms ``sens``.  Every block plays the baseline's phase placement (``timeline_hold``) and the
         constant MP potion rule of ITS OWN character (``timeline.trigger_for``: a block with more MP, other levels or the Icy Soul Rock toggled gets its own trigger from the same function, nothing is chosen).
-        ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events."""
-        d = self._block_inputs(overrides, sens)
-        change = self.mp_change(overrides, sens)
+        ``detail`` (a dict) is filled with what the evaluated model shows besides the three numbers: ``stuns`` = ``stun_signature`` of its stun events, ``mp_free`` = the three numbers before the MP price
+        (the damage of the what-if with the MP economy held: the unlimited-MP value of a level).  ``free_levels`` (the PRICING of skill-level lines: cubes, Equipment compare; owner, 2026-12-25: 'we don't want the
+        user to think he has a bad roll when he just has MP problems to fix'): the levels of the what-if carry no MP price at all - only their damage, with the baseline's MP economy held."""
+        d = self._block_inputs(overrides, sens, free_levels)
+        change = self.mp_change(overrides, sens, free_levels)
         if change is not None and not overrides and not any(k != "mp_extra" for k in (sens or {})):
             # a pure pool change has no damage side: the baseline's own numbers, priced below
             triple, stuns = (self.total, self.boss_only, self.normal_only), stun_signature(self.model.event_info)
@@ -382,6 +388,7 @@ class _Base:
             triple, stuns = m.dps_triple(), (stun_signature(m.event_info) if m.content.timeline else None)         # (``result()["timeline"]`` is the model's ``event_info``; the three numbers of ``result()`` without the rest of it: ``ModelBase.dps_triple``)
         if detail is not None:
             detail["stuns"] = stuns
+            detail["mp_free"] = triple
         if change is None:
             return triple
         # the MP the what-if costs (more skill levels) or brings (more pool), priced on the plan's own events (engine/common/mp_pressure.py)
@@ -390,36 +397,37 @@ class _Base:
         old, new = (1 - self.w) * triple[1] + self.w * triple[2], (1 - self.w) * boss + self.w * normal
         return (triple[0] * (new / old) if old else triple[0], boss, normal)
 
-    def mp_change(self, overrides=None, sens=None):
+    def mp_change(self, overrides=None, sens=None, free_levels=False):
         """What a block changes of the MP economy, for a character priced analytically (``mp_pressure.economy``): ``{"pool": MP added, "levels": ((level key, levels added), ...)}``, or None when it changes
         none (or the character is not priced that way: the carried-plan blocks read the MP off the model run)."""
         econ = mp_pressure.economy(self)
         if econ is None or self.naive:
             return None
         pool = _num((sens or {}).get("mp_extra"))
-        levels = tuple((k, _num(v) - _num(self.inputs.get(k))) for k, v in (overrides or {}).items() if k in LEVEL_KEYS and _num(v) != _num(self.inputs.get(k)))
+        levels = () if free_levels else tuple((k, _num(v) - _num(self.inputs.get(k))) for k, v in (overrides or {}).items() if k in LEVEL_KEYS and _num(v) != _num(self.inputs.get(k)))
         if not pool and not levels:
             return None
         return dict(pool=pool, levels=levels)
 
-    def slack_block(self, overrides=None, sens=None, detail=None):
+    def slack_block(self, overrides=None, sens=None, detail=None, free_levels=False):
         """``block`` with the carried plan's pins loosened (``PROBE_PIN_SLACK``): the same plan and MP potion rule, only a basic attack may run slightly past a pinned cast instead of idling for it.  The candidate
         of ``_level_average`` / ``never_worse_block`` next to the probe as it is; the baseline itself is never played with it (``timeline_pin_slack`` is a block-only input)."""
         if not PROBE_PIN_SLACK or not getattr(self.model.content, "timeline", None) or self.naive:
             return None
-        return self.block(dict(overrides or {}, timeline_pin_slack=PROBE_PIN_SLACK), sens, detail=detail)
+        return self.block(dict(overrides or {}, timeline_pin_slack=PROBE_PIN_SLACK), sens, detail=detail, free_levels=free_levels)
 
-    def block_or_loose(self, overrides=None, sens=None):
+    def block_or_loose(self, overrides=None, sens=None, free_levels=False):
         """``block``, or - for a run that changes the ROTATION (a skill level, Max MP, Buff Duration, cast speed, cooldown: ``ROTATION_KEYS`` / ``mp_extra``) - the better by the weighted objective of the probe as it is
         and the same probe with the carried plan's pins loosened (``slack_block``): what the pricing paths (cube lines, Equipment compare, Artifact potentials: ``line_pricing.LineRunner``) read, the same
         two candidates as the Stat values rows (``_level_average`` / ``never_worse_block``).  The typed state itself (no override) is the baseline, never loosened."""
-        own = self.block(overrides, sens)
+        own = self.block(overrides, sens, free_levels=free_levels)
         priced = mp_pressure.economy(self) is not None                       # skill levels / Max MP of such a character: the damage is read with the economy frozen, the MP priced analytically (no pins to loosen)
-        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in ROTATION_KEYS and not (priced and k in LEVEL_KEYS)]
+        frozen = priced or free_levels                                         # (``free_levels``: the economy is frozen for every class, so a level moves no cast: nothing to loosen either)
+        moves = [_num(v) - _num(self.inputs.get(k)) for k, v in (overrides or {}).items() if k in ROTATION_KEYS and not (frozen and k in LEVEL_KEYS)]
         moves.append(0.0 if priced else _num((sens or {}).get("mp_extra")))
         if not any(moves) or any(m < 0 for m in moves):
             return own                      # the typed state itself is the baseline, and a player with LESS of a stat cannot replay the plan of one with more (the never-worse rule, ``never_worse_block``)
-        loose = self.slack_block(overrides, sens)
+        loose = self.slack_block(overrides, sens, free_levels=free_levels)
         if loose is None or self.weighted_ratio(loose[1], loose[2]) <= self.weighted_ratio(own[1], own[2]):
             return own
         return loose
@@ -691,17 +699,20 @@ def _gain_fields(base, new_total, new_boss, new_normal):
     return ratio, base.total * (ratio - 1), ratio * 100
 
 
-def _level_average(base, key, cur, new, spec, probes=None):
+def _level_average(base, key, cur, new, spec, probes=None, free=None):
     """(ratio, gain, pct, new total, new boss, new normal) of ONE skill level, averaged over ``LEVEL_PROBES`` (+5 / +10 / +20 levels, each the full re-run, divided by its size); never below the
-    no-change value (ratio 1, gain 0, ``units_per_1pct`` None): a negative average reads as 0 (owner, 2026-12-23)."""
-    per_level = []
+    no-change value (ratio 1, gain 0, ``units_per_1pct`` None): a negative average reads as 0 (owner, 2026-12-23).  ``free`` (a dict, filled for a character priced by ``mp_pressure.economy``): ``"ratio"`` =
+    the same average WITHOUT the MP price (the level's damage with the MP economy held: what the pricing of skill-level lines uses, owner 2026-12-25)."""
+    per_level, per_free = [], []
     for amount in (LEVEL_PROBES if probes is None else probes):
         probe = cur + amount * (new - cur)
         sens = _stat_sens(base, key, cur, probe)
-        total, boss, normal = base.block_rel({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys)
+        det = {}
+        total, boss, normal = base.block({key: probe}, sens, rebuild=key in spec.status_rebuild_keys, full_search=key in spec.companion_full_search_keys, detail=det)
         r, _, _ = _gain_fields(base, total, boss, normal)
         if mp_pressure.economy(base) is not None:
             per_level.append((r - 1) / amount)                # (frozen economy + the analytic MP price: ``_Base.block``; nothing to loosen, replay or re-plan)
+            per_free.append((base.weighted_ratio(det["mp_free"][1], det["mp_free"][2]) - 1) / amount)
             continue
         loose = base.slack_block({key: probe}, sens)          # the same probe with the pins of the carried plan loosened (PROBE_PIN_SLACK): the better of the two
         if loose is not None:
@@ -723,6 +734,8 @@ def _level_average(base, key, cur, new, spec, probes=None):
         per_level.append((r - 1) / amount)
     # owner decision 2026-12-23: a level that costs more MP can make an MP-starved rotation cast fewer skills, and that is worth 0 - an MP-starved caster would not take the level - never a loss
     mean = max(1.0, 1 + sum(per_level) / len(per_level))
+    if free is not None and per_free:
+        free["ratio"] = max(1.0, 1 + sum(per_free) / len(per_free))
     return mean, base.total * (mean - 1), mean * 100, base.total * mean, base.boss_only * mean, base.normal_only * mean
 
 
@@ -788,6 +801,7 @@ def stat_row(base, key, label, kind):
     has_mp = _num(base.inputs.get("total_mp")) > 0
     cur = _num(base.inputs.get(key))
     typed_hit = None
+    extra_fields = {}                                  # additive row fields (``dps_gain_mp_free``)
     if key == "incoming_hit_rate" and base.inputs.get(key) is None and hasattr(base.model, "incoming_hit_rate"):
         # Compare +1 hit/s against the same boss cadence the baseline scored.  Only THIS row steps from the model's own rate: an explicit rate in the inputs of every block would be a
         # different (uniform) Shadow Shifter model, and every other row would read that difference as part of its own gain.
@@ -806,7 +820,10 @@ def stat_row(base, key, label, kind):
         ratio, gain, pct = _gain_fields(base, base.total, boss, normal)
         total = base.total * ratio
     elif has_mp and key in LEVEL_KEYS:
-        ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec)           # (the single +1 step is not needed: the probes replace it)
+        free_levels = {}
+        ratio, gain, pct, total, boss, normal = _level_average(base, key, cur, new, spec, free=free_levels)           # (the single +1 step is not needed: the probes replace it)
+        if "ratio" in free_levels:
+            extra_fields = dict(dps_gain_mp_free=base.total * (free_levels["ratio"] - 1))
     elif key == "attack_speed" and getattr(base.model.content, "timeline", None):
         ratio, gain, pct, total, boss, normal = _smoothed_average(base, key, cur, new - cur, ATTACK_SPEED_PROBES)
     else:
@@ -829,7 +846,7 @@ def stat_row(base, key, label, kind):
                 semantics=spec.semantics.get(key),
                 # the workbook's block reuses the main sheet's Status/KO strip unless the stat moves timing (so e.g. a buff's level bonus does not
                 # change the strip's buff values in KO / stun contents) and pins the main sheet's summon-time choice unless it searches again
-                strip_reused=False, summon_time_pinned=False)
+                strip_reused=False, summon_time_pinned=False, **extra_fields)
 
 
 def stats_part(base, rows):

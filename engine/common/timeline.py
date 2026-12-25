@@ -845,6 +845,11 @@ STEADY_WINDOW_S = 600       # long enough that the full pool the character start
 STEADY_KEYS = ("level", "total_mp", "mp_regen", "attack_speed", "buff_duration_increase_pct", "skill_cooldown_decrease", "skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all")
 
 
+def _steady_key(inputs):
+    """The memo key of the steady-state runs: ``STEADY_KEYS`` plus the frozen MP-economy levels of a skill-level what-if priced as if the MP were unlimited (``cost_levels``; None = the inputs' own levels)."""
+    return tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_cost_levels", cost_levels(inputs)),)
+
+
 def _steady_run(job, inputs, capacity, window_s, icy=False):
     actions = tuple(player_actions(job, inputs))
     speed = inputs.get("attack_speed") or 0
@@ -884,6 +889,8 @@ def _icy_average(balances, capacity, end):
 @lru_cache(maxsize=256)
 def _steady_cached(job, key):
     inputs = dict(key)
+    if inputs.get("_cost_levels"):
+        inputs["_sens"] = {"mp_cost_levels": inputs["_cost_levels"]}
     return _steady_run(job, inputs, inputs.get("total_mp") or 0, STEADY_WINDOW_S, icy=bool(inputs.get("_icy")))
 
 
@@ -893,7 +900,7 @@ def steady_mp(job, inputs, icy=False):
     and ``icy_stacks`` = its time-averaged crit-damage stacks).  None while no Total MP is entered.  The potion follows the constant rule (``trigger_for``)."""
     if not inputs.get("total_mp"):
         return None
-    return _steady_cached(job, tuple((k, inputs.get(k) or 0) for k in STEADY_KEYS) + (("_icy", int(bool(icy))),))
+    return _steady_cached(job, _steady_key(inputs) + (("_icy", int(bool(icy))),))
 
 
 @lru_cache(maxsize=64)
