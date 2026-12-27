@@ -167,3 +167,13 @@ for _gid, _cast, _ents in STATUS_GROUPS:
 # rows whose hits/s come from the engine's effective cast count (last DoT window truncated by the fight end)
 STATUS_FS_KEYS = [e[0] for _g, _c, ents in STATUS_GROUPS for e in ents if e[1] in ("dot", "end")]
 STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
+
+
+# Startup, minimum post-fire delay, extra-instance level. Crew projectiles
+# 122030/123040 spawn 122031/123041. All Aboard has a 400 ms queue and
+# 200 ms shell timer. The queue's second parameter is not yet calibrated.
+DEPLOYMENTS = {
+    "SCURVY_SUMMONS": (700, 500, None),
+    "ALL_ABOARD": (800, 600, None),
+    "SIEGE_BOMBER": (700, 500, 68),
+}

@@ -36,9 +36,16 @@ def persistent_hits(model, actions, events, split, end):
                         continue
                 groups[group].append((at, key))
     result = defaultdict(list)
+    deployments = getattr(getattr(model, "DATA", None), "DEPLOYMENTS", {})
     for group, launches in groups.items():
         launches.sort()
         cap = 2 if group == "mist" and model.unlocked("FLAME_HAZE_FOG") else 1
+        if group in deployments:
+            startup, delay, gate = deployments[group]
+            cap = 2 if gate and model.level >= gate else 1
+            launches = [(at + startup, key) for at, key in launches]
+        else:
+            delay = D.IFRIT_TICK_DELAY_MS if group == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(group, 0)
         for i, (start, key) in enumerate(launches):
             skill = model.skills[key]
             interval = round(skill["icd"] * 1000)
@@ -71,7 +78,6 @@ def persistent_hits(model, actions, events, split, end):
                     if hit is not None and hit < end and not fire < split <= hit:
                         result[key].append(hit)
                 continue
-            delay = D.IFRIT_TICK_DELAY_MS if key == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(key, 0)
             for hit in periodic_hits(start, interval, duration, end, delay):
                 if key != "FLAME_HAZE_DOT" and not in_area(motion, actions[key]["id"], start, hit-delay):
                     continue

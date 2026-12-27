@@ -31,7 +31,7 @@ class Progression(unittest.TestCase):
             "dark_knight": 329034.0395277478,
             "marksman": 201533.0770385093,
             "buccaneer": 162585.40440705416,
-            "corsair": 148456.03511794622,
+            "corsair": 151604.33589646325,  # Crew deployment and first Siege Bomber reset.
             "night_lord": 212499.86716056563,  # Shadow Partner is a delayed proc.
             "shadower": 248739.997055862,  # Shadow Partner and delayed Cruel Stab contacts.
             "dawn_warrior": 184658.08351934055,

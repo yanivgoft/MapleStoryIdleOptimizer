@@ -487,12 +487,16 @@ class _Model(model_mod.ModelBase):
             for k in D.MAJESTIC_SOURCES:
                 mp_sources.append((source_rate(k), SKILLS[k]["targets"]))
 
+        self.periodic_counts = {}
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
                 skill_dps[key] = 0.0
                 continue
-            skill_dps[key] = self.blend_branches(key, skill_rate(key, s) * self.skill_hit(s), s["targets"], s.get("mastery_boss", 0),
+            rate = skill_rate(key, s)
+            if self.content.timeline and key in D.DEPLOYMENTS:
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
+            skill_dps[key] = self.blend_branches(key, rate * self.skill_hit(s), s["targets"], s.get("mastery_boss", 0),
                                                  s.get("mastery_normal", 0))
 
         # ---- Nautilus Strike - Final Attack: any attack, 30% chance, 1 s ICD => (c*R)/(1+ICD*c*R) with R = the combined cast rate of Easton + the
@@ -510,6 +514,10 @@ class _Model(model_mod.ModelBase):
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
                 self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], 124031, timed_targets)
+            if self.content.timeline:
+                spec = self.timed_passives["NAUTILUS_FINAL_ATTACK"]
+                spec["periodic_sources"] = self.periodic_counts
+                timed_targets.update({k: SKILLS[k]["targets"] for k in self.periodic_counts})
         else:
             skill_dps["NAUTILUS_FINAL_ATTACK"] = 0.0
 

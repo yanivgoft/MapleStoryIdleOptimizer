@@ -110,6 +110,31 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_corsair_crew_and_siege_contacts(self):
+        from engine.classes import corsair
+        for level in (68, 69, 93, 94, 103, 104, 150):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   buff_duration_increase_pct=25, timeline_hold=(), _no_sweet_spot=True))
+            def starts(sid):
+                return [c.events[0] for c in m.content.timeline.casts if c.skill == sid and c.events]
+            crew = starts(122030)[0]
+            self.assertEqual(m.skills["SCURVY_SUMMONS"]["window"], 25 if level >= 104 else 20)
+            self.assertEqual(m.impact_samples["SCURVY_SUMMONS"][0][0][0],
+                             crew + 700 + (1050 if level >= 94 else 1500) + 500)
+            if level >= 69:
+                self.assertEqual(m.impact_samples["ALL_ABOARD"][0][0][0],
+                                 crew + 800 + (1400 if level >= 94 else 2000) + 600)
+            else:
+                self.assertNotIn("ALL_ABOARD", m.periodic_counts)
+            turrets = starts(123030)
+            hits = [t for t, _ in m.impact_samples["SIEGE_BOMBER"][0]]
+            self.assertEqual(hits[0], turrets[0] + 2700)
+            self.assertIn(turrets[1] + 2700, hits)
+            self.assertIn(turrets[0] + 1200 + 10 * 1500, hits)
+            if level == 150:
+                proc = [t for t, _ in m.impact_samples["NAUTILUS_FINAL_ATTACK"][0]]
+                self.assertIn(hits[0] + 500, proc)
+
     def test_first_siege_bomber_cooldown(self):
         from engine.classes import corsair
         for level in (67, 68, 150):
