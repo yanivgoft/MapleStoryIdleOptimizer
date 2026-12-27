@@ -1,0 +1,96 @@
+"""Compare player and companion casts and selected operations to decoded client rows.
+
+Run python3 data/porting/check_skill_models.py ROWS from the repository.
+Timestamps are before speed modifiers. Operation selectors are checked separately.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine.common.factors import get_factor
+from engine.common.timeline import ALLIES, FACTORS, PLAYERS
+from engine.data import timeline_rules, ice_lightning_mage, bishop
+from engine.common.impact import impact_time
+
+
+def check(path):
+    def read(name):
+        return json.loads((path / name).read_text())
+
+    def same(label, actual, expected):
+        if actual != expected:
+            raise ValueError(f"{label}: model {actual!r}, client {expected!r}")
+
+    raw = {r["SkillIndex"]: r for r in read("Skill")}
+    projectiles = {r["ProjectileIndex"]: r for r in read("SkillProjectile")}
+    active = {(r["CreatureIndex"], r["SkillIndex"]): r for r in read("HeroSkill")
+              if r["HeroSkillType"] == "ActiveSkill"}
+    for kind, kits in (("player", PLAYERS), ("companion", ALLIES)):
+        for job, kit in kits.items():
+            creature = next(c["id"] // 10000 for c in kit if c.get("basic")) if kind == "player" else None
+            for cast in kit:
+                sid = cast["id"]
+                src = raw[sid]
+                label = f"{job} {sid}"
+                releases = [int(x.split("[")[0]) for x in src.get("TickTimeMs", ())]
+                same(label + " releases", cast["events"], releases)
+                same(label + " duration", cast["duration"], int(src.get("DurationTimeMs", 1)))
+                same(label + " cooldown", cast["cd"], int(src.get("CoolTimeMs", 0)))
+                if creature is None:
+                    continue
+                same(label + " mp", cast["mp"], src.get("Mp", 0))
+                hero = active.pop((creature, sid), None)
+                if hero is not None:
+                    same(label + " unlock", cast["unlock"], hero.get("RequireLevel", 1))
+                    same(label + " job", cast["job"], hero.get("JobStep", 0))
+                    same(label + " fixed MP", cast["fixed"], bool(hero.get("DisableSkillLevel")))
+        print(kind, len(kits), "kits,", sum(map(len, kits.values())), "casts")
+    same("unscheduled manual selector", set(active), {(15, 153040)})
+    same("spirit selection", "NoAutoUse" in raw[153040]["TriggerFlag"], True)
+    levels = read("SkillLevelFactor")
+    same("MP curve length", len(FACTORS), len(levels))
+    for row in levels:
+        level = row["Level"]
+        same(f"MP level {level}", FACTORS[level - 1], int(row["Factor"][20]))
+        for graph, v in enumerate(row["Factor"]):
+            same(f"factor {graph} level {level}", get_factor(level, graph), int(v))
+
+    for sid, op, key, data in ((44030, 1, "BLIZZARD", ice_lightning_mage),
+                               (64020, 3, "ANGEL_RAY_BOSS_PROC", bishop)):
+        source = raw[sid]
+        damage = source["Operations"][op]
+        row = data.SKILL_TEMPLATES[key]
+        same(key + " lines", row["hits"], len(source["TickTimeMs"]) * int(damage["Values"][2]))
+        same(key + " coefficient", row["base"], int(damage["Values"][0]))
+        same(key + " queue", impact_time(key, sid, 0), damage.get("DelayMs") or damage["QueueDelayMs"][0])
+
+    mastery = read("HeroSkillMastery")
+    for sid, key in ((43030, "THUNDER_SPHERE"), (44020, "FREEZING_BREATH"),
+                     (44040, "FROZEN_ORB"), (44060, "ELQUINES")):
+        field = projectiles[sid]
+        row = ice_lightning_mage.SKILL_TEMPLATES[key]
+        same(key + " duration", row["window"] * 1000, field["DurationTimeMs"])
+        interval = int(field["TickTimeMs"][0])
+        same(key + " interval", round((row["icd"][0] if isinstance(row["icd"], tuple) else row["icd"]) * 1000), interval)
+        targets = ice_lightning_mage.NORMAL_MONSTER_TARGETS.get(key, ice_lightning_mage.ELQUINES_TARGETS[0])
+        same(key + " targets", targets, field["MaxTargetCount"])
+        child = raw[field["SkillIndex"][0]]["Operations"][1]
+        same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
+        for node in mastery:
+            if node.get("ParentSkillIndex") != sid:
+                continue
+            for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
+                if not op or "TickTimeMs" not in op.get("Values", []):
+                    continue
+                delta = int(op["Values"][2])
+                if op["Type"] == "ModSkillProjectileR":
+                    delta = interval * delta // 1000
+                gate, after = row["icd"][1]
+                same(key + " mastery", (gate, round(after * 1000)), (node["RequireCreatureLevel"], interval + delta))
+    print("Growth, MP and selected damage and projectile rules match.")
+
+
+if __name__ == "__main__":
+    check(Path(sys.argv[1]))
+
