@@ -30,6 +30,20 @@ def solve_groups(m, D, eng_host, groups, c_slot, engine_n, sens, reuse_strip=Tru
     for row, pfx in D.STATUS_CAST_PREFIX.items():
         if pfx.startswith("grp."):
             engine_n[row] = E_ENGINE["groups"][pfx[4:]]["n"]
+    # The coarse strip may prefer a basic attack and price a burst at zero.
+    # A timed cast still needs a nonzero ledger basis. The projection divides
+    # by the same count and applies only the impacts actually in the window.
+    timeline = getattr(m.content, "timeline", None)
+    if timeline is not None:
+        from .timeline import SOURCES
+        missing = {e["row"] for g in groups if g["on"] for e in g["entries"]
+                   if e["on"] and e["typ"] == "burst" and engine_n.get(e["row"]) == 0}
+        if missing:
+            for cast in timeline.casts:
+                if cast.events:
+                    for key in SOURCES.get(cast.skill, "").split():
+                        if key in missing:
+                            engine_n[key] += 1
     m.phi_rows = E_ENGINE["rows"]
     m.phi_unif = E_ENGINE["phi_unif"]
     return E_ENGINE

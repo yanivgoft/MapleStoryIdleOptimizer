@@ -10,6 +10,16 @@ from engine.common.fight import Fight, eff_cooldown
 
 
 class CombatAudit(unittest.TestCase):
+    def test_scheduled_bursts_survive_empty_strip(self):
+        from engine.classes import night_lord, paladin
+        for mod, key, skill in ((night_lord, "TRIPLE_THROW", 93020), (paladin, "CLOSE_COMBAT", 22020)):
+            model = mod.model(dict(mod.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                                   timeline_hold=(), _no_sweet_spot=True))
+            count = model.event_info["casts"][skill]
+            self.assertGreater(count, 0)
+            self.assertEqual(len(model.impact_samples[key][0]), count)
+            self.assertGreater(model.event_rows[key][0], 0)
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data
