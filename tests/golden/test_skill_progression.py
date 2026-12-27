@@ -23,7 +23,7 @@ class Progression(unittest.TestCase):
         totals = {
             "fp_mage": 254375.42090486284,
             "hero": 196104.4017945007,
-            "ice_lightning_mage": 218547.00103609942,
+            "ice_lightning_mage": 219980.9578182764,  # Thunder Sphere contacts replace cast-time scoring.
             "blaze_wizard": 227689.16753216978,
             "paladin": 228579.31407794106,
             "bowmaster": 209798.4847140487,
