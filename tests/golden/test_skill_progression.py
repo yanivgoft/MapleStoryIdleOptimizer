@@ -33,7 +33,7 @@ class Progression(unittest.TestCase):
             "buccaneer": 162585.40440705416,
             "corsair": 148456.03511794622,
             "night_lord": 212499.86716056563,  # Shadow Partner is a delayed proc.
-            "shadower": 250638.7234405296,  # Shadow Partner is a delayed proc.
+            "shadower": 248739.997055862,  # Shadow Partner and delayed Cruel Stab contacts.
             "dawn_warrior": 184658.08351934055,
             "night_walker": 189940.35870437443,
             "wind_archer": 131782.71295692923,
