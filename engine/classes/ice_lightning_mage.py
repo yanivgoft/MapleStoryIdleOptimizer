@@ -194,7 +194,12 @@ class _Model(model_mod.ModelBase):
             SKILLS[key] = s
         if factors.legacy_clamp_enabled():  # Frozen workbook counts only one wave.
             SKILLS["BLIZZARD"]["hits"] = 3
+            if level >= 130:
+                SKILLS["ELQUINES"]["icd"] = 3.2
         self.normal_targets = dict(D.NORMAL_MONSTER_TARGETS, ELQUINES=self.tier(D.ELQUINES_TARGETS))
+
+        if factors.legacy_clamp_enabled():
+            self.normal_targets["THUNDER_SPHERE"] = 6
 
         # ---- passives / always-on terms ----
         self.buff_mastery_pct = self.passive_pct("BUFF_MASTERY")
@@ -422,7 +427,7 @@ class _Model(model_mod.ModelBase):
                 # cast x q), per branch (boss/PvP N=1, normal N=min(attack's targets, max_enemies_hit)), time-weighted like every other row.
                 def roll(source, branch, chance=proc):
                     targets = (self.basic_targets(6) + self.basic_attack_target_increase if source == "CHAIN_LIGHTNING"
-                               else D.NORMAL_MONSTER_TARGETS[source])
+                               else self.normal_targets[source])
                     n = fight.cap_targets(targets) if branch == "normal" and monster_type != "pvp" else 1
                     return dmg.q_roll(chance, n)
                 def trig_x(normal_branch):

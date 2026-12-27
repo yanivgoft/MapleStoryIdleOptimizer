@@ -79,6 +79,16 @@ class CombatAudit(unittest.TestCase):
         self.assertIsNone(landed_time(key, 164040, 999, 1000, 7000))
         self.assertIsNone(landed_time(key, 164040, 1000, 1000, 6000))
 
+    def test_mage_projectile_masteries(self):
+        from engine.classes import ice_lightning_mage as mage
+        for level in (103, 104, 125, 126, 129, 130, 138):
+            m = mage.model(dict(mage.defaults("World Boss"), level=level, timeline_hold=()))
+            self.assertEqual(m.normal_targets["THUNDER_SPHERE"], 8)
+            self.assertEqual(m.normal_targets["ELQUINES"], 6 if level >= 138 else 3)
+            self.assertEqual(m.skills["THUNDER_SPHERE"]["icd"], 1.4 if level >= 104 else 2)
+            self.assertEqual(m.skills["FROZEN_ORB"]["icd"], .3 if level >= 126 else .5)
+            self.assertEqual(m.skills["ELQUINES"]["icd"], 2.4 if level >= 130 else 4)
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data

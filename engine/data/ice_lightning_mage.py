@@ -75,7 +75,7 @@ SKILL_TEMPLATES = {
                                   mastery_boss=0, mastery_normal=0, costs_action=False),
     "FROZEN_ORB": dict(job_step=4, cooldown=23, hits=1, icd=(0.5, (126, 0.5 - 0.2)), window=6, base=9000, fidx=12, mastery={122: 50},
                        mastery_boss=0, mastery_normal=0, costs_action=True),
-    "ELQUINES": dict(job_step=4, cooldown=80, hits=1, icd=(4, (130, 4 * 0.8)), window=30, base=35000, fidx=12, mastery={138: 50},
+    "ELQUINES": dict(job_step=4, cooldown=80, hits=1, icd=(4, (130, 4 * 0.6)), window=30, base=35000, fidx=12, mastery={138: 50},
                      mastery_boss=0, mastery_normal=0, costs_action=True),
 }
 
@@ -109,7 +109,7 @@ MAPLE_TARGETS = {"THUNDER_BOLT": 1000, "GLACIER_WALL": 300, "THUNDER_SPHERE": 20
 
 # Normal-monster targets of each AoE (boss / PvP are single target); Chain Lightning: 6 + Basic Attack Target Increase, Elquines: tier
 NORMAL_MONSTER_TARGETS = {
-    "THUNDER_BOLT": 8, "GLACIER_WALL": 8, "THUNDER_SPHERE": 6, "FREEZING_BREATH": 10,
+    "THUNDER_BOLT": 8, "GLACIER_WALL": 8, "THUNDER_SPHERE": 8, "FREEZING_BREATH": 10,
     "BLIZZARD": 7, "BLIZZARD_FINAL_ATTACK": 1, "FROZEN_ORB": 10,
 }
 ELQUINES_TARGETS = (3, (138, 6))
