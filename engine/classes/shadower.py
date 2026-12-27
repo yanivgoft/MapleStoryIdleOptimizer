@@ -512,7 +512,8 @@ class _Model(model_mod.ModelBase):
             ss = D.SHADOW_SHIFTER
             ss_counter_pct = coeff_pct(ss["base"], ss["fidx"], True, ss["step"])
             ss_hd = self.hit_damage(ss_counter_pct, False)
-            rate_ss = incoming_hit_rate * ss["chance"]
+            from ..common.passive import counter_rate
+            rate_ss = counter_rate(self, ss["chance"], ss["icd"])
             skill_dps["SHADOW_SHIFTER"] = self.blended(self.branch_pair("SHADOW_SHIFTER", rate_ss, rate_ss, ss_hd, 0.0, 0.0, 1))
         else:
             skill_dps["SHADOW_SHIFTER"] = 0.0

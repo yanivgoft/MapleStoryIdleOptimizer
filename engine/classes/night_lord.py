@@ -503,7 +503,8 @@ class _Model(model_mod.ModelBase):
         if unlocked("SHADOW_SHIFTER"):
             shifter_pct = coeff_pct(ss["base"], ss["fidx"], True, ss["step"])
             shifter_hd = self.hit_damage(shifter_pct, False, 1.0, 0.0, 0.0)
-            rate_ss = incoming_hit_rate * ss["chance"]
+            from ..common.passive import counter_rate
+            rate_ss = counter_rate(self, ss["chance"], ss["icd"])
             skill_dps["SHADOW_SHIFTER"] = self.blended(self.branch_pair("SHADOW_SHIFTER", rate_ss, rate_ss, shifter_hd, 0.0, 0.0, 1))
         else:
             skill_dps["SHADOW_SHIFTER"] = 0.0

@@ -93,7 +93,7 @@ DAMAGE_SKILLS = {
 
 # ---- procs / counterattacks handled outside the loop ----
 TOXIC_VENOM = dict(base=8000, fidx=21, step=4, mastery={130: 100}, chance=0.2)        # no ICD: 20% per attack per enemy hit
-SHADOW_SHIFTER = dict(base=25000, fidx=21, step=4, chance=0.2)                        # counterattack: incoming_hit_rate x 20%
+SHADOW_SHIFTER = dict(base=25000, fidx=21, step=4, chance=0.2, icd=12)                        # counterattack: incoming_hit_rate x 20%
 # GetDamageR on the trigger victim. Keep workbook fields for legacy comparisons.
 PARTNER_SOURCES = ('SHOWDOWN', 'GUST_CHARM', 'TRIPLE_THROW', 'QUAD_STAR', 'SUDDEN_RAID_BURST', 'DARK_FLARE', 'MARK_OF_ASSASSIN')
 SHADOW_PARTNER = dict(hit_base=840, ready_ms=500, delay_ms=500, chance=0.25, base=600, fidx=21, step=3, mastery={68: 100}, share=25)

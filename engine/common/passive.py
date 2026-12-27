@@ -258,3 +258,32 @@ def revised_hits(model, contacts):
                 bats = bat_contacts(model, t, split, end, contacts)["normal"]
             pack = [(at, p * weight(at)) for at, p in bats]
         yield key, pack
+
+
+def counter_rate(model, chance, cooldown):
+    """Expected counters/s when only an incoming contact rate is available."""
+    from math import exp, fsum
+    from .factors import legacy_clamp_enabled
+    rate = model.incoming_hit_rate * chance
+    if legacy_clamp_enabled() or not rate:
+        return rate
+    if (model.content.timeline is not None and model.boss_plan
+            and model.raw_inputs.get("incoming_hit_rate") is None
+            and not model.content.boss_appear):
+        # event_damage prices the individual landed contacts and their lock.
+        return rate
+    duration = model.fight_duration
+    if duration <= 0:
+        return rate / (1 + rate * cooldown)
+    # Approximate unknown contacts by a Poisson process. The nth success
+    # has n waiting times plus n-1 fixed locks. Sum its CDF over possible n.
+    expected = 0.
+    for n in range(1, int(duration / cooldown) + 2):
+        x = rate * (duration - (n - 1) * cooldown)
+        if x <= 0:
+            break
+        terms = [exp(-x)]
+        for i in range(1, n):
+            terms.append(terms[-1] * x / i)
+        expected += max(0., 1 - fsum(terms))
+    return expected / duration

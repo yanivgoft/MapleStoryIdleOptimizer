@@ -357,7 +357,7 @@ def project(model, inputs):
             from .passive import activations
             chance = model.DATA.SHADOW_SHIFTER["chance"]
             contacts = model.boss_plan.damage_times()
-            rolls = list(activations(((at, chance) for at in contacts if at < end), 12000))
+            rolls = list(activations(((at, chance) for at in contacts if at < end), model.DATA.SHADOW_SHIFTER["icd"] * 1000))
             samples.extend((at, p * impact_weight(at)) for at, p in rolls)
             procs[key] = dict(boss=sum(p for _, p in rolls), normal=0.)
             expected = len(contacts) * chance

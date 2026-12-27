@@ -10,6 +10,17 @@ from engine.common.fight import Fight, eff_cooldown
 
 
 class CombatAudit(unittest.TestCase):
+    def test_uniform_counter_lock(self):
+        from math import exp
+        from engine.common.passive import counter_rate
+        m = SimpleNamespace(content=SimpleNamespace(timeline=None), incoming_hit_rate=1, fight_duration=10)
+        self.assertAlmostEqual(counter_rate(m, .2, 12), (1 - exp(-2)) / 10)
+        m.fight_duration = 0
+        self.assertAlmostEqual(counter_rate(m, .2, 12), .2 / 3.4)
+        m.fight_duration = 30
+        m.incoming_hit_rate = 100
+        self.assertAlmostEqual(counter_rate(m, .2, 12), 3 / 30)
+
     def test_scheduled_bursts_survive_empty_strip(self):
         from engine.classes import night_lord, paladin
         for mod, key, skill in ((night_lord, "TRIPLE_THROW", 93020), (paladin, "CLOSE_COMBAT", 22020)):

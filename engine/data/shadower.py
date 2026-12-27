@@ -125,7 +125,7 @@ TOXIC_VENOM = dict(base=8000, fidx=21, step=4, gated={130: 100}, chance=0.2)
 # The verify script sums the trigger rates over a Python ``set`` literal (ulp-level noise depending on PYTHONHASHSEED).  The golden is generated with
 # PYTHONHASHSEED=0; the engine fixes that order (the iteration order of the set under seed 0).
 TRIGGERS_TOXIC_VENOM = ["ASSASSINATE", "CRUEL_STAB", "MESO_EXPLOSION", "PHASE_DASH", "BLOOD_MONEY", "SUDDEN_RAID_DOT", "SUDDEN_RAID_BURST", "DARK_FLARE"]
-SHADOW_SHIFTER = dict(base=25000, fidx=21, step=4, chance=0.2)
+SHADOW_SHIFTER = dict(base=25000, fidx=21, step=4, chance=0.2, icd=12)
 
 # Global bonuses
 MONSTER_DMG_BONUS = (82, 15)              # Venom's Weaken mastery: +15% damage taken from Lv82 (global, always on)
