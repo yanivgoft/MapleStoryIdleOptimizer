@@ -55,6 +55,8 @@ class CombatAudit(unittest.TestCase):
                                    timeline_hold=(), _no_sweet_spot=True))
             released = [at for c in model.content.timeline.casts if c.skill == skill for at in c.events]
             self.assertTrue(released)
+            from engine.common.impact import impact_time
+            self.assertEqual(impact_time("basic", skill, released[0]), released[0] + delay)
             self.assertEqual([at for at, _ in model.impact_samples[key][0]],
                              [at + delay for at in released if at + delay < model.event_info["end_ms"]])
 

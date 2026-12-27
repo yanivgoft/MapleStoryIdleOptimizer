@@ -123,3 +123,7 @@ REQUIRES_STATE = {164030: _dw.CYCLE_CAST}
 GRANTS_STATE = {_dw.CYCLE_CAST: (_dw.CYCLE_QUEUE_MS, _dw.EQUINOX_CYCLE)}
 STATE_VARIANTS = {_dw.RUSH_CAST: (_dw.CYCLE_CAST, _dw.RUSH_ROWS)}
 VARIANT_STUN_SECONDS = dict(zip(_dw.RUSH_ROWS, _dw.SOL_RUSH_STUN))
+
+
+# Ice Strike and Cruel Stab. Direct damage and on-hit listeners share these clocks.
+BASIC_IMPACT_DELAY = {43010: 300, 104010: 200}
