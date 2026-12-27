@@ -46,6 +46,18 @@ class CombatAudit(unittest.TestCase):
                          [t + 200 for t, _ in primary if t + 200 < boss.event_info["end_ms"]])
         self.assertEqual(build("PvP", 122).event_rows[key][0], 0)
 
+    def test_basic_release_to_impact(self):
+        from engine.classes import ice_lightning_mage, shadower
+        for job, level, skill, key, delay in (
+                (ice_lightning_mage, 85, 43010, "CHAIN_LIGHTNING", 300),
+                (shadower, 150, 104010, "CRUEL_STAB", 200)):
+            model = job.model(dict(job.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   timeline_hold=(), _no_sweet_spot=True))
+            released = [at for c in model.content.timeline.casts if c.skill == skill for at in c.events]
+            self.assertTrue(released)
+            self.assertEqual([at for at, _ in model.impact_samples[key][0]],
+                             [at + delay for at in released if at + delay < model.event_info["end_ms"]])
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data

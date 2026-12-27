@@ -20,6 +20,9 @@ DELAY_MS.update({
     ("ANGEL_RAY_BOSS_PROC", 64020): 200,
     ("DIVINE_MARK_DETONATION", 24020): 700,
     ("GUNGNIRS_DESCENT", 34020): 600,
+    # The early Ice Strike basic uses the class basic row until fourth job.
+    ("CHAIN_LIGHTNING", 43010): 300,
+    ("CRUEL_STAB", 104010): 200,
     ("BLIZZARD", 44030): 1000,
     ("BLIZZARD_FINAL_ATTACK", 44031): 800,
     ("METEOR_SHOWER_BURST", 54030): 1000,
