@@ -3,6 +3,7 @@
 Run python3 data/porting/check_skill_models.py ROWS from the repository.
 Timestamps are before speed modifiers. Operation selectors are checked separately.
 """
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -86,17 +87,46 @@ def check(path):
         same(key + " targets", targets, field["MaxTargetCount"])
         child = raw[field["SkillIndex"][0]]["Operations"][1]
         same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
-        for node in mastery:
-            if node.get("ParentSkillIndex") != sid:
+    # Compare resolved clocks on both sides of every projectile interval gate.
+    clocks = {
+        43030: ("ice_lightning_mage", "THUNDER_SPHERE"),
+        44040: ("ice_lightning_mage", "FROZEN_ORB"),
+        44060: ("ice_lightning_mage", "ELQUINES"),
+        53020: ("fp_mage", "POISON_MIST_DOT"),
+        73030: ("bowmaster", "PHOENIX"),
+        93040: ("night_lord", "DARK_FLARE"),
+        103040: ("shadower", "DARK_FLARE"),
+        122031: ("corsair", "SCURVY_SUMMONS"),
+        123041: ("corsair", "ALL_ABOARD"),
+        134020: ("night_walker", "DARK_OMEN"),
+        154020: ("blaze_wizard", "BLAZING_EXTINCTION_LION"),
+        154022: ("blaze_wizard", "BLAZING_EXTINCTION_FOX"),
+        163020: ("dawn_warrior", "COSMIC_SHOWER"),
+    }
+    checked = []
+    for node in mastery:
+        for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
+            if not op or "TickTimeMs" not in op.get("Values", []):
                 continue
-            for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
-                if not op or "TickTimeMs" not in op.get("Values", []):
-                    continue
-                delta = int(op["Values"][2])
-                if op["Type"] == "ModSkillProjectileR":
-                    delta = interval * delta // 1000
-                gate, after = row["icd"][1]
-                same(key + " mastery", (gate, round(after * 1000)), (node["RequireCreatureLevel"], interval + delta))
+            sid, _, delta, index = op["Values"]
+            sid, delta, index = int(sid), int(delta), int(index)
+            job, key = clocks[sid]
+            module = importlib.import_module("engine.classes." + job)
+            gate = node["RequireCreatureLevel"]
+            base = int(projectiles[sid]["TickTimeMs"][index])
+            if op["Type"] == "ModSkillProjectileR":
+                delta = base * delta // 1000
+            else:
+                same(key, op["Type"], "ModSkillProjectile")
+            for level, expected in ((gate - 1, base), (gate, base + delta)):
+                model = module.model(dict(module.defaults("World Boss"), level=level,
+                                          timeline_hold=(), _no_sweet_spot=True))
+                actual = (model.omen_clock[0] if key == "DARK_OMEN"
+                          else round(model.skills[key]["icd"] * 1000))
+                same(f"{job} {key} level {level} tick {index}", actual, expected)
+            checked.append((sid, index))
+    same("interval coverage", sorted(checked), sorted((k, i) for k in clocks for i in (0, 1)))
+    print(len(clocks), "projectile intervals match before and after mastery.")
     print("Growth, MP and selected damage and projectile rules match.")
 
 
