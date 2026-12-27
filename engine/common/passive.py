@@ -32,13 +32,20 @@ def meteor(model, actions, events, split, base, end, weight, boss_samples=None, 
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None, contacts_by_source=None):
     """Replace the class rate while retaining its per-hit damage and target cap."""
-    hits = sorted((at, key)
-                  for key in sources if key in actions
-                  for event in events[actions[key]["id"]]
-                  if (at := landed_time(key, actions[key]["id"], event, split, end, motion)) is not None
-                  and (eligible is None or eligible(at)))
+    def contacts(key):
+        if contacts_by_source is not None and key in contacts_by_source:
+            yield from contacts_by_source[key]
+            return
+        skill_id = actions[key]["id"]
+        for event in events[skill_id]:
+            at = landed_time(key, skill_id, event, split, end, motion)
+            if at is not None:
+                yield at
+
+    hits = sorted((at, key) for key in sources if key in actions for at in contacts(key)
+                  if eligible is None or eligible(at))
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a

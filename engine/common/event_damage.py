@@ -411,7 +411,11 @@ def project(model, inputs):
             boss = sum(w for _, w in samples) * 1000 / (model.trifling_rate * max(1, base - split))
             normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, **passives[key])
+            spec = dict(passives[key])
+            periodic_keys = spec.pop("periodic_sources", ())
+            if periodic_keys:
+                spec["contacts_by_source"] = {source: ticks.get(source, ()) for source in periodic_keys}
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, **spec)
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
             boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack)
         else:

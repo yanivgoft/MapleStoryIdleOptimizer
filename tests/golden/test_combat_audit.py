@@ -102,6 +102,14 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(times[:2], [release + i*interval + delay for i in (1, 2)], key)
             self.assertLess(times[-1], model.event_info["end_ms"])
 
+    def test_blizzard_final_attack_uses_contacts_not_field_creation(self):
+        from engine.classes import ice_lightning_mage as mage
+        m = mage.model(dict(mage.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                            timeline_hold=(), _no_sweet_spot=True))
+        proc = {t for t, _ in m.impact_samples["BLIZZARD_FINAL_ATTACK"][0]}
+        for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
+            self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data
