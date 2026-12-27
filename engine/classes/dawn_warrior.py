@@ -261,9 +261,12 @@ class _Model(model_mod.ModelBase):
         ts_pct = coeff_pct(ts_d["base"], ts_d["fidx"], True, ts_d["step"]) if unlocked("TRUE_SIGHT") else 0.0
         self.true_sight_taken_avg = ts_taken_avg = ts_pct * fight.buff_uptime(SKILLS["TRUE_SIGHT"]["cooldown"], ts_d["duration"], True) if unlocked("TRUE_SIGHT") else 0.0
         self.monster_dmg_bonus = ts_taken_avg
+        # 164040 op 3 requires stun immunity. Its mark enables op 4,
+        # which in turn enables Weaken. Reduced stun duration is insufficient.
+        pierce = content_mod.boss_stun_factor(content_type) == 0
         wk = D.IMPALING_WEAKEN
         self.weaken_boss = (wk["pct"] * fight.buff_uptime(SKILLS["IMPALING_RAYS"]["cooldown"], wk["duration"], True)
-                            if (unlocked("IMPALING_RAYS") and level >= wk["level"]) else 0.0)
+                            if (pierce and unlocked("IMPALING_RAYS") and level >= wk["level"]) else 0.0)
 
         # ---- Elemental Harmony (Attack Speed buff, duty-cycle averaged; not level-scaling) ----
         self.as_bonus = as_bonus = eh["attack_speed"] * eh_up
@@ -380,7 +383,7 @@ class _Model(model_mod.ModelBase):
         E_ENGINE = None
         if status_on:
             def base_percast(key):
-                if not unlocked(key):
+                if not unlocked(key) or (key == "IMPALING_RAYS_PIERCE" and not pierce):
                     return 0.0
                 sk = SKILLS[key]
                 hits = sk["hits"] * (fight_mod.ticks(fight.capped_window(sk["window"]), sk["icd"]) if sk.get("icd") else 1)
@@ -463,7 +466,7 @@ class _Model(model_mod.ModelBase):
         self.conditional_cast_counts = {}
         skill_dps = {}
         for key, s in SKILLS.items():
-            if not unlocked(key):
+            if not unlocked(key) or (key == "IMPALING_RAYS_PIERCE" and not pierce):
                 skill_dps[key] = 0.0
                 continue
             hd = hits_of[key]

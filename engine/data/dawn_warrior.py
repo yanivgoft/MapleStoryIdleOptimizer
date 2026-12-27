@@ -181,7 +181,7 @@ ROW_NOTES = {
     "EQUINOX_SLASH": "Timeline requires an active Equinox Cycle at cast start. Average estimates casts from Cycle windows. "
                      "Level 126 reduces the base cooldown from 11 to 7.7 seconds and adds three targets.",
     "IMPALING_RAYS": "1600 x3 on 14 targets, stun 1.5 s.  Damage +100 % at Lv113.",
-    "IMPALING_RAYS_PIERCE": "FLAGGED: the delayed 1300 x3 hit 5 s later exists only on stun-immune enemies = the boss branch (and PvP); normal monsters get no such hit.  Casts whose pierce "
+    "IMPALING_RAYS_PIERCE": "The delayed 1300 x3 hit requires a stun-immune target marked by the initial strike 5 s earlier.  Casts whose pierce "
                             "would land after the fight ends do not count.  The same Lv113 +100 % mastery assumed to apply to it.",
     "COSMIC_BURST": "1500 x4 on 12 targets; Damage +50 % (Lv122).",
 }

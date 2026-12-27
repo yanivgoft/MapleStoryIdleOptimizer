@@ -18,6 +18,7 @@ DELAY_MS.update({
     (rules.SPARK_EXPLOSION, 132020): 400,
     ("BOLT_SURPLUS", 84050): 100,
     ("ANGEL_RAY_BOSS_PROC", 64020): 200,
+    ("IMPALING_RAYS_PIERCE", 164040): 5000,
     ("DIVINE_MARK_DETONATION", 24020): 700,
     ("GUNGNIRS_DESCENT", 34020): 600,
     # The early Ice Strike basic uses the class basic row until fourth job.
@@ -57,6 +58,8 @@ def retained(motion, release, hit):
 
 
 def landed_time(key, skill, event, split, end, motion=None):
+    if key == "IMPALING_RAYS_PIERCE" and event < split:
+        return None  # The original victim must carry the mark.
     at = impact_time(key, skill, event)
     if key == "FLAME_HAZE_BURST" and getattr(motion, "waves", ()):
         origin = motion.player(event)

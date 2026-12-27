@@ -58,6 +58,25 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual([at for at, _ in model.impact_samples[key][0]],
                              [at + delay for at in released if at + delay < model.event_info["end_ms"]])
 
+    def test_impaling_rays_needs_stun_immunity_and_time(self):
+        from engine.classes import dawn_warrior as dw
+        from engine.common.impact import landed_time
+        key = "IMPALING_RAYS_PIERCE"
+        def build(mode):
+            return dw.model(dict(dw.defaults(mode), level=150, timeline_mode="Timeline",
+                                 timeline_hold=(), _no_sweet_spot=True))
+        boss = build("World Boss")
+        self.assertGreater(boss.weaken_boss, 0)
+        self.assertEqual([t for t, _ in boss.impact_samples[key][0]],
+                         [t + 5000 for t, _ in boss.impact_samples["IMPALING_RAYS"][0]
+                          if t + 5000 < boss.event_info["end_ms"]])
+        for mode in ("PvP", "Breakthrough"):
+            model = build(mode)
+            self.assertEqual(model.weaken_boss, 0)
+            self.assertEqual(model.skill_dps[key], 0)
+        self.assertIsNone(landed_time(key, 164040, 999, 1000, 7000))
+        self.assertIsNone(landed_time(key, 164040, 1000, 1000, 6000))
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data
