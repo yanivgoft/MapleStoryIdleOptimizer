@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from engine.common.factors import get_factor
 from engine.common.timeline import ALLIES, FACTORS, PLAYERS
-from engine.data import timeline_rules, ice_lightning_mage, bishop
+from engine.data import timeline_rules, ice_lightning_mage, bishop, night_lord, shadower
 from engine.common.impact import impact_time
 
 
@@ -65,6 +65,15 @@ def check(path):
         same(key + " coefficient", row["base"], int(damage["Values"][0]))
         same(key + " queue", impact_time(key, sid, 0), damage.get("DelayMs") or damage["QueueDelayMs"][0])
 
+    for sid, data in ((94070, night_lord), (104070, shadower)):
+        source = raw[sid]
+        same(f"{sid} chance", data.SHADOW_SHIFTER["chance"], int(source["TriggerRatio"]) / 1000)
+        same(f"{sid} lock", data.SHADOW_SHIFTER["icd"] * 1000, int(source["CoolTimeMs"]))
+    for sid, delay in timeline_rules.BASIC_IMPACT_DELAY.items():
+        damage = raw[sid]["Operations"][1]
+        same(f"{sid} basic delay", delay, damage.get("DelayMs") or damage["QueueDelayMs"][0])
+    pierce = raw[164040]["Operations"][4]
+    same("Impaling Rays delay", impact_time("IMPALING_RAYS_PIERCE", 164040, 0), pierce["DelayMs"])
     mastery = read("HeroSkillMastery")
     for sid, key in ((43030, "THUNDER_SPHERE"), (44020, "FREEZING_BREATH"),
                      (44040, "FROZEN_ORB"), (44060, "ELQUINES")):
@@ -93,4 +102,3 @@ def check(path):
 
 if __name__ == "__main__":
     check(Path(sys.argv[1]))
-
