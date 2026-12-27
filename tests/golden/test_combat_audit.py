@@ -89,6 +89,19 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(m.skills["FROZEN_ORB"]["icd"], .3 if level >= 126 else .5)
             self.assertEqual(m.skills["ELQUINES"]["icd"], 2.4 if level >= 130 else 4)
 
+    def test_ice_projectiles_tick_after_cast(self):
+        from engine.classes import ice_lightning_mage as mage
+        model = mage.model(dict(mage.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                                timeline_hold=(), _no_sweet_spot=True))
+        for key, sid, interval, delay in (("THUNDER_SPHERE", 43030, 1400, 100),
+                                          ("FREEZING_BREATH", 44020, 500, 0),
+                                          ("FROZEN_ORB", 44040, 300, 0),
+                                          ("ELQUINES", 44060, 2400, 1000)):
+            release = next(c.events[0] for c in model.content.timeline.casts if c.skill == sid)
+            times = [t for t, _ in model.impact_samples[key][0]]
+            self.assertEqual(times[:2], [release + i*interval + delay for i in (1, 2)], key)
+            self.assertLess(times[-1], model.event_info["end_ms"])
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data

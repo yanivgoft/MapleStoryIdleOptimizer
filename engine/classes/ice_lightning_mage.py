@@ -411,6 +411,7 @@ class _Model(model_mod.ModelBase):
 
         # ---- damage rows ----
         skill_dps = {}
+        self.periodic_counts = {}
         self.blizzard_fa_trigger = {}
         for key, s in SKILLS.items():
             if key == "CHAIN_LIGHTNING":
@@ -459,6 +460,10 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
+            if s.get("icd") and self.content.timeline is not None:
+                # Normalize the ledger by priced ticks. persistent_hits supplies
+                # actual projectile times, including a delayed last impact.
+                self.periodic_counts[key] = rate * fight_duration / s["hits"]
             skill_dps[key] = self.blend_branches(key, s, rate * proc * hd)
         self.skill_dps = skill_dps
         self.player_dps = chain_dps + sum(skill_dps.values())
