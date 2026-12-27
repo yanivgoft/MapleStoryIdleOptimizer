@@ -65,3 +65,34 @@ Whether every child produces a qualifying notification still needs live validati
 - Impaling Rays uses the content immunity map. Weaken uptime remains averaged.
 - Workbook compatibility preserves historical results. Native snapshots and
   production totals pin model output and are not independent evidence.
+
+## Projectile mastery and timing follow-up
+
+The table checker scans HeroSkillMastery for TickTimeMs operations. It compares
+both indexed values to the resolved World Boss clock one level below and at
+unlock. All 13 projectiles across nine classes matched. Dark Omen uses its bat
+clock. A matching interval alone cannot establish the first hit or target choice.
+
+### Corsair
+
+- Siege Bomber 123030 at level 68 gains a one-time 15 s cooldown reduction
+  queued at 700 ms. With a 22 s cooldown the second cast can start at 7 s.
+  Two turrets may overlap. Later casts use the regular cooldown.
+- Scurvy Summons 122031 first hits after 700 ms startup, one interval and
+  500 ms delay. All Aboard 123041 uses 800 ms, one interval and 600 ms.
+  At level 94 their intervals change from 1500 to 1050 ms and 2000 to
+  1400 ms respectively. Level 104 enables buff duration scaling.
+- The All Aboard delay combines a 400 ms queue and a 200 ms child delay.
+  The second queue parameter of 50 ms still needs live calibration.
+  Nautilus Final Attack 124031 includes deployment contacts because the
+  attack filter excludes only itself. Confirm those triggers in gameplay.
+
+### Dawn Warrior
+
+Cosmic Shower 163020 fires at intervals of 300 ms, falling to 200 ms at
+level 104. A complete 15 s field has 50 or 75 pulses. The timeline scores
+each pulse through the fight cutoff and resets consecutive target penalties
+when the field is replaced or the boss phase starts. Repeated hits lose 20%
+per step up to four steps. Against packs, the model assumes every eligible
+enemy is equally likely on each draw. Actual target positions can change
+that probability.
