@@ -135,6 +135,25 @@ class CombatAudit(unittest.TestCase):
                 proc = [t for t, _ in m.impact_samples["NAUTILUS_FINAL_ATTACK"][0]]
                 self.assertIn(hits[0] + 500, proc)
 
+    def test_cosmic_shower_delayed_ticks_reset_on_boss_and_recast(self):
+        from engine.classes.dawn_warrior import shower_samples
+        clock = SimpleNamespace(casts=[SimpleNamespace(skill=163020, events=(0, 1400))])
+        row = dict(icd=.2, window=15, decay_b=1, decay_n=1)
+        _, (boss, normal) = shower_samples(clock, 600, 2000, row, 1, 2)["COSMIC_SHOWER"]
+        self.assertEqual(normal, [(200, 1), (400, .9)])
+        self.assertEqual([at for at, _ in boss], [600, 800, 1000, 1200, 1600, 1800])
+        for (_, weight), expected in zip(boss, (1, .8, .6, .4, 1, .8)):
+            self.assertAlmostEqual(weight, expected)
+
+    def test_cosmic_shower_mastery_interval(self):
+        from engine.classes import dawn_warrior as dw
+        for level, step in ((103, 300), (104, 200)):
+            m = dw.model(dict(dw.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                              timeline_hold=(), _no_sweet_spot=True))
+            release = next(c.events[0] for c in m.content.timeline.casts if c.skill == 163020)
+            hits = [t for t, _ in m.impact_samples["COSMIC_SHOWER"][0] if t <= release + 15000]
+            self.assertEqual(hits, list(range(release + step, release + 15001, step)))
+
     def test_first_siege_bomber_cooldown(self):
         from engine.classes import corsair
         for level in (67, 68, 150):

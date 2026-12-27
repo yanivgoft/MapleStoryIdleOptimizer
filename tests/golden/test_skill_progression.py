@@ -34,7 +34,7 @@ class Progression(unittest.TestCase):
             "corsair": 151604.33589646325,  # Crew deployment and first Siege Bomber reset.
             "night_lord": 212499.86716056563,  # Shadow Partner is a delayed proc.
             "shadower": 248739.997055862,  # Shadow Partner and delayed Cruel Stab contacts.
-            "dawn_warrior": 184658.08351934055,
+            "dawn_warrior": 185123.42621634103,  # Timed Cosmic Shower strikes and per-cast decay.
             "night_walker": 189940.35870437443,
             "wind_archer": 131782.71295692923,
         }

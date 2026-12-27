@@ -43,6 +43,29 @@ _MAIN_STAT_FIELDS = [
 ]
 
 
+def shower_samples(clock, split, end, skill, rate, enemies):
+    """163020 picks one random target each tick. Recasts clear the streak."""
+    interval = round(skill["icd"] * 1000)
+    lifetime = round(skill["window"] * 1000)
+    starts = [t for c in clock.casts if c.skill == 163020 for t in c.events if t < end]
+    boss, normal = [], []
+    p = 1 / max(1, enemies)
+    # P(last k choices all repeat) = p**k. The ledger already priced
+    # average decay. Replace it with each strike's expected multiplier.
+    weights = [(1 - D.SHOWER_DECAY_STEP * sum(p**j for j in range(1, k + 1)))
+               for k in range(D.SHOWER_DECAY_MAX_STEPS + 1)]
+    for start, replacement in zip(starts, starts[1:] + [end]):
+        first = start + interval
+        for at in range(first, min(replacement, start + lifetime + 1, end), interval):
+            n = (at - first) // interval
+            if at >= split:
+                streak = min(n, (at - split) // interval, D.SHOWER_DECAY_MAX_STEPS)
+                boss.append((at, (1 - D.SHOWER_DECAY_STEP * streak) / skill["decay_b"]))
+            if not split or at < split:
+                normal.append((at, weights[min(n, D.SHOWER_DECAY_MAX_STEPS)] / skill["decay_n"]))
+    return {"COSMIC_SHOWER": ((rate, rate), (boss, normal))}
+
+
 def shower_decay_avg(n_enemies, ticks):
     """Average damage multiplier of one Cosmic Shower window of ``ticks`` strikes on a random target among ``n_enemies``: every strike on the same target as the previous one
     (probability 1 / n_enemies; the ticks are always within 5 s) lowers the next by 20 %, at most 4 times (floor x0.2); a different target resets it.  n = 1 (boss / PvP):
@@ -498,6 +521,9 @@ class _Model(model_mod.ModelBase):
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(window), icd) if icd else 1)
                 rate = hits / eff_cd * s["share"]
             if key == "COSMIC_SHOWER":
+                if self.content.timeline:
+                    self.trigger_samples = lambda clock, split, end, row=s, budget=rate: shower_samples(
+                        clock, split, end, row, budget, n_enemies)
                 skill_dps[key] = self.blend_row(key, rate * hd * s["decay_b"], rate * hd * s["decay_n"], 0, s["targets"])
             elif s["boss_only"]:
                 skill_dps[key] = self.blend_row(key, rate * hd, 0.0, s["mastery_boss"], s["targets"], boss_only=True)
