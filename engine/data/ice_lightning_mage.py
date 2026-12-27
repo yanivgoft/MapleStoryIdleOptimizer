@@ -68,7 +68,8 @@ SKILL_TEMPLATES = {
                            mastery={73: 50}, mastery_boss=0, mastery_normal=(150, (94, 150 + 100)), costs_action=True),
     "FREEZING_BREATH": dict(job_step=4, cooldown=40, hits=1, icd=0.5, window=5, base=8000, fidx=12, mastery={108: 50}, mastery_boss=0,
                             mastery_normal=0, costs_action=True),
-    "BLIZZARD": dict(job_step=4, cooldown=33, hits=3, base=6000, fidx=12, mastery={134: 50}, mastery_boss=0, mastery_normal=0,
+    # 44030 fires operation 1 three times, with three damage lines each.
+    "BLIZZARD": dict(job_step=4, cooldown=33, hits=9, base=6000, fidx=12, mastery={134: 50}, mastery_boss=0, mastery_normal=0,
                      costs_action=True),
     "BLIZZARD_FINAL_ATTACK": dict(job_step=4, cooldown=None, hits=1, base=9500, fidx=21, chance=30, rolls=1, icd=1, mastery={134: 50},
                                   mastery_boss=0, mastery_normal=0, costs_action=False),

@@ -10,6 +10,20 @@ from engine.common.fight import Fight, eff_cooldown
 
 
 class CombatAudit(unittest.TestCase):
+    def test_blizzard_waves_and_lines(self):
+        from engine.classes import ice_lightning_mage as mage
+        from engine.data import ice_lightning_mage as data
+        for level in (105, 133, 134, 150):
+            model = mage.model(dict(mage.defaults("World Boss"), level=level,
+                                    timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            row = model.skills["BLIZZARD"]
+            self.assertEqual((row["base"], row["fidx"], row["hits"]), (6000, 12, 9))
+            self.assertEqual(data.BLIZZARD_PROC_TRIGGERS["BLIZZARD"], 3)
+            releases = [t for c in model.content.timeline.casts if c.skill == 44030 for t in c.events]
+            self.assertGreaterEqual(len(releases), 3)
+            self.assertEqual([at for at, _ in model.impact_samples["BLIZZARD"][0]],
+                             [t + 1000 for t in releases if t + 1000 < model.event_info["end_ms"]])
+
     def test_proc_intervals_in_actual_models(self):
         from engine.classes import buccaneer, dark_knight
         for seconds in (0, 3, 5):

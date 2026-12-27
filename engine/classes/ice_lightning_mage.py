@@ -192,6 +192,8 @@ class _Model(model_mod.ModelBase):
             if "chance" in t:
                 s["chance"], s["rolls"] = t["chance"], t["rolls"]
             SKILLS[key] = s
+        if factors.legacy_clamp_enabled():  # Frozen workbook counts only one wave.
+            SKILLS["BLIZZARD"]["hits"] = 3
         self.normal_targets = dict(D.NORMAL_MONSTER_TARGETS, ELQUINES=self.tier(D.ELQUINES_TARGETS))
 
         # ---- passives / always-on terms ----
