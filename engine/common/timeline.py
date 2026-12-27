@@ -229,7 +229,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                               amped, variant, move if move is not None and move < end else None))
             if gate:
                 gate.observe(casts[-1])
-            ready[group] = time + row["cd"]
+            ready[group] = time + (row["first_cd"] if "first_cd" in row and not made.get(group) else row["cd"])
             made[group] = made.get(group, 0) + 1
             if events and "grants_state" in row:
                 delay, duration = row["grants_state"]
@@ -430,6 +430,9 @@ def player_actions(job, inputs, boss_ms=0):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        first = player.FIRST_COOLDOWN_REDUCTION.get(row["id"])
+        if first and level >= first[0]:
+            row = dict(row, first_cd=min(cd, max(first[1], cd - first[2])))
         if row["id"] in gated:
             row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0, boss_ms, inputs.get("max_enemies_hit")))
         if row["id"] in player.STATE_VARIANTS:

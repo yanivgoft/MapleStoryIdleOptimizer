@@ -110,6 +110,20 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_first_siege_bomber_cooldown(self):
+        from engine.classes import corsair
+        for level in (67, 68, 150):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   skill_cooldown_decrease=0, timeline_hold=(), _no_sweet_spot=True))
+            starts = [c.start for c in m.content.timeline.casts if c.skill == 123030]
+            self.assertGreaterEqual(len(starts), 3)
+            gap = starts[1] - starts[0]
+            if level >= 68:
+                self.assertTrue(7000 <= gap < 22000)
+            else:
+                self.assertGreaterEqual(gap, 22000)
+            self.assertTrue(all(y - x >= 22000 for x, y in zip(starts[1:], starts[2:])))
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data
