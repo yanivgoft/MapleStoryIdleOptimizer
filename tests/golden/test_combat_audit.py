@@ -31,6 +31,21 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(len(model.impact_samples[key][0]), count)
             self.assertGreater(model.event_rows[key][0], 0)
 
+    def test_angel_ray_mastery_follows_each_boss_release(self):
+        from engine.classes import bishop
+        key = "ANGEL_RAY_BOSS_PROC"
+        def build(content, level):
+            return bishop.model(dict(bishop.defaults(content), level=level, timeline_mode="Timeline",
+                                     timeline_hold=(), _no_sweet_spot=True))
+        self.assertEqual(build("World Boss", 121).skill_dps[key], 0)
+        boss = build("World Boss", 122)
+        self.assertEqual(boss.skills[key]["hits"], 3)
+        primary = boss.impact_samples["ANGEL_RAY"][0]
+        self.assertGreaterEqual(len(primary), 3)
+        self.assertEqual([t for t, _ in boss.impact_samples[key][0]],
+                         [t + 200 for t, _ in primary if t + 200 < boss.event_info["end_ms"]])
+        self.assertEqual(build("PvP", 122).event_rows[key][0], 0)
+
     def test_blizzard_waves_and_lines(self):
         from engine.classes import ice_lightning_mage as mage
         from engine.data import ice_lightning_mage as data

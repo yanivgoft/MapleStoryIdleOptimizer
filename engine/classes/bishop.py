@@ -20,7 +20,7 @@ Bishop specifics (all in the verify script):
 * Big Bang is the basic attack (5 hits, 6 from Lv136; target count ``6 + increase``).  Angel Ray (stuns 1 s from Lv103, on cooldown from the start) is
   the player's own stun, part of the Status Effect Damage / KO timeline and - in Breakthrough / Hero Dungeon - lengthening the boss phase, so from Lv103
   a "companion" result exists even with no companion chosen (choice "None": only the stun uplift).  Angel Ray - Boss Monster Damage (Lv122) fires on every
-  Angel Ray cast, boss branch only.  Genesis (10 targets), Bahamut (30 s summon, 4 s ticks, 3 targets / 6 from Lv130).
+  Angel Ray release, boss branch only.  Genesis (10 targets), Bahamut (30 s summon, 4 s ticks, 3 targets / 6 from Lv130).
 * Magic Guard / Heal / Bless / Holy Magic Shell are Attack% buffs (one additive bucket), Advanced Blessing / Infinity Final Damage buffs (own factors;
   Infinity = time-average of its ramp x64/45; in the timeline strip Advanced Blessing carries Infinity's steady-state average, the mean-field cross term).
   All six are engine-timed.  Nimble Feet, Holy Fountain and Holy Symbol stay averaged. Divine Protection is permanent.
@@ -209,6 +209,8 @@ class _Model(model_mod.ModelBase):
                 s["window"] = t["window"]
             SKILLS[key] = s
             self.normal_targets[key] = s["targets"]
+        if factors.legacy_clamp_enabled():
+            SKILLS["ANGEL_RAY_BOSS_PROC"]["hits"] = 1
         BUFFS = self.buffs = {}
         for key, t in D.BUFFS.items():
             b = dict(t)
@@ -443,7 +445,9 @@ class _Model(model_mod.ModelBase):
                     else:
                         hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                         rate = hits / eff_cd
-                # Boss-only effect: scales with the boss branch alone (normal unit 0); PvP keeps boss/normal damage% out like every other row
+                # CreatureIsBoss(TargetCreature) excludes the opposing player.
+                if self.monster_type == "pvp" and not factors.legacy_clamp_enabled():
+                    rate = 0.
                 skill_dps[key] = self.blend_branches(key, s, rate * hd, 0.0)
                 continue
             eff_cd = eff_cooldown(s["cooldown"], s["costs_action"])

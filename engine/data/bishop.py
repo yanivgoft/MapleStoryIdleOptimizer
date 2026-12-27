@@ -60,7 +60,8 @@ BIG_BANG_BOSS_MASTERY = {111: 10, 124: 10}                             # Boss Mo
 # (tier).  Angel Ray's Lv.122 Boss Monster Damage proc is a separate row sharing Angel Ray's cooldown, costing no action slot, boss-only.
 SKILL_TEMPLATES = {
     "ANGEL_RAY": dict(job_step=4, cooldown=17, hits=6, base=6800, fidx=12, mastery={108: 50}, costs_action=True, targets=1),
-    "ANGEL_RAY_BOSS_PROC": dict(job_step=4, cooldown=17, hits=1, base=6800, fidx=12, mastery={}, costs_action=False, targets=1),
+    # 64020 op 3 follows op 1 at each of the three releases, once per boss contact.
+    "ANGEL_RAY_BOSS_PROC": dict(job_step=4, cooldown=17, hits=3, base=6800, fidx=12, mastery={}, costs_action=False, targets=1),
     "GENESIS": dict(job_step=4, cooldown=(23, (126, 23 * 0.7)), hits=6, base=7000, fidx=12, mastery={118: 50}, costs_action=True, targets=10),
     "BAHAMUT": dict(job_step=4, cooldown=(80, (138, 80 * 0.7)), hits=1, icd=4, window=30, base=35000, fidx=12, mastery={130: 50},
                     costs_action=True, targets=(3, (130, 6))),
