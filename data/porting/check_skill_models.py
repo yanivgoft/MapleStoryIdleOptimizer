@@ -144,6 +144,38 @@ def check(path):
         if not full > without:
             raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
     print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
+    unlocks = {row["SkillIndex"]: row["RequireLevel"] for row in read("HeroSkill") if "RequireLevel" in row}
+    def changes(sid):
+        return [(node["RequireCreatureLevel"], effect["Values"]) for node in mastery
+                for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
+                if effect and effect.get("Values", [])[:1] == [str(sid)]]
+
+    for sid, toxic, data, weaken in ((93060, 94080, night_lord, night_lord.VENOM_WEAKEN),
+                                      (103060, 104080, shadower, shadower.MONSTER_DMG_BONUS)):
+        dot, weakness = raw[sid]["Operations"][1:3]
+        same(f"{sid} poison", (data.VENOM["unlock"], data.VENOM["lifetime_ms"], 1000),
+             (unlocks[sid], dot["DurationMs"], dot["TickTimeMs"]))
+        same(f"{sid} linked weakness", (weakness["ParentOperationNo"], weakness["WatchOperationNo"],
+                                        weakness["Values"]), (1, 1, ["Weakness", str(int(weaken[1] * 10))]))
+        activation, = [level for level, values in changes(sid) if values[1:] == ["2"]]
+        same(f"{sid} weakness unlock", weaken[0], activation)
+        upgrade, = [(level, int(v[3])) for level, v in changes(sid) if v[2:3] == ["SkillTriggerRatio"]]
+        base = int(raw[sid]["TriggerRatio"])
+        same(f"{sid} Venom roll", data.VENOM["chance"], ((upgrade[0], (base + upgrade[1]) / 1000), (0, base / 1000)))
+        same(f"{toxic} Toxic Venom roll", data.TOXIC_VENOM["chance"], int(raw[toxic]["TriggerRatio"]) / 1000)
+    mark = raw[92040]
+    spec = night_lord.DAMAGE_SKILLS["MARK_OF_ASSASSIN"]
+    same("mark selection", ("RandomEnemy", night_lord.MARK_RANGE_MM),
+         (mark["SkillTargetType"], mark["MaxRangeMm"][0]))
+    increase, = [int(op["Values"][3]) for op in raw[94050]["Operations"]
+                 if op and op.get("Values", [])[:3] == ["92040", "0", "SkillTargetCount"]]
+    count = int(mark["TargetCount"])
+    same("mark cap", spec["targets"], (count, unlocks[94050], count + increase))
+    for level, values in changes(92040):
+        initial = (mark["Operations"][1]["DurationMs"] if values[2] == "DurationMs"
+                   else int(mark["TriggerTimeMs"][int(values[4])]))
+        same("mark period and lifetime", spec["cooldown"], (initial / 1000, level, (initial + int(values[3])) / 1000))
+
     snipe = raw[84021]["Operations"]
     follow = raw[84022]
     same("Snipe mark", (snipe[2]["State"], snipe[2]["ParentOperationNo"]), ("Sniping", 1))

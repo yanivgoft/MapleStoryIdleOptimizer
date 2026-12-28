@@ -202,3 +202,32 @@ grants QuickDraw_FusilladeBuff, selecting the 5800 coefficient instead of
 2900. The timed model weights releases 1, 1, 2, removing the ledger's
 4/3 average first. A lost target consumes a release. Average mode keeps
 the long-run multiplier.
+
+### Breakthrough thief passives
+
+The opening-wave HP replay uses actual contacts from the timed source
+list. Replays with an extra basic target recalculate these contacts.
+Each simulation starts with fresh state. The ordinary DPS ledger and
+boss phase retain their existing aggregate models.
+
+- Night Lord 93060 and Shadower 103060 apply Venom for 10 seconds with
+  one tick per second. Application rises from 50% to 60% at level 98.
+  For each monster the replay sums the probabilities of unexpired
+  applications. Each contact adds its chance times the remaining
+  unpoisoned probability. A tick is reserved for its original victim.
+- Toxic Venom 94080 and 104080 roll at 20% against the probability the
+  victim was poisoned before that contact. The precise same-hit order of
+  the two passives remains an assumption. Periodic damage with the Dot
+  flag does not create another attempt.
+- At level 82 operation 2 grants 15 percentage points of Weakness and
+  watches operation 1. For ordinary normal hits the replay removes the
+  unearned portion from the existing additive damage bucket. Poison and
+  Toxic Venom hits already require the effect. This is expected damage,
+  not a simulation of correlated random kill times.
+- Assassin's Mark 92040 samples up to seven live targets within 4000 mm,
+  rising to ten through 94050 at level 107. The period and duration drop
+  from 2500 to 2000 ms at level 138. Each eligible monster receives the
+  marginal probability of being selected, consumed by its first eligible
+  contact. A replacement monster does not inherit a mark. The replay
+  estimates player position at the timer from the same walking model
+  as attacks. Secondary passive chains are not recursively expanded.
