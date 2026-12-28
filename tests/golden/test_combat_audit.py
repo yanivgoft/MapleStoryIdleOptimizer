@@ -232,6 +232,18 @@ class CombatAudit(unittest.TestCase):
             self.assertIn(first + 4800, procs)
             self.assertIn(hits[0] + 500, procs)
 
+    def test_quickdraw_weights_every_third_easton(self):
+        from engine.classes import corsair
+        for level in (124, 125):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   timeline_hold=(), _no_sweet_spot=True, _probe=True))
+            key = "EIGHT_LEGS_EASTON"
+            samples = m.impact_samples[key][0]
+            self.assertGreater(len(samples), 6)
+            for n, (at, value) in enumerate(samples, 1):
+                expected = (2 if n % 3 == 0 else 1) / (4 / 3) if level >= 125 else 1
+                self.assertAlmostEqual(value / m.probe["weight"](at, key), expected)
+
     def test_quickdraw_fallback_and_clipping(self):
         from engine.common.timeline import apply_cooldown_draw
         ready = {1: 6000, 2: 1400}

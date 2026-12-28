@@ -174,4 +174,9 @@ possible ready times after clipping each reduction. For example, with
 400 ms and 5000 ms remaining, the expected remaining cooldowns are
 200 ms and 4250 ms. This deterministic schedule approximates random
 rotations. It does not predict the average DPS across all possible cast
-orders. Easton's doubled attack still uses its long-run damage multiplier.
+orders. UseSkillImmediately dispatches the active trigger at 0xb470f70
+before AddSkillOperationToQueue at 0xb470ff8. The third Easton activation
+grants QuickDraw_FusilladeBuff, selecting the 5800 coefficient instead of
+2900. The timed model weights releases 1, 1, 2, removing the ledger's
+4/3 average first. A lost target consumes a release. Average mode keeps
+the long-run multiplier.

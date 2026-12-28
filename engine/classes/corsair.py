@@ -393,6 +393,9 @@ class _Model(model_mod.ModelBase):
         eight_legs_easton_hit = self.hit_damage(eight_legs_easton_pct, True)
         qd_damage_mult = D.EASTON_QUICKDRAW_MULT if unlocked("QUICKDRAW_BAD") else 1.0
         self.qd_damage_mult = qd_damage_mult
+        if qd_damage_mult != 1 and self.content.timeline:
+            # The ledger already includes the steady-state 4/3 factor.
+            self.basic_hit_cycle = tuple(x / qd_damage_mult for x in (1, 1, 2))
 
         # ---- Other damage skills (level-resolved) ----
         cr_ = D.CREW
