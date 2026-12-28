@@ -87,6 +87,25 @@ def check(path):
         same(key + " targets", targets, field["MaxTargetCount"])
         child = raw[field["SkillIndex"][0]]["Operations"][1]
         same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
+    from engine.data import buccaneer, corsair
+    shell = next(op for op in raw[123042]["Operations"] if op and op["Type"] == "CreateProjectile")
+    fixed, per_m = shell["QueueDelayMs"]
+    same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],
+                              corsair.DEPLOYMENT_QUEUE_MS_PER_M["ALL_ABOARD"]),
+         (fixed + int(projectiles[123042]["TickTimeMs"][0]), per_m))
+    for sid, skill in ((114031, buccaneer.NAUTILUS_FINAL_ATTACK),
+                             (124031, corsair.NAUTILUS_FA)):
+        row = raw[sid]
+        same(f"{sid} trigger", (skill["chance"], skill["icd"]),
+             (int(row["TriggerRatio"]) / 1000, int(row["CoolTimeMs"]) / 1000))
+        buffs = {}
+        for node in mastery:
+            for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
+                if not op or op.get("Values", [])[:3] != [str(sid), "1", "GiveDamagePower1"]:
+                    continue
+                buffs[node["RequireCreatureLevel"]] = int(op["Values"][3]) / 10
+        same(f"{sid} passive mastery", skill["mastery"], buffs)
+
     # Compare resolved clocks on both sides of every projectile interval gate.
     clocks = {
         43030: ("ice_lightning_mage", "THUNDER_SPHERE"),

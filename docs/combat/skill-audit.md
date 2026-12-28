@@ -99,3 +99,17 @@ when the field is replaced or the boss phase starts. Repeated hits lose 20%
 per step up to four steps. Against packs, the model assumes every eligible
 enemy is equally likely on each draw. Actual target positions can change
 that probability.
+
+### Nautilus Final Attack on both pirates
+
+HeroSkillMastery enables damage operation 1 on 114031 and 124031 at level
+113. At level 126 each receives its own GiveDamagePower1 +500 (50%),
+separate from 114030 and 124030. The 30% trigger chance, one-second
+cooldown and 500 ms hit delay stay unchanged. Workbook compatibility
+retains the old payoff. The regression test removes the passive mastery
+alone at fixed levels 125 and 126 to isolate the multiplier.
+
+In default level-150 World Boss timelines with no holds and sweet spot
+search disabled, enabling just this mastery raised total DPS by 1.22%
+for Buccaneer and 1.53% for Corsair. These are model comparisons for
+those profiles, not measured gameplay gains.
