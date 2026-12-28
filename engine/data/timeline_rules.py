@@ -135,3 +135,7 @@ FIRST_COOLDOWN_REDUCTION = {123030: (68, 700, 15000), 124050: (138, 700, 15000)}
 # OnActiveSkill counter: unlock, casts, recipient groups, reduction (ms).
 # Quickdraw 124071 chooses 124072 or 124073 with equal weight.
 COOLDOWN_DRAW = {124010: (125, 3, (124020, 124040), 1500)}
+
+# NextSkillIndex follow-up after every N casts: count, event and duration (ms).
+# 104021 and its Bloody variant 104022 use the same animation clock.
+CHAIN_CAST = {104020: (2, 400, 700)}

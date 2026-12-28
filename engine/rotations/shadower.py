@@ -56,3 +56,25 @@ def samples(clock, rates, cap, mult):
             normal.append((at, count / min(cap, targets) if cap and targets else 0.))
         rows[key] = (rate, rate), (boss, normal)
     return rows
+
+
+def assassinate_weights(clock, level, primary, finisher, average):
+    """Normalize primary and finisher damage against the ledger's per-cast amount."""
+    from . import state_for
+    state = state_for(clock.actions)
+    weights = {}
+    no_blood = 1.
+    for cast in clock.casts:
+        if state:
+            state.observe(cast)
+        if cast.skill == 103030 and cast.events and state and level >= data.ASSASSINATE["bloody_level"]:
+            # The charge persists until the next finisher. A second spend
+            # cannot double an already enhanced finisher again.
+            for chance in state.spends[-1][2]:
+                no_blood *= 1 - chance * data.BLOOD_MONEY_CHANCE
+        if cast.skill == 104020 and cast.events:
+            weights[cast.events[0]] = primary / average
+            if len(cast.events) > 1:
+                weights[cast.events[1]] = finisher * (2 - no_blood) / average
+                no_blood = 1.
+    return weights

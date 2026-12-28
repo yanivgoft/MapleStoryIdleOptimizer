@@ -452,6 +452,7 @@ def project(model, inputs):
             elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
             releases = variants[key] if "variants" in a else events[a["id"]]
+            weights = getattr(model, "release_weights", {}).get(key)
             marked = getattr(model, "marked_hits", {}).get(key)
             if marked:
                 followup, main_share, extra_share, mark_delay = marked
@@ -465,6 +466,8 @@ def project(model, inputs):
                     at = t.queue_time(a["id"], at)
                 if at is not None and at < end:
                     value = impact_weight(at)
+                    if weights:
+                        value *= weights[event]
                     if cycle:
                         # Count releases even when an earlier shot lost its target.
                         value *= cycle[index % len(cycle)]

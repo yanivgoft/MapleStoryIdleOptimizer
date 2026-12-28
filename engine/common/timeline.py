@@ -227,6 +227,15 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             scale = 1 + speed_at(now, windows.values(), time) / 100
             release = time + max(1, int(row["duration"] / scale + .5))
             events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
+            if "chain_cast" in row:
+                every, offset, duration = row["chain_cast"]
+                if (made.get(group, 0) + 1) % every == 0 and release < end:
+                    # The child follows the parent animation and has no MP charge.
+                    child_scale = 1 + speed_at(now, windows.values(), release) / 100
+                    contact = release + int(offset / child_scale + .5)
+                    if contact < end:
+                        events += (contact,)
+                    release += max(1, int(duration / child_scale + .5))
             variant = None
             if "variants" in row:
                 state, alternatives = row["variants"]
@@ -442,6 +451,8 @@ def player_actions(job, inputs, boss_ms=0):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        if row["id"] in player.CHAIN_CAST:
+            row = dict(row, chain_cast=player.CHAIN_CAST[row["id"]])
         draw = player.COOLDOWN_DRAW.get(row["id"])
         if draw and level >= draw[0]:
             row = dict(row, cooldown_draw=draw[1:])

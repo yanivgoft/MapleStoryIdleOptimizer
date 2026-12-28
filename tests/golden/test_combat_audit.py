@@ -110,6 +110,30 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_assassinate_chain_clock_and_blood(self):
+        from engine.classes import shadower
+        from engine.common.timeline import rotate
+        for level in (107, 108, 134):
+            m = shadower.model(dict(shadower.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                    timeline_hold=(), _no_sweet_spot=True))
+            casts = [c for c in m.content.timeline.casts if c.skill == 104020]
+            self.assertEqual([len(c.events) for c in casts[:3]], [1, 2, 1])
+            primary, follow = casts[1].events
+            w = m.release_weights["ASSASSINATE"]
+            ratio = w[follow] / w[primary]
+            if level == 107:
+                self.assertAlmostEqual(ratio, 30000/28000)
+            else:
+                self.assertGreater(ratio, 30000/28000)
+                self.assertLessEqual(ratio, 60000/28000)
+            action = next(a for a in m.content.timeline.actions if a["id"] == 104020)
+            short = rotate([dict(action, cd=13000)], 14100, 0)
+            self.assertEqual(short[1].events, (13400,))
+            full = rotate([dict(action, cd=13000)], 15000, 0)
+            self.assertEqual(full[1].events, (13400, 14100))
+            self.assertEqual(full[1].release, 14400)
+            self.assertEqual(full[1].cost, full[0].cost)
+
     def test_assassinate_mastery_and_finisher_line_count(self):
         from engine.classes import shadower
         for level in (107, 108, 133, 134):
