@@ -289,6 +289,25 @@ The scheduler uses skill caps, basic target increases and a threshold of
 one expected Meso. The Breakthrough replay reuses that cast plan and
 recalculates the probabilities from landed contacts for each target-count
 scenario. It does not reschedule an attempted spend if the realized stack
-count would be zero. Stack windows split at activation. Generation between
-activation and the Meso clear or the 900 ms Bloody Pocket clear remains
-an approximation. Greed uptime and Average mode remain rate estimates.
+count would be zero. Meso counts still use the activation snapshot. The effect of
+generation before the Meso clear remains uncertain. Greed uptime and
+Average mode remain rate estimates.
+
+#### Blood Money timing
+
+Skill 104051 checks for Bloody Pocket at Meso Explosion activation. Only
+branches with at least one stack trigger the attack and arm the finisher.
+Operation 1 queues damage for 800 ms. In the inspected client,
+QueuedOperationQueue.UpdateTick (0xb467734) dispatches FireOperationToTarget,
+which calls GetMaxHitCount (0xb463580) and CalculateExt (0xb458d14).
+This supports reading the stack expression when the attack fires.
+Operation 2 delays ClearState by 900 ms. ReserveOperation reads the delay
+at 0xb228148 and ClearState.OnBegin calls StateController.ClearState at
+0xb235770.
+
+A stack gained 500 ms after activation can increase the victim count of
+an already triggered attack. A stack gained at 850 ms misses the hit and
+is cleared at 900 ms. If the attack never triggered, both stacks survive
+for the next spend. The model carries the Meso lock across the clear and
+processes scheduled events before contacts at the same timestamp. That
+tie order is a simulation convention pending frame-level verification.

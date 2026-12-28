@@ -193,7 +193,11 @@ def check(path):
     same("Blood Money condition", blood["TriggerCondition"],
          "$Trigger.SkillIndex == 103030 && $CreatureStateCount(FiredCreature;BloodyPocket) > 0")
     same("Blood Money queue and reset", (blood["Operations"][1]["QueueDelayMs"], blood["Operations"][2]["DelayMs"]),
-         ([800], 900))
+         ([shadower.BLOOD_MONEY_HIT_MS], shadower.BLOOD_MONEY_CLEAR_MS))
+    same("Blood Money victim count", blood["Operations"][1]["MaxHitCount"],
+         "$CreatureStateCount(FiredCreature;BloodyPocket)")
+    clear = blood["Operations"][2]
+    same("Blood Money cleared state", (clear["Type"], clear["Values"]), ("ClearState", ["BloodyPocket"]))
     same("Blood Money scaling", sorted(shadower.BLOOD_MONEY_TARGET_MULT),
          sorted((lvl, int(v[3].split("*")[-1])) for lvl, v in changes(104051) if v[2:3] == ["MaxHitCount"]))
     same("Meso range", raw[103030]["MaxRangeMm"][:2], [4000, 4000])
