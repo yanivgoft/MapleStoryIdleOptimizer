@@ -160,6 +160,29 @@ class Clocks(unittest.TestCase):
         self.assertEqual(state.rolls, [.1875])
         self.assertEqual(stack_distribution(state.attempts, state.initial_locks)[1], .1875)
 
+    def test_flare_ties_follow_skill_selection_and_meso_clear(self):
+        from engine.rotations.shadower import LanePocket, Pocket
+        from engine.common.timeline import Cast
+        # Flare ticks at 2100 and 3600. Move the 400 ms windup so
+        # the second tick coincides with either activation or clear.
+        for start, carry in ((3600, False), (3200, True)):
+            with self.subTest(start=start):
+                state = Pocket(110, 0, 0, 1)
+                state.observe(Cast(103040, 0, 1000, (600,), 0, False))
+                self.assertFalse(state.allows(None, start))
+                fire = start + 400
+                state.observe(Cast(103030, start, start + 667, (fire,), 0, False))
+                state.advance(fire)
+                self.assertEqual(state.spends[0][2], [(2100, .75)])
+                self.assertEqual(state.rolls, [.75] if carry else [])
+                key = "MESO_EXPLOSION"
+                lane = LanePocket((.75, 1, {(key, fire): (-1, start),
+                                           (key, 16000): (fire, 15600)}))
+                lane.contact(2100, 1)
+                lane.contact(3600, 1)
+                self.assertEqual(lane.shares(key, fire)[:2], (.75, 0.))
+                self.assertEqual(lane.shares(key, 16000)[0], .75 if carry else 0.)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

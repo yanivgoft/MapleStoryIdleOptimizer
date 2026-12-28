@@ -289,9 +289,35 @@ The scheduler uses skill caps, basic target increases and a threshold of
 one expected Meso. The Breakthrough replay reuses that cast plan and
 recalculates the probabilities from landed contacts for each target-count
 scenario. It does not reschedule an attempted spend if the realized stack
-count would be zero. Meso counts still use the activation snapshot. The effect of
-generation before the Meso clear remains uncertain. Greed uptime and
-Average mode remain rate estimates.
+count would be zero. Greed uptime and Average mode remain rate estimates.
+
+#### Meso Explosion selection and consumption
+
+Skill 103030 uses Meso count for both eligibility and TargetCount.
+FindSkillTargetCreatures reads the expression at 0xb587e3c and applies
+modifiers at 0xb587e58. UseSkillImmediately stores targets at 0xb470e78
+before Begin. FireSkill skips reselection at 0xb592c80 because neither
+RetargetOnFire nor RetargetOnDead is set (offsets 0x118 and 0x119).
+Replay models the count, not persistent identities for selected enemies
+that die or move before impact.
+
+UpdateFireSkill dispatches the animation event at 0xb5921e8. The base
+offset is 600 ms, scaled by cast speed. Operation 2 clears Meso on self.
+With no queue delay or reservation delay the client takes the immediate
+branches at 0xb462aa8 and 0xb228448. Windup gains cannot add victims and
+are cleared at fire. They can still generate Bloody Pocket and block
+another roll for 100 ms.
+
+Both paths in BattleField.UpdateTickInternal update creatures before
+projectiles (0xb8379f8 and 0xb837b40). Within a creature, skills precede
+reserved operations and state updates (0xb10b47c, 0xb10b5f8, 0xb10b614).
+The skill controller processes the current cast before the operation
+queue (0xb469c70 and 0xb469c84). Dark Flare creates projectile 103040.
+A Flare contact on the selection tick therefore misses selection, while
+one on the clear tick survives. The model counts contacts from the prior
+fire inclusive to the next activation exclusive. It uses millisecond
+timestamps and does not reconstruct client frame rounding or ordering
+between different creatures.
 
 #### Blood Money timing
 
