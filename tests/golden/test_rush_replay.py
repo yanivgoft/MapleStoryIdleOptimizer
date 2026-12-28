@@ -159,12 +159,13 @@ class RushReplay(unittest.TestCase):
         pocket.contact(200, 1)  # .5
         pocket.contact(500, 1)  # after spend, even though damage is not yet visible
         self.assertEqual(pocket.shares("MESO_EXPLOSION", 1000)[:2], (.875, .375))
-        self.assertEqual(pocket.shares("BLOOD_MONEY", 1200)[:4], (.53125, .53125, .09375, .09375))
+        self.assertEqual(pocket.shares("BLOOD_MONEY", 1200)[:4], (.53125, .53125, .203125, .203125))
         self.assertEqual(pocket.shares("MESO_EXPLOSION", 12000)[:2], (.5, 0.))
 
     def test_finisher_uses_only_spent_bloody_charges(self):
         from engine.rotations.shadower import LanePocket
-        pocket = LanePocket((.5, 1, {}, {2000: (((-1, 400), (400, 1500)), 1.5)}))
+        spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("MESO_EXPLOSION", 2100): (400, 1500)}
+        pocket = LanePocket((.5, 1, spends, {2000: 1.5}))
         pocket.contact(0, 1)
         pocket.contact(1000, 1)
         pocket.contact(1750, 3)

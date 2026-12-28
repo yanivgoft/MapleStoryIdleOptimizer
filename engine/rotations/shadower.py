@@ -37,6 +37,78 @@ def stack_distribution(attempts, initial_locks=(), blood=False):
     return result
 
 
+class BloodClock:
+    """Track the joint distribution of lock, stacks, pending clear and finisher charge."""
+
+    def __init__(self, starts, finishers):
+        self.states = {(0, 0, False, False): 1.}
+        self.hits, self.charges = {}, {}
+        edges = [(t, "finish") for t in finishers]
+        for t in starts:
+            edges.extend(((t, "start"), (t + data.BLOOD_MONEY_HIT_MS, "hit"),
+                          (t + data.BLOOD_MONEY_CLEAR_MS, "clear")))
+        self.edges = deque(sorted(edges))
+
+    def advance(self, now):
+        while self.edges and self.edges[0][0] <= now:
+            at, event = self.edges.popleft()
+            if event == "hit":
+                probs = [0.] * (data.BLOOD_MONEY_STACK_MAX + 1)
+                for (_, count, active, _), mass in self.states.items():
+                    probs[count if active else 0] += mass
+                self.hits[at] = probs
+                continue
+            after = defaultdict(float)
+            charged = 0.
+            for (ready, count, active, charge), mass in self.states.items():
+                if event == "start":
+                    active = count > 0
+                    charge = charge or active
+                elif event == "clear":
+                    if active:
+                        count = 0
+                    active = False
+                else:
+                    if charge:
+                        charged += mass
+                    charge = False
+                after[ready if ready > at else 0, count, active, charge] += mass
+            self.states = after
+            if event == "finish":
+                self.charges[at] = charged
+
+    def contact(self, at, chance):
+        self.advance(at)
+        after = defaultdict(float)
+        for (ready, count, active, charge), mass in self.states.items():
+            if ready > at:
+                after[ready, count, active, charge] += mass
+                continue
+            after[0, count, active, charge] += mass * (1 - chance)
+            lock = at + data.MESO_LOCK_MS
+            gain = data.BLOOD_MONEY_CHANCE
+            after[lock, count, active, charge] += mass * chance * (1 - gain)
+            after[lock, min(count + 1, data.BLOOD_MONEY_STACK_MAX), active, charge] += mass * chance * gain
+        self.states = after
+
+
+def blood_clock(clock, state):
+    starts = [c.start for c in clock.casts if c.skill == 103030 and c.events]
+    finishers = [c.events[1] for c in clock.casts if c.skill == 104020 and len(c.events) > 1]
+    result = BloodClock(starts, finishers)
+    for cast in clock.casts:
+        state.observe(cast)
+    end = max([0, *finishers, *(at + data.BLOOD_MONEY_HIT_MS for at in starts)])
+    state.advance(end)
+    for _, _, attempts, _ in state.spends:
+        for at, chance in attempts:
+            result.contact(at, chance)
+    for at, chance in state.attempts:
+        result.contact(at, chance)
+    result.advance(end)
+    return result
+
+
 class Pocket:
     @staticmethod
     def options(level, inputs):
@@ -104,6 +176,8 @@ class LanePocket:
     def __init__(self, spec):
         self.chance, self.mult, self.spends = spec[:3]
         self.finishers = spec[3] if len(spec) > 3 else {}
+        starts = {start for _, start in self.spends.values()}
+        self.blood = BloodClock(starts, self.finishers)
         self.history = []
         self.locks = deque()
 
@@ -113,6 +187,7 @@ class LanePocket:
         while self.locks and self.locks[0][0] <= at:
             self.locks.popleft()
         p = q_roll(self.chance, count)
+        self.blood.contact(at, p)
         success = p * max(0., 1 - sum(v for _, v in self.locks))
         self.history.append((at, p, tuple(self.locks)))
         self.locks.append((at + data.MESO_LOCK_MS, success))
@@ -122,16 +197,16 @@ class LanePocket:
         return stack_distribution([(t, p) for t, p, _ in attempts], attempts[0][2] if attempts else (), blood)
 
     def finisher_ratio(self, at):
-        # Only Meso casts since the last finisher can provide a charge.
-        windows, priced = self.finishers[at]
-        empty = 1.
-        for previous, start in windows:
-            empty *= self.distribution(previous, start, True)[0]
-        return (2 - empty) / priced
+        self.blood.advance(at)
+        return (1 + self.blood.charges[at]) / self.finishers[at]
 
     def shares(self, key, at):
         blood = key == "BLOOD_MONEY"
-        probs = self.distribution(*self.spends[key, at], blood)
+        if blood:
+            self.blood.advance(at)
+            probs = self.blood.hits[at]
+        else:
+            probs = self.distribution(*self.spends[key, at], False)
         # Victim j requires at least j stacks (or ceil(j / multiplier)).
         return tuple(sum(probs[i:]) for i in range(1, len(probs)) for _ in range(self.mult if blood else 1))
 
@@ -141,8 +216,7 @@ def samples(clock, rates, cap, mult, model=None):
     state = state_for(clock.actions)
     if not state:
         return {}
-    for cast in clock.casts:
-        state.observe(cast)
+    bloody = blood_clock(clock, state)
     rows = {}
     windows, masses = {}, {}
     for key, (rate, targets) in rates.items():
@@ -151,11 +225,11 @@ def samples(clock, rates, cap, mult, model=None):
         boss, normal = [], []
         previous = -1
         for start, event, attempts, locks in state.spends:
-            at = start + 800 if blood else event
+            at = start + data.BLOOD_MONEY_HIT_MS if blood else event
             windows[key, at] = previous, start
             previous = start
-            probs = stack_distribution(attempts, locks, blood)
-            boss.append((at, 1 - probs[0]))
+            probs = bloody.hits[at] if blood else stack_distribution(attempts, locks)
+            boss.append((at, min(1., sum(probs[1:]))))
             count = sum(p * min(cap, min(limit, n) * (mult if blood else 1))
                         for n,p in enumerate(probs))
             normal.append((at, count / min(cap, targets) if cap and targets else 0.))
@@ -171,25 +245,14 @@ def assassinate_weights(clock, level, primary, finisher, average, finishers):
     from . import state_for
     state = state_for(clock.actions)
     weights = {}
-    no_blood = 1.
-    windows = []
-    previous = -1
+    bloody = blood_clock(clock, state) if state and level >= data.ASSASSINATE["bloody_level"] else None
     for cast in clock.casts:
-        if state:
-            state.observe(cast)
-        if cast.skill == 103030 and cast.events and state and level >= data.ASSASSINATE["bloody_level"]:
-            # The charge persists until the next finisher. A second spend
-            # cannot double an already enhanced finisher again.
-            _, _, attempts, locks = state.spends[-1]
-            windows.append((previous, cast.start))
-            previous = cast.start
-            no_blood *= stack_distribution(attempts, locks, blood=True)[0]
         if cast.skill == 104020 and cast.events:
             weights[cast.events[0]] = primary / average
             if len(cast.events) > 1:
-                weights[cast.events[1]] = finisher * (2 - no_blood) / average
-                if windows:
-                    finishers[cast.events[1]] = (tuple(windows), 2 - no_blood)
-                    windows.clear()
-                no_blood = 1.
+                at = cast.events[1]
+                multiplier = 1 + bloody.charges[at] if bloody else 1.
+                weights[at] = finisher * multiplier / average
+                if bloody:
+                    finishers[at] = multiplier
     return weights

@@ -100,6 +100,8 @@ MESO_LOCK_MS = 100
 MESO_STACK_MAX = 10
 BLOOD_MONEY_STACK_MAX = 5
 BLOOD_MONEY_CHANCE = 0.5
+BLOOD_MONEY_HIT_MS = 800
+BLOOD_MONEY_CLEAR_MS = 900
 BLOOD_MONEY_TARGET_MULT = [(138, 3), (122, 2)]            # checked in order; 1 below Lv122
 MESO_EXPLOSION_COOLDOWN = 11
 ASSASSINATE = dict(base=14000, fidx=12, step=4, fold=(134, 50), finisher_base=30000, finisher_fidx=12, finisher_step=4, finisher_share=0.5, bloody_level=108,

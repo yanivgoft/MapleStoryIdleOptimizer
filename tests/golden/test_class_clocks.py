@@ -17,6 +17,30 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_delayed_bloody_clear(self):
+        from engine.rotations.shadower import BloodClock
+        clock = BloodClock((1000, 4000), (3000, 6000))
+        for t in (0, 1500, 1850):
+            clock.contact(t, 1.)
+        clock.advance(6000)
+        self.assertEqual(clock.hits[1800][:3], [.5, .25, .25])
+        self.assertEqual(clock.hits[4800][:3], [.625, .25, .125])
+        self.assertEqual(clock.charges, {3000: .5, 6000: .375})
+
+    def test_bloody_trigger_and_lock_boundaries(self):
+        from engine.rotations.shadower import BloodClock
+        for times, first, second in (((1500,), 0., .5), ((1000,), 0., .5),
+                                     ((0, 1850), .5, .25), ((0, 1950), .5, .5),
+                                     ((0, 1850, 1949), .5, .25)):
+            with self.subTest(times=times):
+                clock = BloodClock((1000, 4000), ())
+                for t in times:
+                    clock.contact(t, 1.)
+                clock.advance(4800)
+                self.assertEqual(sum(clock.hits[1800][1:]), first)
+                self.assertEqual(sum(clock.hits[4800][1:]), second)
+
+
     def test_pre_stone_haste(self):
         from engine.rotations.buccaneer import replay
         from types import SimpleNamespace
