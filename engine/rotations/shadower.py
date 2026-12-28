@@ -98,10 +98,12 @@ class Pocket:
 class LanePocket:
     """Reprice a fixed rotation from landed hits, keeping the two spends linked."""
 
+    finisher_key = "ASSASSINATE"
     sources = ("CRUEL_STAB", "PHASE_DASH", "DARK_FLARE", "ASSASSINATE", "SUDDEN_RAID_BURST")
 
     def __init__(self, spec):
-        self.chance, self.mult, self.spends = spec
+        self.chance, self.mult, self.spends = spec[:3]
+        self.finishers = spec[3] if len(spec) > 3 else {}
         self.history = []
         self.locks = deque()
 
@@ -115,13 +117,21 @@ class LanePocket:
         self.history.append((at, p, tuple(self.locks)))
         self.locks.append((at + data.MESO_LOCK_MS, success))
 
-    def shares(self, key, at):
-        previous, start = self.spends[key, at]
+    def distribution(self, previous, start, blood):
         attempts = [(t, p, locks) for t, p, locks in self.history if previous < t <= start]
-        if not attempts:
-            return ()
+        return stack_distribution([(t, p) for t, p, _ in attempts], attempts[0][2] if attempts else (), blood)
+
+    def finisher_ratio(self, at):
+        # Only Meso casts since the last finisher can provide a charge.
+        windows, priced = self.finishers[at]
+        empty = 1.
+        for previous, start in windows:
+            empty *= self.distribution(previous, start, True)[0]
+        return (2 - empty) / priced
+
+    def shares(self, key, at):
         blood = key == "BLOOD_MONEY"
-        probs = stack_distribution([(t, p) for t, p, _ in attempts], attempts[0][2], blood)
+        probs = self.distribution(*self.spends[key, at], blood)
         # Victim j requires at least j stacks (or ceil(j / multiplier)).
         return tuple(sum(probs[i:]) for i in range(1, len(probs)) for _ in range(self.mult if blood else 1))
 
@@ -152,16 +162,18 @@ def samples(clock, rates, cap, mult, model=None):
             masses[key, at] = normal[-1][1] if at < state.split else boss[-1][1]
         rows[key] = (rate, rate), (boss, normal)
     if model is not None and hasattr(model, "pack_samples"):
-        model.pack_spends = (state.p, mult, windows), masses
+        model.pack_spends = (state.p, mult, windows, getattr(model, "finisher_spends", {})), masses
     return rows
 
 
-def assassinate_weights(clock, level, primary, finisher, average):
+def assassinate_weights(clock, level, primary, finisher, average, finishers):
     """Normalize primary and finisher damage against the ledger's per-cast amount."""
     from . import state_for
     state = state_for(clock.actions)
     weights = {}
     no_blood = 1.
+    windows = []
+    previous = -1
     for cast in clock.casts:
         if state:
             state.observe(cast)
@@ -169,10 +181,15 @@ def assassinate_weights(clock, level, primary, finisher, average):
             # The charge persists until the next finisher. A second spend
             # cannot double an already enhanced finisher again.
             _, _, attempts, locks = state.spends[-1]
+            windows.append((previous, cast.start))
+            previous = cast.start
             no_blood *= stack_distribution(attempts, locks, blood=True)[0]
         if cast.skill == 104020 and cast.events:
             weights[cast.events[0]] = primary / average
             if len(cast.events) > 1:
                 weights[cast.events[1]] = finisher * (2 - no_blood) / average
+                if windows:
+                    finishers[cast.events[1]] = (tuple(windows), 2 - no_blood)
+                    windows.clear()
                 no_blood = 1.
     return weights

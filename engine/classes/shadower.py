@@ -277,8 +277,9 @@ class _Model(model_mod.ModelBase):
                 asn_pct = mastery * (primary + asn["finisher_share"] * finisher * murderous_intent_mult / 2)
                 if self.content.timeline:
                     from ..rotations.shadower import assassinate_weights
+                    self.finisher_spends = {}
                     self.release_weights = {"ASSASSINATE": assassinate_weights(
-                        self.content.timeline, level, primary * 2 * mastery, finisher * mastery, asn_pct * 2)}
+                        self.content.timeline, level, primary * 2 * mastery, finisher * mastery, asn_pct * 2, self.finisher_spends)}
         bm_target_mult = next((m for lvl, m in D.BLOOD_MONEY_TARGET_MULT if level >= lvl), 1)
 
         # ---- damage rows (level-resolved) ----

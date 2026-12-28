@@ -162,6 +162,15 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(pocket.shares("BLOOD_MONEY", 1200)[:4], (.53125, .53125, .09375, .09375))
         self.assertEqual(pocket.shares("MESO_EXPLOSION", 12000)[:2], (.5, 0.))
 
+    def test_finisher_uses_only_spent_bloody_charges(self):
+        from engine.rotations.shadower import LanePocket
+        pocket = LanePocket((.5, 1, {}, {2000: (((-1, 400), (400, 1500)), 1.5)}))
+        pocket.contact(0, 1)
+        pocket.contact(1000, 1)
+        pocket.contact(1750, 3)
+        # Two chances of .5 Meso times .5 Bloody. No spend for the last attack.
+        self.assertAlmostEqual(pocket.finisher_ratio(2000), (2 - .75**2) / 1.5)
+
     def test_extra_basic_target_changes_meso_roll(self):
         spec = (.5, 1, {("MESO_EXPLOSION", 1000): (-1, 400)})
         frames = {t: [(0, 0), (5, 1)] for t in (0, 1000, END)}

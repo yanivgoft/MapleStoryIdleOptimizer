@@ -286,6 +286,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     yield Attack(at, key, damage, 1, None, boss_value, reserved=victims)
 
         for hit in impacts():
+            if pocket and hit.key == pocket.finisher_key and at in pocket.finishers:
+                factor = pocket.finisher_ratio(at)
+                hit = replace(hit, damage=hit.damage * factor, boss_damage=hit.boss_damage * factor)
             primary = hit  # delayed hits get their own Chalice adjustment
             if chalice and hit.release is None:
                 proc, effects, summon = chalice
