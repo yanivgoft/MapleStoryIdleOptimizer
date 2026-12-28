@@ -129,7 +129,7 @@ DAMAGE_SKILLS = {
 }
 
 # ---- chance procs ----
-NAUTILUS_FA = dict(base=8500, fidx=21, step=4, chance=0.30, icd=1.0, targets=1)                      # any attack, 30%, 1 s ICD
+NAUTILUS_FA = dict(mastery={126: 50}, base=8500, fidx=21, step=4, chance=0.30, icd=1.0, targets=1)                      # any attack, 30%, 1 s ICD
 NAUTILUS_FA_TRIGGERS = ("SWIFT_FIRE", "BLACKBOOT_BILL", "BRAIN_SCRAMBLER", "NAUTILUS_STRIKE", "RAPID_FIRE")   # direct-attack skills (+ Easton)
 MAJESTIC_PRESENCE = dict(base=18000, fidx=21, step=4, mastery={134: 50}, chance=0.25, icd=0.5, targets=6)
 # patch 2026-11-26: every Majestic Presence proc also gives the player +8 % Final Damage for 5 s (a proc-refreshed buff: Poisson uptime 1 - exp(-rate x 5), not timed by the strip)

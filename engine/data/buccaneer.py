@@ -103,7 +103,7 @@ DAMAGE_SKILLS = {
 }
 
 # ---- Nautilus Strike - Final Attack: any attack, 30% chance per attack per enemy hit, 1 s ICD ----
-NAUTILUS_FINAL_ATTACK = dict(base=8500, fidx=21, step=4, chance=0.30, icd=1.0)
+NAUTILUS_FINAL_ATTACK = dict(mastery={126: 50}, base=8500, fidx=21, step=4, chance=0.30, icd=1.0)
 NAUTILUS_TRIGGER_KEYS = ["CORKSCREW_BLOW", "OCTOPUNCH", "NAUTILUS_STRIKE"]        # action-costing damage rows that trigger it (plus Hook Bomber)
 
 # Action-costing rows (damage skills, then buffs) with their BASE cooldowns, in the verify script's cast-rate order

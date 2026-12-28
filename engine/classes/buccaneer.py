@@ -516,13 +516,16 @@ class _Model(model_mod.ModelBase):
         self.nautilus_x = None
         if unlocked("NAUTILUS_FINAL_ATTACK"):
             fa = D.NAUTILUS_FINAL_ATTACK
+            final_pct = coeff_pct(fa["base"], fa["fidx"], True, fa["step"])
+            if not factors.legacy_clamp_enabled():
+                final_pct *= 1 + gated(fa["mastery"]) / 100
             sources = [(hook_bomber_per_second, hook_bomber_targets)]
             for k in D.NAUTILUS_TRIGGER_KEYS:
                 if unlocked(k):
                     cd_ = eff_cooldown(SKILLS[k]["cooldown"], SKILLS[k]["costs_action"])
                     casts = ENGINE_N[k] if (status_on and k in ENGINE_N) else fight.non_buff_casts(cd_)
                     sources.append((((casts / fight_duration) if fixed_duration_active else (1 / cd_)), SKILLS[k]["targets"]))
-            hit = self.hit_damage(coeff_pct(fa["base"], fa["fidx"], True, fa["step"]), False)
+            hit = self.hit_damage(final_pct, False)
             chance, icd = fa["chance"], fa["icd"]
             x_boss = chance * sum(r for r, _ in sources)
             x_norm = sum(r * dmg.q_roll(chance, min(t, max_enemies_hit)) for r, t in sources)

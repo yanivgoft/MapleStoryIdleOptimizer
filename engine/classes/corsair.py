@@ -503,6 +503,9 @@ class _Model(model_mod.ModelBase):
         #      direct-attack action-costing skills ----
         naf = D.NAUTILUS_FA
         if unlocked("NAUTILUS_FINAL_ATTACK"):
+            final_pct = coeff_pct(naf["base"], naf["fidx"], True, naf["step"])
+            if not factors.legacy_clamp_enabled():
+                final_pct *= 1 + gated(naf["mastery"]) / 100
             sources = [(eight_legs_easton_per_second, eight_legs_easton_targets)]
             timed_targets = {"EIGHT_LEGS_EASTON": eight_legs_easton_targets}
             for k in D.NAUTILUS_FA_TRIGGERS:
@@ -513,7 +516,7 @@ class _Model(model_mod.ModelBase):
                     sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)) * events_per_cast("corsair", k), SKILLS[k]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
-                self.hit_damage(coeff_pct(naf["base"], naf["fidx"], True, naf["step"]), False), naf["targets"], 124031, timed_targets)
+                self.hit_damage(final_pct, False), naf["targets"], 124031, timed_targets)
             if self.content.timeline:
                 spec = self.timed_passives["NAUTILUS_FINAL_ATTACK"]
                 spec["periodic_sources"] = self.periodic_counts

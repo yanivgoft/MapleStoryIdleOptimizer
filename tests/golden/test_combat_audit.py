@@ -110,6 +110,20 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_nautilus_final_attack_has_its_own_mastery(self):
+        from unittest.mock import patch
+        from engine.classes import buccaneer, corsair
+        key = "NAUTILUS_FINAL_ATTACK"
+        for job, skill in ((buccaneer, buccaneer.D.NAUTILUS_FINAL_ATTACK),
+                           (corsair, corsair.D.NAUTILUS_FA)):
+            for level, ratio in ((125, 1), (126, 1.5)):
+                inputs = dict(job.defaults("World Boss"), level=level, timeline_hold=(), _no_sweet_spot=True)
+                actual = job.model(inputs).skill_dps[key]
+                with patch.dict(skill, mastery={}):
+                    baseline = job.model(inputs).skill_dps[key]
+                self.assertGreater(baseline, 0)
+                self.assertAlmostEqual(actual / baseline, ratio)
+
     def test_all_aboard_queue_distance_and_cutoff(self):
         from engine.common.persistent import persistent_hits
         from engine.data import corsair
