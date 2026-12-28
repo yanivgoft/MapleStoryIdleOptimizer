@@ -120,6 +120,18 @@ class CombatAudit(unittest.TestCase):
             extra = m.coeff_pct(57000, 12, True, 4) * 1.5 if level >= 134 else 0
             self.assertAlmostEqual(skill["fold"], extra)
 
+    def test_ifrit_rolls_meteor_on_contact_with_shared_cooldown(self):
+        from engine.common.passive import meteor
+        from engine.data import fp_mage
+        m = SimpleNamespace(DATA=fp_mage, q_roll=lambda chance, key, branch: chance,
+                            meteor_proc_rate=dict(boss=1, normal=1))
+        actions = {"IFRIT": dict(id=54060), "BASIC_ATTACK": dict(id=54010)}
+        arrivals = {}
+        meteor(m, actions, {54060: [0], 54010: [5000]}, 0, 11000, 11000, lambda at: 1.,
+               ticks={"IFRIT": [5000, 9000], "POISON_MIST_DOT": [3000]}, arrivals=arrivals)
+        self.assertEqual([t for t, _ in arrivals["boss"]], [6000, 6000, 10000])
+        self.assertAlmostEqual(sum(p for _, p in arrivals["boss"]), .51 + .30)
+
     def test_meteor_proc_mastery(self):
         from engine.classes import fp_mage
         for level, bonus in ((133, 0), (134, 50)):

@@ -176,7 +176,7 @@ class TimelineTests(unittest.TestCase):
         model = SimpleNamespace(DATA=data, q_roll=lambda *_: 1,
                                 meteor_proc_rate={"boss": 1, "normal": 1})
         _, _, counts = meteor(model, {"BASIC_ATTACK": {"id": 7}},
-                              {7: [900, 1000, 1900, 3000]}, 1000, 4000, 4000, lambda _: 1)
+                              {7: [900, 1000, 1900, 3000]}, 1000, 4000, 4000, lambda _: 1, ticks={})
         # 900 blocks 1000 across spawn, 1900 lands, 3000 hits at the exclusive end.
         self.assertEqual(counts, {"boss": 1, "normal": 0})
 

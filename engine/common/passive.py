@@ -20,14 +20,16 @@ def activations(attempts, cooldown):
         yield at, success
 
 
-def meteor(model, actions, events, split, base, end, weight, boss_samples=None, arrivals=None, pack=None, triggers=None):
+def meteor(model, actions, events, split, base, end, weight, *, ticks, boss_samples=None, arrivals=None, pack=None, triggers=None):
     data = model.DATA
     chance = data.METEOR_PROC_CHANCE / 100
     return final_attack(actions, events, split, base, end, weight,
-                        ["BASIC_ATTACK", *data.TRIGGERS_METEOR],
+                        ["BASIC_ATTACK", *data.TRIGGERS_METEOR, "IFRIT"],
                         lambda key, branch: model.q_roll(chance, key, branch),
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
                         "METEOR_PROC", rules.METEOR_PROC, boss_samples=boss_samples, arrivals=arrivals, pack=pack, triggers=triggers,
+                        # 54061 is ordinary damage. Use queued arrivals, never the summon cast.
+                        contacts_by_source={"IFRIT": ticks.get("IFRIT", ())},
                         motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 

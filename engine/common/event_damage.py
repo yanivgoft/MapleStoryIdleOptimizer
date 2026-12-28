@@ -215,7 +215,7 @@ def project(model, inputs):
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
         if model.unlocked("METEOR_PROC"):
             arrivals = {}
-            meteor(model, actions, events, split, base, end, lambda at: 1., arrivals=arrivals)
+            meteor(model, actions, events, split, base, end, lambda at: 1., ticks=ticks, arrivals=arrivals)
             branches = ("normal", "boss") if split else (model.monster_type,)
             for branch in branches:
                 for at, chance in arrivals.get(branch, ()):
@@ -417,7 +417,7 @@ def project(model, inputs):
                 spec["contacts_by_source"] = {source: ticks.get(source, ()) for source in periodic_keys}
             boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, **spec)
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
-            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack)
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, ticks=ticks, boss_samples=samples, triggers=triggers, pack=pack)
         else:
             if a is None:
                 unmapped.append(key)
