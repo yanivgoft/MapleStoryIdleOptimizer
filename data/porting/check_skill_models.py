@@ -200,6 +200,15 @@ def check(path):
     same("Blood Money cleared state", (clear["Type"], clear["Values"]), ("ClearState", ["BloodyPocket"]))
     same("Blood Money scaling", sorted(shadower.BLOOD_MONEY_TARGET_MULT),
          sorted((lvl, int(v[3].split("*")[-1])) for lvl, v in changes(104051) if v[2:3] == ["MaxHitCount"]))
+    explosion = raw[103030]
+    count = "$CreatureStateCount(FiredCreature;Meso)"
+    same("Meso target snapshot", (explosion["TriggerCondition"], explosion["TargetCount"],
+         bool(explosion.get("RetargetOnFire")), bool(explosion.get("RetargetOnDead"))),
+         (count + " > 0", count, False, False))
+    clear = explosion["Operations"][2]
+    same("Meso clear at fire", (explosion["TickTimeMs"], clear["Type"], clear["TargetType"],
+         clear["Values"], clear.get("DelayMs", 0), clear.get("QueueDelayMs", [])),
+         (["600"], "ClearState", "Myself", ["Meso"], 0, []))
     same("Meso range", raw[103030]["MaxRangeMm"][:2], [4000, 4000])
     same("Blood Money range", blood["Operations"][1]["RectAreaMm"][:2], ["4000", "4000"])
     for sid, name in ((103020, "PHASE_DASH"), (104030, "SUDDEN_RAID_BURST")):
