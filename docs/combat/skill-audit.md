@@ -360,3 +360,23 @@ credited update. A cast first credited one tick after activation instead
 fires 400 ms after activation. These are conditional examples. The shared
 timeline retains continuous offsets until first-credit phase, carry from
 the preceding cast and live mode overrides can be established together.
+
+#### Ordering within a creature update
+
+BattleCreatureContainer.Add branches on IsNonInteractable (+0x178 at
+0xb107bdc and 0xb10eaf8). Ordinary creatures enter the shared collection
+at 0xb10eb38. GetCreatures returns its value list (+0x20 at 0xb10f890).
+SnapshotDictionary.AddOrUpdate appends new entries at the old count
+(0x898323c–0x898325c). TryRemove removes the key and value by index
+(0x898361c and 0x8983638), then repairs indices from that slot forward
+(0x8983658–0x8983674). The key removal shifts the tail at 0x836b068.
+
+UpdateCreatures starts at index zero, calls UpdateTick, then increments
+(0xb10ffec, 0xb1100b0, 0xb1100b4). Non-interactable creatures run in a
+later pass at 0xb110134. Removal of expired creatures follows both passes.
+For ordinary new entries this supports registration order. If the player
+was registered before a wave monster, the player's skill sees that
+monster before its movement update. An earlier registered monster can
+already have moved. This is separate from the order used to select
+victims. Replay does not know live registration or re-registration order,
+so no global player-first or boss-first rule is applied.
