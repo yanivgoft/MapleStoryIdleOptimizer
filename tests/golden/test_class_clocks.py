@@ -85,6 +85,17 @@ class Clocks(unittest.TestCase):
         state.advance(10600)
         self.assertEqual(state.rolls[-1], .75)
 
+    def test_pocket_success_lock_and_bloody_thinning(self):
+        from engine.rotations.shadower import stack_distribution
+        attempts = [(0, .5), (50, .5), (100, .5)]
+        self.assertEqual(stack_distribution(attempts)[:3], [.125, .625, .25])
+        self.assertEqual(stack_distribution(attempts, blood=True)[:3], [.5, .4375, .0625])
+        # A successful four-target roll is still one Meso and one Bloody draw.
+        self.assertEqual(stack_distribution([(0, 15/16)], blood=True)[1], 15/32)
+        self.assertEqual(stack_distribution([(50, 1.)], [(100, .75)])[1], .25)
+        self.assertEqual(stack_distribution([(100, 1.)], [(100, .75)])[1], 1.)
+        self.assertEqual(stack_distribution([(i*100, 1.) for i in range(12)])[10], 1.)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

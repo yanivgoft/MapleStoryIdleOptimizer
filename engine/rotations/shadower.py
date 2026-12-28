@@ -1,9 +1,40 @@
 """Meso generation and conditional Bloody Pocket on 103031."""
+from collections import defaultdict, deque
 from heapq import heappop, heappush
 
 from ..common.damage import q_roll
 from ..data.timeline_rules import BASIC_IMPACT_DELAY, SOURCES
 from ..data import shadower as data
+
+
+def stack_distribution(attempts, initial_locks=(), blood=False):
+    """Probability of each stack count at a spend, including failed rolls.
+
+    A Meso success starts the lock even when its Bloody Pocket roll fails.
+    Keep separate ready times until their lockouts have elapsed.
+    """
+    limit = data.BLOOD_MONEY_STACK_MAX if blood else data.MESO_STACK_MAX
+    gain = data.BLOOD_MONEY_CHANCE if blood else 1.
+    states = defaultdict(float)
+    states[0, 0] = max(0., 1 - sum(p for _, p in initial_locks))
+    for ready, p in initial_locks:
+        states[ready, 0] += p
+    for at, chance in attempts:
+        after = defaultdict(float)
+        for (ready, n), mass in states.items():
+            if ready > at or n == limit:
+                after[ready, n] += mass
+                continue
+            after[0, n] += mass * (1 - chance)
+            lock = at + data.MESO_LOCK_MS
+            if blood:
+                after[lock, n] += mass * chance * (1 - gain)
+            after[lock, n + 1] += mass * chance * gain
+        states = after
+    result = [0.] * (limit + 1)
+    for (_, n), mass in states.items():
+        result[n] += mass
+    return result
 
 
 class Pocket:
@@ -23,16 +54,22 @@ class Pocket:
         self.flare_interval = 1500 if level >= 104 else 2000
         self.pending = []
         self.rolls = []
-        self.ready = 0
+        self.locks = deque()
+        self.initial_locks = ()
+        self.attempts = []
         self.spends = []
 
     def advance(self, now):
         while self.pending and self.pending[0][0] <= now:
             at, cap = heappop(self.pending)
-            if at >= self.ready:
-                count = min(cap, self.targets) if at < self.split else 1
-                self.rolls.append(q_roll(self.p, count))
-                self.ready = at + 100
+            while self.locks and self.locks[0][0] <= at:
+                self.locks.popleft()
+            count = min(cap, self.targets) if at < self.split else 1
+            chance = q_roll(self.p, count)
+            success = chance * max(0., 1 - sum(p for _, p in self.locks))
+            self.locks.append((at + data.MESO_LOCK_MS, success))
+            self.rolls.append(success)
+            self.attempts.append((at, chance))
 
     def allows(self, row, at):
         self.advance(at)
@@ -42,7 +79,9 @@ class Pocket:
         self.advance(cast.start)
         if cast.skill == 103030:
             if cast.events:
-                self.spends.append((cast.start, cast.events[0], self.rolls))
+                self.spends.append((cast.start, cast.events[0], self.attempts, self.initial_locks))
+            self.initial_locks = tuple(self.locks)
+            self.attempts = []
             self.rolls = []
         elif cast.skill == 103040:
             flare = data.DAMAGE_SKILLS["DARK_FLARE"]
@@ -68,12 +107,9 @@ def samples(clock, rates, cap, mult):
         blood = key == "BLOOD_MONEY"
         limit = data.BLOOD_MONEY_STACK_MAX if blood else data.MESO_STACK_MAX
         boss, normal = [], []
-        for start, event, rolls in state.spends:
+        for start, event, attempts, locks in state.spends:
             at = start + 800 if blood else event
-            probs = [1.]
-            for chance in rolls:
-                p = chance * data.BLOOD_MONEY_CHANCE if blood else chance
-                probs = [a*(1-p) + b*p for a,b in zip(probs + [0.], [0.] + probs)]
+            probs = stack_distribution(attempts, locks, blood)
             boss.append((at, 1 - probs[0]))
             count = sum(p * min(cap, min(limit, n) * (mult if blood else 1))
                         for n,p in enumerate(probs))
@@ -94,8 +130,8 @@ def assassinate_weights(clock, level, primary, finisher, average):
         if cast.skill == 103030 and cast.events and state and level >= data.ASSASSINATE["bloody_level"]:
             # The charge persists until the next finisher. A second spend
             # cannot double an already enhanced finisher again.
-            for chance in state.spends[-1][2]:
-                no_blood *= 1 - chance * data.BLOOD_MONEY_CHANCE
+            _, _, attempts, locks = state.spends[-1]
+            no_blood *= stack_distribution(attempts, locks, blood=True)[0]
         if cast.skill == 104020 and cast.events:
             weights[cast.events[0]] = primary / average
             if len(cast.events) > 1:

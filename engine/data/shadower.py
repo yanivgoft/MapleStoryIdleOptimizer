@@ -96,6 +96,7 @@ PARTNER_SOURCES = ('CRUEL_STAB', 'PHASE_DASH', 'DARK_FLARE', 'ASSASSINATE', 'SUD
 SHADOW_PARTNER = dict(hit_base=840, ready_ms=500, delay_ms=500, chance=0.25, base=600, fidx=21, step=3, gated={68: 100}, proc=25)      # 25% proc: mult = 1 + (pct x 1.0 x 25 / 100) / 100
 
 # ---- Meso Explosion / Blood Money stack models and Assassinate's Murderous Intent ----
+MESO_LOCK_MS = 100
 MESO_STACK_MAX = 10
 BLOOD_MONEY_STACK_MAX = 5
 BLOOD_MONEY_CHANCE = 0.5
