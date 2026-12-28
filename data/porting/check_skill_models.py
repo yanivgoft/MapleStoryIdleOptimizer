@@ -144,6 +144,22 @@ def check(path):
         if not full > without:
             raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
     print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
+    draw = raw[124071]
+    parent = next(r for r in read("HeroSkill") if 124071 in r.get("ExtraSkillIndex", []))
+    unlock, every, groups, reduction = timeline_rules.COOLDOWN_DRAW[124010]
+    same("Quickdraw trigger", (unlock, "OnActiveSkill", "$Trigger.SkillIndex == 124010"),
+         (parent["RequireLevel"], draw["TriggerType"], draw["TriggerCondition"]))
+    choices = draw["Operations"][2:]
+    same("Quickdraw weights", [op["FireRatio"] for op in choices], ["1", "1"])
+    for op, chosen in zip(choices, groups, strict=True):
+        same("Quickdraw count", f"$CreatureStateCount(UsedCreature;QuickDraw) == {every}",
+             op["EnableCondition"])
+        fallback, primary, clear = raw[int(op["Values"][0])]["Operations"][1:4]
+        same("Quickdraw fallback", f"$CreatureSkillCoolTime(UsedCreature;{chosen}) == 0",
+             fallback["EnableCondition"])
+        same("Quickdraw recipients", [primary["Values"], fallback["Values"]],
+             [[str(group), str(-reduction)] for group in (chosen, next(g for g in groups if g != chosen))])
+        same("Quickdraw reset", (clear["Type"], clear["Values"]), ("ClearState", ["QuickDraw"]))
     # AddSkillOperationToQueue chooses one positive FireRatio entry.
     for sid in (124055, 124057):
         options = [op for op in raw[sid]["Operations"] if op and op.get("FireRatio")]

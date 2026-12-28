@@ -160,3 +160,18 @@ individual proc rates or target eligibility.
   84021 on a marked target and clears that mark. The data alone does not
   establish whether the trigger sees a mark created on the same hit.
   No alternating-hit rule has been introduced.
+
+### Quickdraw and cooldown timing
+
+At level 125, ExtraSkillIndex 124071 counts Easton activations (124010).
+Every third cast selects 124072 or 124073 with equal weights and clears
+the counter. The selected skill reduces Brain Scrambler or Rapid Fire by
+1500 ms. If the chosen skill is ready, its alternative receives the
+reduction instead. No unused reduction carries to the next cooldown.
+
+The timeline uses the cast start for OnActiveSkill and averages the two
+possible ready times after clipping each reduction. For example, with
+400 ms and 5000 ms remaining, the expected remaining cooldowns are
+200 ms and 4250 ms. This deterministic schedule approximates random
+rotations. It does not predict the average DPS across all possible cast
+orders. Easton's doubled attack still uses its long-run damage multiplier.
