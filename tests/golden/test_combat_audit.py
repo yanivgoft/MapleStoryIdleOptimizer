@@ -110,6 +110,16 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_assassinate_mastery_and_finisher_line_count(self):
+        from engine.classes import shadower
+        for level in (107, 108, 133, 134):
+            m = shadower.model(dict(shadower.defaults("World Boss"), level=level,
+                                    timeline_mode="Average", timeline_hold=(), _no_sweet_spot=True))
+            primary = m.coeff_pct(14000, 12, True, 4)
+            finisher = m.coeff_pct(30000, 12, True, 4)
+            expected = (2 * primary + .5 * finisher * (2 if level >= 108 else 1))
+            self.assertAlmostEqual(2 * m.skills["ASSASSINATE"]["pct"], expected * (1.5 if level >= 134 else 1))
+
     def test_snipe_marks_and_delayed_damage(self):
         from engine.classes import marksman
         m = marksman.model(dict(marksman.defaults("World Boss"), level=150, timeline_mode="Timeline",

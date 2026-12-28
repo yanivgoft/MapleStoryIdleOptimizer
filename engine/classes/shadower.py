@@ -263,9 +263,18 @@ class _Model(model_mod.ModelBase):
             1 + min(1, (bm_rate_q * asn["murderous_intent_trigger"]) / assassinate_rate_q) if unlocked("ASSASSINATE") and unlocked("BLOOD_MONEY")
             else (1.0 if unlocked("ASSASSINATE") else 0.0))
         fold_lvl, fold_pct = asn["fold"]
-        asn_pct = (((coeff_pct(asn["base"], asn["fidx"], True, asn["step"]) + (fold_pct if level >= fold_lvl else 0))
-                    + asn["finisher_share"] * coeff_pct(asn["finisher_base"], asn["finisher_fidx"], True, asn["finisher_step"]) * murderous_intent_mult)
-                   if unlocked("ASSASSINATE") else 0.0)
+        asn_pct = 0.
+        if unlocked("ASSASSINATE"):
+            primary = coeff_pct(asn["base"], asn["fidx"], True, asn["step"])
+            finisher = coeff_pct(asn["finisher_base"], asn["finisher_fidx"], True, asn["finisher_step"])
+            if factors.legacy_clamp_enabled():
+                asn_pct = primary + (fold_pct if level >= fold_lvl else 0) + asn["finisher_share"] * finisher * murderous_intent_mult
+            else:
+                if level < asn["bloody_level"]:
+                    self.murderous_intent_mult = murderous_intent_mult = 1.
+                mastery = 1 + (fold_pct / 100 if level >= fold_lvl else 0)
+                # Two primary lines per cast, plus a single finisher every other cast.
+                asn_pct = mastery * (primary + asn["finisher_share"] * finisher * murderous_intent_mult / 2)
         bm_target_mult = next((m for lvl, m in D.BLOOD_MONEY_TARGET_MULT if level >= lvl), 1)
 
         # ---- damage rows (level-resolved) ----
