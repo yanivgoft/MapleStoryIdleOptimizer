@@ -440,3 +440,19 @@ monster before its movement update. An earlier registered monster can
 already have moved. This is separate from the order used to select
 victims. Replay does not know live registration or re-registration order,
 so no global player-first or boss-first rule is applied.
+
+#### Linked action coverage
+
+The decoded kit check covers 16 player and 16 companion kits. It exercises
+four completed uses at effective 1.0x and 1.573x for each distinct action
+with an explicit duration (209 player, 63 companion). These are synthetic
+threshold checks. They do not establish which speeds each class can reach.
+
+The direct NextSkillIndex links are player 104020 to 104021 and companion
+810440 to 810441. Their alternate children are 104022 and 810442. Each
+child has its own skill ID. The companion's existing combined 1400 ms
+animation matches the two 700 ms base durations. At 1.573x from zero
+credit the parent hits at +200 ms and completes at +400 ms. The linked
+child hits 300 ms after that completion, at +700 ms from the parent.
+A combined animation is therefore a base-data shorthand, not an exact
+representation of the two carry balances.

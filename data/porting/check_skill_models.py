@@ -219,6 +219,37 @@ def check(path):
         same(name + " cap", shadower.DAMAGE_SKILLS[name]["targets"], int(raw[sid]["Operations"][1]["MaxHitCount"]))
     same("Dark Flare cap", shadower.DAMAGE_SKILLS["DARK_FLARE"]["targets"], projectiles[103040]["MaxTargetCount"])
 
+    from data.porting.probe_skill_ticks import Controller
+    from engine.data.companion_rules import ALLY_EVENTS, FINISHER
+    from itertools import repeat
+    for kits, parent, child in ((PLAYERS, 104020, 104021), (ALLIES, FINISHER, 810441)):
+        actions = {a["id"]: a for kit in kits.values() for a in kit}
+        same("linked casts", {sid: raw[sid]["NextSkillIndex"] for sid in actions
+                              if raw[sid].get("NextSkillIndex")}, {parent: child})
+        animated = {sid: a for sid, a in actions.items() if raw[sid].get("DurationTimeMs")}
+        for sid, action in animated.items():
+            for speed in (1., 1.573):
+                controller = Controller()
+                for _ in range(4):
+                    t = controller.complete(sid, action["duration"], action["events"], repeat(speed))
+                    same(f"{sid} reachable thresholds", len(t.fires), len(action["events"]))
+        print(len(animated), "distinct animated skills checked for repeated threshold crossings.")
+    same("companion finisher switch", raw[FINISHER]["Operations"][2]["Values"],
+         [str(FINISHER), "0", "SkillNextSkillIndex", "810442"])
+    for sid in (810441, 810442):
+        parent_ms = int(raw[FINISHER]["DurationTimeMs"])
+        child_ms = int(raw[sid]["DurationTimeMs"])
+        events = [int(x) for x in raw[FINISHER]["TickTimeMs"]]
+        events.extend(parent_ms + int(x) for x in raw[sid]["TickTimeMs"])
+        controller = Controller()
+        for skill in (FINISHER, sid):
+            thresholds = [int(x) for x in raw[skill]["TickTimeMs"]]
+            timing = controller.complete(skill, int(raw[skill]["DurationTimeMs"]),
+                                         thresholds, repeat(1.573), linked=skill == sid)
+            same(f"{skill} first credit at 1.573x", timing.fires, (300,) if skill == sid else (200,))
+        same(f"{sid} combined companion animation", ALLY_EVENTS[FINISHER],
+             dict(duration=parent_ms + child_ms, events=events))
+
     # 104020 is the only chained action in the current player kits.
     chain = raw[104020]
     asn = shadower.ASSASSINATE
