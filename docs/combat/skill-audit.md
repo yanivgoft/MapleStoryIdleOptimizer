@@ -390,6 +390,37 @@ ordinary reservation at +700 ms. Completion and next availability must
 stay separate. These offsets start at successful activation, not at a
 button press or the beginning of the encounter.
 
+#### Animation carryover
+
+On normal completion, UpdateTick subtracts the effective animation
+duration from accumulated double progress (0xb5925a4–0xb5925e0).
+End clamps that excess to [0, duration] and stores it at +0xd0
+(0xb592274, 0xb5922e4–0xb592304). The ordinary completion call sets
+isCancel to false at 0xb46bba8. StopUsingSkillInfo takes the branch at
+0xb4701d4 and saves the excess under get_SkillIndex at 0xb470210–220.
+Cancellation skips that write. The later End(0) does not overwrite it.
+
+SetSkillOverlappedTimeMs and GetSkillOverlappedTimeMs access the same
+controller dictionary at +0xd8 (0xb4734dc and 0xb471d74). A missing
+key returns zero. UseSkillImmediately resolves a changed skill index
+before lookup (0xb470a04–0xb470a50, 0xb470e10), passes the value to
+Begin (0xb470eb4–0xb470ec4), which seeds +0xc8 at 0xb591cec. Begin
+checks only zero-time events. Positive thresholds use the seeded progress
+on the first update. No cooldown-based reset was found in this path.
+
+This is animation progress, independent of the speed on the next cast.
+Carry belongs to one creature and one resolved skill ID. Even a linked
+finisher uses its own balance. At constant 1.573x the first four uses of
+103030 fire at +300, +300, +300 and +200 ms. Their animation slots occupy
+700, 600, 700 and 600 ms respectively, excluding cooldown wait. The
+fourth use starts with 146 ms of credit. This does not shorten cooldowns.
+
+The probe models completed casts. Production still uses continuous
+timing. Moving a hit to an earlier tick alone would leave the cast lock,
+buff edges, movement, MP, cooldown eligibility and projectile clock on
+inconsistent schedules. Live mode overrides, interruptions and the
+initial encounter phase are outside this probe.
+
 #### Ordering within a creature update
 
 BattleCreatureContainer.Add branches on IsNonInteractable (+0x178 at
