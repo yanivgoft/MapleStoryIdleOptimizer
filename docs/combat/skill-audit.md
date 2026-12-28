@@ -337,3 +337,26 @@ is cleared at 900 ms. If the attack never triggered, both stacks survive
 for the next spend. The model carries the Meso lock across the clear and
 processes scheduled events before contacts at the same timestamp. That
 tie order is a simulation convention pending frame-level verification.
+
+#### Offline firing threshold
+
+The 25 ms movement step and 100 ms creature gate are distinct (see
+[offline movement](breakthrough.md)). NeedUpdateBattleTick reads +0x170
+at 0xb833c18. BattleCreature.UpdateTick reads the same flag at 0xb10b430
+and bypasses AI and skill work at 0xb10b44c when false. On the ordinary
+path the skill delta at 0xb10b474 comes from the 100 ms constant loaded
+at 0xb10b420. The operation and state updates share the gate at 0xb10b5c0.
+
+UsingSkillInfo.Begin checks time zero (0xb591d74). UpdateUsingSkill
+converts the delta to double, applies current skill speed and advances
+the cast (0xb46bb50–0xb46bb98). Elapsed animation time is accumulated
+at 0xb592520. UpdateFireSkill compares each integer threshold against
+that double at 0xb5921c4 and fires on equality or overshoot. The integer
+conversion at 0xb592540 is later and does not round the firing test.
+
+Run `python3 data/porting/probe_skill_ticks.py` for a zero-carry example.
+At constant 1.573x, 600 ms needs four updates, or 300 ms from the first
+credited update. A cast first credited one tick after activation instead
+fires 400 ms after activation. These are conditional examples. The shared
+timeline retains continuous offsets until first-credit phase, carry from
+the preceding cast and live mode overrides can be established together.
