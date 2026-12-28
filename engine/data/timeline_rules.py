@@ -131,3 +131,7 @@ BASIC_IMPACT_DELAY = {43010: 300, 104010: 200}
 # Level, delay before ModCoolTime, cooldown reduction in ms. The sticky
 # first-drop state prevents subsequent casts from receiving the reduction.
 FIRST_COOLDOWN_REDUCTION = {123030: (68, 700, 15000), 124050: (138, 700, 15000)}
+
+# OnActiveSkill counter: unlock, casts, recipient groups, reduction (ms).
+# Quickdraw 124071 chooses 124072 or 124073 with equal weight.
+COOLDOWN_DRAW = {124010: (125, 3, (124020, 124040), 1500)}

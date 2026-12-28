@@ -95,6 +95,14 @@ def queued_time(remaining, at, speed, boundaries=()):
 PIN_SLACK = 0.0               # share of a basic attack's length that a basic may run past a PINNED cast (``Pin`` / ``Strict`` floors) instead of idling for it: 0 = never (the plan search and every plan evaluation); the Sensitivity probes of a carried plan use ``sensitivity.PROBE_PIN_SLACK`` through the block-only input ``timeline_pin_slack``
 
 
+def apply_cooldown_draw(ready, at, groups, reduction):
+    """Average the two possible ready times, redirecting a ready skill's draw."""
+    active = [g for g in groups if ready.get(g, 0) > at]
+    for group in active:
+        # Cap each possible outcome before weighting. Never bank unused time.
+        ready[group] -= round(min(reduction, ready[group] - at) / len(active))
+
+
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
            potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None):
     """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
@@ -231,6 +239,10 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 gate.observe(casts[-1])
             ready[group] = time + (row["first_cd"] if "first_cd" in row and not made.get(group) else row["cd"])
             made[group] = made.get(group, 0) + 1
+            if "cooldown_draw" in row:
+                every, targets, reduction = row["cooldown_draw"]
+                if made[group] % every == 0:
+                    apply_cooldown_draw(ready, time, targets, reduction)
             if events and "grants_state" in row:
                 delay, duration = row["grants_state"]
                 edges = sorted({edge for a, b, _ in windows.values() for edge in (a, b)})
@@ -430,6 +442,9 @@ def player_actions(job, inputs, boss_ms=0):
             cd = COOLDOWN_OVERRIDES[row["id"]][1]
         if cd:
             cd = ms(1000 * eff_cooldown(cd / 1000, "", 0, inputs.get("skill_cooldown_decrease") or 0))
+        draw = player.COOLDOWN_DRAW.get(row["id"])
+        if draw and level >= draw[0]:
+            row = dict(row, cooldown_draw=draw[1:])
         first = player.FIRST_COOLDOWN_REDUCTION.get(row["id"])
         if first and level >= first[0]:
             row = dict(row, first_cd=min(cd, max(first[1], cd - first[2])))

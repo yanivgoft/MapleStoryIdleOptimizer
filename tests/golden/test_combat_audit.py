@@ -232,6 +232,29 @@ class CombatAudit(unittest.TestCase):
             self.assertIn(first + 4800, procs)
             self.assertIn(hits[0] + 500, procs)
 
+    def test_quickdraw_fallback_and_clipping(self):
+        from engine.common.timeline import apply_cooldown_draw
+        ready = {1: 6000, 2: 1400}
+        apply_cooldown_draw(ready, 1000, (1, 2), 1500)
+        self.assertEqual(ready, {1: 5250, 2: 1200})
+        apply_cooldown_draw(ready, 1200, (1, 2), 1500)
+        self.assertEqual(ready, {1: 3750, 2: 1200})
+        apply_cooldown_draw(ready, 3000, (1, 2), 1500)
+        self.assertEqual(ready, {1: 3000, 2: 1200})
+        apply_cooldown_draw(ready, 4000, (1, 2), 1500)
+        self.assertEqual(ready, {1: 3000, 2: 1200})
+
+    def test_quickdraw_every_third_basic(self):
+        from engine.classes import corsair
+        from engine.common.timeline import rotate
+        for level, expected in ((124, 18000), (125, 13000)):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   skill_cooldown_decrease=0, timeline_hold=(), _no_sweet_spot=True))
+            actions = [a for a in m.content.timeline.actions if a["id"] in (124020, 124010)]
+            casts = rotate(actions, 20000, 0)
+            starts = [c.start for c in casts if c.skill == 124020]
+            self.assertEqual(starts[1], expected)
+
     def test_first_broadside_cooldown(self):
         from engine.classes import corsair
         for level in (137, 138, 150):
