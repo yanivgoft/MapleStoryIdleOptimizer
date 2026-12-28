@@ -95,7 +95,38 @@ class Pocket:
                 heappush(self.pending, (event + BASIC_IMPACT_DELAY.get(cast.skill, 0), cap))
 
 
-def samples(clock, rates, cap, mult):
+class LanePocket:
+    """Reprice a fixed rotation from landed hits, keeping the two spends linked."""
+
+    sources = ("CRUEL_STAB", "PHASE_DASH", "DARK_FLARE", "ASSASSINATE", "SUDDEN_RAID_BURST")
+
+    def __init__(self, spec):
+        self.chance, self.mult, self.spends = spec
+        self.history = []
+        self.locks = deque()
+
+    def contact(self, at, count):
+        if not count:
+            return
+        while self.locks and self.locks[0][0] <= at:
+            self.locks.popleft()
+        p = q_roll(self.chance, count)
+        success = p * max(0., 1 - sum(v for _, v in self.locks))
+        self.history.append((at, p, tuple(self.locks)))
+        self.locks.append((at + data.MESO_LOCK_MS, success))
+
+    def shares(self, key, at):
+        previous, start = self.spends[key, at]
+        attempts = [(t, p, locks) for t, p, locks in self.history if previous < t <= start]
+        if not attempts:
+            return ()
+        blood = key == "BLOOD_MONEY"
+        probs = stack_distribution([(t, p) for t, p, _ in attempts], attempts[0][2], blood)
+        # Victim j requires at least j stacks (or ceil(j / multiplier)).
+        return tuple(sum(probs[i:]) for i in range(1, len(probs)) for _ in range(self.mult if blood else 1))
+
+
+def samples(clock, rates, cap, mult, model=None):
     from . import state_for
     state = state_for(clock.actions)
     if not state:
@@ -103,18 +134,25 @@ def samples(clock, rates, cap, mult):
     for cast in clock.casts:
         state.observe(cast)
     rows = {}
+    windows, masses = {}, {}
     for key, (rate, targets) in rates.items():
         blood = key == "BLOOD_MONEY"
         limit = data.BLOOD_MONEY_STACK_MAX if blood else data.MESO_STACK_MAX
         boss, normal = [], []
+        previous = -1
         for start, event, attempts, locks in state.spends:
             at = start + 800 if blood else event
+            windows[key, at] = previous, start
+            previous = start
             probs = stack_distribution(attempts, locks, blood)
             boss.append((at, 1 - probs[0]))
             count = sum(p * min(cap, min(limit, n) * (mult if blood else 1))
                         for n,p in enumerate(probs))
             normal.append((at, count / min(cap, targets) if cap and targets else 0.))
+            masses[key, at] = normal[-1][1] if at < state.split else boss[-1][1]
         rows[key] = (rate, rate), (boss, normal)
+    if model is not None and hasattr(model, "pack_samples"):
+        model.pack_spends = (state.p, mult, windows), masses
     return rows
 
 

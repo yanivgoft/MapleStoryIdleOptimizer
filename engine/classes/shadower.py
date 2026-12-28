@@ -478,7 +478,7 @@ class _Model(model_mod.ModelBase):
 
         if self.content.timeline:
             from ..rotations.shadower import samples
-            self.trigger_samples = lambda clock, split, end: samples(clock, pocket_rates, fight.max_enemies_hit, bm_target_mult)
+            self.trigger_samples = lambda clock, split, end: samples(clock, pocket_rates, fight.max_enemies_hit, bm_target_mult, self)
         for key, s in SKILLS.items():
             if not unlocked(key):
                 skill_dps[key] = 0.0

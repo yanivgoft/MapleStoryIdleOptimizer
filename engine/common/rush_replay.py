@@ -85,7 +85,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset(), venom=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset(), venom=None, pocket=None):
     """``scale`` = (normal, boss): every damage amount that reaches a normal monster / the boss is multiplied by it at the sink (``deal`` and the three boss decrements); (1, 1) is the plain replay.  The goal progress
     of ``goals.py`` is the inverse of the scale at which the baseline just reaches a goal."""
     nscale, bscale = scale
@@ -130,6 +130,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             known.add(time)
 
     cutoff = max(tracks, default=0)
+    if pocket:
+        from ..rotations.shadower import LanePocket
+        pocket = LanePocket(pocket)
     if venom:
         from .venom import LaneVenom
         venom = LaneVenom(*venom)
@@ -227,7 +230,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                                                boss_value, tuple((i, 1.) for i in targets)))
                 schedule(arrival)
         contacts = defaultdict(list)
-        boss_contacts = [] if venom else None
+        boss_contacts = [] if venom or pocket else None
         cursors = defaultdict(int)
         # Resolve direct contacts before same-frame triggered damage.
         def impacts():
@@ -268,6 +271,13 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     schedule(effect.at)
                     by_time[effect.at].append(proc)
 
+            if pocket:
+                for source in pocket.sources:
+                    for victims in contacts.get(source, ()):
+                        pocket.contact(at, len(victims))
+                for source in boss_contacts:
+                    if source in pocket.sources:
+                        pocket.contact(at, 1)
             if venom:
                 for source in boss_contacts:
                     contacts[source].append((-1,))
@@ -352,7 +362,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if jump:
                 # the instant jump: the boss plus the normals around him (the nearest first) when the skill's area is known, the boss alone when it is not
                 boss_left = max(0, boss_left - hit.boss_damage * bscale)
-                if venom:
+                if venom or pocket:
                     boss_contacts.append(hit.key)
                 boss_log.append((at, "stun"))
                 if not boss_left:
@@ -372,6 +382,21 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if motion and lead < origin:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
+            if pocket and (hit.key, at) in pocket.spends:
+                shares = pocket.shares(hit.key, at)
+                if boss_live and origin - rear <= anchor <= origin + front:
+                    live = sorted(live + [(anchor, -1)])
+                for (_, slot), share in zip(live, shares):
+                    if share <= 0:
+                        break
+                    if slot == -1:
+                        boss_left = max(0., boss_left - hit.boss_damage * share * bscale)
+                        boss_log.append((at, "attack"))
+                        if not boss_left:
+                            boss_death = at
+                    else:
+                        deal(slot, hit.damage * share, share)
+                continue
             if launching:
                 groups = defaultdict(list)
                 for x, i in live[:cap]:
@@ -404,7 +429,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                         if primary.mark:
                             mark_hit(primary, -1)
                         boss_left = max(0, boss_left - hit.boss_damage * bscale)
-                        if venom:
+                        if venom or pocket:
                             boss_contacts.append(hit.key)
                         boss_log.append((at, "ally" if hit.key == "COMPANION" else "attack"))
                         if not boss_left:
@@ -596,6 +621,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
     conditional = {}
     venom_spec = getattr(model, "pack_venom", None)
     venom_units, boss_venom_units = {}, {}
+    pocket, spend_mass = getattr(model, "pack_spends", (None, {}))
     forecasts = getattr(model, "pack_marks", {})
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
@@ -622,6 +648,8 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         area = AREAS.get(skill)
         if key in getattr(model, "periodic_counts", {}):
             area = FIELDS.get(skill, ())[:2] or None
+        if pocket and any((key, at) in spend_mass for at, _ in hits):
+            area = (4000, 4000)
         if not area:
             fallback.append(key)
         if key in model.pack_conditional:
@@ -638,6 +666,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                     continue
                 queue = releases.get((key, at))
                 release, fixed, delay = queue.popleft() if queue else (None, 0, 0)
+                w /= spend_mass.get((key, at), 1.)
                 attacks.append(Attack(at, key, unit * w, int(cap), area,
                                       release=release, per_metre=delay, fixed=fixed, mark=mark))
     ally = "COMPANION"
@@ -673,6 +702,9 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         for at, w in impacts:
             mark = forecasts.get((key, at))
             if at < end and mark is not False:
+                if (key, at) in spend_mass:
+                    w /= spend_mass[key, at]
+                    area = (4000, 4000)
                 attacks.append(Attack(at, key, splash*w, cap, area, unit*w, mark=mark))
     # The companion keeps hitting the line in the boss phase too (owner, 2026-12-24): each of its contacts carries the damage per normal target AND the boss damage, matched by (time, row) from
     # the two phase ledgers of the companion model; the boss is hit only when no normal is ahead of him (its attack area is not known)
@@ -729,7 +761,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
-                            getattr(model, "pack_poison", None), scale, stun_keys, lane_venom)
+                            getattr(model, "pack_poison", None), scale, stun_keys, lane_venom, pocket)
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks

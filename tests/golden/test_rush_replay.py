@@ -150,6 +150,27 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(lane.multiplier("TOXIC_VENOM", 100, 0), 1)
         self.assertAlmostEqual(lane.multiplier("basic", 10000, 0), 100/115)
 
+    def test_pocket_victim_shares_and_spend_boundary(self):
+        from engine.rotations.shadower import LanePocket
+        spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("BLOOD_MONEY", 1200): (-1, 400),
+                  ("MESO_EXPLOSION", 12000): (400, 11400)}
+        pocket = LanePocket((.5, 2, spends))
+        pocket.contact(0, 2)  # .75
+        pocket.contact(200, 1)  # .5
+        pocket.contact(500, 1)  # after spend, even though damage is not yet visible
+        self.assertEqual(pocket.shares("MESO_EXPLOSION", 1000)[:2], (.875, .375))
+        self.assertEqual(pocket.shares("BLOOD_MONEY", 1200)[:4], (.53125, .53125, .09375, .09375))
+        self.assertEqual(pocket.shares("MESO_EXPLOSION", 12000)[:2], (.5, 0.))
+
+    def test_extra_basic_target_changes_meso_roll(self):
+        spec = (.5, 1, {("MESO_EXPLOSION", 1000): (-1, 400)})
+        frames = {t: [(0, 0), (5, 1)] for t in (0, 1000, END)}
+        hits = [Attack(0, "CRUEL_STAB", 1, 1, (10, 10)), Attack(1000, "MESO_EXPLOSION", 100, 10, (4000, 4000))]
+        def damage(extra):
+            return simulate([500, 500], frames, -5, hits, "CRUEL_STAB", extra, pocket=spec)["rows"]["MESO_EXPLOSION"][3]
+        self.assertEqual(damage(0), 50.)
+        self.assertEqual(damage(1), 75.)
+
     def test_survivor_venom_does_not_transfer_to_boss(self):
         motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
         frames = {at: [(-50, 0)] for at in (SPAWN-500, SPAWN, SPAWN+500, SPAWN+600, SPAWN+1000, SPAWN+1600, SPAWN+2000)}
