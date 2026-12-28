@@ -130,4 +130,4 @@ BASIC_IMPACT_DELAY = {43010: 300, 104010: 200}
 
 # Level, delay before ModCoolTime, cooldown reduction in ms. The sticky
 # first-drop state prevents subsequent casts from receiving the reduction.
-FIRST_COOLDOWN_REDUCTION = {123030: (68, 700, 15000)}
+FIRST_COOLDOWN_REDUCTION = {123030: (68, 700, 15000), 124050: (138, 700, 15000)}

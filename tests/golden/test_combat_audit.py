@@ -217,6 +217,20 @@ class CombatAudit(unittest.TestCase):
             hits = [t for t, _ in m.impact_samples["COSMIC_SHOWER"][0] if t <= release + 15000]
             self.assertEqual(hits, list(range(release + step, release + 15001, step)))
 
+    def test_first_broadside_cooldown(self):
+        from engine.classes import corsair
+        for level in (137, 138, 150):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   skill_cooldown_decrease=0, timeline_hold=(), _no_sweet_spot=True))
+            starts = [c.start for c in m.content.timeline.casts if c.skill == 124050]
+            self.assertGreaterEqual(len(starts), 3)
+            gap = starts[1] - starts[0]
+            if level >= 138:
+                self.assertTrue(5000 <= gap < 20000)
+            else:
+                self.assertGreaterEqual(gap, 20000)
+            self.assertTrue(all(y - x >= 20000 for x, y in zip(starts[1:], starts[2:])))
+
     def test_first_siege_bomber_cooldown(self):
         from engine.classes import corsair
         for level in (67, 68, 150):
