@@ -58,6 +58,9 @@ _MAIN_STAT_FIELDS = [
 ]
 
 
+SNIPE_DELAY_MS = 600
+
+
 def snipe_followup(marks, motion, release, hit, split, end):
     """84021 checks the prior mark on its victim before adding a child state."""
     tracked = motion is not None and motion.tracks_pack(release)
@@ -67,7 +70,7 @@ def snipe_followup(marks, motion, release, hit, split, end):
     if target not in marks:
         marks.add(target)
         return None
-    follow = hit + 600
+    follow = hit + SNIPE_DELAY_MS
     if follow >= end or hit < split <= follow or (tracked and not motion.live(target, follow)):
         return None
     marks.remove(target)
@@ -391,7 +394,7 @@ class _Model(model_mod.ModelBase):
                         s["fold_rate"] = 0.5
                         primary = coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s["mastery"] / 100)
                         total = primary + s["fold"] * s["fold_rate"]
-                        self.marked_hits = {key: (snipe_followup, primary / total, s["fold"] / total)}
+                        self.marked_hits = {key: (snipe_followup, primary / total, s["fold"] / total, SNIPE_DELAY_MS)}
             if "icd" in t:
                 s["icd"], s["window"] = t["icd"], t["window"]
             if key in D.MAPLE_HERO_RATIOS:

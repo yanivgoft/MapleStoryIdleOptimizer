@@ -442,7 +442,9 @@ def project(model, inputs):
             releases = variants[key] if "variants" in a else events[a["id"]]
             marked = getattr(model, "marked_hits", {}).get(key)
             if marked:
-                followup, main_share, extra_share = marked
+                followup, main_share, extra_share, mark_delay = marked
+                if replay:
+                    model.pack_marks = {}
                 marks = set()
             cycle = getattr(model, "basic_hit_cycle", None) if key == basic else None
             for index, event in enumerate(releases if periodic_count is None else ()):
@@ -459,12 +461,17 @@ def project(model, inputs):
                         value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
                     samples.append((at, value * main_share if marked else value))
                     if marked:
+                        if replay and value > 0 and at + mark_delay < end:
+                            # Replay chooses the victim from live HP, so price a possible
+                            # follow-up even when the motion-only forecast has none.
+                            ratio = extra_share * impact_weight(at + mark_delay) / (main_share * value)
+                            model.pack_marks[key, at] = (mark_delay, ratio)
                         follow = followup(marks, t.motion, event, at, split, end)
                         if follow is not None:
                             samples.append((follow, extra_share * impact_weight(follow)))
                             delayed.append((key, at, follow))
-                            if replay and t.motion is not None and follow < split:
-                                model.pack_launches[key, follow].append((event, follow - at, PER_METRE.get(a["id"], 0)))
+                            if replay:
+                                model.pack_marks[key, follow] = False  # omit forecast from HP replay
                     if replay and t.motion is not None and at < split and key != SPARK_EXPLOSION:
                         speed = PER_METRE.get(a["id"], 0)
                         if speed or (at > event and a["id"] in TARGET_BOUND):

@@ -128,6 +128,22 @@ class RushReplay(unittest.TestCase):
             self.assertTrue(all(h > 0 for h in hp))
             self.assertEqual([s.born for s in motion.slots], [i//3*1000 for i in range(57)])
 
+    def test_marks_follow_real_victims(self):
+        # Slot one overtakes zero, then dies. Returning to zero must
+        # consume its existing mark, with the extra hit landing at 2600.
+        tracks = {t: [(1, 1), (2, 0)] if t == 1000 else [(1, 0), (2, 1)]
+                  for t in (0, 1000, 2000, 2600, END)}
+        shots = [Attack(t, "shot", 10, 1, None, mark=(600, 1.5)) for t in (0, 1000, 2000)]
+        result = simulate([35, 10], tracks, -5, shots, "basic")
+        self.assertEqual(result["deaths_ms"], [2600, 1000])
+
+    def test_delayed_mark_cannot_transfer_after_kill(self):
+        tracks = {t: [(1, 0), (2, 1)] for t in (0, 1000, 1600, END)}
+        shots = [Attack(t, "shot", 10, 1, None, reserved=((0, 1.),), mark=(600, 1.5))
+                 for t in (0, 1000)]
+        result = simulate([20, 10], tracks, -5, shots, "basic")
+        self.assertEqual(result["deaths_ms"], [1000, None])
+
     def test_priority_overtaking_overkill_and_wall(self):
         tracks = {0: [(2, 0), (3, 1)], 100: [(0, 1), (1, 0)], SPAWN: [(-5, 0)], END: []}
         hits = [Attack(0, "a", 2, 1, None), Attack(100, "a", 20, 1, None)]

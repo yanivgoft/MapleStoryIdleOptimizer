@@ -177,9 +177,10 @@ clears the mark. Bolt Surplus 84050 accepts 84020 and 84021 but not
 This supports a follow-up on every second landed shot against a surviving
 target. The timeline tracks marks by the motion model's selected target,
 or one persistent target per phase without tracks. It checks survival,
-phase boundaries and fight end. The normal-wave HP replay can change
-target selection after these samples are built. Exact per-kill mark
-identity is therefore approximate. Average mode uses half a follow-up per
+phase boundaries and fight end. The Breakthrough HP replay replaces predicted follow-ups with a mark
+per actual victim, including a separate boss mark. Killing the reserved
+victim wastes the delayed hit. A shifted arrival still uses the original
+forecast's relative buff weight, with Chalice applied at actual contact. Average mode uses half a follow-up per
 shot. Workbook compatibility preserves its historical full follow-up.
 
 ### Quickdraw and cooldown timing

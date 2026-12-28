@@ -31,6 +31,7 @@ class Attack:
     fixed: int = 0
     original: int | None = None
     field_start: int | None = None
+    mark: tuple | None = None  # delay and damage relative to this primary
 
 
 def population(motion, stage):
@@ -127,6 +128,22 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         if time not in known:
             heappush(clock, time)
             known.add(time)
+
+    marks = set()
+
+    def mark_hit(primary, slot):
+        pair = primary.key, slot
+        if pair not in marks:
+            marks.add(pair)
+            return
+        marks.remove(pair)
+        delay, ratio_to_primary = primary.mark
+        arrival = at + delay
+        if arrival >= cutoff:
+            return
+        schedule(arrival)
+        by_time[arrival].append(Attack(arrival, primary.key, primary.damage * ratio_to_primary,
+                                      1, None, primary.boss_damage * ratio_to_primary, ((slot, 1.),)))
 
     cutoff = max(tracks, default=0)
     lane = None
@@ -234,6 +251,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     by_time[effect.at].append(proc)
 
         for hit in impacts():
+            primary = hit  # delayed hits get their own Chalice adjustment
             if chalice and hit.release is None:
                 proc, effects, summon = chalice
                 ally = hit.key == "COMPANION"
@@ -260,6 +278,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                         continue
                     if remaining[i] <= 0 or i in escaped:
                         continue
+                    if primary.mark:
+                        mark_hit(primary, i)
                     landed.append(i)
                     deal(i, hit.damage * share, share)
                 contacts[hit.key][-1] = tuple(landed)
@@ -352,6 +372,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if boss_in:
                     place = bisect_left([x for x, _ in live], anchor)
                     if place < cap:
+                        if primary.mark:
+                            mark_hit(primary, -1)
                         boss_left = max(0, boss_left - hit.boss_damage * bscale)
                         boss_log.append((at, "ally" if hit.key == "COMPANION" else "attack"))
                         if not boss_left:
@@ -361,6 +383,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 continue
             contacts[hit.key][-1] = tuple(i for _, i in live[:cap])
             for _, i in live[:cap]:
+                if primary.mark:
+                    mark_hit(primary, i)
                 deal(i, hit.damage)
         if local:
             # Same-frame damage reads pre-hit stacks. Apply successful contacts
@@ -539,6 +563,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                  if boss_stun_factor(model.content_type, model.content.resist_ignore) > 0 else frozenset())
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
+    forecasts = getattr(model, "pack_marks", {})
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
     mist_spec = getattr(model, "pack_mist", None)
@@ -572,10 +597,13 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
             continue
         for at, w in hits:
             if 0 <= at < END and w > 0:
+                mark = forecasts.get((key, at))
+                if mark is False:
+                    continue
                 queue = releases.get((key, at))
                 release, fixed, delay = queue.popleft() if queue else (None, 0, 0)
                 attacks.append(Attack(at, key, unit * w, int(cap), area,
-                                      release=release, per_metre=delay, fixed=fixed))
+                                      release=release, per_metre=delay, fixed=fixed, mark=mark))
     ally = "COMPANION"
     for at, value, limit, _ in getattr(model, "pack_ally", ()):
         if 0 <= at < END:
@@ -604,8 +632,9 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         _, _, _, b, n = model.ledger.pairs.get(key, (0, 0, False, 0, 0))
         splash = unit * n / (b * model.fight.cap_targets(cap)) if b else 0          # (the normals' share of a boss-phase impact: survivors are hit first, so a row whose area is unknown takes the first ``cap`` of the line too)
         for at, w in impacts:
-            if at < end:
-                attacks.append(Attack(at, key, splash*w, cap, area, unit*w))
+            mark = forecasts.get((key, at))
+            if at < end and mark is not False:
+                attacks.append(Attack(at, key, splash*w, cap, area, unit*w, mark=mark))
     # The companion keeps hitting the line in the boss phase too (owner, 2026-12-24): each of its contacts carries the damage per normal target AND the boss damage, matched by (time, row) from
     # the two phase ledgers of the companion model; the boss is hit only when no normal is ahead of him (its attack area is not known)
     sides = defaultdict(list)
