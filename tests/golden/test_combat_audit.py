@@ -110,6 +110,16 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_snipe_followup_mastery(self):
+        from engine.classes import marksman
+        for level in (107, 108, 133, 134, 150):
+            m = marksman.model(dict(marksman.defaults("World Boss"), level=level,
+                                    timeline_hold=(), _no_sweet_spot=True))
+            skill = m.skills["SNIPE"]
+            self.assertEqual(skill["mastery"], 50 if level >= 108 else 0)
+            extra = m.coeff_pct(57000, 12, True, 4) * 1.5 if level >= 134 else 0
+            self.assertAlmostEqual(skill["fold"], extra)
+
     def test_meteor_proc_mastery(self):
         from engine.classes import fp_mage
         for level, bonus in ((133, 0), (134, 50)):

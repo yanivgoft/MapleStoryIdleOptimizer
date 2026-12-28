@@ -88,7 +88,7 @@ class _Model(model_mod.ModelBase):
 
     def skill_hit(self, s):
         """Expected damage of one hit of a damage skill (before the boss/normal branch multipliers)."""
-        # a skill mastery MULTIPLIES the skill's damage (game-confirmed 2026-11-03); fold-ins stay additive
+        # Folded coefficients already include their own mastery.
         pct = self.coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s.get("mastery", 0) / 100) + s.get("fold", 0)
         return self.hit_damage(pct, False, maple_ratio=s.get("maple_ratio", 0.0), extra_fd_pct=s.get("extra_fd", 0.0))
 
@@ -366,6 +366,10 @@ class _Model(model_mod.ModelBase):
             if "fold" in t:
                 f_lvl, f_base, f_fidx, f_step = t["fold"]
                 s["fold"] = coeff_pct(f_base, f_fidx, True, f_step) if level >= f_lvl else 0.0
+                # Snipe mastery modifies both 84021 and 84022 at 108.
+                # The second operation only starts participating at 134.
+                if not factors.legacy_clamp_enabled():
+                    s["fold"] *= 1 + s["mastery"] / 100
             if "icd" in t:
                 s["icd"], s["window"] = t["icd"], t["window"]
             if key in D.MAPLE_HERO_RATIOS:
