@@ -127,9 +127,8 @@ individual proc rates or target eligibility.
 - FP Mage 54031 gains 50% at 134 alongside 54030. The regression checks
   the passive payoff at 133 and 134 independently of the burst row.
 - Marksman 84021 and 84022 both receive 50% at 108. UsePassiveSkill
-  enables 84022 at 134. The existing model folds that hit into Snipe
-  and assumes the target carries Sniping. Its trigger condition still
-  needs a separate target-state check in multi-enemy fights.
+  enables 84022 at 134. Its conditional damage is timed separately
+  as described below.
 - Bowmaster 72070 uses DAMAGE_SKILLS for its payoff. Changing the
   similarly named helper alone has no effect on total damage.
 
@@ -156,10 +155,32 @@ individual proc rates or target eligibility.
   appends the first matching entry at 0xb472700. For 124055 and 124057
   the three equal-weight operations are identical. One deals three lines
   to up to eight targets. The other two do not fire.
-- Snipe 84021 attaches Sniping when absent. 84022 requires a hit from
-  84021 on a marked target and clears that mark. The data alone does not
-  establish whether the trigger sees a mark created on the same hit.
-  No alternating-hit rule has been introduced.
+
+### Snipe mark order
+
+The enhanced Snipe operation 84021[1] deals the primary damage. Child
+84021[2] sets Sniping when absent. The passive 84022 checks for an
+existing mark during OnAttack. It queues damage for 600 ms and then
+clears the mark. Bolt Surplus 84050 accepts 84020 and 84021 but not
+84022. The added hit must not create a second Bolt Surplus roll.
+
+- OperationController.BeginOperation calls OperationInfo.Begin at
+  0xb228f5c before BeginChildOperation at 0xb228f70.
+- GetDamageR.ProcessDamage calls into the damage pipeline at 0xb349364.
+  The call path through 0xb5cc8ec, 0xb5cd454, 0xb5d1584 and 0xb5d63e0
+  reaches ApplyDamageTrigger at 0xb5d99c4. The generic argument at
+  0xd0011e0 resolves to method specification 438683, OnAttack.
+- TriggerExt routes to SkillTriggerManager.TriggerSkill. It reads
+  TriggerCondition at offset 0x50 (0xb58ce00, getter 0xbfb54ec) and
+  evaluates it at 0xb58ce3c before TryUseSkill at 0xb58cfd0.
+
+This supports a follow-up on every second landed shot against a surviving
+target. The timeline tracks marks by the motion model's selected target,
+or one persistent target per phase without tracks. It checks survival,
+phase boundaries and fight end. The normal-wave HP replay can change
+target selection after these samples are built. Exact per-kill mark
+identity is therefore approximate. Average mode uses half a follow-up per
+shot. Workbook compatibility preserves its historical full follow-up.
 
 ### Quickdraw and cooldown timing
 

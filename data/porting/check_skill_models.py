@@ -144,6 +144,16 @@ def check(path):
         if not full > without:
             raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
     print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
+    snipe = raw[84021]["Operations"]
+    follow = raw[84022]
+    same("Snipe mark", (snipe[2]["State"], snipe[2]["ParentOperationNo"]), ("Sniping", 1))
+    same("Snipe trigger", (follow["TriggerType"], follow["TriggerCondition"]),
+         ("OnAttack", "$Trigger.SkillIndex == 84021 && $CreatureStateCount(TargetCreature;Sniping) > 0"))
+    same("Snipe follow-up delay", follow["Operations"][1]["QueueDelayMs"], [600])
+    same("Snipe reset", follow["Operations"][2]["Values"], ["Sniping"])
+    easton = raw[124010]["Operations"]
+    same("Quickdraw coefficient", int(easton[2]["Values"][0]), 2 * int(easton[1]["Values"][0]))
+    same("Quickdraw consumption", easton[3]["Values"], ["QuickDraw_FusilladeBuff"])
     draw = raw[124071]
     parent = next(r for r in read("HeroSkill") if 124071 in r.get("ExtraSkillIndex", []))
     unlock, every, groups, reduction = timeline_rules.COOLDOWN_DRAW[124010]
