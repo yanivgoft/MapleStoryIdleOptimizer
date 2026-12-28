@@ -65,6 +65,26 @@ class Clocks(unittest.TestCase):
         self.assertEqual([at for at,_ in hits], [c.start+800 for c in clock.casts if c.skill == 103030 and c.events])
         self.assertTrue(0 < hits[0][1] < 1)
 
+    def test_pocket_uses_damage_times_and_each_attack_cap(self):
+        from engine.rotations.shadower import Pocket
+        from engine.common.timeline import Cast
+        state = Pocket(104, 0, 10000, 12, 1)
+        for skill, at, n in ((103020, 600, 9), (104020, 1100, 1), (104030, 2200, 8),
+                             (104010, 3700, 7)):
+            event = at - 200 if skill == 104010 else at
+            state.observe(Cast(skill, event - 400, at + 100, (event,), 0, skill == 104010))
+            state.advance(at - 1)
+            self.assertFalse(state.pending[0][0] < at)
+            state.advance(at)
+            self.assertAlmostEqual(state.rolls[-1], 1 - .25**n)
+        state.observe(Cast(103040, 4000, 5000, (4600,), 0, False))
+        state.advance(6099)
+        self.assertEqual(len(state.rolls), 4)
+        state.advance(6100)
+        self.assertEqual(state.rolls[-1], 1 - .25**8)
+        state.advance(10600)
+        self.assertEqual(state.rolls[-1], .75)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

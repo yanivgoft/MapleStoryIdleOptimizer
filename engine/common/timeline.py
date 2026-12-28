@@ -460,7 +460,9 @@ def player_actions(job, inputs, boss_ms=0):
         if first and level >= first[0]:
             row = dict(row, first_cd=min(cd, max(first[1], cd - first[2])))
         if row["id"] in gated:
-            row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0, boss_ms, inputs.get("max_enemies_hit")))
+            extra = rule.gate_args(inputs) if hasattr(rule, "gate_args") else ()
+            row = dict(row, gate=(rule, level, inputs.get("skill_cooldown_decrease") or 0,
+                                  boss_ms, inputs.get("max_enemies_hit"), *extra))
         if row["id"] in player.STATE_VARIANTS:
             row = dict(row, variants=player.STATE_VARIANTS[row["id"]])
         if row["id"] in player.REQUIRES_STATE:

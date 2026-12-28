@@ -1,5 +1,8 @@
 """Meso generation and conditional Bloody Pocket on 103031."""
-from ..data.timeline_rules import SOURCES
+from heapq import heappop, heappush
+
+from ..common.damage import q_roll
+from ..data.timeline_rules import BASIC_IMPACT_DELAY, SOURCES
 from ..data import shadower as data
 
 
@@ -8,28 +11,49 @@ class Pocket:
     def options(level, inputs):
         return {103030}
 
-    def __init__(self, level, cdr, split, targets):
-        self.p = .75 if level >= 75 else .5
-        self.split, self.targets = split, min(6, targets or 6)
+    @staticmethod
+    def gate_args(inputs):
+        return (inputs.get("basic_attack_target_increase") or 0,)
+
+    def __init__(self, level, cdr, split, targets, basic_extra=0):
+        base, unlock, boosted = data.MESO_CHANCE
+        self.p = boosted if level >= unlock else base
+        self.split, self.targets = split, targets or float("inf")
+        self.basic_cap = data.CRUEL_STAB_TARGET_BASE + basic_extra
+        self.flare_interval = 1500 if level >= 104 else 2000
+        self.pending = []
         self.rolls = []
         self.ready = 0
         self.spends = []
 
+    def advance(self, now):
+        while self.pending and self.pending[0][0] <= now:
+            at, cap = heappop(self.pending)
+            if at >= self.ready:
+                count = min(cap, self.targets) if at < self.split else 1
+                self.rolls.append(q_roll(self.p, count))
+                self.ready = at + 100
+
     def allows(self, row, at):
+        self.advance(at)
         return sum(self.rolls) >= 1
 
     def observe(self, cast):
+        self.advance(cast.start)
         if cast.skill == 103030:
             if cast.events:
                 self.spends.append((cast.start, cast.events[0], self.rolls))
             self.rolls = []
+        elif cast.skill == 103040:
+            flare = data.DAMAGE_SKILLS["DARK_FLARE"]
+            for event in cast.events:
+                for delay in range(self.flare_interval, flare["window"] * 1000 + 1, self.flare_interval):
+                    heappush(self.pending, (event + delay, flare["targets"]))
         elif cast.basic or cast.skill in SOURCES:
-            for at in cast.events:
-                if at >= self.ready:
-                    n = self.targets if at < self.split else 1
-                    # At most one success per 100 ms, including packs.
-                    self.rolls.append(1 - (1 - self.p)**n)
-                    self.ready = at + 100
+            key = SOURCES.get(cast.skill, "").split()
+            cap = self.basic_cap if cast.basic else data.DAMAGE_SKILLS[key[0]]["targets"]
+            for event in cast.events:
+                heappush(self.pending, (event + BASIC_IMPACT_DELAY.get(cast.skill, 0), cap))
 
 
 def samples(clock, rates, cap, mult):
