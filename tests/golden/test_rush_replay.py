@@ -128,6 +128,28 @@ class RushReplay(unittest.TestCase):
             self.assertTrue(all(h > 0 for h in hp))
             self.assertEqual([s.born for s in motion.slots], [i//3*1000 for i in range(57)])
 
+    def test_lane_venom_tracks_actual_contacts(self):
+        from engine.common.venom import LaneVenom
+        lane = LaneVenom(("basic",), .5, 2000, .2, 4000, lambda row, at: 10)
+        def step(at, *victims):
+            events = lane.contacts(at, {"basic": [victims]}, lambda _: None)
+            return {key: dict(targets) for key, _, targets in events}
+        self.assertEqual(step(0, 0), {})
+        self.assertEqual(step(500, 1), {})
+        self.assertEqual(step(1000, 0), {"VENOM": {0: .5}, "TOXIC_VENOM": {0: .1}})
+        self.assertEqual(step(1500), {"VENOM": {1: .5}})
+        # The first application expires, but the reattempt at 1000 has mass .25.
+        self.assertEqual(step(2000, 0), {"VENOM": {0: .75}, "TOXIC_VENOM": {0: .05}})
+        self.assertEqual(step(4000, 0), {})
+
+    def test_dead_monster_venom_never_moves_to_next_leader(self):
+        frames = {t: [(1, 0), (2, 1)] for t in (0, 500, 1000, 1500, END)}
+        hits = [Attack(0, "basic", 10, 1, None), Attack(500, "basic", 10, 1, None)]
+        spec = (("basic",), 1., 1000, 1., END, lambda row, at: 10)
+        result = simulate([10, 20], frames, -5, hits, "basic", venom=spec)
+        self.assertEqual(result["deaths_ms"], [0, 1500])
+        self.assertNotIn("TOXIC_VENOM", result["rows"])
+
     def test_marks_follow_real_victims(self):
         # Slot one overtakes zero, then dies. Returning to zero must
         # consume its existing mark, with the extra hit landing at 2600.

@@ -85,7 +85,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset()):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset(), venom=None):
     """``scale`` = (normal, boss): every damage amount that reaches a normal monster / the boss is multiplied by it at the sink (``deal`` and the three boss decrements); (1, 1) is the plain replay.  The goal progress
     of ``goals.py`` is the inverse of the scale at which the baseline just reaches a goal."""
     nscale, bscale = scale
@@ -129,6 +129,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             heappush(clock, time)
             known.add(time)
 
+    if venom:
+        from .venom import LaneVenom
+        venom = LaneVenom(*venom)
     marks = set()
 
     def mark_hit(primary, slot):
@@ -249,6 +252,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 else:
                     schedule(effect.at)
                     by_time[effect.at].append(proc)
+
+            if venom:
+                for key, damage, victims in venom.contacts(at, contacts, schedule):
+                    yield Attack(at, key, damage, 1, None, reserved=victims)
 
         for hit in impacts():
             primary = hit  # delayed hits get their own Chalice adjustment
@@ -563,6 +570,8 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                  if boss_stun_factor(model.content_type, model.content.resist_ignore) > 0 else frozenset())
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
+    venom_spec = getattr(model, "pack_venom", None)
+    venom_units = {}
     forecasts = getattr(model, "pack_marks", {})
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
@@ -583,6 +592,9 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         # Reverse the ledger's target multiplication and phase averaging.
         # Preserve the impact weights, including partial proc probability.
         unit = normal * motion.split / (1000 * priced * weight)
+        if venom_spec and key in ("VENOM", "TOXIC_VENOM"):
+            venom_units[key] = unit
+            continue
         area = AREAS.get(skill)
         if key in getattr(model, "periodic_counts", {}):
             area = FIELDS.get(skill, ())[:2] or None
@@ -654,6 +666,12 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
             starts = anchors.get((hit.key, hit.at))
             if starts:
                 attacks[index] = replace(hit, field_start=starts.popleft())
+    lane_venom = None
+    if venom_units:
+        sources, chance, lifetime, toxic, stop, weight_at = venom_spec
+        def venom_damage(key, at):
+            return venom_units.get(key, 0.) * weight_at(at, key)
+        lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0., stop, venom_damage)
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)
@@ -665,7 +683,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
-                            getattr(model, "pack_poison", None), scale, stun_keys)
+                            getattr(model, "pack_poison", None), scale, stun_keys, lane_venom)
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks

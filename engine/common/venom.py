@@ -71,3 +71,39 @@ def venom_hits(model, t, ticks, split, end):
             hits["MARK_OF_ASSASSIN"] = [(at, n / width) for at, n in marks] if width else []
         results.append(hits)
     return results
+
+
+class LaneVenom:
+    """Exact marginal poison occupancy for each normal monster's contact history."""
+
+    def __init__(self, sources, chance, lifetime, toxic, stop, damage):
+        from collections import deque
+        self.sources, self.chance, self.lifetime = sources, chance, lifetime
+        self.toxic, self.stop, self.damage = toxic, stop, damage
+        self.active = defaultdict(deque)
+        self.ticks = defaultdict(lambda: defaultdict(float))
+
+    def contacts(self, at, contacts, schedule):
+        """Yield one reserved group per effect. Rolls on different victims are independent."""
+        if at >= self.stop:
+            return
+        extra = defaultdict(float)
+        for key in self.sources:
+            for victims in contacts.get(key, ()):
+                for slot in victims:
+                    active = self.active[slot]
+                    while active and active[0][0] <= at:
+                        active.popleft()
+                    busy = min(1., sum(p for _, p in active))
+                    if busy and self.toxic:
+                        extra[slot] += busy * self.toxic
+                    mass = (1 - busy) * self.chance
+                    if mass:
+                        active.append((at + self.lifetime, mass))
+                        for tick in periodic_hits(at, 1000, self.lifetime, self.stop):
+                            if tick not in self.ticks:
+                                schedule(tick)
+                            self.ticks[tick][slot] += mass
+        for row, victims in (("VENOM", self.ticks.pop(at, None)), ("TOXIC_VENOM", extra)):
+            if victims:
+                yield row, self.damage(row, at), tuple(victims.items())
