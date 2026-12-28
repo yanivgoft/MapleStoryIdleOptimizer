@@ -150,6 +150,34 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(lane.multiplier("TOXIC_VENOM", 100, 0), 1)
         self.assertAlmostEqual(lane.multiplier("basic", 10000, 0), 100/115)
 
+    def test_meso_keeps_selected_identity_until_fire(self):
+        key = "MESO_EXPLOSION"
+        spec = (1., 1, {(key, 1000): (-1, 400)})
+        frames = {t: [(0, 0), (5, 1)] for t in (0, 400, 600)}
+        frames[1000] = frames[END] = [(5, 1), (9000, 0)]
+        hits = [Attack(0, "CRUEL_STAB", 1, 1, (10, 10)),
+                Attack(1000, key, 100, 10, (4000, 4000))]
+        def replay(extra):
+            return simulate([50, 500], frames, -5, hits + extra, "CRUEL_STAB", pocket=spec)
+        # Selected leader moved out of range. No new range check at impact.
+        self.assertEqual(replay([])["rows"][key][2], 49.)
+        # If it dies instead, the other enemy cannot inherit its share.
+        self.assertEqual(replay([Attack(600, "OTHER", 60, 1, (10, 10))])["rows"][key][3], 0.)
+
+    def test_meso_cannot_pick_up_a_boss_spawned_during_windup(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        key = "MESO_EXPLOSION"
+        for start, expected in ((SPAWN-100, 0.), (SPAWN, .5)):
+            fire = start + 600
+            frames = {t: [(100, 0)] for t in (SPAWN-500, start, SPAWN, fire)}
+            hits = [Attack(SPAWN-500, "CRUEL_STAB", 1, 1, (500, 500)),
+                    Attack(fire, key, 10, 10, (4000, 4000), 50)]
+            spec = (1., 1, {(key, fire): (-1, start)})
+            result = simulate([100], frames, -5000, hits, "CRUEL_STAB",
+                              motion=motion, boss_hp=100, pocket=spec)["outcome"]
+            self.assertEqual(result["boss_fraction"], expected)
+            self.assertEqual(result["boss_hits"]["attack"], int(bool(expected)))
+
     def test_pocket_victim_shares_and_spend_boundary(self):
         from engine.rotations.shadower import LanePocket
         spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("BLOOD_MONEY", 1200): (-1, 400),
@@ -174,7 +202,7 @@ class RushReplay(unittest.TestCase):
 
     def test_extra_basic_target_changes_meso_roll(self):
         spec = (.5, 1, {("MESO_EXPLOSION", 1000): (-1, 400)})
-        frames = {t: [(0, 0), (5, 1)] for t in (0, 1000, END)}
+        frames = {t: [(0, 0), (5, 1)] for t in (0, 400, 1000, END)}
         hits = [Attack(0, "CRUEL_STAB", 1, 1, (10, 10)), Attack(1000, "MESO_EXPLOSION", 100, 10, (4000, 4000))]
         def damage(extra):
             return simulate([500, 500], frames, -5, hits, "CRUEL_STAB", extra, pocket=spec)["rows"]["MESO_EXPLOSION"][3]

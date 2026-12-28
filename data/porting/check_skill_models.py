@@ -205,6 +205,10 @@ def check(path):
     same("Meso target snapshot", (explosion["TriggerCondition"], explosion["TargetCount"],
          bool(explosion.get("RetargetOnFire")), bool(explosion.get("RetargetOnDead"))),
          (count + " > 0", count, False, False))
+    impact = explosion["Operations"][1]
+    same("Meso direct damage without separate area or flags",
+         (impact["Type"], sorted(k for k, v in impact.items() if v and k not in
+          ("Type", "Values", "ValueLevelFactors"))), ("GetDamageR", []))
     clear = explosion["Operations"][2]
     same("Meso clear at fire", (explosion["TickTimeMs"], clear["Type"], clear["TargetType"],
          clear["Values"], clear.get("DelayMs", 0), clear.get("QueueDelayMs", [])),

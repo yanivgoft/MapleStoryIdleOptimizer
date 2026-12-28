@@ -188,6 +188,10 @@ class LanePocket:
         self.history = []
         self.locks = deque()
 
+    def selection_time(self, key, at):
+        if key == "MESO_EXPLOSION" and (key, at) in self.spends:
+            return self.spends[key, at][1]
+
     def contact(self, at, count):
         if not count:
             return

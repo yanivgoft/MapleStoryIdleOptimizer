@@ -298,8 +298,20 @@ FindSkillTargetCreatures reads the expression at 0xb587e3c and applies
 modifiers at 0xb587e58. UseSkillImmediately stores targets at 0xb470e78
 before Begin. FireSkill skips reselection at 0xb592c80 because neither
 RetargetOnFire nor RetargetOnDead is set (offsets 0x118 and 0x119).
-Replay models the count, not persistent identities for selected enemies
-that die or move before impact.
+Replay reserves each victim's probability at activation, using the
+existing leader-first positioning assumption. Victims that die or escape
+lose their share. A boss that spawns during windup cannot inherit it.
+Blood Money retains its separate impact-time area selection.
+
+UpdateTargetVality also bypasses reselection with both flags absent
+(0xb59272c–0xb592730 and 0xb5927c0–0xb5927c8). Its later all-dead check
+requires a nonzero +0xe0 marker. UpdateFireSkill stores zero there for
+the final event (0xb592198 and 0xb5921d4–0xb5921e4). ReserveOperation
+rejects expired recipients at 0xb228088 and dead ones without flag 2048
+at 0xb2280c8–0xb2280f4. The damage operation has no independent area or
+dead-target flag. Keeping a living target after it walks out of range is
+inferred from the retained list and absence of a second skill range check.
+The model has no separate invulnerability or despawn transition.
 
 UpdateFireSkill dispatches the animation event at 0xb5921e8. The base
 offset is 600 ms, scaled by cast speed. Operation 2 clears Meso on self.

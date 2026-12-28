@@ -102,8 +102,15 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
     at_spawn = None
     by_time = defaultdict(list)
     launches = defaultdict(list)
+    if pocket:
+        from ..rotations.shadower import LanePocket
+        pocket = LanePocket(pocket)
+    selections = defaultdict(list)
     for hit in attacks:
-        if hit.release is None:
+        start = pocket.selection_time(hit.key, hit.at) if pocket else None
+        if start is not None and start < hit.at:
+            selections[start].append(replace(hit, release=start))
+        elif hit.release is None:
             by_time[hit.at].append(hit)
         else:
             launches[hit.release].append(hit)
@@ -129,10 +136,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             heappush(clock, time)
             known.add(time)
 
+    for start in selections:
+        schedule(start)
     cutoff = max(tracks, default=0)
-    if pocket:
-        from ..rotations.shadower import LanePocket
-        pocket = LanePocket(pocket)
     if venom:
         from .venom import LaneVenom
         venom = LaneVenom(*venom)
@@ -234,6 +240,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         cursors = defaultdict(int)
         # Resolve direct contacts before same-frame triggered damage.
         def impacts():
+            # Select before same-tick projectile contacts. Damage is priced at fire.
+            yield from selections.get(at, ())
             yield from by_time[at]
             yield from launches[at]
             for source, p, cooldown, effect in rolls[at]:
@@ -296,7 +304,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 probability = proc.chance(summon if ally else at)
                 hit = replace(hit, damage=hit.damage * ratio(effects, False, probability, ally),
                               boss_damage=hit.boss_damage * ratio(effects, True, probability, ally))
-            if venom and hit.boss_damage:
+            selecting = hit.release is not None and pocket and pocket.selection_time(hit.key, hit.at) == at
+            if venom and hit.boss_damage and not selecting:
                 hit = replace(hit, boss_damage=hit.boss_damage * venom.multiplier(hit.key, at, -1))
             launching = hit.release is not None
             if not launching:
@@ -312,7 +321,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     if i == -1:
                         if boss_left and not failed:
                             boss_left = max(0, boss_left - hit.boss_damage * bscale * share)
-                            boss_log.append((at, "field"))
+                            direct = pocket and (hit.key, at) in pocket.spends
+                            boss_log.append((at, "attack" if direct else "field"))
                             if not boss_left:
                                 boss_death = at
                         continue
@@ -347,6 +357,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             # two-sided area - and an ordinary attack reaches the boss only when its area covers him: the first boss contact is an OUTCOME of how fast the normals ahead of him die.  A STUN skill
             # is the exception: the player appears at the boss, hits him and the normals around him, and is back at once (no walking, ``origin`` unchanged).  Companions never walk: they hit the line.
             boss_live = boss_left > 0 and hit.boss_damage > 0 and not failed
+            if selecting and boss_live and at < motion.split:
+                boss_live = False
             anchor = motion.target(at) if boss_live else None
             jump = boss_live and hit.key in jumpers
             if not jump:
@@ -385,6 +397,16 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 if motion and lead < origin:
                     front, rear = rear, front
                 live = [(x, i) for x, i in live if origin - rear - 1e-8 <= x <= origin + front + 1e-8]
+            if selecting:
+                if boss_live and origin - rear <= anchor <= origin + front:
+                    live = sorted(live + [(anchor, -1)])
+                shares = pocket.shares(hit.key, hit.at)
+                victims = tuple((i, p) for (_, i), p in zip(live, shares) if p > 0)
+                if victims:
+                    by_time[hit.at].append(replace(primary, release=None, reserved=victims,
+                                                   original=hit.at))
+                    schedule(hit.at)
+                continue
             if pocket and (hit.key, at) in pocket.spends:
                 shares = pocket.shares(hit.key, at)
                 if boss_live and origin - rear <= anchor <= origin + front:
