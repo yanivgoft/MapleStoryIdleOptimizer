@@ -171,7 +171,8 @@ STATUS_PHI_ROWS = sorted({e[0] for _g, _c, ents in STATUS_GROUPS for e in ents})
 
 # Startup, minimum post-fire delay, extra-instance level. Crew projectiles
 # 122030/123040 spawn 122031/123041. All Aboard has a 400 ms queue and
-# 200 ms shell timer. The queue's second parameter is not yet calibrated.
+# 200 ms shell timer. Child 123042 also queues 50 ms per metre.
+DEPLOYMENT_QUEUE_MS_PER_M = {'ALL_ABOARD': 50}
 DEPLOYMENTS = {
     "SCURVY_SUMMONS": (700, 500, None),
     "ALL_ABOARD": (800, 600, None),

@@ -110,6 +110,20 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_all_aboard_queue_distance_and_cutoff(self):
+        from engine.common.persistent import persistent_hits
+        from engine.data import corsair
+        key = "ALL_ABOARD"
+        motion = SimpleNamespace(distance=lambda at: {2800: 2019, 4800: 0}[at])
+        m = SimpleNamespace(DATA=corsair, periodic_counts={key: 2},
+                            content=SimpleNamespace(timeline=SimpleNamespace(motion=motion)),
+                            skills={key: dict(icd=2, window=4)})
+        def hits(split, end):
+            return persistent_hits(m, {key: dict(id=122030)}, {122030: [0]}, split, end).get(key, [])
+        self.assertEqual(hits(0, 5401), [3500, 5400])
+        self.assertEqual(hits(0, 3500), [])
+        self.assertEqual(hits(3450, 5401), [5400])
+
     def test_corsair_crew_and_siege_contacts(self):
         from engine.classes import corsair
         for level in (68, 69, 93, 94, 103, 104, 150):
@@ -122,8 +136,10 @@ class CombatAudit(unittest.TestCase):
             self.assertEqual(m.impact_samples["SCURVY_SUMMONS"][0][0][0],
                              crew + 700 + (1050 if level >= 94 else 1500) + 500)
             if level >= 69:
-                self.assertEqual(m.impact_samples["ALL_ABOARD"][0][0][0],
-                                 crew + 800 + (1400 if level >= 94 else 2000) + 600)
+                fire = crew + 800 + (1400 if level >= 94 else 2000)
+                motion = m.content.timeline.motion
+                extra = int(motion.distance(fire) / 20) if motion else 0
+                self.assertEqual(m.impact_samples["ALL_ABOARD"][0][0][0], fire + 600 + extra)
             else:
                 self.assertNotIn("ALL_ABOARD", m.periodic_counts)
             turrets = starts(123030)

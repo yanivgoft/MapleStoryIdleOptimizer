@@ -46,6 +46,7 @@ def persistent_hits(model, actions, events, split, end):
             launches = [(at + startup, key) for at, key in launches]
         else:
             delay = D.IFRIT_TICK_DELAY_MS if group == "IFRIT" else rules.PERSISTENT_DELAY_MS.get(group, 0)
+        per_m = getattr(getattr(model, "DATA", None), "DEPLOYMENT_QUEUE_MS_PER_M", {}).get(group, 0)
         for i, (start, key) in enumerate(launches):
             skill = model.skills[key]
             interval = round(skill["icd"] * 1000)
@@ -78,14 +79,21 @@ def persistent_hits(model, actions, events, split, end):
                     if hit is not None and hit < end and not fire < split <= hit:
                         result[key].append(hit)
                 continue
-            for hit in periodic_hits(start, interval, duration, end, delay):
-                if key != "FLAME_HAZE_DOT" and not in_area(motion, actions[key]["id"], start, hit-delay):
+            for fire in periodic_hits(start, interval, duration, end):
+                # Moving crew positions are unknown. Approximate the projectile
+                # origin with the player at fire time, never at arrival.
+                hit = fire + delay
+                if per_m and motion is not None:
+                    hit += int(motion.distance(fire) * per_m / 1000)
+                if hit >= end:
                     continue
-                if delay and not retained(motion, hit-delay, hit):
+                if key != "FLAME_HAZE_DOT" and not in_area(motion, actions[key]["id"], start, fire):
+                    continue
+                if delay and not retained(motion, fire, hit):
                     continue
                 if key == rules.TARGET_BOUND_DOT and (start < split <= hit or not retained(motion, start, hit)):
                     continue
-                if delay and hit - delay < split <= hit:
+                if delay and fire < split <= hit:
                     continue
                 if anchors is not None and group == "mist":
                     anchors[key, hit].append(start)

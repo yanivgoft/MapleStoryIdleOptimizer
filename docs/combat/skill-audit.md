@@ -83,7 +83,10 @@ clock. A matching interval alone cannot establish the first hit or target choice
   At level 94 their intervals change from 1500 to 1050 ms and 2000 to
   1400 ms respectively. Level 104 enables buff duration scaling.
 - The All Aboard delay combines a 400 ms queue and a 200 ms child delay.
-  The second queue parameter of 50 ms still needs live calibration.
+  The second queue parameter adds 50 ms per metre, truncated to whole
+  milliseconds at fire time (AddOperationToQueueInternal 0xb472dd8).
+  Moving fields approximate the crew gap with player distance. With no
+  motion track the model keeps the minimum delay.
   Nautilus Final Attack 124031 includes deployment contacts because the
   attack filter excludes only itself. Confirm those triggers in gameplay.
 
