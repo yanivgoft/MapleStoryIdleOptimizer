@@ -151,7 +151,11 @@ individual proc rates or target eligibility.
   At 138 Setup enables a second ship and reduces the first cooldown by
   15000 ms after 700 ms. Concurrent ships use the oldest-instance
   replacement approximation. Each bombardment volley counts as one
-  attack per target. Overlap of the individual rectangles is unresolved.
+  attack per target. AddSkillOperationToQueue reads FireRatio at 0xb472564,
+  accumulates enabled weights at 0xb472610, draws once at 0xb472694 and
+  appends the first matching entry at 0xb472700. For 124055 and 124057
+  the three equal-weight operations are identical. One deals three lines
+  to up to eight targets. The other two do not fire.
 - Snipe 84021 attaches Sniping when absent. 84022 requires a hit from
   84021 on a marked target and clears that mark. The data alone does not
   establish whether the trigger sees a mark created on the same hit.

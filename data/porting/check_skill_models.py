@@ -144,6 +144,15 @@ def check(path):
         if not full > without:
             raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
     print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
+    # AddSkillOperationToQueue chooses one positive FireRatio entry.
+    for sid in (124055, 124057):
+        options = [op for op in raw[sid]["Operations"] if op and op.get("FireRatio")]
+        same(f"{sid} bombardment weights", [op["FireRatio"] for op in options], ["1"] * 3)
+        same(f"{sid} equivalent outcomes", options, [options[0]] * 3)
+        shot = options[0]
+        sustained = corsair.DAMAGE_SKILLS["BROADSIDE_SUSTAINED"]
+        same(f"{sid} single volley", tuple(sustained[k][2] for k in ("base", "hits", "targets")),
+             (int(shot["Values"][0]), int(shot["Values"][2]), int(shot["MaxHitCount"])))
     ship = raw[124050]["Operations"]
     startup = ship[1]["QueueDelayMs"][0] + int(projectiles[124050]["TickTimeMs"][0])
     same("Broadside burst", impact_time("BROADSIDE_BURST", 124050, 0),
