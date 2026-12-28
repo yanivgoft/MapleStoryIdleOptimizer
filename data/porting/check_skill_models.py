@@ -87,7 +87,63 @@ def check(path):
         same(key + " targets", targets, field["MaxTargetCount"])
         child = raw[field["SkillIndex"][0]]["Operations"][1]
         same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
-    from engine.data import buccaneer, corsair
+    from engine.data import (buccaneer, corsair, bowmaster, marksman, fp_mage,
+                             hero, paladin, dark_knight, night_walker, wind_archer, blaze_wizard)
+    # Map each non-basic passive separately, including hits folded into a parent.
+    passive = {
+        12070: hero.FINAL_ATTACK, 22070: paladin.FINAL_ATTACK,
+        32080: dark_knight.FINAL_ATTACK, 34062: dark_knight.DAMAGE_SKILLS["REVENGE_OF_THE_EVIL_EYE"],
+        44031: ice_lightning_mage.SKILL_TEMPLATES["BLIZZARD_FINAL_ATTACK"],
+        54031: dict(mastery=fp_mage.METEOR_MASTERY), 63051: bishop.TRIUMPH_FEATHER,
+        72030: bowmaster.DAMAGE_SKILLS["QUIVER_CARTRIDGE"], 72070: bowmaster.DAMAGE_SKILLS["FINAL_ATTACK_BOW"],
+        73020: bowmaster.DAMAGE_SKILLS["FLASH_MIRAGE"], 82060: marksman.FINAL_ATTACK_CROSSBOW,
+        84022: marksman.DAMAGE_SKILLS["SNIPE"], 84050: marksman.BOLT_SURPLUS,
+        92041: night_lord.DAMAGE_SKILLS["MARK_OF_ASSASSIN"], 93031: night_lord.SHADOW_PARTNER,
+        94080: night_lord.TOXIC_VENOM, 103051: shadower.SHADOW_PARTNER,
+        104051: shadower.DAMAGE_SKILLS["BLOOD_MONEY"], 104080: shadower.TOXIC_VENOM,
+        114080: buccaneer.DAMAGE_SKILLS["SEA_SERPENTS_RAGE"], 114031: buccaneer.NAUTILUS_FINAL_ATTACK,
+        124031: corsair.NAUTILUS_FA, 124090: corsair.MAJESTIC_PRESENCE,
+        131033: night_walker.MARK, 144041: wind_archer.STORM_BRINGER_RULES,
+        152081: blaze_wizard.ORBITAL_EXPLOSION,
+    }
+    bonuses = {}
+    for node in mastery:
+        for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
+            values = (op or {}).get("Values", [])
+            if len(values) < 4 or values[2] != "GiveDamagePower1":
+                continue
+            sid = int(values[0])
+            row = raw[sid]
+            if not (row.get("IsPassiveSkill") or row.get("TriggerType")):
+                continue
+            if sid in (41011, 51011, 61011, 92011):  # early basic attacks
+                continue
+            bonuses.setdefault(sid, {})[node["RequireCreatureLevel"]] = int(values[3]) / 10
+    same("passive mastery coverage", sorted(passive), sorted(bonuses))
+    for sid, spec in passive.items():
+        bonus = spec.get("mastery", spec.get("gated"))
+        same(f"{sid} passive mastery", dict([bonus]) if isinstance(bonus, tuple) else bonus, bonuses[sid])
+    print(len(passive), "non-basic passive damage mastery schedules match.")
+    # Smoke test the production path. Some bonuses feed basics, a shared
+    # multiplier or a folded hit, so there is no universal standalone row.
+    from unittest.mock import patch
+    jobs = (None, hero, paladin, dark_knight, ice_lightning_mage, fp_mage,
+            bishop, bowmaster, marksman, night_lord, shadower, buccaneer,
+            corsair, night_walker, wind_archer, blaze_wizard)
+    for sid, spec in passive.items():
+        job = jobs[sid // 10000].__name__.split(".")[-1]
+        module = importlib.import_module("engine.classes." + job)
+        inputs = dict(module.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                      timeline_hold=(), _no_sweet_spot=True)
+        full = module.model(inputs).total_dps
+        bonus = spec.get("mastery", spec.get("gated"))
+        remove = (patch.dict(spec, mastery=(bonus[0], 0)) if isinstance(bonus, tuple)
+                  else patch.dict(bonus, clear=True))
+        with remove:
+            without = module.model(inputs).total_dps
+        if not full > without:
+            raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
+    print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
     shell = next(op for op in raw[123042]["Operations"] if op and op["Type"] == "CreateProjectile")
     fixed, per_m = shell["QueueDelayMs"]
     same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],
@@ -98,14 +154,6 @@ def check(path):
         row = raw[sid]
         same(f"{sid} trigger", (skill["chance"], skill["icd"]),
              (int(row["TriggerRatio"]) / 1000, int(row["CoolTimeMs"]) / 1000))
-        buffs = {}
-        for node in mastery:
-            for op in raw.get(node.get("SkillIndex"), {}).get("Operations", []):
-                if not op or op.get("Values", [])[:3] != [str(sid), "1", "GiveDamagePower1"]:
-                    continue
-                buffs[node["RequireCreatureLevel"]] = int(op["Values"][3]) / 10
-        same(f"{sid} passive mastery", skill["mastery"], buffs)
-
     # Compare resolved clocks on both sides of every projectile interval gate.
     clocks = {
         43030: ("ice_lightning_mage", "THUNDER_SPHERE"),

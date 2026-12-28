@@ -113,3 +113,22 @@ In default level-150 World Boss timelines with no holds and sweet spot
 search disabled, enabling just this mastery raised total DPS by 1.22%
 for Buccaneer and 1.53% for Corsair. These are model comparisons for
 those profiles, not measured gameplay gains.
+
+### Passive damage mastery coverage
+
+The decoded-table checker scans GiveDamagePower1 operations targeting
+passive or triggered skills. Excluding four early basic attack IDs, the
+current tables have 26 distinct recipients. The checker compares each
+schedule and temporarily removes each bonus in a level-150 World Boss
+timeline. All 26 removals lowered total DPS. This detects unused data.
+Shared bonuses can affect multiple rows, so the check cannot establish
+individual proc rates or target eligibility.
+
+- FP Mage 54031 gains 50% at 134 alongside 54030. The regression checks
+  the passive payoff at 133 and 134 independently of the burst row.
+- Marksman 84021 and 84022 both receive 50% at 108. UsePassiveSkill
+  enables 84022 at 134. The existing model folds that hit into Snipe
+  and assumes the target carries Sniping. Its trigger condition still
+  needs a separate target-state check in multi-enemy fights.
+- Bowmaster 72070 uses DAMAGE_SKILLS for its payoff. Changing the
+  similarly named helper alone has no effect on total damage.

@@ -178,7 +178,7 @@ class _Model(model_mod.ModelBase):
         basic_attack_boss_mastery = self.early_basic.boss_damage if self.early_basic else gated(D.BASIC_ATTACK_BOSS_MASTERY)
         mist_eruption_hits_normal = 4 if level >= 108 else 3
         mist_eruption_mastery = 100 if level >= 122 else 0
-        meteor_shower_mastery = 50 if level >= 134 else 0
+        meteor_shower_mastery = self.gated(D.METEOR_MASTERY)
         poison_mist_dot_icd = 0.4 if level >= 104 else 0.8
         ifrit_window = 40 if level >= 138 else 30
         ifrit_targets = 6 if level >= 138 else 3
