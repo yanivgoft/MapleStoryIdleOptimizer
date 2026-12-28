@@ -129,9 +129,11 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             heappush(clock, time)
             known.add(time)
 
+    cutoff = max(tracks, default=0)
     if venom:
         from .venom import LaneVenom
         venom = LaneVenom(*venom)
+        venom.stop = min(cutoff, venom.stop)
         if venom.marking:
             period = venom.marking[0]
             for timer in range(period, venom.stop, period):
@@ -152,7 +154,6 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         by_time[arrival].append(Attack(arrival, primary.key, primary.damage * ratio_to_primary,
                                       1, None, primary.boss_damage * ratio_to_primary, ((slot, 1.),)))
 
-    cutoff = max(tracks, default=0)
     lane = None
     if poison is not None:
         from .poison import LanePoison, LIFE
@@ -195,6 +196,9 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             failed = True
         if venom and venom.marking and 0 < at < venom.stop and at % venom.marking[0] == 0:
             live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            if boss_left and not failed and at >= motion.split:
+                live.append((motion.target(at), -1))
+                live.sort()
             center = walk(origin, live[0][0], last, at, motion, haste) if motion and live else origin
             venom.mark([i for x, i in live if abs(x - center) <= venom.marking[2]])
         if at == SPAWN:
@@ -223,6 +227,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                                                boss_value, tuple((i, 1.) for i in targets)))
                 schedule(arrival)
         contacts = defaultdict(list)
+        boss_contacts = [] if venom else None
         cursors = defaultdict(int)
         # Resolve direct contacts before same-frame triggered damage.
         def impacts():
@@ -264,8 +269,11 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     by_time[effect.at].append(proc)
 
             if venom:
+                for source in boss_contacts:
+                    contacts[source].append((-1,))
                 for key, damage, victims in venom.contacts(at, contacts, schedule):
-                    yield Attack(at, key, damage, 1, None, reserved=victims)
+                    boss_value = venom.boss_damage(key, at) if venom.boss_damage and at >= motion.split else 0.
+                    yield Attack(at, key, damage, 1, None, boss_value, reserved=victims)
 
         for hit in impacts():
             primary = hit  # delayed hits get their own Chalice adjustment
@@ -275,6 +283,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 probability = proc.chance(summon if ally else at)
                 hit = replace(hit, damage=hit.damage * ratio(effects, False, probability, ally),
                               boss_damage=hit.boss_damage * ratio(effects, True, probability, ally))
+            if venom and hit.boss_damage:
+                hit = replace(hit, boss_damage=hit.boss_damage * venom.multiplier(hit.key, at, -1))
             launching = hit.release is not None
             if not launching:
                 contacts[hit.key].append(())
@@ -288,7 +298,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 for i, share in hit.reserved:
                     if i == -1:
                         if boss_left and not failed:
-                            boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                            boss_left = max(0, boss_left - hit.boss_damage * bscale * share)
                             boss_log.append((at, "field"))
                             if not boss_left:
                                 boss_death = at
@@ -342,6 +352,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if jump:
                 # the instant jump: the boss plus the normals around him (the nearest first) when the skill's area is known, the boss alone when it is not
                 boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                if venom:
+                    boss_contacts.append(hit.key)
                 boss_log.append((at, "stun"))
                 if not boss_left:
                     boss_death = at
@@ -392,6 +404,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                         if primary.mark:
                             mark_hit(primary, -1)
                         boss_left = max(0, boss_left - hit.boss_damage * bscale)
+                        if venom:
+                            boss_contacts.append(hit.key)
                         boss_log.append((at, "ally" if hit.key == "COMPANION" else "attack"))
                         if not boss_left:
                             boss_death = at
@@ -581,7 +595,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
     attacks, missing, fallback, triggers = [], [], [], []
     conditional = {}
     venom_spec = getattr(model, "pack_venom", None)
-    venom_units = {}
+    venom_units, boss_venom_units = {}, {}
     forecasts = getattr(model, "pack_marks", {})
     releases = {pair: deque(values) for pair, values in model.pack_launches.items()}
     actions = {a["id"]: a["name"] for a in model.content.timeline.actions}
@@ -646,6 +660,9 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         if not impacts:
             continue
         unit = boss * duration / sum(w for _, w in impacts)
+        if key in venom_units:
+            boss_venom_units[key] = unit
+            continue
         skill = model.pack_samples.get(key, (None,))[0]
         area = AREAS.get(skill)
         if key in getattr(model, "periodic_counts", {}):
@@ -685,16 +702,22 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
             marking = None
         def venom_damage(key, at):
             return venom_units.get(key, 0.) * weight_at(at, key)
-        # Remove only the always-on portion already priced in the normal branch.
-        weakness = {}
+        def boss_venom_damage(key, at):
+            return boss_venom_units.get(key, 0.) * weight_at(at, key)
+        # Remove the always-on portion already priced in each branch.
+        weakness, boss_weakness = {}, {}
         if model.venom_weakness:
             base = 100 + model.normal_damage + model.art_normal_damage + model.monster_dmg_bonus + model.art_enemy_taken
+            boss_base = 100 + model.boss_damage + model.art_boss_damage + model.monster_dmg_bonus + model.art_enemy_taken
+            boss_weakness[None] = model.venom_weakness / boss_base
             weakness[None] = model.venom_weakness / base
             for key, skill in model.skills.items():
+                if skill.get("mastery_boss"):
+                    boss_weakness[key] = model.venom_weakness / (boss_base + skill["mastery_boss"])
                 if skill.get("mastery_normal"):
                     weakness[key] = model.venom_weakness / (base + skill["mastery_normal"])
         lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0.,
-                      stop, venom_damage, marking, weakness)
+                      end, venom_damage, marking, weakness, boss_venom_damage, boss_weakness)
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)

@@ -150,6 +150,30 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(lane.multiplier("TOXIC_VENOM", 100, 0), 1)
         self.assertAlmostEqual(lane.multiplier("basic", 10000, 0), 100/115)
 
+    def test_survivor_venom_does_not_transfer_to_boss(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        frames = {at: [(-50, 0)] for at in (SPAWN-500, SPAWN, SPAWN+500, SPAWN+600, SPAWN+1000, SPAWN+1600, SPAWN+2000)}
+        # First hit poisons the survivor. The next hit reaches it again,
+        # then its tick kills it. The boss is first hit at +600.
+        hits = [Attack(t, "basic", 10, 1, (500, 500), 20) for t in (SPAWN-500, SPAWN, SPAWN+600)]
+        spec = (("basic",), .5, 1000, .2, SPAWN+2000, lambda *_: 10, None, None,
+                lambda *_: 30, {None: .1})
+        r = simulate([25], frames, -5000, hits, "basic", motion=motion, boss_hp=100, venom=spec)
+        self.assertEqual(r["deaths_ms"], [SPAWN+500])
+        self.assertEqual(r["outcome"]["boss_first_ms"], SPAWN+600)
+        # 18 on the fresh boss and half of one 30-damage tick.
+        self.assertAlmostEqual(r["outcome"]["boss_fraction"], .33)
+
+    def test_mark_timer_shares_cap_with_boss(self):
+        motion = SimpleNamespace(moves=(), bounds=(-5000, 5000), split=SPAWN, target=lambda at: 0)
+        frames = {at: [(-50, 0)] for at in (SPAWN, SPAWN+100, SPAWN+500)}
+        hits = [Attack(SPAWN+100, "basic", 1, 2, (500, 500), 10)]
+        spec = (("basic",), 0., 1000, 0., SPAWN+500, lambda *_: 10, (SPAWN, 1, 4000),
+                None, lambda *_: 40)
+        r = simulate([100], frames, -5000, hits, "basic", motion=motion, boss_hp=100, venom=spec)
+        self.assertAlmostEqual(r["outcome"]["boss_fraction"], .30)
+        self.assertAlmostEqual(r["outcome"]["normal_fraction"], .06)
+
     def test_lane_venom_tracks_actual_contacts(self):
         from engine.common.venom import LaneVenom
         lane = LaneVenom(("basic",), .5, 2000, .2, 4000, lambda row, at: 10)

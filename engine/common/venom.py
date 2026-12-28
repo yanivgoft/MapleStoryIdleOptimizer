@@ -76,12 +76,14 @@ def venom_hits(model, t, ticks, split, end):
 class LaneVenom:
     """Exact marginal poison occupancy for each normal monster's contact history."""
 
-    def __init__(self, sources, chance, lifetime, toxic, stop, damage, marking=None, weakness=None):
+    def __init__(self, sources, chance, lifetime, toxic, stop, damage, marking=None, weakness=None, boss_damage=None, boss_weakness=None):
         from collections import deque
         self.sources, self.chance, self.lifetime = sources, chance, lifetime
         self.toxic, self.stop, self.damage = toxic, stop, damage
         self.marking = marking
         self.weakness = weakness or {}
+        self.boss_damage = boss_damage
+        self.boss_weakness = boss_weakness or {}
         self.marked = {}
         self.active = defaultdict(deque)
         self.ticks = defaultdict(lambda: defaultdict(float))
@@ -94,9 +96,10 @@ class LaneVenom:
 
     def multiplier(self, key, at, slot):
         # Poison ticks and Toxic Venom already condition on an active application.
-        if key in ("VENOM", "TOXIC_VENOM") or not self.weakness or at >= self.stop:
+        fractions = self.boss_weakness if slot == -1 else self.weakness
+        if key in ("VENOM", "TOXIC_VENOM") or not fractions or at >= self.stop:
             return 1.
-        fraction = self.weakness.get(key, self.weakness[None])
+        fraction = fractions.get(key, fractions[None])
         return 1 - fraction * (1 - self.occupied(at, slot))
 
     def mark(self, slots):
