@@ -163,6 +163,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
 
     def deal(slot, amount, share=1.):
         amount *= nscale
+        if venom:
+            amount *= venom.multiplier(hit.key, at, slot)
         if local and hit.key not in ("COMPANION", "ELEMENTAL_DRAIN"):
             amount *= lane.ratio(slot, at)
         useful = min(remaining[slot], amount)
@@ -683,7 +685,16 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
             marking = None
         def venom_damage(key, at):
             return venom_units.get(key, 0.) * weight_at(at, key)
-        lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0., stop, venom_damage, marking)
+        # Remove only the always-on portion already priced in the normal branch.
+        weakness = {}
+        if model.venom_weakness:
+            base = 100 + model.normal_damage + model.art_normal_damage + model.monster_dmg_bonus + model.art_enemy_taken
+            weakness[None] = model.venom_weakness / base
+            for key, skill in model.skills.items():
+                if skill.get("mastery_normal"):
+                    weakness[key] = model.venom_weakness / (base + skill["mastery_normal"])
+        lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0.,
+                      stop, venom_damage, marking, weakness)
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)

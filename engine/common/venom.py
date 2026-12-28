@@ -76,14 +76,28 @@ def venom_hits(model, t, ticks, split, end):
 class LaneVenom:
     """Exact marginal poison occupancy for each normal monster's contact history."""
 
-    def __init__(self, sources, chance, lifetime, toxic, stop, damage, marking=None):
+    def __init__(self, sources, chance, lifetime, toxic, stop, damage, marking=None, weakness=None):
         from collections import deque
         self.sources, self.chance, self.lifetime = sources, chance, lifetime
         self.toxic, self.stop, self.damage = toxic, stop, damage
         self.marking = marking
+        self.weakness = weakness or {}
         self.marked = {}
         self.active = defaultdict(deque)
         self.ticks = defaultdict(lambda: defaultdict(float))
+
+    def occupied(self, at, slot):
+        active = self.active[slot]
+        while active and active[0][0] <= at:
+            active.popleft()
+        return min(1., sum(p for _, p in active))
+
+    def multiplier(self, key, at, slot):
+        # Poison ticks and Toxic Venom already condition on an active application.
+        if key in ("VENOM", "TOXIC_VENOM") or not self.weakness or at >= self.stop:
+            return 1.
+        fraction = self.weakness.get(key, self.weakness[None])
+        return 1 - fraction * (1 - self.occupied(at, slot))
 
     def mark(self, slots):
         # Uniform draw without replacement. Only marginal inclusion matters
@@ -104,10 +118,8 @@ class LaneVenom:
                         marked[slot] = self.marked.pop(slot)
                     if not self.chance:
                         continue
+                    busy = self.occupied(at, slot)
                     active = self.active[slot]
-                    while active and active[0][0] <= at:
-                        active.popleft()
-                    busy = min(1., sum(p for _, p in active))
                     if busy and self.toxic:
                         extra[slot] += busy * self.toxic
                     mass = (1 - busy) * self.chance

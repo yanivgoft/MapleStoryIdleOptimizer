@@ -337,6 +337,7 @@ class _Model(model_mod.ModelBase):
 
         self.crit_rate_bonus = critical_throw_lv47 + dark_sight_crit_avg
         self.monster_dmg_bonus = venom_lv82 + frailty_debuff_avg
+        self.venom_weakness = venom_lv82
 
         dsa = BUFFS["DARK_SIGHT_ATK"]
         dark_sight_atk_uptime = fight.buff_uptime(dsa["cooldown"], dsa["duration"], casts=ENGINE_N.get("DARK_SIGHT_ATK"))

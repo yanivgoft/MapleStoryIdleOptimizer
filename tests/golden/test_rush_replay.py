@@ -138,6 +138,18 @@ class RushReplay(unittest.TestCase):
         self.assertEqual(result["deaths_ms"], [2200, 2200, None])
         self.assertEqual(result["rows"]["MARK_OF_ASSASSIN"][3], 10)
 
+    def test_venom_weakness_depends_on_victim_and_expiry(self):
+        from engine.common.venom import LaneVenom
+        lane = LaneVenom(("basic",), .6, 10000, .2, END, lambda *_: 1,
+                         weakness={None: 15/115, "bonus": 15/150})
+        self.assertAlmostEqual(lane.multiplier("basic", 0, 0), 100/115)
+        list(lane.contacts(0, {"basic": [(0,)]}, lambda _: None))
+        self.assertAlmostEqual(lane.multiplier("basic", 100, 0), 109/115)
+        self.assertAlmostEqual(lane.multiplier("bonus", 100, 0), 144/150)
+        self.assertAlmostEqual(lane.multiplier("basic", 100, 1), 100/115)
+        self.assertEqual(lane.multiplier("TOXIC_VENOM", 100, 0), 1)
+        self.assertAlmostEqual(lane.multiplier("basic", 10000, 0), 100/115)
+
     def test_lane_venom_tracks_actual_contacts(self):
         from engine.common.venom import LaneVenom
         lane = LaneVenom(("basic",), .5, 2000, .2, 4000, lambda row, at: 10)

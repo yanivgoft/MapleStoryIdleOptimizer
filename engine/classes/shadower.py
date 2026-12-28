@@ -357,6 +357,7 @@ class _Model(model_mod.ModelBase):
             ss_pct * buff_uptime(45, 20, casts=ENGINE_N.get("SMOKESCREEN")) if unlocked("SMOKESCREEN") else 0.0)
         self.crit_rate_bonus = dark_sight_crit_avg
         self.monster_dmg_bonus = D.MONSTER_DMG_BONUS[1] if level >= D.MONSTER_DMG_BONUS[0] else 0
+        self.venom_weakness = self.monster_dmg_bonus
         sm_lvl, sm_crit = D.SMOKESCREEN_CRIT_DAMAGE
         self.crit_damage_bonus = (sm_crit * buff_uptime(45, 20, casts=ENGINE_N.get("SMOKESCREEN"))) if level >= sm_lvl else 0.0
 
