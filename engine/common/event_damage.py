@@ -249,14 +249,18 @@ def project(model, inputs):
     replay = model.content_type == "Breakthrough" and (scored or model.art_effects.chalice_full)
     if replay:
         model.pack_poison = poison
-        if hasattr(model, "venom_rate"):
+        if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
             from ..data.timeline_rules import VENOM_TRIGGERS
             rules = model.DATA.VENOM
             chance = next(p for level, p in rules["chance"] if model.level >= level)
             sources = (basic, "DARK_FLARE", *(SOURCES[s].split()[0] for s in VENOM_TRIGGERS
                                                 if s in events))
+            marking = None
+            if hasattr(model, "assassin_rate"):
+                mark = model.skills["MARK_OF_ASSASSIN"]
+                marking = (round(mark["cooldown"] * 1000), mark["targets"], model.DATA.MARK_RANGE_MM)
             model.pack_venom = (sources, chance, rules["lifetime_ms"], model.DATA.TOXIC_VENOM["chance"],
-                                split, weight_of)
+                                split, weight_of, marking)
         model.pack_samples = {}
         model.pack_triggers = {}
         model.pack_bound = set()

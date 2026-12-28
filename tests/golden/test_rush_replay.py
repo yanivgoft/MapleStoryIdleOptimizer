@@ -128,6 +128,16 @@ class RushReplay(unittest.TestCase):
             self.assertTrue(all(h > 0 for h in hp))
             self.assertEqual([s.born for s in motion.slots], [i//3*1000 for i in range(57)])
 
+    def test_assassin_mark_range_random_cap_and_consumption(self):
+        # Two candidates for one mark. Neither repeated hits nor a third
+        # monster outside the radius should receive more damage.
+        frames = {at: [(0, 0), (4000, 1), (4001, 2)] for at in (2000, 2100, 2200, 4000, END)}
+        hits = [Attack(t, "basic", 1, 3, None) for t in (2100, 2200)]
+        spec = (("basic",), 0., 10000, 0., 5000, lambda row, at: 10, (2000, 1, 4000))
+        result = simulate([7, 7, 7], frames, -5, hits, "basic", venom=spec)
+        self.assertEqual(result["deaths_ms"], [2200, 2200, None])
+        self.assertEqual(result["rows"]["MARK_OF_ASSASSIN"][3], 10)
+
     def test_lane_venom_tracks_actual_contacts(self):
         from engine.common.venom import LaneVenom
         lane = LaneVenom(("basic",), .5, 2000, .2, 4000, lambda row, at: 10)

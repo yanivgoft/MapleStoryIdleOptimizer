@@ -76,21 +76,34 @@ def venom_hits(model, t, ticks, split, end):
 class LaneVenom:
     """Exact marginal poison occupancy for each normal monster's contact history."""
 
-    def __init__(self, sources, chance, lifetime, toxic, stop, damage):
+    def __init__(self, sources, chance, lifetime, toxic, stop, damage, marking=None):
         from collections import deque
         self.sources, self.chance, self.lifetime = sources, chance, lifetime
         self.toxic, self.stop, self.damage = toxic, stop, damage
+        self.marking = marking
+        self.marked = {}
         self.active = defaultdict(deque)
         self.ticks = defaultdict(lambda: defaultdict(float))
+
+    def mark(self, slots):
+        # Uniform draw without replacement. Only marginal inclusion matters
+        # for expected damage, and the first eligible hit consumes the mark.
+        probability = min(1., self.marking[1] / len(slots)) if slots else 0.
+        self.marked = dict.fromkeys(slots, probability)
 
     def contacts(self, at, contacts, schedule):
         """Yield one reserved group per effect. Rolls on different victims are independent."""
         if at >= self.stop:
             return
         extra = defaultdict(float)
+        marked = {}
         for key in self.sources:
             for victims in contacts.get(key, ()):
                 for slot in victims:
+                    if slot in self.marked:
+                        marked[slot] = self.marked.pop(slot)
+                    if not self.chance:
+                        continue
                     active = self.active[slot]
                     while active and active[0][0] <= at:
                         active.popleft()
@@ -104,6 +117,7 @@ class LaneVenom:
                             if tick not in self.ticks:
                                 schedule(tick)
                             self.ticks[tick][slot] += mass
-        for row, victims in (("VENOM", self.ticks.pop(at, None)), ("TOXIC_VENOM", extra)):
+        for row, victims in (("VENOM", self.ticks.pop(at, None)), ("TOXIC_VENOM", extra),
+                             ("MARK_OF_ASSASSIN", marked)):
             if victims:
                 yield row, self.damage(row, at), tuple(victims.items())

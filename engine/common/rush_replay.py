@@ -132,6 +132,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
     if venom:
         from .venom import LaneVenom
         venom = LaneVenom(*venom)
+        if venom.marking:
+            period = venom.marking[0]
+            for timer in range(period, venom.stop, period):
+                schedule(timer)
     marks = set()
 
     def mark_hit(primary, slot):
@@ -187,6 +191,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 escaped.add(i)
         if boss_left and at >= motion.split and (at >= exit_at if exit_at is not None else motion.target(at) <= wall):
             failed = True
+        if venom and venom.marking and 0 < at < venom.stop and at % venom.marking[0] == 0:
+            live = [(x, i) for x, i in positions_at if remaining[i] > 0 and i not in escaped]
+            center = walk(origin, live[0][0], last, at, motion, haste) if motion and live else origin
+            venom.mark([i for x, i in live if abs(x - center) <= venom.marking[2]])
         if at == SPAWN:
             at_spawn = sum(v == 0 for v in remaining)
         if mist and at in mist.starts:
@@ -592,7 +600,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
         # Reverse the ledger's target multiplication and phase averaging.
         # Preserve the impact weights, including partial proc probability.
         unit = normal * motion.split / (1000 * priced * weight)
-        if venom_spec and key in ("VENOM", "TOXIC_VENOM"):
+        if venom_spec and key in ("VENOM", "TOXIC_VENOM", "MARK_OF_ASSASSIN"):
             venom_units[key] = unit
             continue
         area = AREAS.get(skill)
@@ -668,10 +676,14 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 attacks[index] = replace(hit, field_start=starts.popleft())
     lane_venom = None
     if venom_units:
-        sources, chance, lifetime, toxic, stop, weight_at = venom_spec
+        sources, chance, lifetime, toxic, stop, weight_at, marking = venom_spec
+        if "VENOM" not in venom_units:
+            chance = 0.
+        if "MARK_OF_ASSASSIN" not in venom_units:
+            marking = None
         def venom_damage(key, at):
             return venom_units.get(key, 0.) * weight_at(at, key)
-        lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0., stop, venom_damage)
+        lane_venom = (sources, chance, lifetime, toxic if "TOXIC_VENOM" in venom_units else 0., stop, venom_damage, marking)
     tracks = positions(motion, times | {h.at for h in attacks} | {end})
     opening = {at: rows for at, rows in tracks.items() if at <= END}
     windows = movement_windows(model)
