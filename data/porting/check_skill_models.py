@@ -144,6 +144,27 @@ def check(path):
         if not full > without:
             raise ValueError(f"{job} {sid}: no positive mastery effect ({full} vs {without})")
     print(len(passive), "mastery removals reduced level-150 World Boss DPS.")
+    ship = raw[124050]["Operations"]
+    startup = ship[1]["QueueDelayMs"][0] + int(projectiles[124050]["TickTimeMs"][0])
+    same("Broadside burst", impact_time("BROADSIDE_BURST", 124050, 0),
+         startup + int(projectiles[124051]["TickTimeMs"][0]))
+    setup, delays, gate = corsair.DEPLOYMENTS["BROADSIDE_SUSTAINED"]
+    same("Broadside startup", setup, startup)
+    for sid in (124054, 124055, 124056, 124057):
+        for op in raw[sid]["Operations"]:
+            if op and op.get("Type") == "GetDamageR":
+                same(f"{sid} queue and reservation", delays[1 + sid % 2],
+                     op["QueueDelayMs"][0] + op.get("DelayMs", 0))
+    for sid, index in ((123030, 2), (124050, 3)):
+        op = raw[sid]["Operations"][index]
+        levels = [node["RequireCreatureLevel"] for node in mastery
+                  for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
+                  if effect and effect.get("Type") == "ModSkillEnabled"
+                  and effect["Values"] == [str(sid), str(index)]]
+        level, queue, amount = timeline_rules.FIRST_COOLDOWN_REDUCTION[sid]
+        same(f"{sid} first cooldown", ([level], queue, amount),
+             (levels, op["QueueDelayMs"][0], -int(op["Values"][1])))
+    same("Broadside second ship", gate, timeline_rules.FIRST_COOLDOWN_REDUCTION[124050][0])
     shell = next(op for op in raw[123042]["Operations"] if op and op["Type"] == "CreateProjectile")
     fixed, per_m = shell["QueueDelayMs"]
     same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],

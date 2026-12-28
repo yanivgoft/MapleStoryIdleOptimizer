@@ -225,9 +225,9 @@ class CombatAudit(unittest.TestCase):
             first = next(c.events[0] for c in m.content.timeline.casts if c.skill == 124050)
             self.assertEqual(m.impact_samples["BROADSIDE_BURST"][0][0][0], first + 4300)
             hits = [at for at, _ in m.impact_samples["BROADSIDE_SUSTAINED"][0]]
-            self.assertEqual(hits[0], first + (6200 if level < 118 else 6300))
+            self.assertEqual(hits[0], first + (6200 if level < 118 else 6800))
             if level >= 138:
-                self.assertIn(first + 14300, hits)
+                self.assertIn(first + 14800, hits)
             procs = [at for at, _ in m.impact_samples["NAUTILUS_FINAL_ATTACK"][0]]
             self.assertIn(first + 4800, procs)
             self.assertIn(hits[0] + 500, procs)

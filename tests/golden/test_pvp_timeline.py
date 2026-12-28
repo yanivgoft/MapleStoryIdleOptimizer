@@ -34,7 +34,7 @@ from snapshot_common import class_module, make_inputs  # noqa: E402
 # Pirate ratios include the level 126 passive mastery in both scoring modes.
 RATIO_15S = {
     "fp_mage": 1.0605, "hero": 1.1248, "ice_lightning_mage": 0.8300, "blaze_wizard": 1.0196, "paladin": 1.0120, "bowmaster": 0.9448, "bishop": 0.8759,
-    "dark_knight": 1.2761, "marksman": 0.9650, "buccaneer": 2.4010, "corsair": 0.8281, "night_lord": 1.0605, "shadower": 0.9094, "dawn_warrior": 1.1612,
+    "dark_knight": 1.2761, "marksman": 0.9650, "buccaneer": 2.4010, "corsair": 0.8007, "night_lord": 1.0605, "shadower": 0.9094, "dawn_warrior": 1.1612,
     "night_walker": 0.9884, "wind_archer": 1.0182,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
 }
 BAND = 0.06
@@ -93,7 +93,7 @@ def test_timed_total_stays_in_the_pinned_band_of_the_average_model():
             expected = ({"THUNDER_SPHERE": 7, "BLIZZARD": 3, "FROZEN_ORB": 20, "ELQUINES": 2}
                         if cid == "ice_lightning_mage" else
                         {"SCURVY_SUMMONS": 11, "ALL_ABOARD": 8, "SIEGE_BOMBER": 10,
-                         "BROADSIDE_BURST": 1, "BROADSIDE_SUSTAINED": 2})
+                         "BROADSIDE_BURST": 1, "BROADSIDE_SUSTAINED": 1})
             for key, count in expected.items():
                 hits = model.impact_samples[key][0]
                 assert len(hits) == count and hits[-1][0] < 15000, (cid, key, hits)
