@@ -217,6 +217,21 @@ class CombatAudit(unittest.TestCase):
             hits = [t for t, _ in m.impact_samples["COSMIC_SHOWER"][0] if t <= release + 15000]
             self.assertEqual(hits, list(range(release + step, release + 15001, step)))
 
+    def test_broadside_ship_and_turret_arrivals(self):
+        from engine.classes import corsair
+        for level in (117, 118, 137, 138):
+            m = corsair.model(dict(corsair.defaults("World Boss"), level=level, timeline_mode="Timeline",
+                                   skill_cooldown_decrease=0, timeline_hold=(), _no_sweet_spot=True))
+            first = next(c.events[0] for c in m.content.timeline.casts if c.skill == 124050)
+            self.assertEqual(m.impact_samples["BROADSIDE_BURST"][0][0][0], first + 4300)
+            hits = [at for at, _ in m.impact_samples["BROADSIDE_SUSTAINED"][0]]
+            self.assertEqual(hits[0], first + (6200 if level < 118 else 6300))
+            if level >= 138:
+                self.assertIn(first + 14300, hits)
+            procs = [at for at, _ in m.impact_samples["NAUTILUS_FINAL_ATTACK"][0]]
+            self.assertIn(first + 4800, procs)
+            self.assertIn(hits[0] + 500, procs)
+
     def test_first_broadside_cooldown(self):
         from engine.classes import corsair
         for level in (137, 138, 150):

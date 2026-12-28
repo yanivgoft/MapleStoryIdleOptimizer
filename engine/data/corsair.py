@@ -177,4 +177,7 @@ DEPLOYMENTS = {
     "SCURVY_SUMMONS": (700, 500, None),
     "ALL_ABOARD": (800, 600, None),
     "SIEGE_BOMBER": (700, 500, 68),
+    # 124050 queues the ship, then fires its turret child after 800 ms.
+    # Bombardment replaces 124054/6 by 124055/7 at level 118.
+    "BROADSIDE_SUSTAINED": (3800, (118, 400, 500), 138),
 }

@@ -42,6 +42,9 @@ def persistent_hits(model, actions, events, split, end):
         cap = 2 if group == "mist" and model.unlocked("FLAME_HAZE_FOG") else 1
         if group in deployments:
             startup, delay, gate = deployments[group]
+            if isinstance(delay, tuple):
+                threshold, before, after = delay
+                delay = after if model.level >= threshold else before
             cap = 2 if gate and model.level >= gate else 1
             launches = [(at + startup, key) for at, key in launches]
         else:

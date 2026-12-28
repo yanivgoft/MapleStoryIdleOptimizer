@@ -518,6 +518,8 @@ class _Model(model_mod.ModelBase):
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
                 self.hit_damage(final_pct, False), naf["targets"], 124031, timed_targets)
             if self.content.timeline:
+                if unlocked("BROADSIDE_BURST"):
+                    timed_targets["BROADSIDE_BURST"] = SKILLS["BROADSIDE_BURST"]["targets"]
                 spec = self.timed_passives["NAUTILUS_FINAL_ATTACK"]
                 spec["periodic_sources"] = self.periodic_counts
                 timed_targets.update({k: SKILLS[k]["targets"] for k in self.periodic_counts})
