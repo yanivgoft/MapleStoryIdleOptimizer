@@ -256,3 +256,39 @@ and pack sizes. A failed acquisition or interrupted chain is not modeled.
 At 134 all three damage operations get their own 50% multiplier.
 Average mode uses half a finisher per cast and retains the existing
 estimate of Bloody uptime. Workbook compatibility keeps historical values.
+
+### Meso generation and Bloody Pocket
+
+Skill 103031 listens for OnAttack and excludes Meso Explosion (103030)
+and Blood Money (104051). Its 100 ms cooldown is shared across victims.
+SkillTriggerManager.TriggerSkill calls PollExt at 0xb58cf2c. The failure
+branch at 0xb58cf30 exits before TryUseSkill at 0xb58cfd0. A failed roll
+therefore does not prevent another enemy or a later impact from rolling.
+Ordinary direct damage and Dark Flare impacts are included. Damage lines
+on the same victim do not add rolls. Sudden Raid's damage over time is
+excluded.
+
+For n simultaneous enemies hit when ready, Meso success probability is
+1 − (1 − p)^n. The base p is 50%, raised to 75% by 103080 at level 75.
+Skill 104050 enables operation 3 at 107. Its 500 per thousand FireChance
+invokes 104052 once per successful generation. Against three enemies at
+107+, one ready hit therefore gives a 98.4375% Meso chance and a
+49.21875% Bloody Pocket chance. These probabilities are conditional on
+the attack reaching all three enemies and the lock being clear.
+
+The model keeps the probability of each possible stack count and next
+ready time. The caps from State are ten and five. At 122 and 138 each
+Bloody Pocket can hit two and three enemies respectively. Blood Money
+queues damage 800 ms after activation. The replay prices each enemy in
+priority order by the chance that the stack count reaches that slot.
+This includes surviving monsters ahead of the boss. Assassinate's
+enhancement uses the probability of at least one successful Bloody spend
+since the previous finisher. Unspent stacks cannot enhance it.
+
+The scheduler uses skill caps, basic target increases and a threshold of
+one expected Meso. The Breakthrough replay reuses that cast plan and
+recalculates the probabilities from landed contacts for each target-count
+scenario. It does not reschedule an attempted spend if the realized stack
+count would be zero. Stack windows split at activation. Generation between
+activation and the Meso clear or the 900 ms Bloody Pocket clear remains
+an approximation. Greed uptime and Average mode remain rate estimates.
