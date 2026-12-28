@@ -96,6 +96,33 @@ class Clocks(unittest.TestCase):
         self.assertEqual(stack_distribution([(100, 1.)], [(100, .75)])[1], 1.)
         self.assertEqual(stack_distribution([(i*100, 1.) for i in range(12)])[10], 1.)
 
+    def test_pocket_distribution_against_individual_enemy_rolls(self):
+        from collections import Counter
+        from engine.rotations.shadower import stack_distribution
+        # Enumerate each enemy separately. On success the next check is
+        # unavailable for 100 ms, regardless of whether Bloody Pocket won.
+        groups = [(0, 3), (50, 1), (100, 2), (170, 1), (300, 4)]
+        for chance in (.5, .75):
+            states = Counter({(0, 0, 0): 1.})
+            for at, count in groups:
+                for _ in range(count):
+                    next_states = Counter()
+                    for (ready, n, b), mass in states.items():
+                        if ready > at:
+                            next_states[ready, n, b] += mass
+                        else:
+                            next_states[ready, n, b] += mass * (1 - chance)
+                            for extra in (0, 1):
+                                next_states[at + 100, n + 1, b + extra] += mass * chance / 2
+                    states = next_states
+            attempts = [(at, 1 - (1 - chance)**n) for at, n in groups]
+            for blood in (False, True):
+                probs = stack_distribution(attempts, blood=blood)
+                self.assertAlmostEqual(sum(probs), 1.)
+                for n, actual in enumerate(probs):
+                    expected = sum(mass for state, mass in states.items() if state[2 if blood else 1] == n)
+                    self.assertAlmostEqual(actual, expected)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

@@ -176,6 +176,32 @@ def check(path):
                    else int(mark["TriggerTimeMs"][int(values[4])]))
         same("mark period and lifetime", spec["cooldown"], (initial / 1000, level, (initial + int(values[3])) / 1000))
 
+    # Meso rolls once per enemy contact, then the successful operation rolls Bloody Pocket.
+    meso, blood = raw[103031], raw[104051]
+    stacks = {row["StateName"]: row.get("MaxStack") for row in read("State")}
+    same("pocket caps", (shadower.MESO_STACK_MAX, shadower.BLOOD_MONEY_STACK_MAX),
+         (stacks["Meso"], stacks["BloodyPocket"]))
+    same("Meso exclusions", meso["TriggerCondition"],
+         "$Trigger.SkillIndex != 103030 && $Trigger.SkillIndex != 104051")
+    same("Meso clock", ("OnAttack", shadower.MESO_LOCK_MS), (meso["TriggerType"], int(meso["CoolTimeMs"])))
+    boost = raw[103080]["Operations"][1]["Values"]
+    same("Meso mastery selector", boost[:3], ["103031", "0", "SkillTriggerRatio"])
+    base = int(meso["TriggerRatio"])
+    same("Meso chance", shadower.MESO_CHANCE, (base / 1000, unlocks[103080], (base + int(boost[3])) / 1000))
+    same("Bloody Pocket enable", raw[104050]["Operations"][1]["Values"], ["103031", "3"])
+    same("Bloody Pocket child", meso["Operations"][3]["Values"], ["104052"])
+    same("Blood Money condition", blood["TriggerCondition"],
+         "$Trigger.SkillIndex == 103030 && $CreatureStateCount(FiredCreature;BloodyPocket) > 0")
+    same("Blood Money queue and reset", (blood["Operations"][1]["QueueDelayMs"], blood["Operations"][2]["DelayMs"]),
+         ([800], 900))
+    same("Blood Money scaling", sorted(shadower.BLOOD_MONEY_TARGET_MULT),
+         sorted((lvl, int(v[3].split("*")[-1])) for lvl, v in changes(104051) if v[2:3] == ["MaxHitCount"]))
+    same("Meso range", raw[103030]["MaxRangeMm"][:2], [4000, 4000])
+    same("Blood Money range", blood["Operations"][1]["RectAreaMm"][:2], ["4000", "4000"])
+    for sid, name in ((103020, "PHASE_DASH"), (104030, "SUDDEN_RAID_BURST")):
+        same(name + " cap", shadower.DAMAGE_SKILLS[name]["targets"], int(raw[sid]["Operations"][1]["MaxHitCount"]))
+    same("Dark Flare cap", shadower.DAMAGE_SKILLS["DARK_FLARE"]["targets"], projectiles[103040]["MaxTargetCount"])
+
     # 104020 is the only chained action in the current player kits.
     chain = raw[104020]
     asn = shadower.ASSASSINATE
