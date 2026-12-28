@@ -176,6 +176,28 @@ def check(path):
                    else int(mark["TriggerTimeMs"][int(values[4])]))
         same("mark period and lifetime", spec["cooldown"], (initial / 1000, level, (initial + int(values[3])) / 1000))
 
+    # 104020 is the only chained action in the current player kits.
+    chain = raw[104020]
+    asn = shadower.ASSASSINATE
+    count, offset, duration = timeline_rules.CHAIN_CAST[104020]
+    same("Assassinate chain", chain["NextSkillIndex"], 104021)
+    same("Bloody switch", chain["Operations"][3]["Values"], ["104020", "0", "SkillNextSkillIndex", "104022"])
+    same("Bloody gate", [lvl for lvl, v in changes(104020) if v[1:] == ["3"]], [asn["bloody_level"]])
+    same("Blood Money probability", shadower.BLOOD_MONEY_CHANCE,
+         int(raw[103031]["Operations"][3]["FireChance"]) / 1000)
+    for sid in (104020, 104021, 104022):
+        row = raw[sid]
+        op = 2 if sid == 104020 else 1
+        level, bonus = asn["fold"]
+        same(f"{sid} mastery", [(lvl, int(v[3]) / 10) for lvl, v in changes(sid)
+                                 if v[1:3] == [str(op), "GiveDamagePower1"]], [(level, bonus)])
+        if sid != 104020:
+            same(f"{sid} stack condition", row["TriggerCondition"],
+                 f"$CreatureStateCount(FiredCreature;Assassination) > {count - 1}")
+            same(f"{sid} finisher clock", (offset, duration), (int(row["TickTimeMs"][0]), int(row["DurationTimeMs"])))
+            same(f"{sid} finisher damage", row["Operations"][op]["Values"],
+                 [str(asn["finisher_base"] * (2 if sid == 104022 else 1)), "None", "1"])
+
     snipe = raw[84021]["Operations"]
     follow = raw[84022]
     same("Snipe mark", (snipe[2]["State"], snipe[2]["ParentOperationNo"]), ("Sniping", 1))

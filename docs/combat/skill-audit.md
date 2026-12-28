@@ -205,10 +205,13 @@ the long-run multiplier.
 
 ### Breakthrough thief passives
 
-The opening-wave HP replay uses actual contacts from the timed source
-list. Replays with an extra basic target recalculate these contacts.
-Each simulation starts with fresh state. The ordinary DPS ledger and
-boss phase retain their existing aggregate models.
+The HP replay uses actual contacts from the timed source list, including
+after boss spawn. Replays with an extra basic target recalculate these
+contacts. Each simulation starts with fresh state. A surviving monster
+keeps its poison. The boss has a separate slot and joins the mark draw
+when in range. The replay removes the aggregate passive samples before
+applying victim-specific damage. The ordinary DPS ledger still uses
+aggregate models.
 
 - Night Lord 93060 and Shadower 103060 apply Venom for 10 seconds with
   one tick per second. Application rises from 50% to 60% at level 98.
@@ -231,3 +234,25 @@ boss phase retain their existing aggregate models.
   contact. A replacement monster does not inherit a mark. The replay
   estimates player position at the timer from the same walking model
   as attacks. Secondary passive chains are not recursively expanded.
+
+
+### Shadower Assassinate
+
+104020 grants one Assassination stack after a 100 ms reservation. Its
+NextSkillIndex points to 104021, whose condition requires more than one
+stack. The finisher clears the counter. StopUsingSkillInfo calls
+UseNextSkill at 0xb4703d8. Both child skills have a 400 ms hit event,
+700 ms duration and no MP cost. The timeline counts them as a second
+event and animation on every second funded cast. The parent cooldown
+still starts at the first animation. A fight ending during the second
+animation can lose the extra hit.
+
+At 108, the enabled switch to 104022 consumes Bloody_Assassination on
+the finisher and doubles its one line from 300% to 600% before growth.
+104051 grants the charge on a Meso Explosion with Bloody Pocket.
+The model uses the probability of at least one eligible spend since the
+previous finisher. Pocket production still estimates eligible contacts
+and pack sizes. A failed acquisition or interrupted chain is not modeled.
+At 134 all three damage operations get their own 50% multiplier.
+Average mode uses half a finisher per cast and retains the existing
+estimate of Bloody uptime. Workbook compatibility keeps historical values.
