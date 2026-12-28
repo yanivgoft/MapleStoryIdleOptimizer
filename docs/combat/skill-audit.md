@@ -132,3 +132,27 @@ individual proc rates or target eligibility.
   needs a separate target-state check in multi-enemy fights.
 - Bowmaster 72070 uses DAMAGE_SKILLS for its payoff. Changing the
   similarly named helper alone has no effect on total damage.
+
+### Trigger eligibility and delayed deployments
+
+- OnAttack.CheckSkillTriggerFlag at 0xb58dc78 checks the damage flag of
+  the source. A repeating attack can still be ordinary damage. Ifrit
+  54061 deals ordinary damage after a 1000 ms queue. Meteor 54031 rolls
+  on those arrivals with the same cooldown as direct attacks. Its own
+  damage carries Dot. The poison and scored clocks use the same source
+  list. Average mode keeps the historical source rates. Trigger dispatch
+  from owned summons is inferred from the client flags, not a live trace.
+- Broadside 124050 starts at its animation event. A 3000 ms queue and
+  800 ms ship tick precede turret placement. Child projectile 124051 adds
+  500 ms to the initial burst. The turret fires every 2000 ms. Before 118
+  its damage waits 400 ms. From 118 the upgraded shots wait 500 ms in the
+  queue plus a 500 ms reservation. First contacts therefore occur 4300 ms
+  (burst), 6200 or 6800 ms (turret) after the event. Both can roll Nautilus.
+  At 138 Setup enables a second ship and reduces the first cooldown by
+  15000 ms after 700 ms. Concurrent ships use the oldest-instance
+  replacement approximation. Each bombardment volley counts as one
+  attack per target. Overlap of the individual rectangles is unresolved.
+- Snipe 84021 attaches Sniping when absent. 84022 requires a hit from
+  84021 on a marked target and clears that mark. The data alone does not
+  establish whether the trigger sees a mark created on the same hit.
+  No alternating-hit rule has been introduced.
