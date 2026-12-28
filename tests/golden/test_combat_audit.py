@@ -110,6 +110,17 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_meteor_proc_mastery(self):
+        from engine.classes import fp_mage
+        for level, bonus in ((133, 0), (134, 50)):
+            m = fp_mage.model(dict(fp_mage.defaults("World Boss"), level=level,
+                                   timeline_hold=(), _no_sweet_spot=True))
+            pct = m.coeff_pct(9500, 21, True, 4)
+            hit = m.hit_damage(pct, False, m.maple_mult("METEOR_PROC"), dict(mastery=bonus))
+            self.assertGreater(m.meteor_proc_rate["boss"], 0)
+            self.assertAlmostEqual(m.ledger.pairs["METEOR_PROC"][0] /
+                                   (hit * m.meteor_proc_rate["boss"] * m.ledger.pairs["METEOR_PROC"][3]), 1)
+
     def test_nautilus_final_attack_has_its_own_mastery(self):
         from unittest.mock import patch
         from engine.classes import buccaneer, corsair

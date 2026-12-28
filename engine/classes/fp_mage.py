@@ -477,7 +477,9 @@ class _Model(model_mod.ModelBase):
         self.meteor_x = {br: meteor_attempts(br) for br in ("boss", "normal")}
         self.meteor_proc_rate = meteor_proc_rate = {br: x / (1 + D.METEOR_PROC_ICD * x) for br, x in self.meteor_x.items()}
         meteor_pct = self.coeff_pct(D.METEOR_PROC_BASE, D.METEOR_PROC_FIDX, True, 4)
-        meteor_s = dict(mastery=0, mastery_boss=0, mastery_normal=0)
+        # 54031 receives its own GiveDamagePower1 alongside 54030.
+        proc_mastery = 0 if factors.legacy_clamp_enabled() else meteor_shower_mastery
+        meteor_s = dict(mastery=proc_mastery, mastery_boss=0, mastery_normal=0)
         meteor_hit = self.hit_damage(meteor_pct, False, self.maple_mult("METEOR_PROC"), meteor_s)
         skill_dps["METEOR_PROC"] = (
             self.blend_branches("METEOR_PROC", meteor_s, meteor_proc_rate["boss"] * meteor_hit, meteor_proc_rate["normal"] * meteor_hit)
