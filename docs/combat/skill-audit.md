@@ -366,12 +366,29 @@ at 0xb592520. UpdateFireSkill compares each integer threshold against
 that double at 0xb5921c4 and fires on equality or overshoot. The integer
 conversion at 0xb592540 is later and does not round the firing test.
 
-Run `python3 data/porting/probe_skill_ticks.py` for a zero-carry example.
-At constant 1.573x, 600 ms needs four updates, or 300 ms from the first
-credited update. A cast first credited one tick after activation instead
-fires 400 ms after activation. These are conditional examples. The shared
-timeline retains continuous offsets until first-credit phase, carry from
-the preceding cast and live mode overrides can be established together.
+#### First credit and completion
+
+For a successful ordinary reservation, manual and basic selection run
+before UpdateReservedSkill (0xb469c4c–0xb469c64). It calls
+UseSkillImmediately at 0xb46b558 or 0xb46b74c. Begin checks zero and
+the current cast is installed at controller +0x68 (0xb470ee0).
+UpdateUsingSkill follows at 0xb469c70 and reads that very slot at
+0xb46b988. It receives the same 100 ms delta, with no start-frame
+subtraction. This assumes an active, unfrozen creature and a valid cast.
+
+A successful NextSkillIndex child is different. The completion path
+calls StopUsingSkillInfo at 0xb46bbb0, then returns without another
+UpdateUsingSkill. Stop can call UseNextSkill (0xb4703d8) which tries
+the child immediately. Its zero event can fire on Begin but its first
+positive increment is on the following update. Assassinate 104020
+and its conditional 104021 finisher are an example.
+
+Run `python3 data/porting/probe_skill_ticks.py` for relative times. A
+fresh Meso Explosion at constant 1.573x reaches 600 on update four
+(+300 ms), completes 1000 on update seven (+600 ms), and frees the next
+ordinary reservation at +700 ms. Completion and next availability must
+stay separate. These offsets start at successful activation, not at a
+button press or the beginning of the encounter.
 
 #### Ordering within a creature update
 
