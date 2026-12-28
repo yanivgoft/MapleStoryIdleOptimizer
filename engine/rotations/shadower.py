@@ -100,10 +100,7 @@ def blood_clock(clock, state):
         state.observe(cast)
     end = max([0, *finishers, *(at + data.BLOOD_MONEY_HIT_MS for at in starts)])
     state.advance(end)
-    for _, _, attempts, _ in state.spends:
-        for at, chance in attempts:
-            result.contact(at, chance)
-    for at, chance in state.attempts:
+    for at, chance in state.contacts:
         result.contact(at, chance)
     result.advance(end)
     return result
@@ -125,6 +122,8 @@ class Pocket:
         self.basic_cap = data.CRUEL_STAB_TARGET_BASE + basic_extra
         self.flare_interval = 1500 if level >= 104 else 2000
         self.pending = []
+        self.contacts = []
+        self.clear_at = -1
         self.rolls = []
         self.locks = deque()
         self.initial_locks = ()
@@ -139,19 +138,27 @@ class Pocket:
             count = min(cap, self.targets) if at < self.split else 1
             chance = q_roll(self.p, count)
             success = chance * max(0., 1 - sum(p for _, p in self.locks))
+            # The target list is fixed at activation. Rolls during windup
+            # still trigger Bloody Pocket and the lock, but Meso clears at fire.
+            self.contacts.append((at, chance))
+            if at >= self.clear_at:
+                if not self.attempts:
+                    self.initial_locks = tuple(self.locks)
+                self.rolls.append(success)
+                self.attempts.append((at, chance))
             self.locks.append((at + data.MESO_LOCK_MS, success))
-            self.rolls.append(success)
-            self.attempts.append((at, chance))
 
     def allows(self, row, at):
         self.advance(at)
-        return sum(self.rolls) >= 1
+        return sum(p for (t, _), p in zip(self.attempts, self.rolls) if t < at) >= 1
 
     def observe(self, cast):
         self.advance(cast.start)
         if cast.skill == 103030:
             if cast.events:
-                self.spends.append((cast.start, cast.events[0], self.attempts, self.initial_locks))
+                before = [roll for roll in self.attempts if roll[0] < cast.start]
+                self.clear_at = cast.events[0]
+                self.spends.append((cast.start, self.clear_at, before, self.initial_locks))
             self.initial_locks = tuple(self.locks)
             self.attempts = []
             self.rolls = []
@@ -193,7 +200,7 @@ class LanePocket:
         self.locks.append((at + data.MESO_LOCK_MS, success))
 
     def distribution(self, previous, start, blood):
-        attempts = [(t, p, locks) for t, p, locks in self.history if previous < t <= start]
+        attempts = [(t, p, locks) for t, p, locks in self.history if previous <= t < start]
         return stack_distribution([(t, p) for t, p, _ in attempts], attempts[0][2] if attempts else (), blood)
 
     def finisher_ratio(self, at):
@@ -227,7 +234,7 @@ def samples(clock, rates, cap, mult, model=None):
         for start, event, attempts, locks in state.spends:
             at = start + data.BLOOD_MONEY_HIT_MS if blood else event
             windows[key, at] = previous, start
-            previous = start
+            previous = event
             probs = bloody.hits[at] if blood else stack_distribution(attempts, locks)
             boss.append((at, min(1., sum(probs[1:]))))
             count = sum(p * min(cap, min(limit, n) * (mult if blood else 1))

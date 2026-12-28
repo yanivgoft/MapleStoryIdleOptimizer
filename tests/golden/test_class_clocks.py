@@ -147,6 +147,19 @@ class Clocks(unittest.TestCase):
                     expected = sum(mass for state, mass in states.items() if state[2 if blood else 1] == n)
                     self.assertAlmostEqual(actual, expected)
 
+    def test_meso_windup_consumes_stacks_but_keeps_lock(self):
+        from engine.rotations.shadower import Pocket, stack_distribution
+        from engine.common.timeline import Cast
+        state = Pocket(110, 0, 0, 1)
+        state.pending = [(0, 1), (1000, 1), (1350, 1), (1400, 1)]
+        state.observe(Cast(103030, 1000, 1700, (1400,), 0, False))
+        self.assertEqual(state.spends[0][2], [(0, .75)])
+        state.advance(1400)
+        self.assertEqual(len(state.contacts), 4)
+        self.assertEqual(state.attempts, [(1400, .75)])
+        self.assertEqual(state.rolls, [.1875])
+        self.assertEqual(stack_distribution(state.attempts, state.initial_locks)[1], .1875)
+
     def test_pocket(self):
         from engine.rotations.shadower import Pocket
         state = Pocket(110, 0, 0, 1)

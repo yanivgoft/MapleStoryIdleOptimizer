@@ -153,18 +153,18 @@ class RushReplay(unittest.TestCase):
     def test_pocket_victim_shares_and_spend_boundary(self):
         from engine.rotations.shadower import LanePocket
         spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("BLOOD_MONEY", 1200): (-1, 400),
-                  ("MESO_EXPLOSION", 12000): (400, 11400)}
+                  ("MESO_EXPLOSION", 12000): (1000, 11400)}
         pocket = LanePocket((.5, 2, spends))
         pocket.contact(0, 2)  # .75
         pocket.contact(200, 1)  # .5
         pocket.contact(500, 1)  # after spend, even though damage is not yet visible
         self.assertEqual(pocket.shares("MESO_EXPLOSION", 1000)[:2], (.875, .375))
         self.assertEqual(pocket.shares("BLOOD_MONEY", 1200)[:4], (.53125, .53125, .203125, .203125))
-        self.assertEqual(pocket.shares("MESO_EXPLOSION", 12000)[:2], (.5, 0.))
+        self.assertEqual(pocket.shares("MESO_EXPLOSION", 12000)[:2], (0., 0.))
 
     def test_finisher_uses_only_spent_bloody_charges(self):
         from engine.rotations.shadower import LanePocket
-        spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("MESO_EXPLOSION", 2100): (400, 1500)}
+        spends = {("MESO_EXPLOSION", 1000): (-1, 400), ("MESO_EXPLOSION", 2100): (1000, 1500)}
         pocket = LanePocket((.5, 1, spends, {2000: 1.5}))
         pocket.contact(0, 1)
         pocket.contact(1000, 1)
