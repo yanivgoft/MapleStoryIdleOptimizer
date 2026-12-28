@@ -110,6 +110,33 @@ class CombatAudit(unittest.TestCase):
         for key in ("THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"):
             self.assertIn(m.impact_samples[key][0][0][0] + 800, proc, key)
 
+    def test_snipe_marks_and_delayed_damage(self):
+        from engine.classes import marksman
+        m = marksman.model(dict(marksman.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                                timeline_hold=(), _no_sweet_spot=True, _probe=True))
+        hits = m.impact_samples["SNIPE"][0]
+        self.assertGreaterEqual(len(hits), 6)
+        for i in (0, 3):
+            first, second, extra = hits[i:i+3]
+            self.assertGreater(second[0] - first[0], 600)
+            self.assertEqual(extra[0], second[0] + 600)
+            for (at, value), share in zip((first, second, extra), (4/7, 4/7, 6/7)):
+                self.assertAlmostEqual(value / m.probe["weight"](at, "SNIPE"), share)
+
+    def test_snipe_target_identity_and_cutoffs(self):
+        from engine.classes.marksman import snipe_followup
+        motion = SimpleNamespace(tracks_pack=lambda at: True, closest=lambda at: at % 2,
+                                 live=lambda target, at: at < 6000)
+        marks = set()
+        for at in (0, 1001):
+            self.assertIsNone(snipe_followup(marks, motion, at, at, 0, 9000))
+        self.assertEqual(snipe_followup(marks, motion, 2000, 2000, 0, 9000), 2600)
+        self.assertEqual(marks, {1})
+        self.assertIsNone(snipe_followup(marks, motion, 5501, 5501, 0, 9000))
+        marks = set()
+        for at in (0, 1500, 2000, 3400):
+            self.assertIsNone(snipe_followup(marks, None, at, at, 2000, 4000))
+
     def test_snipe_followup_mastery(self):
         from engine.classes import marksman
         for level in (107, 108, 133, 134, 150):

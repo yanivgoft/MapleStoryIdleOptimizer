@@ -58,6 +58,22 @@ _MAIN_STAT_FIELDS = [
 ]
 
 
+def snipe_followup(marks, motion, release, hit, split, end):
+    """84021 checks the prior mark on its victim before adding a child state."""
+    tracked = motion is not None and motion.tracks_pack(release)
+    target = motion.closest(release) if tracked else hit >= split
+    if target is None:
+        return None
+    if target not in marks:
+        marks.add(target)
+        return None
+    follow = hit + 600
+    if follow >= end or hit < split <= follow or (tracked and not motion.live(target, follow)):
+        return None
+    marks.remove(target)
+    return follow
+
+
 class _Model(model_mod.ModelBase):
     DATA = D
 
@@ -89,7 +105,7 @@ class _Model(model_mod.ModelBase):
     def skill_hit(self, s):
         """Expected damage of one hit of a damage skill (before the boss/normal branch multipliers)."""
         # Folded coefficients already include their own mastery.
-        pct = self.coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s.get("mastery", 0) / 100) + s.get("fold", 0)
+        pct = self.coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s.get("mastery", 0) / 100) + s.get("fold", 0) * s.get("fold_rate", 1)
         return self.hit_damage(pct, False, maple_ratio=s.get("maple_ratio", 0.0), extra_fd_pct=s.get("extra_fd", 0.0))
 
     # ---- targets and branch blending ----
@@ -370,6 +386,12 @@ class _Model(model_mod.ModelBase):
                 # The second operation only starts participating at 134.
                 if not factors.legacy_clamp_enabled():
                     s["fold"] *= 1 + s["mastery"] / 100
+                    if s["fold"]:
+                        # Steady state on one target. Replace with actual hits in timed play.
+                        s["fold_rate"] = 0.5
+                        primary = coeff_pct(s["base"], s["fidx"], True, s["step"]) * (1 + s["mastery"] / 100)
+                        total = primary + s["fold"] * s["fold_rate"]
+                        self.marked_hits = {key: (snipe_followup, primary / total, s["fold"] / total)}
             if "icd" in t:
                 s["icd"], s["window"] = t["icd"], t["window"]
             if key in D.MAPLE_HERO_RATIOS:

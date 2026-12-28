@@ -440,6 +440,10 @@ def project(model, inputs):
             elif periodic_count is not None:
                 samples.extend((hit, impact_weight(hit)) for hit in ticks[key])
             releases = variants[key] if "variants" in a else events[a["id"]]
+            marked = getattr(model, "marked_hits", {}).get(key)
+            if marked:
+                followup, main_share, extra_share = marked
+                marks = set()
             cycle = getattr(model, "basic_hit_cycle", None) if key == basic else None
             for index, event in enumerate(releases if periodic_count is None else ()):
                 at = landed_time(key, a["id"], event, split, end, t.motion)
@@ -453,7 +457,14 @@ def project(model, inputs):
                     if key == "BLAST" and hasattr(model, "judgment_clock"):
                         active = any(start <= at < start + 5000 for start in grants)
                         value *= (blast_bucket + 30 * active) / (blast_bucket + 30 * model.judgment_uptime)
-                    samples.append((at, value))
+                    samples.append((at, value * main_share if marked else value))
+                    if marked:
+                        follow = followup(marks, t.motion, event, at, split, end)
+                        if follow is not None:
+                            samples.append((follow, extra_share * impact_weight(follow)))
+                            delayed.append((key, at, follow))
+                            if replay and t.motion is not None and follow < split:
+                                model.pack_launches[key, follow].append((event, follow - at, PER_METRE.get(a["id"], 0)))
                     if replay and t.motion is not None and at < split and key != SPARK_EXPLOSION:
                         speed = PER_METRE.get(a["id"], 0)
                         if speed or (at > event and a["id"] in TARGET_BOUND):
