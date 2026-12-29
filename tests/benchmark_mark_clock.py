@@ -21,18 +21,18 @@ def shared(rolls, limit, end, *, final=True):
         states = defaultdict(float)
         for (due, expiry), mass in paths.items():
             while expiry and due <= at and due < end:
-                expiry = tuple(x for x in expiry if x > due or (final and x == due))
+                expiry = tuple(x for x in expiry if x[0] > due or (x[0] == due and (final is True or (final is None and x[1]))))
                 if expiry:
                     hits[due] += mass * len(expiry)
                 due += 1000
             if at >= end:
                 continue
-            expiry = tuple(x for x in expiry if x > at)
+            expiry = tuple(x for x in expiry if x[0] > at)
             due = due if expiry else 0
             if p < 1:
                 states[due, expiry] += mass * (1 - p)
             if p:
-                states[due or at + 1000, (expiry + (at + 5000,))[-limit:]] += mass * p
+                states[due or at + 1000, (expiry + ((at + 5000, bool(expiry)),))[-limit:]] += mass * p
         paths = states
         if at >= end:
             break
@@ -66,7 +66,7 @@ def compact(rolls, limit, end, *, final=True):
         # succeeded. Equal-time applications happen after the tick.
         dist = [1.] + [0.] * (limit - 1)
         times, survival = [at], [1.]
-        stop = min(end, at + 5000 + int(final))
+        stop = min(end, at + 5000 + int(final is not False))
         for j in range(i + 1, len(rolls)):
             when, chance = rolls[j]
             if when >= stop:
@@ -79,7 +79,10 @@ def compact(rolls, limit, end, *, final=True):
         for phase, mass in phases.items():
             first = at + 1000 - (at - phase) % 1000
             for due in range(first, stop, 1000):
-                value = mass * survival[bisect_left(times, due) - 1]
+                # In registration order the mark starting a chain precedes
+                # its child DoT. Later stacks follow it, even on the same phase.
+                eligible = mass - left if final is None and due == at + 5000 else mass
+                value = eligible * survival[bisect_left(times, due) - 1]
                 if value:
                     hits[due] += value
     return sorted(hits.items())
@@ -92,7 +95,7 @@ def check():
     for limit in range(1, 5):
         for _ in range(50):
             rolls = sorted((rng.randrange(24) * 500, rng.choice((0., .2, .4, 1.))) for _ in range(12))
-            for final in (True, False):
+            for final in (True, False, None):
                 a, b = (dict(fn(rolls, limit, 15000, final=final)) for fn in (shared, compact))
                 assert a.keys() == b.keys() and all(isclose(a[t], b[t], abs_tol=1e-12) for t in a), (rolls, a, b)
 
@@ -100,13 +103,17 @@ def check():
     assert shared([(0, 1), (500, 1)], 1, 6000) == [(i, 1) for i in range(1000, 6000, 1000)]
     assert shared([(0, .5), (500, .5)], 4, 1600) == [(1000, .75), (1500, .25)]
     assert shared([(0, 1)], 1, 5000) == shared([(0, 1)], 1, 5001, final=False)
+    assert compact([(0, 1), (1000, 1)], 4, 6001, final=None)[-2:] == [(5000, 1), (6000, 1)]
     assert shared([(0, 1), (5500, 1)], 4, 6501)[-1] == (6500, 1)
 
 
 def measure(content):
     args = dict(job.defaults(content), level=150, attack_speed=57.3,
                 timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
-    for label, fn in (("current", None), ("inclusive", shared), ("compact", compact), ("exclusive", partial(shared, final=False)), ("compact-exclusive", partial(compact, final=False))):
+    cases = [("current", None)]
+    for name, final in (("inclusive", True), ("exclusive", False), ("ordered", None)):
+        cases.extend([(name, partial(shared, final=final)), ("compact-" + name, partial(compact, final=final))])
+    for label, fn in cases:
         times = []
         with patch.object(rotation, "samples", partial(rotation.samples, shared=fn)):
             for _ in range(6):
