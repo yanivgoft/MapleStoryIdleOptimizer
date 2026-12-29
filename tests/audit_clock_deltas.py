@@ -133,6 +133,10 @@ def contributions(live, tick):
 
 def phase_samples(model, key):
     """Scoring timestamps, not damage lines or individual proc rolls."""
+    # Projected attacks store only boss timestamps, but expose both masses.
+    counts = model.event_info.get("expected_procs", {}).get(key, {})
+    if "normal" in counts and "boss" in counts:
+        return counts["normal"], counts["boss"]
     split = model.event_info["boss_ms"]
     end = model.event_info["end_ms"]
     samples = model.impact_samples.get(key, ((), None))[0]
@@ -160,14 +164,16 @@ def rage_order(content):
 
 if __name__ == "__main__":
     if "--phases" in sys.argv:
-        print("job", "source", "live_pack", "live_boss", "tick_pack", "tick_boss",
+        print("job", "source", "measure", "live_pack", "live_boss", "tick_pack", "tick_boss",
               "delta_pp", sep="\t")
         for job in CLASSES:
             live, tick = models(job, "Breakthrough")
             for key, delta in contributions(live, tick):
                 a, b = phase_samples(live, key), phase_samples(tick, key)
                 if a != b:
-                    print(job, key, *a, *b, round(delta, 4), sep="\t")
+                    counts = live.event_info.get("expected_procs", {}).get(key, {})
+                    measure = "expected" if "normal" in counts and "boss" in counts else "samples"
+                    print(job, key, measure, *a, *b, round(delta, 4), sep="\t")
         sys.exit()
     if "--rows" in sys.argv:
         for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
