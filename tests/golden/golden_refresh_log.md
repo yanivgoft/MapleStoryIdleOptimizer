@@ -639,3 +639,4 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-27 | dawn_warrior | snapshot | dd97792+dirty | 110 | 1835 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; 164040 requires a stun-immune target for delayed pierce and Weaken. Suppress them on stunnable targets. |
 | 2026-12-29 | blaze_wizard | snapshot | 72bf680 | 160 | 3568 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Fox mastery increases lines per strike, delayed Fox contacts and boss-only follow-ups |
 | 2026-12-29 | wind_archer | snapshot | 9aac511 | 2 | 2 | 3.227e-02 | engine-native snapshot: pins the engine, no independent source; Emerald Flower 26.6s rotation changes steady MP thresholds |
+| 2026-12-29 | night_walker | snapshot | 49b3cbe | 15 | 15 | 8.772e-02 | engine-native snapshot: pins the engine, no independent source; Darkness Ascending mastery increases steady MP demand |
