@@ -156,6 +156,12 @@ def check(path):
                 for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
                 if effect and effect.get("Values", [])[:1] == [str(sid)]]
 
+    for sid, (level, key) in timeline_rules.HIT_EFFECTS.items():
+        op = raw[sid]["Operations"][3]
+        same(f"{sid} queued Weakness", (op["Flag"], op["ParentOperationNo"], op["Values"], op["DurationMs"]),
+             ("Disabled", 1, ["Weakness", "100"], 15000))
+        same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == ["3"]], [level])
+
     mode = raw[113030]["Operations"][1]
     stone = raw[113032]["Operations"][1]
     scale = buccaneer.SERPENT_SCALE

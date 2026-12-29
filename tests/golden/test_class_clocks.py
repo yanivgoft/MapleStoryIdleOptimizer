@@ -393,6 +393,17 @@ class Clocks(unittest.TestCase):
                 self.assertFalse(state.allows(None, c.start))
         self.assertGreater(len(state.spends), 1)
 
+    def test_crash_weakness_requires_mastery_and_lands_with_hit(self):
+        from engine.common.timeline import Timeline
+        for job, skill in (("hero", 14040), ("dark_knight", 34040)):
+            for tick, delay in ((False, 900), (True, 800)):
+                def clock(level):
+                    return Timeline(job, dict(level=level, attack_speed=50), 48, tick_clock=tick)
+                self.assertNotIn(("Weakness", skill), clock(125).effects)
+                t = clock(126)
+                event = next(c.events[0] for c in t.casts if c.skill == skill)
+                self.assertEqual(t.effects["Weakness", skill][0], (event + delay, event + delay + 15000, 10))
+
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),
