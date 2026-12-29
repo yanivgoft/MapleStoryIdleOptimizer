@@ -75,7 +75,7 @@ SSB_TARGETS = (5, ((GSS1_LEVEL, 2), (110, 2)))                            # 5 ta
 SERPENT_ASSAULT = dict(base=4800, fidx=21, step=3, mastery={82: 50}, hits=3, targets=12)
 ASSAULT_DURATION = (10, 94, 5)                                            # 10 s, +5 s from Lv94 (Serpent Scale - Persistence)
 ACTIVATIONS_TO_ASSAULT = (5, 104, 3)                                      # 5 activations to refill the scales, 3 from Lv104
-SERPENT_SCALE = dict(base=250, fidx=21, step=3, held_scales_pct=4)        # +25% x F FD in Assault Mode; 2 held scales x 2% while rebuilding
+SERPENT_SCALE = dict(base=250, fidx=21, step=3, stone_base=20, held_scales_pct=4)        # +25% x F FD in Assault Mode; 2 held scales x 2% while rebuilding
 
 # ---- buffs / passives (base = tenths of %, fidx, step; cooldown / duration in seconds) ----
 NIMBLE_FEET = dict(base=150, fidx=0, step=1, duration=15, cooldown=60, scales=False)         # Attack Speed % (non-scaling)

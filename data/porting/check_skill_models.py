@@ -157,6 +157,12 @@ def check(path):
                 if effect and effect.get("Values", [])[:1] == [str(sid)]]
 
     mode = raw[113030]["Operations"][1]
+    stone = raw[113032]["Operations"][1]
+    scale = buccaneer.SERPENT_SCALE
+    same("Serpent Stone level source", raw[113032]["FollowLevelIndex"], 113030)
+    for op, key in ((mode, "base"), (stone, "stone_base")):
+        same("Serpent Scale " + key, (op["Values"], op["ValueLevelFactors"]),
+             (["FinalDamage", str(scale[key])], [1, scale["fidx"]]))
     base, level, bonus = buccaneer.ASSAULT_DURATION
     same("Assault Mode duration", (mode["State"], mode["DurationMs"]), ("AssaultMode", base * 1000))
     same("Persistence mastery", [(lv, values) for lv, values in changes(113030) if "DurationMs" in values],

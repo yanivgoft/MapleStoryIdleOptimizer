@@ -285,10 +285,11 @@ class _Model(model_mod.ModelBase):
             state = replay(ct.timeline, level, fight.cdr)
             stop = round(fight_duration * 1000)
             self.uptime = sum(max(0, min(b, stop) - a) for a, b in state.windows) / stop
+            stone_pct = coeff_pct(sc["stone_base"], sc["fidx"], True, sc["step"])
             def scale(at):
                 if state.active(at):
                     return serpent_scale_pct
-                return 2 * state.stack_times[bisect_right(state.stack_times, (at, 6)) - 1][1]
+                return stone_pct * state.stack_times[bisect_right(state.stack_times, (at, 6)) - 1][1]
             edges = sorted({0, stop} | {x for pair in state.windows for x in pair if x < stop}
                            | {x for x, _ in state.stack_times if x < stop})
             self.serpent_scale_avg = serpent_scale_avg = sum((b-a) * scale(a) for a,b in zip(edges, edges[1:])) / stop

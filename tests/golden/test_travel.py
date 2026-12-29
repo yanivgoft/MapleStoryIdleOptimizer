@@ -14,6 +14,14 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_starting_stones_follow_serpent_scale_level(self):
+        from engine.classes import buccaneer
+        for extra in (0, 20):
+            model = buccaneer._Model(dict(buccaneer.defaults("World Boss"), level=150,
+                timeline_mode="Timeline", timeline_hold=(), skill_lvl_3rd=extra))
+            self.assertAlmostEqual(model.timed_factor(0) * (100 + model.serpent_scale_avg),
+                                   100 + 5 * model.coeff_pct(20, 21, True, 3))
+
     def test_mode_uses_one_class_factor_even_with_buff_duration(self):
         from engine.classes import buccaneer
         for level, duration in ((93, 10000), (94, 15000)):
