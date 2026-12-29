@@ -665,3 +665,34 @@ live after seven opening actions. The reversal at 40% shows why a global
 timing offset is inappropriate. At 20% credit changes a miss to a hit.
 These are fixed plan comparisons, not evidence for tuning attack speed to
 a single simulated cutoff. Live search remains on the continuous clock.
+
+### Per-skill diagnostics and confirmed corrections
+
+Run `python tests/audit_clock_deltas.py` for a tab-separated comparison.
+Of 64 fixed plans, 63 differed in individual cast counts, 60 in animation
+events, 46 in tracked effect coverage and 52 in expected trigger or tick
+mass. These are differences between clocks, not confirmed errors. Zero-weight
+damage branches are excluded. Effects are clipped and merged before
+measuring coverage. The script does not run in the optimizer.
+
+Buccaneer 113030 retains buff priority. Only the class state prices the
+mode and stones. Mode lasts 10 seconds, 15 with mastery 110195 at 94.
+State.Buff is absent. Skill 113032 follows 113030 with factor 21. A
+summon replaces the average with the current state once. The level 150
+World Boss fixture with a level 4 Blaze Wizard summoned at 12 seconds
+changed player DPS by -10.23% and companion DPS by +11.58%. Two local
+runs of seven batches of 60 fixed builds each gave median times of
+3.55–3.78 ms before and 3.48–3.56 ms after. No optimizer search included.
+
+Hero and Dark Knight Magic Crash gain Weakness from mastery at level 126.
+The 15 second effect follows the queued damage operation. Paladin lacks
+that operation. Offline self reservations now credit the current update
+for the verified 200 and 1500 ms delays, including Infinity.
+
+Night Walker 131031–33 roll 20% on attack. The last tier doubles the
+chance against non-bosses. The client creates a single periodic effect
+per caster while marked, with damage based on current stacks. Replay
+still estimates capped applications on individual one-second schedules.
+The Breakthrough fixture differs by 13.98 expected normal stack ticks
+between clocks. This is not a count of missed attacks. A future shared
+tick model needs expiry-order evidence and a runtime comparison.

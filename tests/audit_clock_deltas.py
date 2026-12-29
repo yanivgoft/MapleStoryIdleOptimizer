@@ -26,9 +26,13 @@ def metrics(model):
         events[c.skill] += sum(at < end for at in c.events)
     effects = {f"{skill}.{stat}": 100 * coverage(spans, end) / end
                for (stat, skill), spans in t.effects.items()}
+    if hasattr(model, "serpent_scale_avg"):
+        effects["AssaultMode"] = 100 * model.uptime
+    # Projection builds both hypothetical branches even in single-target content.
+    used = {"normal": model.normal_weight > 0, "boss": model.normal_weight < 1}
     rolls = {f"{key}.{branch}": value
              for key, counts in model.event_info.get("expected_procs", {}).items()
-             for branch, value in counts.items()}
+             for branch, value in counts.items() if used.get(branch, True)}
     return dict(casts=casts, events=events, uptime_pp=effects, procs=rolls)
 
 
