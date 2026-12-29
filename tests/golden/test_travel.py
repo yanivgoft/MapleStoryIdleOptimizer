@@ -173,6 +173,9 @@ class TravelTests(unittest.TestCase):
         clock = SimpleNamespace(tick_clock=True, motion=None, snapshot=lambda t: (0,),
                                 casts=[SimpleNamespace(skill=114020, start=0)])
         self.assertEqual(rage_hits(clock, 117, 0, 801)[1], (800,))
+        self.assertEqual(rage_hits(clock, 117, 0, 701, target_updates_later=True)[1], (700,))
+        self.assertFalse(rage_hits(clock, 117, 0, 701)[1])
+        self.assertFalse(rage_hits(clock, 117, 600, 701, target_updates_later=True)[1])
         clock.casts = [SimpleNamespace(basic=True, start=1000*i) for i in range(10)]
         self.assertEqual(judgments(clock, 11000), ([9400], [10600]))
 

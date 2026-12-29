@@ -594,3 +594,23 @@ and lasts 20 seconds before duration bonuses. Its timing matters for both
 player damage and the companion snapshot. Hostile reservations and projectile
 callbacks still depend on creature and update order. Do not assume they
 receive the same credit.
+
+### Projectile callbacks and enemy reservation order
+
+Both paths in BattleField.UpdateTickInternal update creatures before
+projectiles (0xb8379f8–a08 and 0xb837b40–b50). ProjectileContainer
+processes reserved fires before movement (0xba9c9c0–9d8). Touched and
+periodic callbacks submit skill operations at 0xbaa2478 and 0xbaa36bc.
+QueuedOperationQueue.Add fires directly for delays below 1 ms
+(0xb462aa4–aa8, 0xb462b08). ReserveOperation likewise begins immediately
+for a nonpositive final delay (0xb228444–448, 0xb228474). No blanket
+100 ms penalty applies to projectile hits. Positive delays submitted
+during this projectile pass have missed the creature update.
+
+For direct Rage against a later registered ordinary enemy, the target
+can advance its reservation in the dispatch tick. Probe with
+`rage_hits(..., target_updates_later=True)` on the tick clock. Its 400 ms
+queue plus 500 ms reservation lands at +700 ms in that order or +800 ms
+if the enemy already updated. The default retains the latter assumption
+until encounter registration is established. This probe does not change
+the live +900 ms model.
