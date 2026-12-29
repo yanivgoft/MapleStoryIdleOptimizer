@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 from heapq import heappop, heappush
 
 from ..common.damage import q_roll
+from ..common.skill_clock import active_delay
 from ..data.timeline_rules import BASIC_IMPACT_DELAY, SOURCES
 from ..data import shadower as data
 
@@ -40,13 +41,15 @@ def stack_distribution(attempts, initial_locks=(), blood=False):
 class BloodClock:
     """Track the joint distribution of lock, stacks, pending clear and finisher charge."""
 
-    def __init__(self, starts, finishers):
+    def __init__(self, starts, finishers, tick_clock=False):
+        self.hit_delay = active_delay(data.BLOOD_MONEY_HIT_MS, tick_clock)
+        clear_delay = active_delay(data.BLOOD_MONEY_CLEAR_MS, tick_clock)
         self.states = {(0, 0, False, False): 1.}
         self.hits, self.charges = {}, {}
         edges = [(t, "finish") for t in finishers]
         for t in starts:
-            edges.extend(((t, "start"), (t + data.BLOOD_MONEY_HIT_MS, "hit"),
-                          (t + data.BLOOD_MONEY_CLEAR_MS, "clear")))
+            edges.extend(((t, "start"), (t + self.hit_delay, "hit"),
+                          (t + clear_delay, "clear")))
         self.edges = deque(sorted(edges))
 
     def advance(self, now):
@@ -95,10 +98,10 @@ class BloodClock:
 def blood_clock(clock, state):
     starts = [c.start for c in clock.casts if c.skill == 103030 and c.events]
     finishers = [c.events[1] for c in clock.casts if c.skill == 104020 and len(c.events) > 1]
-    result = BloodClock(starts, finishers)
+    result = BloodClock(starts, finishers, getattr(clock, "tick_clock", False))
     for cast in clock.casts:
         state.observe(cast)
-    end = max([0, *finishers, *(at + data.BLOOD_MONEY_HIT_MS for at in starts)])
+    end = max([0, *finishers, *(at + result.hit_delay for at in starts)])
     state.advance(end)
     for at, chance in state.contacts:
         result.contact(at, chance)
@@ -185,7 +188,7 @@ class LanePocket:
         self.chance, self.mult, self.spends = spec[:3]
         self.finishers = spec[3] if len(spec) > 3 else {}
         starts = {start for _, start in self.spends.values()}
-        self.blood = BloodClock(starts, self.finishers)
+        self.blood = BloodClock(starts, self.finishers, spec[4] if len(spec) > 4 else False)
         self.history = []
         self.locks = deque()
 
@@ -237,7 +240,7 @@ def samples(clock, rates, cap, mult, model=None):
         boss, normal = [], []
         previous = -1
         for start, event, attempts, locks in state.spends:
-            at = start + data.BLOOD_MONEY_HIT_MS if blood else event
+            at = start + bloody.hit_delay if blood else event
             windows[key, at] = previous, start
             previous = event
             probs = bloody.hits[at] if blood else stack_distribution(attempts, locks)
@@ -248,7 +251,8 @@ def samples(clock, rates, cap, mult, model=None):
             masses[key, at] = normal[-1][1] if at < state.split else boss[-1][1]
         rows[key] = (rate, rate), (boss, normal)
     if model is not None and hasattr(model, "pack_samples"):
-        model.pack_spends = (state.p, mult, windows, getattr(model, "finisher_spends", {})), masses
+        model.pack_spends = (state.p, mult, windows, getattr(model, "finisher_spends", {}),
+                             getattr(clock, "tick_clock", False)), masses
     return rows
 
 
@@ -274,9 +278,9 @@ def assassinate_weights(clock, level, primary, finisher, average, finishers):
     return weights
 
 
-def _charge_probability(state, start, history):
+def _charge_probability(state, start, history, tick_clock=False):
     """Condition on previous finishers without discarding correlated Meso locks."""
-    clock = BloodClock([s for s, *_ in state.spends], ())
+    clock = BloodClock([s for s, *_ in state.spends], (), tick_clock)
     contacts = iter(state.contacts)
     contact = next(contacts, None)
     # Charge changes only on Meso Explosion or a finisher. No other
@@ -335,7 +339,7 @@ def player_paths(actions, end, speed, **options):
     def chance(state, at, history):
         if not state or not state.bloody_enabled:
             return 0.
-        return _charge_probability(state, at, history)
+        return _charge_probability(state, at, history, tick_clock=True)
 
     return _paths(replay, data.FINISHER_IDS, chance)
 

@@ -168,6 +168,14 @@ class TravelTests(unittest.TestCase):
                                  sum(hit >= split for hit in hits))
                 self.assertEqual(sum(m.event_rows["LUNA_DIVIDE"]) > 0, bool(hits))
 
+    def test_active_passives_keep_enemy_delay_separate(self):
+        from engine.common.passive import judgments, rage_hits
+        clock = SimpleNamespace(tick_clock=True, motion=None, snapshot=lambda t: (0,),
+                                casts=[SimpleNamespace(skill=114020, start=0)])
+        self.assertEqual(rage_hits(clock, 117, 0, 801)[1], (800,))
+        clock.casts = [SimpleNamespace(basic=True, start=1000*i) for i in range(10)]
+        self.assertEqual(judgments(clock, 11000), ([9400], [10600]))
+
     def test_equinox_tick_queue_preserves_projectile_distance(self):
         from engine.common.equinox import project
         cycle = SimpleNamespace(skill=162020, basic=False, events=(400,))
@@ -360,6 +368,9 @@ class TravelTests(unittest.TestCase):
                             casts=[SimpleNamespace(start=s, basic=s == 4000)
                                    for s in (0, 1999, 2000, 4000, 4100)])
         self.assertEqual(list(trifling_hits(t, 2600, 5000, 2000)), [650, 4900])
+        t.tick_clock = True
+        self.assertEqual(list(trifling_hits(t, 2600, 5000, 2000)), [550, 2550, 4800])
+        t.tick_clock = False
         t.motion = Motion(4000, 2500, 1000, 2000)
         self.assertEqual(list(trifling_hits(t, 2500, 4900, 2000)), [650, 2800])
 

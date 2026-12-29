@@ -176,6 +176,13 @@ def check(path):
                    else int(mark["TriggerTimeMs"][int(values[4])]))
         same("mark period and lifetime", spec["cooldown"], (initial / 1000, level, (initial + int(values[3])) / 1000))
 
+    for sid, index, queue, reserve in ((24070, 2, [], 500), (142050, 1, [500], 0),
+            (114080, 1, [buccaneer.RAGE_QUEUE_MS], buccaneer.RAGE_RESERVE_MS),
+            (120255, 1, [], 200)):
+        op = raw[sid]["Operations"][index]
+        same(f"{sid} active trigger timing",
+             (raw[sid]["TriggerType"], op.get("QueueDelayMs", []), op.get("DelayMs", 0)),
+             ("OnActiveSkill", queue, reserve))
     # Meso rolls once per enemy contact, then the successful operation rolls Bloody Pocket.
     meso, blood = raw[103031], raw[104051]
     stacks = {row["StateName"]: row.get("MaxStack") for row in read("State")}

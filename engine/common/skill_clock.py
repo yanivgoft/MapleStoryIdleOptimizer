@@ -7,6 +7,11 @@ def boundary(at, origin=0):
     return origin + (at - origin + STEP - 1) // STEP * STEP
 
 
+def active_delay(delay, tick_clock):
+    """Unscaled delay submitted before this controller's update in the same tick."""
+    return max(0, boundary(delay) - STEP) if tick_clock else delay
+
+
 class SkillClock:
     """One instance per creature and replay. Keys are resolved animation IDs."""
 

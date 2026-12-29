@@ -4,6 +4,7 @@ from ..data import timeline_rules as rules
 from collections import deque
 
 from .damage import q_roll
+from .skill_clock import active_delay
 from .impact import landed_time, boss_followup, retained
 
 
@@ -115,7 +116,7 @@ def trifling_hits(t, split, end, cooldown):
         if cast.basic or cast.start < ready:
             continue
         ready = cast.start + cooldown
-        release = cast.start + 500
+        release = cast.start + active_delay(500, getattr(t, "tick_clock", False))
         if release >= end:
             break
         at = landed_time("TRIFLING_WIND", rules.TRIFLING_WIND, release, split, end, t.motion)
@@ -226,7 +227,7 @@ def judgments(t, end):
     """24070 counts activated basics, not lines. 24071 reserves 200 ms."""
     starts, hits = [], []
     for cast in [c for c in t.casts if c.basic][9::10]:
-        start = cast.start + 500
+        start = cast.start + active_delay(500, getattr(t, "tick_clock", False))
         if start >= end:
             break
         starts.append(start)
@@ -247,7 +248,7 @@ def rage_hits(clock, level, split, end):
     for cast in clock.casts:
         if cast.skill != data.RAGE_TRIGGER:
             continue
-        release = cast.start + data.RAGE_QUEUE_MS
+        release = cast.start + active_delay(data.RAGE_QUEUE_MS, getattr(clock, "tick_clock", False))
         hit = release + data.RAGE_RESERVE_MS
         if hit < end and not release < split <= hit:
             hits.append(hit)

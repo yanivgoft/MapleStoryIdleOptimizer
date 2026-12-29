@@ -189,6 +189,18 @@ class Clocks(unittest.TestCase):
                 self.assertEqual(c.start % 100, 0)
                 self.assertTrue(all(c.start <= t < min(c.release, 48000) for t in c.events), job)
 
+    def test_blood_money_queue_and_clear_on_tick_replay(self):
+        from engine.rotations.shadower import BloodClock, LanePocket
+        clock = BloodClock((1000, 4000), (), True)
+        clock.contact(0, 1.)
+        clock.contact(1750, 1.)
+        clock.advance(4700)
+        self.assertEqual(clock.hits[1700][:3], [.5, .5, 0.])
+        self.assertEqual(clock.hits[4700][1], .25)
+        lane = LanePocket((1., 1, {("BLOOD_MONEY", 1700): (-1, 1000)}, {}, True))
+        lane.contact(0, 1)
+        self.assertEqual(lane.shares("BLOOD_MONEY", 1700)[0], .5)
+
     def test_delayed_bloody_clear(self):
         from engine.rotations.shadower import BloodClock
         clock = BloodClock((1000, 4000), (3000, 6000))
