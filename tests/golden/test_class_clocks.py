@@ -262,6 +262,12 @@ class Clocks(unittest.TestCase):
         clock = SimpleNamespace(actions=(), casts=())
         self.assertLess(replay(clock, 50, 20).cd, replay(clock, 50).cd)
 
+    def test_flower_reuse(self):
+        for level, expected in ((77, 38000), (78, 26600)):
+            flower = next(a for a in player_actions("wind_archer", dict(level=level))
+                          if a["id"] == 143030)
+            self.assertEqual(flower["cd"], expected)
+
     def test_mode_boundaries(self):
         from engine.rotations.buccaneer import Serpent
         from types import SimpleNamespace
