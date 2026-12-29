@@ -257,6 +257,18 @@ def check(path):
         same(f"{sid} combined companion animation", ALLY_EVENTS[FINISHER],
              dict(duration=parent_ms + child_ms, events=events))
 
+    # Test resolved IDs without assuming a particular Bloody proc rate.
+    for regular, bloody in ((104021, 104022), (810441, 810442)):
+        for sequence in ((regular,) * 4, (regular, bloody) * 2):
+            clock = SkillClock()
+            probe = Controller()
+            for sid in sequence:
+                duration = int(raw[sid]["DurationTimeMs"])
+                offsets = [int(x) for x in raw[sid]["TickTimeMs"]]
+                result = clock.animate(sid, 0, duration, offsets, lambda _: 57.3, linked=True)
+                expected = probe.complete(sid, duration, offsets, repeat(1.573), linked=True)
+                same(f"{sid} resolved carry", result, (expected.next_available, expected.fires))
+
     # 104020 is the only chained action in the current player kits.
     chain = raw[104020]
     asn = shadower.ASSASSINATE

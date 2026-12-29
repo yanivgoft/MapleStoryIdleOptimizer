@@ -518,3 +518,18 @@ Offline placement and MP references now reuse the selected clock, as
 do Night Walker support, companion diagnostics, Dawn Warrior's companion
 queue, Equinox and Luna. Travel after release keeps its distance delay.
 The fixed FP Mage opener results above were unchanged on rerun.
+
+#### Conditional finisher timing sensitivity
+
+The decoded checker runs four regular finishers and an alternating
+regular/Bloody sequence for both 104021/104022 and 810441/810442.
+With a constant effective 1.573x speed, the isolated linked hit offsets
+for one repeated ID are 300, 200, 300, 200 ms. With alternating IDs
+they are 300, 300, 200, 200 ms. The second hit shifts by 100 ms even
+though the combined duration over this example is unchanged.
+
+These sequences are test cases only. The rotation still prices the
+player's enhancement by probability and uses one child timing balance.
+A probability-weighted damage multiplier cannot select the next carried
+animation time. Exact scoring needs to retain the distinct outcomes and
+their effects on later cast eligibility.
