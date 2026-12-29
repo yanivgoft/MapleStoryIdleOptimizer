@@ -116,6 +116,7 @@ class Pocket:
         return (inputs.get("basic_attack_target_increase") or 0,)
 
     def __init__(self, level, cdr, split, targets, basic_extra=0):
+        self.bloody_enabled = level >= data.ASSASSINATE["bloody_level"]
         base, unlock, boosted = data.MESO_CHANCE
         self.p = boosted if level >= unlock else base
         self.split, self.targets = split, targets or float("inf")
@@ -267,3 +268,77 @@ def assassinate_weights(clock, level, primary, finisher, average, finishers):
                 if bloody:
                     finishers[at] = multiplier
     return weights
+
+
+def _charge_probability(state, start, history):
+    """Condition on previous finishers without discarding correlated Meso locks."""
+    clock = BloodClock([s for s, *_ in state.spends], ())
+    contacts = iter(state.contacts)
+    contact = next(contacts, None)
+    # Charge changes only on Meso Explosion or a finisher. No other
+    # reservation can occur between Assassinate activation and its child.
+    for at, chosen in (*history, (start, None)):
+        while contact and contact[0] < at:
+            clock.contact(*contact)
+            contact = next(contacts, None)
+        clock.advance(at)
+        if chosen is None:
+            return min(1., sum(p for (_, _, _, charge), p in clock.states.items() if charge))
+        keep = {(ready, n, active, False): p
+                for (ready, n, active, charge), p in clock.states.items()
+                if charge == chosen and p}
+        total = sum(keep.values())
+        clock.states = {key: p / total for key, p in keep.items()}
+
+
+def _paths(replay, ids, chance):
+    """Enumerate short encounters by replaying only reachable outcome prefixes."""
+    pending = [((), 1.)]
+    while pending:
+        prefix, mass = pending.pop()
+        history = []
+
+        def choose(state, start):
+            nonlocal mass
+            i = len(history)
+            if i < len(prefix):
+                chosen = prefix[i]
+            else:
+                p = chance(state, start, history)
+                if 0 < p < 1:
+                    pending.append((tuple(b for _, b in history) + (True,), mass * p))
+                chosen = p == 1
+                if not chosen:
+                    mass *= 1 - p
+            history.append((start, chosen))
+            return ids[int(chosen)]
+
+        casts = replay(choose)
+        yield mass, tuple(ids[int(b)] for _, b in history), casts
+
+
+def player_paths(actions, end, speed, **options):
+    """Tick replay with expected Meso eligibility and outcome-specific animation locks."""
+    from ..common.timeline import rotate
+    actions = tuple(actions)
+
+    def replay(choose):
+        return rotate(actions, end, speed, tick_clock=True, resolve_child=choose, **options)
+
+    def chance(state, at, history):
+        if not state or not state.bloody_enabled:
+            return 0.
+        return _charge_probability(state, at, history)
+
+    return _paths(replay, data.FINISHER_IDS, chance)
+
+
+def companion_paths(level, speed, duration):
+    """Automatic companion attack sequences. Only the alternate child stuns."""
+    from ..common.timeline import _ally_rotation
+    from ..data import companion_rules as ally
+
+    def replay(choose):
+        return _ally_rotation(ally.DISPELLER, level, speed, duration, True, choose)
+
+    return _paths(replay, ally.FINISHER_IDS, lambda *_: ally.FINISHER_STUN_CHANCE)

@@ -17,6 +17,50 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_player_finisher_conditioning_preserves_unspent_stacks(self):
+        from types import SimpleNamespace
+        from engine.rotations.shadower import _charge_probability
+        # A windup gain survives only when the first spend did not trigger.
+        state = SimpleNamespace(spends=[(1000,), (4000,)], contacts=[(0, 1.), (1500, 1.)])
+        self.assertEqual(_charge_probability(state, 3000, []), .5)
+        self.assertEqual(_charge_probability(state, 5000, [(3000, False)]), .5)
+        self.assertEqual(_charge_probability(state, 5000, [(3000, True)]), 0.)
+
+    def test_player_finisher_paths_are_level_gated(self):
+        from engine.rotations.shadower import player_paths
+        def paths(level):
+            return list(player_paths(player_actions("shadower", dict(level=level)), 60000, 57.3))
+        lower = paths(107)
+        self.assertEqual(len(lower), 1)
+        self.assertEqual(set(lower[0][1]), {104021})
+        rows = paths(150)
+        self.assertAlmostEqual(sum(p for p, _, _ in rows), 1.)
+        self.assertEqual(len(rows), 4)
+        for p, ids, casts in rows:
+            self.assertGreater(p, 0)
+            hits = [c.events[1] for c in casts if c.skill == 104020 and len(c.events) == 2]
+            self.assertEqual(hits[1], 42700 if ids[0] == ids[1] else 42800)
+
+    def test_companion_paths_preserve_correlated_stun_and_cutoff(self):
+        from engine.rotations.shadower import companion_paths
+        def chances(end):
+            hit = stun = total = 0.
+            for p, ids, casts in companion_paths(4, 57.3, end):
+                total += p
+                second = [c for c in casts if c.skill == 810440][1]
+                if len(second.events) == 2:
+                    hit += p
+                    if ids[1] == 810442:
+                        stun += p
+            self.assertAlmostEqual(total, 1.)
+            return hit, stun
+        hit, stun = chances(14850)
+        self.assertAlmostEqual(hit, .7**2 + .3**2)
+        self.assertAlmostEqual(stun, .3**2)
+        hit, stun = chances(14901)
+        self.assertAlmostEqual(hit, 1.)
+        self.assertAlmostEqual(stun, .3)
+
     def test_tick_clock_carry_and_hit_cutoff(self):
         row = dict(id=1, events=[600], duration=1000, cd=0, move_offset=600)
         casts = rotate([row], 2600, 57.3, tick_clock=True)

@@ -113,7 +113,7 @@ def apply_cooldown_draw(ready, at, groups, reduction):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None, *, tick_clock=False):
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None, *, tick_clock=False, resolve_child=None):
     """Priority rotation. tick_clock enables the offline animation audit for this replay. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %, Final Damage %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification) and, with the Final Damage given, an attack
     only gets it if the pool is still at / above the share when its first hit lands (after its cost);
@@ -261,7 +261,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if "chain_cast" in row:
                     every, offset, duration = row["chain_cast"]
                     if (made.get(group, 0) + 1) % every == 0 and release - STEP < end:
-                        release, child = animation.animate((row["id"], "child"), release - STEP,
+                        child_id = resolve_child(gate, time) if resolve_child else (row["id"], "child")
+                        release, child = animation.animate(child_id, release - STEP,
                                                            duration, (offset,), rate, linked=True)
                         events += child
                 events = tuple(t for t in events if t < end)
@@ -782,6 +783,11 @@ class Timeline:
 
 @lru_cache(maxsize=1024)
 def ally_rotation(choice, level, speed, duration, *, tick_clock=False):
+    return _ally_rotation(choice, level, speed, duration, tick_clock)
+
+
+def _ally_rotation(choice, level, speed, duration, tick_clock, resolve_child=None):
+    """Do not cache a replay that consumes conditional choices."""
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
     kit = [dict(a, chain_cast=ally.FINISHER_CHAIN) if tick_clock and a["id"] == ally.FINISHER
@@ -790,7 +796,7 @@ def ally_rotation(choice, level, speed, duration, *, tick_clock=False):
     if bonus and level >= unlock:
         speed = 100 * (actions_per_second(speed, bonus) - 1)
     haste = ally.INITIAL_HASTE.get(choice)
-    casts = rotate(kit, duration, speed, start=300, initial_speed=haste, tick_clock=tick_clock)
+    casts = rotate(kit, duration, speed, start=300, initial_speed=haste, tick_clock=tick_clock, resolve_child=resolve_child)
     if choice == ally.DISPELLER:
         # 810410 GetDamageR.DelayMs starts after the speed-scaled tick.
         return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
