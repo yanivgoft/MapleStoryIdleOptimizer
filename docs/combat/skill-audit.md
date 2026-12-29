@@ -456,3 +456,38 @@ credit the parent hits at +200 ms and completes at +400 ms. The linked
 child hits 300 ms after that completion, at +700 ms from the parent.
 A combined animation is therefore a base-data shorthand, not an exact
 representation of the two carry balances.
+
+#### Offline comparison in the scheduler
+
+Run each command in its own process from the repository root.
+
+```sh
+python3 tests/benchmark_rush_opener.py
+python3 tests/benchmark_rush_opener.py --ticks
+```
+
+The tick replay uses the existing priority, holds, MP, potion and state
+logic. It rounds eligibility up to the next update relative to the start,
+previews basic attacks without consuming credit, samples haste at each
+update, and dispatches direct speed-synced queues after the current
+animation update. The companion keeps the 300 ms initial delay and its
+own automatic rotation. Delayed projectile travel still uses the original
+distance model. The benchmark selects this mode outside the API.
+
+With the saved FP Mage fixture and the six opening casts, the boss stun
+attempts shift from 20.095 / 23.341 / 38.280 / 39.380 s to
+20.600 / 23.400 / 38.700 / 39.500 s. The three-pause exit is 40.500 s
+at the center and 40.100 s with a 200 mm probe. Both admit the last
+stun. The center estimate with all four pauses is 42.600 s.
+
+| Stage | Continuous kills | Tick kills | Continuous boss HP removed | Tick boss HP removed |
+|---|---:|---:|---:|---:|
+| 39-19 | 54/57 | 57/57 | 81.47% | 86.73% |
+| 40-2 | 53/57 | 54/57 | 73.35% | 75.14% |
+
+These are fixed-opener simulations, not optimized clears or gameplay
+measurements. The production default remains continuous. Before switching
+defaults, check duplicate same-tick events, movement unlock versus next
+reservation, independent regular and Bloody finisher balances (currently
+one child key), passive queues, and full optimizer parity. The API and
+shared pool cannot select a different clock.

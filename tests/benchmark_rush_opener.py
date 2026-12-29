@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine.classes import fp_mage
-from engine.common import rush_replay
+from engine.common import rush_replay, timeline as tl
 
 
 def compare(stage):
@@ -31,6 +31,19 @@ def compare(stage):
     print(model.event_info["stun_events"], rush_replay.report(model, outcome_only=True))
 
 
+class OfflineTimeline(tl.Timeline):
+    """Select the clock in this benchmark alone, outside request and pool keys."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs, tick_clock=True)
+
+
 if __name__ == "__main__":
-    for stage in ("39-19", "40-2"):
-        compare(stage)
+    import argparse
+    from unittest.mock import patch
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ticks", action="store_true", help="Use offline player and companion animation clocks")
+    args = parser.parse_args()
+    with patch.object(tl, "Timeline", OfflineTimeline if args.ticks else tl.Timeline):
+        for stage in ("39-19", "40-2"):
+            compare(stage)

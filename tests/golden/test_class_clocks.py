@@ -62,6 +62,19 @@ class Clocks(unittest.TestCase):
         self.assertEqual(first(True), ((200, 700), 1000))
         self.assertNotEqual(first(False), first(True))
 
+    def test_tick_clock_infinity_and_potion_replay(self):
+        from engine.common.timeline import Timeline
+        inputs = dict(level=200, attack_speed=57.3)
+        clock = Timeline("fp_mage", inputs, 48, tick_clock=True)
+        self.assertEqual(clock.snapshot(2399)[2], 1.)
+        self.assertAlmostEqual(clock.snapshot(2400)[2], 1.33)
+        self.assertEqual([c.events[0] for c in clock.casts if c.skill == 52030],
+                         [1600, 20000, 38300])
+        limited = Timeline("fp_mage", dict(inputs, total_mp=1000, mp_regen=100), 48, tick_clock=True)
+        self.assertTrue(limited.potions)
+        self.assertTrue(all(0 <= mp <= 1000 for _, mp in limited.balances))
+        self.assertTrue(all(c.start % 100 == 0 for c in limited.casts))
+
     def test_tick_clock_all_player_kits(self):
         from engine.common.timeline import PLAYERS
         for job in PLAYERS:
