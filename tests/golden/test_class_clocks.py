@@ -17,6 +17,22 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_fox_damage_waits_for_parent_and_child_travel(self):
+        from engine.classes import blaze_wizard as job
+        from engine.common.finisher_score import _build
+        args = dict(job.defaults("Enhancement Dungeon"), level=150, attack_speed=57.3,
+                    timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+        for model in (job._Model(args), _build(job, args)):
+            clock = model.content.timeline
+            first = next(c for c in clock.casts if c.skill == 154075)
+            release = clock.queue_time(first.skill, first.events[0])
+            self.assertEqual(clock.motion.distance(release), 4500)
+            main = release + 750
+            key = "TOWERING_INFERNO_FOX"
+            self.assertEqual([at for at, _ in model.impact_samples[key][0]], [main])
+            self.assertEqual([at for at, _ in model.impact_samples[key + "_STRIKES"][0]],
+                             [main + 950, main + 1050, main + 1150])
+
     def test_player_finisher_conditioning_preserves_unspent_stacks(self):
         from types import SimpleNamespace
         from engine.rotations.shadower import _charge_probability

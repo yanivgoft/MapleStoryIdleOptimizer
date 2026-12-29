@@ -432,6 +432,8 @@ class _Model(model_mod.ModelBase):
             if s["branch"] != "both":
                 spirit_rates[key] = rate / s["hits"] * (len(D.FOX_STRIKE_OFFSETS) if key.endswith("_STRIKES") else 1)
             boss_unit = 0.0 if s["branch"] == "normal" else rate * hd_b
+            if monster_type == "pvp" and key == "TOWERING_INFERNO_FOX_STRIKES":
+                boss_unit = 0.0  # 154071 requires CreatureIsBoss
             normal_unit = 0.0 if s["branch"] == "boss" else rate * hd_n
             skill_dps[key] = self.blend_row(key, boss_unit, normal_unit, 0, s["targets"], s["mastery_normal"])
         self.skill_dps = skill_dps

@@ -3,6 +3,12 @@ from ..data.blaze_wizard import FOX_STRIKE_OFFSETS
 from ..data.timeline_rules import SOURCES
 
 
+def fox_contact(motion, release):
+    # GetDamageR on both 154072 and 154074 reserves damage independently.
+    distance = motion.distance(release) if motion else 0
+    return release + 300 + int(distance * 100 / 1000)
+
+
 class Spirit:
     @staticmethod
     def options(level, inputs):
@@ -31,8 +37,15 @@ def samples(clock, rates, skills):
                 at = event if "icd" in s else clock.queue_time(c.skill, event)
                 if "icd" in s:
                     offsets = range(round(1000*s["icd"]), round(1000*s["window"])+1, round(1000*s["icd"]))
-                elif key.endswith("_STRIKES"):
-                    offsets = FOX_STRIKE_OFFSETS
+                elif c.skill == 154075:
+                    contact = fox_contact(clock.motion, at)
+                    if key.endswith("_STRIKES"):
+                        # Model OnTryAttack at parent contact (154071).
+                        hits[key].extend((fox_contact(clock.motion, contact + delay), 1.)
+                                         for delay in FOX_STRIKE_OFFSETS)
+                    else:
+                        hits[key].append((contact, 1.))
+                    continue
                 else:
                     offsets = (0,)
                 hits[key].extend((at + delta, 1.) for delta in offsets
