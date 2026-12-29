@@ -168,6 +168,17 @@ class TravelTests(unittest.TestCase):
                                  sum(hit >= split for hit in hits))
                 self.assertEqual(sum(m.event_rows["LUNA_DIVIDE"]) > 0, bool(hits))
 
+    def test_equinox_tick_queue_preserves_projectile_distance(self):
+        from engine.common.equinox import project
+        cycle = SimpleNamespace(skill=162020, basic=False, events=(400,))
+        basics = [SimpleNamespace(skill=162010, basic=True, start=t) for t in (500, 700)]
+        clock = SimpleNamespace(casts=[cycle, *basics], bdi=0, speed_changes=[], tick_clock=True,
+                                snapshot=lambda t: (0,), motion=SimpleNamespace(distance=lambda t: 2000))
+        # 300 ms queue credits 400, 500 and 600. Basic at 700 queues
+        # on 700 and 800, then travels 240 ms independently of animation.
+        self.assertEqual(project(clock, 45, 0, 30000), (((600, 15600),), (1040,)))
+        self.assertEqual(project(clock, 45, 900, 30000)[1], ())
+
     def test_equinox_queue_and_distance(self):
         from engine.common.equinox import project
         cycle = SimpleNamespace(skill=162020, basic=False, events=(400,))

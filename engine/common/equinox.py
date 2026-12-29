@@ -18,7 +18,8 @@ def project(clock, level, split, end):
     duration = ms(1000 * spec["duration"] * (multiplier if level >= unlock else 1) * (1 + clock.bdi / 100))
 
     def queued(at, delay):
-        return queued_time(delay, at, lambda t: clock.snapshot(t)[0], clock.speed_changes)
+        return queued_time(delay, at, lambda t: clock.snapshot(t)[0], clock.speed_changes,
+                           tick_clock=getattr(clock, "tick_clock", False))
 
     windows = []
     for cast in clock.casts:
