@@ -220,6 +220,7 @@ def check(path):
     same("Dark Flare cap", shadower.DAMAGE_SKILLS["DARK_FLARE"]["targets"], projectiles[103040]["MaxTargetCount"])
 
     from data.porting.probe_skill_ticks import Controller
+    from engine.common.skill_clock import SkillClock
     from engine.data.companion_rules import ALLY_EVENTS, FINISHER
     from itertools import repeat
     for kits, parent, child in ((PLAYERS, 104020, 104021), (ALLIES, FINISHER, 810441)):
@@ -230,8 +231,12 @@ def check(path):
         for sid, action in animated.items():
             for speed in (1., 1.573):
                 controller = Controller()
+                clock = SkillClock()
                 for _ in range(4):
                     t = controller.complete(sid, action["duration"], action["events"], repeat(speed))
+                    actual = clock.animate(sid, 0, action["duration"], action["events"],
+                                           lambda at: (speed - 1) * 100)
+                    same(f"{sid} animation", actual, (t.next_available, t.fires))
                     same(f"{sid} reachable thresholds", len(t.fires), len(action["events"]))
         print(len(animated), "distinct animated skills checked for repeated threshold crossings.")
     same("companion finisher switch", raw[FINISHER]["Operations"][2]["Values"],
