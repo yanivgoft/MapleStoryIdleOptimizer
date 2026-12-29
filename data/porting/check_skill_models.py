@@ -156,6 +156,25 @@ def check(path):
                 for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
                 if effect and effect.get("Values", [])[:1] == [str(sid)]]
 
+    mark = night_walker.MARK
+    macros = {r["MacroName"]: r["MacroCondition"] for r in read("ExpressionMacro")}
+    same("Mark target ratio", macros["Element_Darkness_Ratio"],
+         "#if( $CreatureIsBoss(TargetCreature) ; {0} ; ({0} * 2) )")
+    same("Mark normal multiplier", mark["chance_normal_mult"], (night_walker.MARK_TIERS[-1][0], 2))
+    same("Mark stack count", macros["Element_Darkness_Dot"],
+         "( $CreatureStateCountByFiredCreature(TargetCreature;Element_Darkness_Mark) * {0} )")
+    for sid in (131031, 131032, 131033):
+        row = raw[sid]
+        ratio = str(int(mark["chance"] * 10))
+        if sid == 131033:
+            ratio = f"#Element_Darkness_Ratio({ratio})"
+        same(f"{sid} attack roll", (row["TriggerType"], row["TriggerRatio"], row["SkillTargetType"]),
+             ("OnAttack", ratio, "TriggerTarget"))
+        state, gate, dot = row["Operations"][1:4]
+        same(f"{sid} mark and shared tick", (state["DurationMs"], dot["TickTimeMs"], dot["ParentOperationNo"],
+             gate["EnableCondition"]), (mark["duration"] * 1000, mark["tick"] * 1000, 2,
+             "$CreatureStateCountByFiredCreature(TargetCreature;Element_Darkness_Dot) == 0"))
+
     for sid, delay in timeline_rules.START_DELAY.items():
         same(f"{sid} self reservation", {op["DelayMs"] for op in raw[sid]["Operations"]
              if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})
