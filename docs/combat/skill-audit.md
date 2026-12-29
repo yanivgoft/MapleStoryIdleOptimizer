@@ -835,3 +835,27 @@ Mastery 150295 changes operation 1 Value[2] by one (GetDamageR.ProcessDamage
 0xb3492e4 reads index 2). This gives nine lines instead of six at 138.
 In Enhancement Dungeon the second continuous release at 24983 ms misses
 the cutoff even at zero distance. Both clocks score one main contact.
+
+### Mastered buff cooldowns and Assault Mode expiry
+
+The schedule now uses Spirit Blade 31.5 s at 44 (10085), Darkness Ascending
+25.2 s at 78 (130155), and Emerald Flower 26.6 s at 78 (140155) before
+player cooldown reduction. The decoded-row checker verifies 26 percentage
+masteries on skills selected in level 150 rotations at their unlock levels.
+Flower and Dust launch after a shared speed-scaled 900 ms queue. Only Dust's
+self buff scales with buff duration. The model still averages their resulting
+coverage over the fight, so burst alignment remains approximate.
+
+This supersedes the previous cutoff counts. Six rows differ only in starts,
+three only in animation events and seven in both. Wind Archer's extra
+Sharp Eyes starts have 17 ms and 82 ms left, too little for the self buff.
+
+BattleCreature.UpdateTick dispatches skills (0xb10b47c) before operations
+(0xb10b5f8). OperationInfo.Init zeroes elapsed time (0xb228a2c). UpdateTick
+adds delta (0xb2297c8) and tests elapsed against duration (0xb229824–830).
+With the creation tick counted, a 300 ms start reaches 15 s elapsed during
+the 15200 ms update. This supports the exclusive 15300 ms boundary for
+Hook Bomber 114010 triggering 112030. Creation-tick inclusion for this
+specific operation remains inferred. Keep the existing rule. The tick run
+gains two stones at expiry and activates again at 22100 ms. Continuous
+gains those stones at 18283 ms and cannot complete another activation.

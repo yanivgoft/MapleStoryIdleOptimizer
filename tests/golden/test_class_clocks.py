@@ -286,6 +286,19 @@ class Clocks(unittest.TestCase):
             self.assertAlmostEqual(m.ef_up, (20000 + remaining) / 40000)
             self.assertAlmostEqual(m.ed_up, (24000 + remaining) / 40000)
 
+    def test_assault_expiry_releases_stone_generation(self):
+        from engine.classes import buccaneer as job
+        from engine.common.finisher_score import _build
+        from engine.rotations.buccaneer import replay
+        args = dict(job.defaults("Enhancement Dungeon"), level=150, attack_speed=57.3,
+                    timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+        live = replay(job._Model(args).content.timeline, 150)
+        tick = replay(_build(job, args).content.timeline, 150)
+        self.assertEqual(len(live.windows), 1)
+        self.assertGreater(live.stack_times[2][0], live.windows[0][1])
+        self.assertEqual(tick.stack_times[2], (tick.windows[0][1], 2))
+        self.assertEqual(len(tick.windows), 2)
+
     def test_mode_boundaries(self):
         from engine.rotations.buccaneer import Serpent
         from types import SimpleNamespace
