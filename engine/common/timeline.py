@@ -74,13 +74,21 @@ def speed_at(base, windows, time):
 
 
 
-def synced_impact(skill, at, speed, boundaries=()):
+def synced_impact(skill, at, speed, boundaries=(), *, tick_clock=False):
     """Integrate queued operation progress across speed changes."""
-    return queued_time(SYNC_QUEUE[skill], at, speed, boundaries)
+    return queued_time(SYNC_QUEUE[skill], at, speed, boundaries, tick_clock=tick_clock)
 
 
-def queued_time(remaining, at, speed, boundaries=()):
+def queued_time(remaining, at, speed, boundaries=(), *, tick_clock=False):
     """Finish a speed-scaled operation, including non-cast passive children."""
+    if tick_clock:
+        # Active skill dispatch precedes UpdateOperationQueue in the same tick.
+        progress = 0.
+        while remaining > progress:
+            progress += STEP * (1 + speed(at) / 100)
+            if progress < remaining:
+                at += STEP
+        return at
     from math import ceil
     for change in boundaries:
         if change <= at:
@@ -289,7 +297,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             if events and "grants_state" in row:
                 delay, duration = row["grants_state"]
                 edges = sorted({edge for a, b, _ in windows.values() for edge in (a, b)})
-                begin = queued_time(delay, events[0], lambda at: speed_at(now, windows.values(), at), edges)
+                begin = queued_time(delay, events[0], lambda at: speed_at(now, windows.values(), at), edges, tick_clock=tick_clock)
                 states[row["id"]] = (begin, begin + ms(duration * (1 + bdi / 100)))
             buff = EFFECTS.get(row["id"], {}).get("AttackSpeed")
             if buff and events:
@@ -740,7 +748,7 @@ class Timeline:
                     spans[i] = (hit, hit + end - start, value)
 
     def queue_time(self, skill, at):
-        return synced_impact(skill, at, lambda t: self.snapshot(t)[0], self.speed_changes)
+        return synced_impact(skill, at, lambda t: self.snapshot(t)[0], self.speed_changes, tick_clock=self.tick_clock)
 
     def active(self, time):
         for (stat, skill), spans in self.effects.items():
@@ -788,7 +796,7 @@ def ally_rotation(choice, level, speed, duration, *, tick_clock=False):
         return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
                      if c.skill == ally.DELAYED_BASIC else c for c in casts)
     return tuple(replace(c, events=tuple(hit for at in c.events
-                                         if (hit := synced_impact(c.skill, at, lambda _: speed)) < duration))
+                                         if (hit := synced_impact(c.skill, at, lambda _: speed, tick_clock=tick_clock)) < duration))
                  if c.skill in SYNC_QUEUE else c for c in casts)       # (a tuple: the result is cached and shared)
 
 

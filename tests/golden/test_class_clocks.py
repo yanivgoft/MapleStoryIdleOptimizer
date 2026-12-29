@@ -36,6 +36,18 @@ class Clocks(unittest.TestCase):
         self.assertEqual((fast[0].events, fast[0].release), ((300,), 400))
         self.assertEqual([c.start for c in rotate([spell], 2300, 0, tick_clock=True)], [0, 1100, 2200])
 
+    def test_tick_clock_active_queue_before_and_after_haste(self):
+        from engine.common.timeline import Timeline, ally_rotation, queued_time
+        self.assertEqual(queued_time(500, 300, lambda t: 100 if t >= 500 else 0,
+                                    tick_clock=True), 600)
+        t = Timeline("dawn_warrior", dict(level=200, attack_speed=50), 48, tick_clock=True)
+        launch = next(c.events[0] for c in t.casts if c.skill == 163040)
+        self.assertEqual(t.queue_time(163040, launch), launch + 100)
+        self.assertEqual(t.effects[("Weakness", 163040)][0][0], launch + 100)
+        first = next(c for c in ally_rotation("Blaze Wizard", 4, 0, 30000, tick_clock=True)
+                     if c.skill == 815420)
+        self.assertEqual(first.events, (first.start + 600,))
+
     def test_tick_clock_all_companions_and_chained_finisher(self):
         from engine.common.timeline import ALLIES, ally_rotation
         for name in ALLIES:
