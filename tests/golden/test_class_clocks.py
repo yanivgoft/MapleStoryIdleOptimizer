@@ -158,8 +158,8 @@ class Clocks(unittest.TestCase):
         from engine.common.timeline import Timeline
         inputs = dict(level=200, attack_speed=57.3)
         clock = Timeline("fp_mage", inputs, 48, tick_clock=True)
-        self.assertEqual(clock.snapshot(2399)[2], 1.)
-        self.assertAlmostEqual(clock.snapshot(2400)[2], 1.33)
+        self.assertEqual(clock.snapshot(2299)[2], 1.)
+        self.assertAlmostEqual(clock.snapshot(2300)[2], 1.33)
         self.assertEqual([c.events[0] for c in clock.casts if c.skill == 52030],
                          [1600, 20000, 38300])
         limited = Timeline("fp_mage", dict(inputs, total_mp=1000, mp_regen=100), 48, tick_clock=True)
@@ -403,6 +403,14 @@ class Clocks(unittest.TestCase):
                 t = clock(126)
                 event = next(c.events[0] for c in t.casts if c.skill == skill)
                 self.assertEqual(t.effects["Weakness", skill][0], (event + delay, event + delay + 15000, 10))
+
+    def test_self_reservations_get_first_credit_only_on_tick_clock(self):
+        from engine.common.timeline import Timeline
+        for tick in (False, True):
+            t = Timeline("fp_mage", dict(level=150, attack_speed=50), 48, tick_clock=tick)
+            for skill, stat, delay in ((54050, "FinalDamage", 1500), (51030, "Attack", 200)):
+                event = next(c.events[0] for c in t.casts if c.skill == skill)
+                self.assertEqual(t.effects[stat, skill][0][0], event + delay - 100 * tick)
 
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks

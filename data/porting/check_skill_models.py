@@ -156,6 +156,10 @@ def check(path):
                 for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
                 if effect and effect.get("Values", [])[:1] == [str(sid)]]
 
+    for sid, delay in timeline_rules.START_DELAY.items():
+        same(f"{sid} self reservation", {op["DelayMs"] for op in raw[sid]["Operations"]
+             if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})
+
     for sid, (level, key) in timeline_rules.HIT_EFFECTS.items():
         op = raw[sid]["Operations"][3]
         same(f"{sid} queued Weakness", (op["Flag"], op["ParentOperationNo"], op["Values"], op["DurationMs"]),

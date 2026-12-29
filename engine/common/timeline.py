@@ -10,7 +10,7 @@ from pathlib import Path
 from .fight import eff_cooldown
 from .factors import SkillLevels, input_level
 from .damage import actions_per_second
-from .skill_clock import SkillClock, STEP, boundary
+from .skill_clock import SkillClock, STEP, boundary, active_delay
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
                                     STATE_SCORED, HIT_EFFECTS, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
@@ -736,7 +736,8 @@ class Timeline:
             for stat, (amount, length) in self.effect_specs.get(cast.skill, {}).items():
                 if stat != "Weakness":
                     length = ms(length * (1 + self.bdi / 100))
-                start = cast.events[0] + START_DELAY.get(cast.skill, 0)
+                delay = START_DELAY.get(cast.skill, 0)
+                start = cast.events[0] + (active_delay(delay, True) if tick_clock and delay else delay)
                 if cast.skill in HIT_EFFECTS:
                     from .impact import landed_time, tick_landed_time
                     hit = tick_landed_time if tick_clock else landed_time
