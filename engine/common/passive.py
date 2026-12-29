@@ -39,7 +39,7 @@ def activations(attempts, cooldown):
         yield at, success
 
 
-def meteor(model, actions, events, split, base, end, weight, *, ticks, boss_samples=None, arrivals=None, pack=None, triggers=None):
+def meteor(model, actions, events, split, base, end, weight, *, ticks, direct_hit=landed_time, boss_samples=None, arrivals=None, pack=None, triggers=None):
     data = model.DATA
     chance = data.METEOR_PROC_CHANCE / 100
     return final_attack(actions, events, split, base, end, weight,
@@ -48,12 +48,12 @@ def meteor(model, actions, events, split, base, end, weight, *, ticks, boss_samp
                         model.meteor_proc_rate, round(1000 * data.METEOR_PROC_ICD),
                         "METEOR_PROC", rules.METEOR_PROC, boss_samples=boss_samples, arrivals=arrivals, pack=pack, triggers=triggers,
                         # 54061 is ordinary damage. Use queued arrivals, never the summon cast.
-                        contacts_by_source={"IFRIT": ticks.get("IFRIT", ())},
+                        direct_hit=direct_hit, contacts_by_source={"IFRIT": ticks.get("IFRIT", ())},
                         motion=getattr(getattr(getattr(model, "content", None), "timeline", None), "motion", None))
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None, contacts_by_source=None):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None, contacts_by_source=None, direct_hit=landed_time):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     def contacts(key):
         if contacts_by_source is not None and key in contacts_by_source:
@@ -61,7 +61,7 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
             return
         skill_id = actions[key]["id"]
         for event in events[skill_id]:
-            at = landed_time(key, skill_id, event, split, end, motion)
+            at = direct_hit(key, skill_id, event, split, end, motion)
             if at is not None:
                 yield at
 

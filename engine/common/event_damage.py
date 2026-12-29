@@ -10,7 +10,7 @@ from .lava import Lava
 from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
-from .impact import landed_time, boss_followup, PER_METRE, TARGET_BOUND
+from .impact import landed_time, tick_landed_time, boss_followup, PER_METRE, TARGET_BOUND
 from ..data.timeline_rules import SPARK_EXPLOSION
 from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
@@ -53,6 +53,7 @@ def boss_followup_share(data, key):
 
 def project(model, inputs):
     t = model.content.timeline
+    direct_hit = tick_landed_time if getattr(t, "tick_clock", False) else landed_time
     cr = model.companion_result or {}
     base = round(1000 * model.fight_duration)
     end = base + round(1000 * cr.get("E", 0))
@@ -427,9 +428,9 @@ def project(model, inputs):
             periodic_keys = spec.pop("periodic_sources", ())
             if periodic_keys:
                 spec["contacts_by_source"] = {source: ticks.get(source, ()) for source in periodic_keys}
-            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, **spec)
+            boss, normal, procs[key] = final_attack(actions, events, split, base, end, impact_weight, boss_samples=samples, triggers=triggers, pack=pack, motion=t.motion, direct_hit=direct_hit, **spec)
         elif key == "METEOR_PROC" and hasattr(model, "meteor_proc_rate") and model.unlocked(key):
-            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, ticks=ticks, boss_samples=samples, triggers=triggers, pack=pack)
+            boss, normal, procs[key] = meteor(model, actions, events, split, base, end, impact_weight, ticks=ticks, direct_hit=direct_hit, boss_samples=samples, triggers=triggers, pack=pack)
         else:
             if a is None:
                 unmapped.append(key)
@@ -461,7 +462,7 @@ def project(model, inputs):
                 marks = set()
             cycle = getattr(model, "basic_hit_cycle", None) if key == basic else None
             for index, event in enumerate(releases if periodic_count is None else ()):
-                at = landed_time(key, a["id"], event, split, end, t.motion)
+                at = direct_hit(key, a["id"], event, split, end, t.motion)
                 if at is not None and a["id"] in SYNC_QUEUE:
                     at = t.queue_time(a["id"], at)
                 if at is not None and at < end:

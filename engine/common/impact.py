@@ -56,10 +56,25 @@ def retained(motion, release, hit):
     return target is not None and motion.live(target, hit)
 
 
-def landed_time(key, skill, event, split, end, motion=None):
+# Direct GetDamageR queues submitted by UpdateUsingSkill, before UpdateOperationQueue.
+# Exclude projectile callbacks, target reservations and passive triggers.
+DIRECT_QUEUES = frozenset({
+    *(("MAGIC_CRASH", sid) for sid in (14040, 24040, 34040)),
+    ("GUNGNIRS_DESCENT", 34020), ("BLIZZARD", 44030), ("METEOR_SHOWER_BURST", 54030),
+    ("NAUTILUS_STRIKE", 114030), ("NAUTILUS_STRIKE", 124030),
+})
+
+
+def tick_landed_time(key, skill, event, split, end, motion=None):
+    from .skill_clock import STEP
+    credit = STEP if (key, skill) in DIRECT_QUEUES else 0
+    return landed_time(key, skill, event, split, end, motion, credit)
+
+
+def landed_time(key, skill, event, split, end, motion=None, credit=0):
     if key == "IMPALING_RAYS_PIERCE" and event < split:
         return None  # The original victim must carry the mark.
-    at = impact_time(key, skill, event)
+    at = impact_time(key, skill, event) - credit
     if key == "FLAME_HAZE_BURST" and getattr(motion, "waves", ()):
         origin = motion.player(event)
         facing = 1 if motion.target(event) >= origin else -1

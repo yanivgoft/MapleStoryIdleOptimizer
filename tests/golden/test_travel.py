@@ -14,6 +14,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_direct_queue_credit_before_cutoff(self):
+        from engine.common.impact import landed_time, tick_landed_time
+        for sid in (114030, 124030):
+            args = ("NAUTILUS_STRIKE", sid, 38000, 0, 40000)
+            self.assertIsNone(landed_time(*args))
+            self.assertEqual(tick_landed_time(*args), 39900)
+            self.assertIsNone(tick_landed_time("NAUTILUS_STRIKE", sid, 38100, 0, 40000))
+        self.assertEqual(tick_landed_time("NAUTILUS_FINAL_ATTACK", 114031, 100, 0, 1000), 600)
+        self.assertIsNone(tick_landed_time("GUNGNIRS_DESCENT", 34020, 100, 200, 1000))
+
     def test_serpent_mark_is_a_target_debuff(self):
         from engine.common.passive import serpent_windows
         from engine.classes import buccaneer
