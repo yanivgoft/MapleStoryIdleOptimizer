@@ -412,6 +412,21 @@ class Clocks(unittest.TestCase):
                 event = next(c.events[0] for c in t.casts if c.skill == skill)
                 self.assertEqual(t.effects[stat, skill][0][0], event + delay - 100 * tick)
 
+    def test_weakness_masteries_and_parent_hits(self):
+        from engine.common.timeline import Timeline
+        for job, skill, level, delay in (
+            ("paladin", 22020, 44, 0), ("paladin", 24020, 138, 700),
+            ("corsair", 122020, 54, 0), ("wind_archer", 143020, 94, 600),
+            ("blaze_wizard", 153030, 98, 0), ("dawn_warrior", 164040, 138, 5000)):
+            def clock(lv, content="World Boss"):
+                return Timeline(job, dict(level=lv, attack_speed=50, content_type=content), 75)
+            key = ("Weakness", skill)
+            self.assertNotIn(key, clock(level - 1).effects)
+            t = clock(level)
+            event = next(c.events[0] for c in t.casts if c.skill == skill)
+            self.assertEqual(t.effects[key][0][0], event + delay)
+        self.assertNotIn(("Weakness", 164040), clock(150, "Breakthrough").effects)
+
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),

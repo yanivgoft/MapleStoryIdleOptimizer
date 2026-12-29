@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from engine.common.factors import get_factor
-from engine.common.timeline import ALLIES, FACTORS, PLAYERS
+from engine.common.timeline import EFFECTS, ALLIES, FACTORS, PLAYERS
 from engine.data import timeline_rules, ice_lightning_mage, bishop, night_lord, shadower
 from engine.common.impact import impact_time, DIRECT_QUEUES
 
@@ -180,10 +180,16 @@ def check(path):
              if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})
 
     for sid, (level, key) in timeline_rules.HIT_EFFECTS.items():
-        op = raw[sid]["Operations"][3]
-        same(f"{sid} queued Weakness", (op["Flag"], op["ParentOperationNo"], op["Values"], op["DurationMs"]),
-             ("Disabled", 1, ["Weakness", "100"], 15000))
-        same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == ["3"]], [level])
+        operations = raw[sid]["Operations"]
+        (index, op), = [(i, op) for i, op in enumerate(operations)
+                        if op and op.get("Values", [])[:1] == ["Weakness"]]
+        pct, duration = EFFECTS[sid]["Weakness"]
+        same(f"{sid} Weakness", (op["Flag"], op["TargetType"], int(op["Values"][1]), op["DurationMs"]),
+             ("Disabled", "Parent", pct * 10, duration))
+        parent = operations[op["ParentOperationNo"]]
+        delay = parent.get("DelayMs") or parent.get("QueueDelayMs", [0])[0]
+        same(f"{sid} parent", (parent["Type"], delay), ("GetDamageR", impact_time(key, sid, 0) if key else 0))
+        same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == [str(index)]], [level])
 
     mode = raw[113030]["Operations"][1]
     stone = raw[113032]["Operations"][1]

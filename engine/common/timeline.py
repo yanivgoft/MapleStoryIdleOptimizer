@@ -12,7 +12,7 @@ from .factors import SkillLevels, input_level
 from .damage import actions_per_second
 from .skill_clock import SkillClock, STEP, boundary, active_delay
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
-                                    STATE_SCORED, HIT_EFFECTS, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
+                                    STATE_SCORED, HIT_EFFECTS, IMMUNE_ONLY, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
@@ -716,6 +716,10 @@ class Timeline:
             skill = a["id"]
             if skill in STATE_SCORED or (skill in HIT_EFFECTS and inputs["level"] < HIT_EFFECTS[skill][0]):
                 continue
+            if skill in IMMUNE_ONLY:
+                from .content import boss_stun_factor
+                if boss_stun_factor(inputs.get("content_type")):
+                    continue
             for stat, (value, length) in EFFECTS.get(skill, {}).items():
                 if skill in MAGE_ATTACK:
                     value = levels.coeff_pct(value * 10, 21, True, MAGE_ATTACK[skill])
@@ -738,7 +742,7 @@ class Timeline:
                     length = ms(length * (1 + self.bdi / 100))
                 delay = START_DELAY.get(cast.skill, 0)
                 start = cast.events[0] + (active_delay(delay, True) if tick_clock and delay else delay)
-                if cast.skill in HIT_EFFECTS:
+                if cast.skill in HIT_EFFECTS and HIT_EFFECTS[cast.skill][1]:
                     from .impact import landed_time, tick_landed_time
                     hit = tick_landed_time if tick_clock else landed_time
                     start = hit(HIT_EFFECTS[cast.skill][1], cast.skill, cast.events[0], boss_ms, self.duration)

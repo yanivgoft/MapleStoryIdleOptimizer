@@ -7,8 +7,14 @@ MAGE_ATTACK = {41030: 1, 51030: 1, 61030: 1, 42040: 2, 52040: 2, 62030: 2}
 # a buff's Attack / Final Damage starts a moment after the cast (ms): 200 for the buffs, 1500 for Infinity
 START_DELAY = {skill: 200 for skill in (*MAGE_ATTACK, 24050, 32040, 64040)}
 START_DELAY.update({skill: 1500 for skill in INFINITY})
-# The optional Weakness is a child of the queued hit, not the cast event.
-HIT_EFFECTS = {14040: (126, "MAGIC_CRASH"), 34040: (126, "MAGIC_CRASH")}
+# Mastery level and delayed parent damage row (None for direct hits).
+HIT_EFFECTS = {
+    14040: (126, "MAGIC_CRASH"), 34040: (126, "MAGIC_CRASH"),
+    22020: (44, None), 24020: (138, "DIVINE_MARK_DETONATION"),
+    122020: (54, None), 143020: (94, "PINPOINT_PIERCE_ARROW2"),
+    153030: (98, None), 164040: (138, "IMPALING_RAYS_PIERCE"),
+}
+IMMUNE_ONLY = {164040}
 # queued operations whose landing time follows the speed at that moment: skill id -> queue length (ms)
 SYNC_QUEUE = {154070: 200, 154075: 200, 14030: 1000, 64030: 1000, 163040: 300, 815420: 200, 801440: 1000, 802430: 700}
 # base cooldown (ms) a cast row takes from this level on, where the class data does not carry it (Magic Guard 30 s -> 21 s at Lv21): id -> (level, ms)
