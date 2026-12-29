@@ -460,6 +460,15 @@ class Clocks(unittest.TestCase):
                 self.assertTrue(linked.active(start))
                 self.assertFalse(linked.active(end))
 
+    def test_true_sight_uses_third_job_graph(self):
+        from engine.common.timeline import Timeline
+        from engine.common.factors import SkillLevels
+        t = Timeline("dawn_warrior", dict(level=150, skill_lvl_3rd=20), 60)
+        value = SkillLevels(150, 0, 0, 20, 0, 0).coeff_pct(100, 21, True, 3)
+        self.assertGreater(value, 10)
+        self.assertEqual(t.effects["Weakness", 163040][0][2], value)
+        self.assertEqual(t.full_values[163040], value)
+
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),

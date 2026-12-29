@@ -94,7 +94,7 @@ def check(path):
         child = raw[field["SkillIndex"][0]]["Operations"][1]
         same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
     from engine.data import (buccaneer, corsair, bowmaster, marksman, fp_mage,
-                             hero, paladin, dark_knight, night_walker, wind_archer, blaze_wizard)
+                             hero, paladin, dark_knight, night_walker, wind_archer, blaze_wizard, dawn_warrior)
     # Map each non-basic passive separately, including hits folded into a parent.
     passive = {
         12070: hero.FINAL_ATTACK, 22070: paladin.FINAL_ATTACK,
@@ -174,6 +174,13 @@ def check(path):
         same(f"{sid} mark and shared tick", (state["DurationMs"], dot["TickTimeMs"], dot["ParentOperationNo"],
              gate["EnableCondition"]), (mark["duration"] * 1000, mark["tick"] * 1000, 2,
              "$CreatureStateCountByFiredCreature(TargetCreature;Element_Darkness_Dot) == 0"))
+
+    for sid, (graph, step) in timeline_rules.WEAKNESS_LEVELS.items():
+        op = raw[sid]["Operations"][2]
+        value, duration = EFFECTS[sid]["Weakness"]
+        same(f"{sid} Weakness graph", (op["Values"], op["ValueLevelFactors"], op["DurationMs"],
+             op["ParentOperationNo"]), (["Weakness", str(int(value * 10))], [1, graph], duration, 1))
+        same(f"{sid} job step", step, dawn_warrior.TRUE_SIGHT_TAKEN["step"])
 
     for sid, (_, level, growth) in timeline_rules.MASTERED_BUFFS.items():
         op = raw[sid]["Operations"][1]

@@ -83,10 +83,11 @@ LAVA_QUEUED_DOTS = ((14030, 10000),)
 LAVA_SHIELD = dict(removable=(26000, 25000), fixed=(29300, 24000))
 ARTIFACT_MISS = ((0.8, 5000), (0.85, 30000))
 
-# skills whose EVERY SOURCES row is an attack opportunity for Peach / Silver Pendant (the others count their first row only)
+WEAKNESS_LEVELS = {163040: (21, 3)}
 WEAKNESS_PARENTS = {key or SOURCES[skill]: skill for skill, (_, key) in HIT_EFFECTS.items()}
 WEAKNESS_PARENTS["TRUE_SIGHT"] = 163040
 
+# Skills where every damage row is an attack opportunity for Peach and Silver Pendant.
 MULTI_ROW_SOURCES = {24020, 143020}
 # a skill whose second operation needs a boss already hit by the first: skill id -> delay of that follow-up (ms) (engine/common/impact.py ``boss_followup``)
 BOSS_FOLLOWUP_MS = {114020: 200}
