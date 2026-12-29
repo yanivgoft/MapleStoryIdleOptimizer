@@ -615,7 +615,7 @@ if the enemy already updated. The default retains the latter assumption
 until encounter registration is established. This probe does not change
 the live +900 ms model.
 
-### Fixed rotation clock benchmark
+### Fixed rotation clock benchmark before direct queue credit
 
 Run `python tests/benchmark_combat_clocks.py` for all 16 classes at level
 150 and 57.3% attack speed. Other values use class defaults. No hold
@@ -637,3 +637,31 @@ Nautilus Strike event moves from 37,665 to 38,300 ms. Decoded skill
 save the latter hit. Other damage rows change too. A cutoff difference
 alone does not establish which cast clock is more accurate. Keep tick
 replay outside the live optimizer pending validation of the cast sequence.
+
+### Direct queue credit and the Equipment Dungeon cutoff
+
+In the tick replay, UpdateUsingSkill submits direct queues before
+UpdateOperationQueue (0xb469c70 and 0xb469c84). Credit one update to
+Magic Crash (three classes), Gungnir, Blizzard, Meteor Shower and Nautilus
+Strike (both classes). The decoded checker verifies all eight GetDamageR
+queue lengths. The damage and final attack trigger paths share the same
+contact time. Preserve the release timestamp for victim retention.
+This rule excludes projectile callbacks and passive children.
+
+Second Buccaneer Nautilus Strike, same fixed fixture as above, times in ms.
+The fight ends before damage at 40,000 ms.
+
+| Attack speed | Live | Tick with credit |
+| --- | ---: | ---: |
+| 20% | 39558 | 39900 |
+| 40% | 40269 | 39300 |
+| 57% | 39727 | 39000 |
+| 57.3% | 39665 | 40200 |
+| 58% | 38922 | 38800 |
+
+At 57.3% the initial skill 9000 has a decoded 1 ms duration and takes one
+update slot. The first Nautilus cast starts at 3,700 ms versus 3,186 ms
+live after seven opening actions. The reversal at 40% shows why a global
+timing offset is inappropriate. At 20% credit changes a miss to a hit.
+These are fixed plan comparisons, not evidence for tuning attack speed to
+a single simulated cutoff. Live search remains on the continuous clock.
