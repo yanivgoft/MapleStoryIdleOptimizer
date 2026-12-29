@@ -7,6 +7,24 @@ from .damage import q_roll
 from .impact import landed_time, boss_followup, retained
 
 
+def contact_reader(observed):
+    """Read each source operation once per passive, including zero-victim misses."""
+    indices = {}
+
+    def read(at, key, fallback):
+        pair = at, key
+        counts = observed.get(pair)
+        if counts is None:
+            return fallback
+        if isinstance(counts, int):
+            return counts
+        index = indices.get(pair, 0)
+        indices[pair] = index + 1
+        return counts[index] if index < len(counts) else 0
+
+    return read
+
+
 def activations(attempts, cooldown):
     active = deque()
     blocked = 0.0
@@ -118,6 +136,7 @@ def storm_hits(starts, attacks, rules, cooldown):
 
 
 def storm_bringer(model, t, split, base, end, weight, samples, pack=None, contacts=None):
+    read = contact_reader(contacts)
     chance, cooldown, targets, basic = model.storm_roll
     from ..data.timeline_rules import SOURCES
     attacks = []
@@ -135,9 +154,9 @@ def storm_bringer(model, t, split, base, end, weight, samples, pack=None, contac
                     n = basic if c.basic else targets[key]
                     if contacts is not None and at < split:
                         name = model.DATA.DPS_ROW_ORDER[0] if c.basic else source
-                        n = contacts.get((at, name), n)
+                        n = read(at, name, n)
                     attacks.append((at, n))
-    attacks.sort()
+    attacks.sort(key=lambda hit: hit[0])  # Preserve source order on ties.
     scales, counts = [], {}
     for branch in ("boss", "normal"):
         attempts = [(at, q_roll(chance, n) if branch == "normal" or at < split else chance)
@@ -166,6 +185,7 @@ def orbital_window(at, duration):
 def bat_contacts(model, t, split, end, contacts=None):
     """Time the first bat contact. The ledger includes subsequent bounces."""
     from .impact import cosmic_contact
+    read = contact_reader(contacts)
     chance, basic_targets, cooldown = model.bat_roll
     sources = {rules.SPARK: ("SHADOW_SPARK", "SHADOW_SPARK_EXPLOSION"),
                rules.STITCH: ("SHADOW_STITCH",)}
@@ -182,9 +202,9 @@ def bat_contacts(model, t, split, end, contacts=None):
                     n = basic_targets if c.basic else model.DATA.DAMAGE_SKILLS[key]["targets"]
                     n = model.fight.cap_targets(n)
                     if contacts is not None and at < split:
-                        n = contacts.get((at, key), n)
+                        n = read(at, key, n)
                     attacks.append((at, n))
-    attacks.sort()
+    attacks.sort(key=lambda hit: hit[0])  # Preserve source order on ties.
     result = {}
     for branch in ("boss", "normal"):
         rolls = ((at, q_roll(chance, n) if at < split or branch == "normal" else chance)

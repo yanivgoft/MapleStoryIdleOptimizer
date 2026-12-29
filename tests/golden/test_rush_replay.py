@@ -47,6 +47,19 @@ class RushReplay(unittest.TestCase):
                           mist_spec=(122, [0], lambda at, boss: 0))
         self.assertEqual(result["deaths_ms"], [None, 5000])
 
+    def test_same_tick_passive_attempts_keep_their_own_victims(self):
+        from engine.common.passive import contact_reader
+        for travel in (0, 100):
+            observed = {}
+            frames = {t: [(0, 0), (1000, 1)] for t in (0, 100, END)}
+            hit = Attack(100, "source", 10, 2, (2000, 0),
+                         release=0 if travel else None, per_metre=travel)
+            simulate([10, 20], frames, -1, [hit, hit, hit], "basic", observed=observed)
+            for _ in range(2):
+                read = contact_reader(observed)
+                self.assertEqual([read(100, "source", 99) for _ in range(3)], [2, 1, 0])
+                self.assertEqual(read(200, "other", 3), 3)
+
     def test_tick_walk_lock_ends_before_next_reservation(self):
         from engine.common.rush_replay import movement_windows
         cast = SimpleNamespace(skill=51040, start=500, release=800)

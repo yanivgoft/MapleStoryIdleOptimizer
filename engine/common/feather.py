@@ -5,7 +5,7 @@ from collections import defaultdict
 
 from .damage import q_roll
 from .impact import landed_time
-from .passive import activations
+from .passive import activations, contact_reader
 
 
 def rolls(attacks, rules, split):
@@ -73,7 +73,8 @@ def feather(model, t, ticks, split, base, end, weight, samples, pack=None, live=
         attacks = [(at, model.enemies_hit(key) if at < split or normal else 1)
                    for at, key in contacts if not normal or not split or at < split]
         if normal and live is not None:
-            attacks = [(at, live.get((at, key), model.enemies_hit(key)))
+            read = contact_reader(live)
+            attacks = [(at, read(at, key, model.enemies_hit(key)))
                        for at, key in contacts if at < split]
         weighted = []
         counts[branch] = 0.

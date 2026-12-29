@@ -33,6 +33,7 @@ class Attack:
     original: int | None = None
     field_start: int | None = None
     mark: tuple | None = None  # delay and damage relative to this primary
+    observation: int | None = None  # ordinal within (scheduled impact, source)
 
 
 def population(motion, stage):
@@ -114,6 +115,10 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
         pocket = LanePocket(pocket)
     selections = defaultdict(list)
     for hit in attacks:
+        if observed is not None:
+            counts = observed.setdefault((hit.at, hit.key), [])
+            hit = replace(hit, observation=len(counts))
+            counts.append(0)
         start = pocket.selection_time(hit.key, hit.at) if pocket else None
         if start is not None and start < hit.at:
             selections[start].append(replace(hit, release=start))
@@ -133,8 +138,6 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
     # Project one rule per effect onto each new contact group.
     for pair, attempts in shifted.items():
         shifted[pair] = {rule[3].key: rule for rule in attempts}.values()
-        if observed is not None:
-            observed[pair] = 0
     clock = sorted(tracks)
     known = set(clock)
 
@@ -300,6 +303,7 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     boss_value = venom.boss_damage(key, at) if venom.boss_damage and at >= motion.split else 0.
                     yield Attack(at, key, damage, 1, None, boss_value, reserved=victims)
 
+        measurements = []
         for hit in impacts():
             if pocket and hit.key == pocket.finisher_key and at in pocket.finishers:
                 factor = pocket.finisher_ratio(at)
@@ -316,6 +320,11 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 hit = replace(hit, boss_damage=hit.boss_damage * venom.multiplier(hit.key, at, -1))
             launching = hit.release is not None
             if not launching:
+                if hit.observation is not None:
+                    # One launch can split into several arrival groups. Keep its
+                    # ordinal even when another launch lands at the same time.
+                    nominal = hit.at if hit.original is None else hit.original
+                    measurements.append((nominal, hit.key, hit.observation, len(contacts[hit.key])))
                 contacts[hit.key].append(())
             cap = hit.cap + (extra if hit.key == basic else 0)
             row = totals[hit.key]
@@ -340,9 +349,6 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                     landed.append(i)
                     deal(i, hit.damage * share, share)
                 contacts[hit.key][-1] = tuple(landed)
-                if observed is not None and hit.original is not None:
-                    pair = hit.original, hit.key
-                    observed[pair] = observed.get(pair, 0) + len(landed)
                 continue
             if hit.field_start is not None and mist:
                 # A persistent tick cannot move the player or recenter its field.
@@ -495,9 +501,8 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if fallen:
                 mist.deaths(at, fallen, schedule)
         if observed is not None:
-            for key, counts in contacts.items():
-                if (at, key) not in shifted:
-                    observed[at, key] = max(map(len, counts))
+            for nominal, key, ordinal, index in measurements:
+                observed[nominal, key][ordinal] += len(contacts[key][index])
     outcome = {}
     if boss_hp:
         cleared = boss_death is not None and not any(remaining) and not failed
