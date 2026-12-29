@@ -611,8 +611,16 @@ For direct Rage against a later registered ordinary enemy, the target
 can advance its reservation in the dispatch tick. Probe with
 `rage_hits(..., target_updates_later=True)` on the tick clock. Its 400 ms
 queue plus 500 ms reservation lands at +700 ms in that order or +800 ms
-if the enemy already updated. The default retains the latter assumption
-until encounter registration is established. This probe does not change
+if the enemy already updated. For fresh solo camp encounters
+the tick replay now uses the former. PlayerEnterLog.Run adds the hero at
+0xaed525c before conditional camp preload at 0xaed56bc. AddHero calls
+AddCreature at 0xb836c6c, which registers at 0xb8373b8. Preload calls
+UpdateCampSpawn at 0xb837c8c. BattleField.Start also updates camps at
+0xb835b8c. CampInfo.SpawnImmediately calls AddCreature at 0xafee2c4.
+FireOperationToTarget reads the selected target at 0xb4669e4, obtains
+its controller at 0xb466ac0 and reserves at 0xb466bb8. This supports
+hero-first order for normal entry, without proving live log order for
+rejoins or pre-existing enemies. World Boss and PvP retain the old order. This probe does not change
 the live +900 ms model.
 
 ### Fixed rotation clock benchmark before direct queue credit

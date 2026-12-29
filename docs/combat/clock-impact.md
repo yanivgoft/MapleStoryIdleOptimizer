@@ -23,11 +23,11 @@ and repeats for multiple differences in one rotation. Do not sum these rows.
 | World Boss | wind_archer | 144030 | both | continuous | 0.0 | -0.829274 |
 | Enhancement Dungeon | blaze_wizard | 153030 | casts-only | continuous | 0.0 | -0.255588 |
 | Enhancement Dungeon | blaze_wizard | 154075 | both | continuous | 0.0 | -0.255588 |
-| Enhancement Dungeon | buccaneer | 113030 | events-only | tick | 1.817151 | -9.720705 |
+| Enhancement Dungeon | buccaneer | -3.4681 | SERPENT_ASSAULT=-4.0056 | HOOK_BOMBER=-1.8553 | SEA_SERPENT_BURST=1.3909 |
 | Enhancement Dungeon | corsair | 123020 | casts-only | continuous | 0.0 | 1.13068 |
 | Enhancement Dungeon | shadower | 103030 | casts-only | continuous | 0.0 | -4.810157 |
 | Breakthrough | marksman | 83020 | casts-only | continuous | 0.0 | -2.18492 |
-| Breakthrough | buccaneer | 114050 | both | continuous | 0.0 | -10.392784 |
+| Breakthrough | buccaneer | -5.3591 | SERPENT_ASSAULT=-6.1117 | HOOK_BOMBER=-1.6578 | SEA_SERPENT_BURST=1.5144 |
 | Equipment Dungeon | marksman | 84020 | casts-only | tick | 0.0 | -0.989116 |
 | Equipment Dungeon | marksman | 84030 | both | continuous | 0.0 | -0.989116 |
 | Equipment Dungeon | wind_archer | 144030 | both | continuous | 0.0 | -2.625608 |
@@ -43,9 +43,9 @@ In Enhancement Dungeon the second Rage hits at 14726 ms before mode expiry
 at 15241 ms on continuous. On ticks it hits at 15300 ms, exactly at expiry.
 Passive 114090 checks AssaultMode on attack by 114080. Giving the target
 its creation-tick update advances Rage by 100 ms without moving player
-casts. This affects associated marks too. Actual target order is unresolved.
+casts. This affects associated marks too. The solo camp replay assumes hero first. World Boss retains enemy first.
 
-| Content | Default vs continuous (total %, Raging Serpent pp) | Earlier Rage vs continuous (total %, Raging Serpent pp) |
+| Content | Enemy first vs continuous (total %, Raging Serpent pp) | Hero first vs continuous (total %, Raging Serpent pp) |
 |---|---|---|
 | World Boss | (-3.0524, -1.5896) | (-0.7331, 0.3676) |
 | Enhancement Dungeon | (-9.7207, -5.2121) | (-3.4681, 0.3646) |
@@ -117,10 +117,29 @@ rounding. A source includes changes in timing, damage and hit count.
 | Equipment Dungeon | bishop | -1.2944 | BIG_BANG=-1.4623 | TRIUMPH_FEATHER=0.1832 | GENESIS=-0.0509 |
 | Equipment Dungeon | dark_knight | -1.5808 | DARK_IMPALE=-1.5919 | EVIL_EYE_OF_DOMINANT=0.0110 | EVIL_EYE_SHOCK=0.0000 |
 | Equipment Dungeon | marksman | -0.9891 | EMPOWERED_PIERCING_ARROW=-0.9891 | ARROW_ILLUSION=0.0000 | BOLT_BURST=0.0000 |
-| Equipment Dungeon | buccaneer | -16.2033 | NAUTILUS_STRIKE=-6.1818 | SERPENT_ASSAULT=-4.8851 | RAGING_SERPENT_ASSAULT=-4.7131 |
+| Equipment Dungeon | buccaneer | -11.8752 | NAUTILUS_STRIKE=-6.1818 | SERPENT_ASSAULT=-4.8851 | SEA_SERPENT_BURST=1.1652 |
 | Equipment Dungeon | corsair | -1.0518 | BROADSIDE_SUSTAINED=-1.6969 | NAUTILUS_STRIKE=0.6408 | EIGHT_LEGS_EASTON=-0.4039 |
 | Equipment Dungeon | night_lord | -1.142 | SHOWDOWN=-1.0133 | TOXIC_VENOM=-0.1065 | VENOM=-0.0222 |
 | Equipment Dungeon | shadower | -0.8104 | CRUEL_STAB=-1.1098 | BLOOD_MONEY=0.4277 | TOXIC_VENOM=-0.1165 |
 | Equipment Dungeon | dawn_warrior | -1.0292 | CELESTIAL_VISION=-0.9177 | LUNA_DIVIDE=-0.4721 | EQUINOX_SLASH=0.3784 |
 | Equipment Dungeon | night_walker | -1.2819 | QUINTUPLE_STAR=-0.8028 | MARK_OF_DARKNESS=-0.4380 | BAT_EXPLOSION=-0.0285 |
 | Equipment Dungeon | wind_archer | -2.6256 | STORM_BRINGER=-1.3211 | FAIRY_SPIRAL=-1.3146 | TRIFLING_WIND=0.0381 |
+
+## Breakthrough phase changes
+
+Run the same script with `--phases`. Direct rows count scored samples, not
+individual damage lines. Projected rows use expected proc mass for each phase.
+The changes below include other timing and buff effects on the same row.
+
+| Skill | Continuous normal / boss | Tick normal / boss | Change (pp) |
+|---|---|---|---:|
+| Rapid Fire | 14 / 7 | 7 / 14 | -5.7798 |
+| Serpent Assault | 4 / 3 | 3 / 4 | -6.1117 |
+| Hook Bomber | 26 / 23 | 24 / 25 | -1.6578 |
+| Blast | 22 / 18 | 21 / 18 | -2.7296 |
+| Cruel Stab | 22 / 22 | 20 / 23 | -3.1685 |
+
+Rapid Fire's second volley lands from 18372 to 18930 ms on continuous
+and 19364 to 19941 ms on ticks. Boss spawn is at 19000 ms. Moving damage
+to the boss can reduce blended DPS when the normal phase offers many
+targets. The DPS difference alone does not establish a worse clear.
