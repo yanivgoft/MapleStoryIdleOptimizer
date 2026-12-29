@@ -55,13 +55,19 @@ def impact(model, skill, number):
 def check_legal(model, plain, entries):
     """A placement never breaks the rotation's own rules: cooldown, animation lock, MP, floors, buffs first (a held buff starts at its floor, the others never later than in the plain rotation)."""
     t, p = model.content.timeline, plain.content.timeline
-    by_group = {}
+    actions = {a["id"]: a for a in t.actions}
+    ready, counts = {}, {}
     for c in t.casts:
-        by_group.setdefault(next(a.get("group", a["id"]) for a in t.actions if a["id"] == c.skill), []).append(c)
-    cds = {a.get("group", a["id"]): a["cd"] for a in t.actions}
-    for group, casts in by_group.items():
-        for before, after in zip(casts, casts[1:]):
-            assert after.start - before.start >= cds[group], (group, before.start, after.start, cds[group])          # cooldown
+        action = actions[c.skill]
+        group = action.get("group", c.skill)
+        assert c.start >= ready.get(group, 0), (group, c.start, ready.get(group))
+        counts[group] = counts.get(group, 0) + 1
+        cd = action["cd"]
+        ready[group] = c.start + (action.get("first_cd", cd) if counts[group] == 1 else cd)
+        if "cooldown_draw" in action:
+            every, targets, reduction = action["cooldown_draw"]
+            if counts[group] % every == 0:
+                T.apply_cooldown_draw(ready, c.start, targets, reduction)
     ordered = sorted(t.casts, key=lambda c: c.start)
     for before, after in zip(ordered, ordered[1:]):
         assert after.start >= before.release, (before, after)                                                         # one animation at a time
