@@ -242,7 +242,7 @@ class Economy:
         recovery), the regen, the share of the basic casts that had Element Amplification's +10 % cost.  Branch counts (the basic / attack casts of the boss and of the normal phase) normalise the loss."""
         t = self.t
         end = t.duration
-        ref = TL.rotate(t.actions, end, t.speed, bdi=t.bdi, holds=t.holds, bishop=t.bishop, haste=t.haste, agile=t.agile)
+        ref = TL.rotate(t.actions, end, t.speed, bdi=t.bdi, holds=t.holds, bishop=t.bishop, haste=t.haste, agile=t.agile, tick_clock=t.tick_clock)
         basic_row = next((a for a in t.actions if a["basic"]), None)
         self.basic_row = basic_row
         self.windows = []

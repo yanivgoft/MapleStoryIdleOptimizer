@@ -75,6 +75,15 @@ class Clocks(unittest.TestCase):
         self.assertTrue(all(0 <= mp <= 1000 for _, mp in limited.balances))
         self.assertTrue(all(c.start % 100 == 0 for c in limited.casts))
 
+    def test_placement_replays_same_clock_and_mp_for_each_kit(self):
+        from engine.common.placement import rotation_under
+        from engine.common.timeline import PLAYERS, Timeline
+        for job in PLAYERS:
+            inputs = dict(level=150, attack_speed=57.3, total_mp=1500, mp_regen=100)
+            for tick_clock in (False, True):
+                t = Timeline(job, inputs, 48, tick_clock=tick_clock)
+                self.assertEqual(rotation_under(t, ()), t.casts, job)
+
     def test_tick_clock_all_player_kits(self):
         from engine.common.timeline import PLAYERS
         for job in PLAYERS:

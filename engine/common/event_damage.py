@@ -200,7 +200,7 @@ def project(model, inputs):
 
     funded = 1
     if t.capacity:
-        reference = rotate(t.actions, end, t.speed, bdi=t.bdi, bishop=t.bishop, haste=t.haste)
+        reference = rotate(t.actions, end, t.speed, bdi=t.bdi, bishop=t.bishop, haste=t.haste, tick_clock=t.tick_clock)
         funded = min(1, attacks(t.casts) / max(1, attacks(reference)))
 
     basic = model.DATA.DPS_ROW_ORDER[0]

@@ -656,7 +656,7 @@ class _Search:
         """The exact cast list under ``entries`` (cheap: nothing is scored)."""
         t = self.t
         actions = apply_order(t.actions, order_of(entries))
-        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
+        return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold, tick_clock=t.tick_clock)[0]
 
     def moved(self, entries, entry, who="", keep=()):
         """``entries`` with the single-skill move ``entry`` = ``(skill, cast number, floor, reason)`` - and every OTHER non-basic cast of this plan held at the start it has now (``timeline.PIN_REASON``).  The
@@ -987,7 +987,7 @@ def _neighbours(order):
 def _cast_signature(t, entries, order):
     """The cast sequence a priority order produces (cheap: no scoring): two orders with the same one give the same model, so only the first is evaluated."""
     actions = apply_order(t.actions, order)
-    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
+    casts = rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold, tick_clock=t.tick_clock)[0]
     return tuple((c.skill, c.start) for c in casts)
 
 
@@ -1268,7 +1268,7 @@ def rotation_under(t, entries):
     """The exact cast list of the timeline ``t`` under hold ``entries`` (cheap: the rotation only, nothing is scored) - ``_Search.casts_under`` for a bare timeline."""
     actions = apply_order(t.actions, order_of(entries))
     return rotate_with_potion(t.job, actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, hold_floors(actions, entries), bishop=t.bishop, haste=t.haste,
-                              agile=t.agile, threshold=t.potion_threshold)[0]
+                              agile=t.agile, threshold=t.potion_threshold, tick_clock=t.tick_clock)[0]
 
 
 NEVER_MS = 10 ** 9           # a pin this far out is never reached: the cast it holds does not happen (``replay_pinned``, ``extras`` False: no cast beyond the baseline's)
@@ -1409,7 +1409,7 @@ def describe(model, entries):
     t = model.content.timeline
     info = model.event_info
     names = {s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}
-    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold)[0]
+    plain = rotate_with_potion(t.job, t.actions, t.duration, t.speed, t.capacity, t._regen, t.bdi, t.icy, t.amp, t.eater, bishop=t.bishop, haste=t.haste, agile=t.agile, threshold=t.potion_threshold, tick_clock=t.tick_clock)[0]
     out = []
     for entry in entries:
         if not isinstance(entry, (tuple, list)) or len(entry) < 4:
