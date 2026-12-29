@@ -570,6 +570,9 @@ class _Model(model_mod.ModelBase):
                 cd_total=self.crit_damage + self.crit_damage_bonus, def_pen=self.def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else ((1 - normal_weight) * boss_pct + normal_weight * norm_pct), pst=pst)
             from ..common.linked_passives import elemental_penetration
+            if ct.timeline and unlocked("SERPENT_SCALE_FD"):
+                # fdpart contains the average. Replace it at the actual summon.
+                comp_host["snapshot_state_factor"] = self.timed_factor
             if crossbones_full:
                 # 114040 applies both stats with the same level graph and window.
                 comp_mod.linked_buff(comp_host, 114040, fight.eff_duration(cb["duration"]), 1., final=crossbones_full)

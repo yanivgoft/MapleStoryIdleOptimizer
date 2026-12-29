@@ -84,7 +84,7 @@ def run(host, choice, lvl, inc, pin=None):
         host["pst"] = list(timed_stuns(timeline, host.get("pst") or []))
         if host.get("engine_host"):
             host["snapshot_at"] = lambda s, charm, extra: snapshot_multiplier(
-                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra, host.get("linked_buffs"))
+                timeline, round(s * 1000), host["avgbuff_snap"], charm, extra, host.get("linked_buffs"), host.get("snapshot_state_factor"))
     if timeline and choice != "None" and lvl >= 1:
         from .ally_impact import EVENT_PROCS, world_procs
         if host["content"] == "World Boss" and choice in EVENT_PROCS:

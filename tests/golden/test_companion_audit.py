@@ -11,6 +11,22 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_buccaneer_snapshot_replaces_average_once(self):
+        from engine.classes import buccaneer
+        from engine.common.timeline import snapshot_multiplier
+        model = buccaneer._Model(dict(buccaneer.defaults("World Boss"), level=150,
+            companion_choice="Blaze Wizard", companion_level=4, timeline_summon=12,
+            timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+        host = model.comp_host
+        t = host["timeline"]
+        first = next(c.events[0] for c in t.casts if c.skill == 113030)
+        for at, base in ((0, 100), (first + 12000, 250), (first + 15000, 0)):
+            raw = snapshot_multiplier(t, at, host["avgbuff_snap"], 0, 0, host.get("linked_buffs"))
+            adjusted = snapshot_multiplier(t, at, host["avgbuff_snap"], 0, 0,
+                                           host.get("linked_buffs"), host["snapshot_state_factor"])
+            self.assertAlmostEqual(adjusted / raw, (100 + model.coeff_pct(base, 21, True, 3)) /
+                                   (100 + model.serpent_scale_avg))
+
     def test_world_boss_conditional_scoring_uses_one_summon_plan(self):
         from engine.classes import fp_mage
         from engine.common.finisher_score import score_companion, _build

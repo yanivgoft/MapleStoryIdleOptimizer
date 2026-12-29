@@ -904,7 +904,7 @@ def timed_stuns(timeline, entries):
                     yield dict(e, t0=c.events[0] / 1000, cd=1e9, dur=duration)
 
 
-def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None):
+def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None, state_factor=None):
     """Remove expired known buffs from the class's full-buff snapshot. Keep passive and artifact fields."""
     active = {skill: value for _, skill, value in timeline.active(at)}
     divisor = 1
@@ -928,7 +928,7 @@ def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None)
         if skill in INFINITY:
             divisor *= (100 + timeline.full_values[skill]) / (100 + active.get(skill, 0))
             continue
-        if skill in active:
+        if skill in active or skill in STATE_SCORED:
             continue
         effects = EFFECTS.get(skill, {})
         if "Attack" in effects:
@@ -937,7 +937,8 @@ def snapshot_multiplier(timeline, at, original, charm, extra, linked_buffs=None)
             divisor *= 1 + effects["FinalDamage"][0] / 100
     if getattr(timeline, "music_box", None):
         extra += timeline.music_box.delta(at)
-    return original(charm, extra) / divisor
+    value = original(charm, extra) / divisor
+    return value * state_factor(at) if state_factor else value
 
 
 STEADY_WINDOW_S = 600       # long enough that the full pool the character starts with is a small part of the MP it spends
