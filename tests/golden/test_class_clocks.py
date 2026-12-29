@@ -17,6 +17,35 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_tick_clock_carry_and_hit_cutoff(self):
+        row = dict(id=1, events=[600], duration=1000, cd=0, move_offset=600)
+        casts = rotate([row], 2600, 57.3, tick_clock=True)
+        self.assertEqual([c.start for c in casts], [0, 700, 1300, 2000])
+        self.assertEqual([c.events for c in casts], [(300,), (1000,), (1600,), (2200,)])
+        self.assertEqual([c.move_at for c in casts], [c.events[0] for c in casts])
+        self.assertFalse(rotate([row], 300, 57.3, tick_clock=True)[0].events)
+
+    def test_tick_clock_haste_and_pinned_preview(self):
+        from engine.common.timeline import Pin
+        basic = dict(id=1, duration=550, cd=0, events=[500])
+        spell = dict(id=2, duration=100, cd=1050, events=[0])
+        casts = rotate([spell, basic], 1800, 0, holds={2: (Pin(1050),)}, tick_clock=True)
+        self.assertEqual([(c.skill, c.start) for c in casts[:3]], [(1, 0), (1, 600), (2, 1100)])
+        self.assertEqual(casts[1].events, (1000,))
+        fast = rotate([basic], 800, 0, haste=((200, 500, 100),), tick_clock=True)
+        self.assertEqual((fast[0].events, fast[0].release), ((300,), 400))
+        self.assertEqual([c.start for c in rotate([spell], 2300, 0, tick_clock=True)], [0, 1100, 2200])
+
+    def test_tick_clock_all_player_kits(self):
+        from engine.common.timeline import PLAYERS
+        for job in PLAYERS:
+            actions = tuple(player_actions(job, dict(level=150)))
+            casts = rotate(actions, 48000, 57.3, tick_clock=True)
+            self.assertTrue(casts, job)
+            for c in casts:
+                self.assertEqual(c.start % 100, 0)
+                self.assertTrue(all(c.start <= t < min(c.release, 48000) for t in c.events), job)
+
     def test_delayed_bloody_clear(self):
         from engine.rotations.shadower import BloodClock
         clock = BloodClock((1000, 4000), (3000, 6000))

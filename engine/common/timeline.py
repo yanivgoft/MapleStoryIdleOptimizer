@@ -10,6 +10,7 @@ from pathlib import Path
 from .fight import eff_cooldown
 from .factors import SkillLevels, input_level
 from .damage import actions_per_second
+from .skill_clock import SkillClock, STEP, boundary
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
                                     NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
@@ -104,8 +105,8 @@ def apply_cooldown_draw(ready, at, groups, reduction):
 
 
 def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, bdi=0, initial=None,
-           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None):
-    """Priority rotation. A zero capacity means unlimited. Recovery precedes a tied cast.
+           potion=0, threshold=80, uses=None, icy=False, balances=None, amp=None, eater=0.0, holds=None, agile=None, bishop=None, boosts=None, initial_speed=None, haste=(), pin_slack=None, *, tick_clock=False):
+    """Priority rotation. tick_clock enables the offline animation audit for this replay. A zero capacity means unlimited. Recovery precedes a tied cast.
     ``amp`` = (MP %, cost increase %, Final Damage %): while the current MP is at / above that share every skill costs more (the mages' Element Amplification) and, with the Final Damage given, an attack
     only gets it if the pool is still at / above the share when its first hit lands (after its cost);
     ``threshold`` (MP %) = the FIRST potion trigger (``trigger_for``): the pool is refilled at the first once-per-second poll with the pool at / below it, and from then on at every poll the 12 s cooldown allows
@@ -113,6 +114,15 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     ``eater`` = the share of maximum MP an attacking cast recovers on average (the mages' MP Eater: chance x amount);
     ``agile`` = (MP %, Attack Speed %): while the current MP is at / above that share the cast speed gets the bonus (MP Eater's mastery; always with unlimited MP)."""
     time = start
+    animation = SkillClock() if tick_clock else None
+
+    def basic_length(action, pace):
+        if animation:
+            finish, _ = animation.animate(action.get("animation_id", action["id"]), time, action["duration"], (),
+                                          lambda t: speed_at(pace, windows.values(), t), preview=True)
+            return finish - time
+        return max(1, int(action["duration"] / (1 + speed_at(pace, windows.values(), time) / 100) + .5))
+
     mp = capacity if initial is None else min(initial, capacity)
     if balances is not None:
         balances.append((start, mp))
@@ -138,6 +148,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
         for index, span in enumerate(bishop_haste(bishop)):
             windows[806480, index] = span
     while True:
+        if animation:
+            time = boundary(time, start)
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
         while min(tick, ice_tick, pulse, check) <= min(time, end - 1):
@@ -186,13 +198,15 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 if done < len(floors) and floors[done] > at:
                     at = floors[done]
                     waits = isinstance(floors[done], Strict)
+            if animation:
+                at = boundary(at, start)
             if time < at:
                 wake = min(wake, at)
                 if waits:
                     if isinstance(floors[done], Pin):
                         deferred = at if deferred is None else min(deferred, at)       # a pinned cast (``Pin``): only a BASIC attack that would run PAST it waits (one that ends exactly at it fits), a lower-priority skill that is ready now still casts
                         continue
-                    if at - time <= max((int(r["duration"] / (1 + speed_at(speed, windows.values(), time) / 100) + .5) for r in actions if not r["cd"]), default=0) * (1 - pin_slack):
+                    if at - time <= max((basic_length(r, speed) for r in actions if not r["cd"]), default=0) * (1 - pin_slack):
                         time = wake              # a replayed cast time: wait for it instead of starting a basic attack that would run past it
                         break
                 continue
@@ -212,7 +226,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
                 # a pinned cast (``Pin``) is due within the length of this basic attack: wait for it if the basic would run PAST it (one that ends exactly at it fits); the length is the one the cast below computes
                 after = min(capacity, mp - cost + (eater * capacity if eater and row.get("attack") else 0)) if capacity else 0
                 pace = 100 * (actions_per_second(speed, agile[1]) - 1) if agile and (not capacity or 100 * after >= agile[0] * capacity) else speed
-                if deferred - time < max(1, int(row["duration"] / (1 + speed_at(pace, windows.values(), time) / 100) + .5)) * (1 - pin_slack):
+                if deferred - time < basic_length(row, pace) * (1 - pin_slack):
                     time = wake
                     break
             if capacity:
@@ -224,24 +238,44 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             now = speed
             if agile and (not capacity or 100 * mp >= agile[0] * capacity):
                 now = 100 * (actions_per_second(speed, agile[1]) - 1)
-            scale = 1 + speed_at(now, windows.values(), time) / 100
-            release = time + max(1, int(row["duration"] / scale + .5))
-            events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
-            if "chain_cast" in row:
-                every, offset, duration = row["chain_cast"]
-                if (made.get(group, 0) + 1) % every == 0 and release < end:
-                    # The child follows the parent animation and has no MP charge.
-                    child_scale = 1 + speed_at(now, windows.values(), release) / 100
-                    contact = release + int(offset / child_scale + .5)
-                    if contact < end:
-                        events += (contact,)
-                    release += max(1, int(duration / child_scale + .5))
+            if animation:
+                def rate(t):
+                    return speed_at(now, windows.values(), t)
+
+                offsets = row["events"]
+                if "move_offset" in row:
+                    offsets = [row["move_offset"], *offsets]
+                release, events = animation.animate(row.get("animation_id", row["id"]), time,
+                                                     row["duration"], offsets, rate)
+                move = None
+                if "move_offset" in row and events:
+                    move, events = events[0], events[1:]
+                if "chain_cast" in row:
+                    every, offset, duration = row["chain_cast"]
+                    if (made.get(group, 0) + 1) % every == 0 and release - STEP < end:
+                        release, child = animation.animate((row["id"], "child"), release - STEP,
+                                                           duration, (offset,), rate, linked=True)
+                        events += child
+                events = tuple(t for t in events if t < end)
+            else:
+                scale = 1 + speed_at(now, windows.values(), time) / 100
+                release = time + max(1, int(row["duration"] / scale + .5))
+                events = tuple(t for offset in row["events"] if (t := time + int(offset / scale + .5)) < end)
+                if "chain_cast" in row:
+                    every, offset, duration = row["chain_cast"]
+                    if (made.get(group, 0) + 1) % every == 0 and release < end:
+                        # The child follows the parent animation and has no MP charge.
+                        child_scale = 1 + speed_at(now, windows.values(), release) / 100
+                        contact = release + int(offset / child_scale + .5)
+                        if contact < end:
+                            events += (contact,)
+                        release += max(1, int(duration / child_scale + .5))
+                move = time + int(row["move_offset"] / scale + .5) if "move_offset" in row else None
             variant = None
             if "variants" in row:
                 state, alternatives = row["variants"]
                 begin, expiry = states.get(state, (0, 0))
                 variant = alternatives[int(begin <= time < expiry)]
-            move = time + int(row["move_offset"] / scale + .5) if "move_offset" in row else None
             casts.append(Cast(row["id"], time, release, events, cost, row.get("basic", not row["cd"]),
                               amped, variant, move if move is not None and move < end else None))
             if gate:
@@ -399,7 +433,7 @@ def potion_trigger(job, inputs, actions=None):
     return potion_rule(job, inputs, actions)[0]
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None):
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None, *, tick_clock=False):
     """The rotation with the MP potion (owner, 2026-12-24): the pool is refilled to full at the first poll with the pool at / below ``threshold`` % - the first-potion trigger of ``trigger_for``, which every
     caller derives from the character and hands down - and again at every poll the 12 s cooldown allows while the pool is not full.  Unlimited MP (capacity 0): no potion, no threshold needed.
     Returns ``(casts, potion uses, MP balances, threshold %)``."""
@@ -408,7 +442,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         if boosts is not None:
             boosts.clear()
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=0, uses=uses,
-                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack)
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock)
         return casts, uses, balances, 0
     if threshold is None:
         raise ValueError("a first-potion trigger is required with a Total MP (timeline.trigger_for)")
@@ -416,7 +450,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         boosts.clear()
     uses, balances = [], []
     casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
-                   recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack)
+                   recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock)
     return casts, uses, balances, threshold
 
 
@@ -475,7 +509,7 @@ def player_actions(job, inputs, boss_ms=0):
         mastery = player.MASTERY_ANIMATION.get(row["id"])
         if mastery and level >= mastery[0]:
             alt = next(a for a in PLAYERS[job] if a["id"] == mastery[1])
-            row = dict(row, duration=alt["duration"], events=alt["events"])
+            row = dict(row, duration=alt["duration"], events=alt["events"], animation_id=alt["id"])
         if row["id"] in DASHES and row["events"]:
             row = dict(row, move_offset=row["events"][0])
         if row["id"] in player.DAMAGE_EVENTS:
@@ -567,12 +601,12 @@ class Timeline:
         """The Total MP above which MORE MP adds no DPS (owner, 2026-12-16), found by bisection on the rotation (each candidate is simulated with the constant potion rule at ITS Total MP, ``trigger_for``):
         ``full`` = the least MP that funds every cast the unlimited-MP rotation makes (classes without the Element Amplification rule); ``amp`` = the mages: the least MP that keeps every attack cast at / above
         Element Amplification's threshold; ``icy`` = with Icy Soul Rock equipped, the least MP that keeps every costed cast at / above 75 %.  None = does not apply, or out of reach."""
-        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile))
+        reference = len(rotate(self.actions, self.duration, self.speed, bdi=self.bdi, holds=self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile, tick_clock=self.tick_clock))
         attack_ids = {a["id"] for a in self.actions if a["attack"]}
 
         def run(capacity):
             trigger = trigger_for(self.mp_marks, self.actions, capacity, self.icy_equipped)[0]
-            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, threshold=trigger, bishop=self.bishop, haste=self.haste, agile=self.agile, pin_slack=self.pin_slack)
+            casts, _, balances, _ = rotate_with_potion(self.job, self.actions, self.duration, self.speed, capacity, self._regen, self.bdi, self.icy_equipped, self.amp, self.eater, self.holds, threshold=trigger, bishop=self.bishop, haste=self.haste, agile=self.agile, pin_slack=self.pin_slack, tick_clock=self.tick_clock)
             return casts, balances
 
         def mp_before(balances, time):
@@ -621,7 +655,8 @@ class Timeline:
             out["icy"] = search(high)
         return out
 
-    def __init__(self, job, inputs, duration, boss_ms=0):
+    def __init__(self, job, inputs, duration, boss_ms=0, *, tick_clock=False):
+        self.tick_clock = tick_clock
         self.job = job
         self.duration = ms(duration * 1000)
         self.manual_summon = self.summon = inputs.get("timeline_summon") or 0
@@ -657,7 +692,7 @@ class Timeline:
         self.boosts = []
         self.casts, self.potions, balances, _ = rotate_with_potion(
             job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile,
-            threshold=self.potion_threshold, boosts=self.boosts, pin_slack=self.pin_slack)
+            threshold=self.potion_threshold, boosts=self.boosts, pin_slack=self.pin_slack, tick_clock=self.tick_clock)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))
