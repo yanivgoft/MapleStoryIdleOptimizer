@@ -118,7 +118,47 @@ def impacts(job, content):
                100 * (tick.total_dps / live.total_dps - 1))
 
 
+def contributions(live, tick):
+    """Percentage points of continuous DPS, including companion changes."""
+    def rows(m):
+        return {**{k: m.monster_blend(*v) for k, v in m.event_rows.items()},
+                "companion": m.companion_dps}
+
+    a, b = rows(live), rows(tick)
+    delta = {k: 100 * (b.get(k, 0) - a.get(k, 0)) / live.total_dps
+             for k in sorted(a.keys() | b.keys())}
+    assert abs(sum(delta.values()) - 100 * (tick.total_dps / live.total_dps - 1)) < 1e-7
+    return sorted(delta.items(), key=lambda item: -abs(item[1]))
+
+
+def rage_order(content):
+    """Sensitivity scenario only. Give the target its creation-tick update."""
+    from functools import partial
+    from unittest.mock import patch
+    from engine.common import passive
+
+    job = "buccaneer"
+    module, args = fixture(job, content)
+    live, tick = models(job, content)
+    with patch.object(passive, "rage_hits", partial(passive.rage_hits, target_updates_later=True)):
+        early = _build(module, args)
+    assert tick.event_info["player_events"] == early.event_info["player_events"]
+    row = "RAGING_SERPENT_ASSAULT"
+    for m in (tick, early):
+        yield (100 * (m.total_dps / live.total_dps - 1),
+               dict(contributions(live, m))[row])
+
+
 if __name__ == "__main__":
+    if "--rows" in sys.argv:
+        for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
+            for job in CLASSES:
+                delta = contributions(*models(job, content))
+                print(content, job, round(sum(v for _, v in delta), 4),
+                      *(f"{k}={v:.4f}" for k, v in delta[:3]), sep="\t")
+            print(content, "Buccaneer (total %, Raging Serpent pp), default / early",
+                  *(tuple(round(v, 4) for v in pair) for pair in rage_order(content)), sep="\t")
+        sys.exit()
     if "--impact" in sys.argv:
         print("content", "job", "skill", "difference", "surplus", "isolated_pct",
               "whole_tick_vs_continuous_pct", sep="\t")
