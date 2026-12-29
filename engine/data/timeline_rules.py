@@ -15,6 +15,12 @@ HIT_EFFECTS = {
     153030: (98, None), 164040: (138, "IMPALING_RAYS_PIERCE"),
 }
 IMMUNE_ONLY = {164040}
+# Job step for graph 21, duration mastery level, duration increase per thousand.
+MASTERED_BUFFS = {
+    34030: (4, 130, 400), 134030: (4, 126, 500),
+    141030: (1, 21, 500), 151020: (1, 21, 500), 161020: (1, 21, 500),
+    162020: (2, 54, 300),
+}
 # queued operations whose landing time follows the speed at that moment: skill id -> queue length (ms)
 SYNC_QUEUE = {154070: 200, 154075: 200, 14030: 1000, 64030: 1000, 163040: 300, 815420: 200, 801440: 1000, 802430: 700}
 # base cooldown (ms) a cast row takes from this level on, where the class data does not carry it (Magic Guard 30 s -> 21 s at Lv21): id -> (level, ms)

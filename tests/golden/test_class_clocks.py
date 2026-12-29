@@ -427,6 +427,21 @@ class Clocks(unittest.TestCase):
             self.assertEqual(t.effects[key][0][0], event + delay)
         self.assertNotIn(("Weakness", 164040), clock(150, "Breakthrough").effects)
 
+    def test_mastered_buff_duration_and_level(self):
+        from engine.common.timeline import Timeline, EFFECTS
+        from engine.common.factors import SkillLevels
+        for job, skill, level, duration, step in (
+            ("dark_knight", 34030, 130, 28000, 4), ("night_walker", 134030, 126, 22500, 4),
+            ("wind_archer", 141030, 21, 18000, 1), ("blaze_wizard", 151020, 21, 18000, 1),
+            ("dawn_warrior", 161020, 21, 18000, 1), ("dawn_warrior", 162020, 54, 19500, 2)):
+            (stat, (amount, base)), = EFFECTS[skill].items()
+            for lv, length in ((level - 1, base), (level, duration)):
+                t = Timeline(job, dict(level=lv, attack_speed=50, skill_lvl_all=10,
+                                       buff_duration_increase_pct=20), 75)
+                a, b, value = t.effects[stat, skill][0]
+                self.assertEqual(b - a, round(length * 1.2))
+                self.assertEqual(value, SkillLevels(lv, 0, 0, 0, 0, 10).coeff_pct(amount*10, 21, True, step))
+
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),

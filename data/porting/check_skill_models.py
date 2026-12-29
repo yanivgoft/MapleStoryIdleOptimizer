@@ -175,6 +175,15 @@ def check(path):
              gate["EnableCondition"]), (mark["duration"] * 1000, mark["tick"] * 1000, 2,
              "$CreatureStateCountByFiredCreature(TargetCreature;Element_Darkness_Dot) == 0"))
 
+    for sid, (_, level, growth) in timeline_rules.MASTERED_BUFFS.items():
+        op = raw[sid]["Operations"][1]
+        stat, = EFFECTS[sid]
+        amount, duration = EFFECTS[sid][stat]
+        same(f"{sid} buff", (op["Values"], op["ValueLevelFactors"], op["DurationMs"]),
+             ([stat, str(int(amount * 10))], [1, 21], duration))
+        same(f"{sid} duration mastery", [(lv, int(v[3])) for lv, v in changes(sid)
+             if v[2:3] == ["DurationMs"]], [(level, growth)])
+
     for sid, delay in timeline_rules.START_DELAY.items():
         same(f"{sid} self reservation", {op["DelayMs"] for op in raw[sid]["Operations"]
              if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})

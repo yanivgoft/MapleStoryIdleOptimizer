@@ -12,7 +12,7 @@ from .factors import SkillLevels, input_level
 from .damage import actions_per_second
 from .skill_clock import SkillClock, STEP, boundary, active_delay
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
-                                    STATE_SCORED, HIT_EFFECTS, IMMUNE_ONLY, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
+                                    STATE_SCORED, HIT_EFFECTS, IMMUNE_ONLY, MASTERED_BUFFS, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
@@ -721,6 +721,11 @@ class Timeline:
                 if boss_stun_factor(inputs.get("content_type")):
                     continue
             for stat, (value, length) in EFFECTS.get(skill, {}).items():
+                if skill in MASTERED_BUFFS:
+                    step, threshold, growth = MASTERED_BUFFS[skill]
+                    value = levels.coeff_pct(value * 10, 21, True, step)
+                    if inputs["level"] >= threshold:
+                        length = length * (1000 + growth) // 1000
                 if skill in MAGE_ATTACK:
                     value = levels.coeff_pct(value * 10, 21, True, MAGE_ATTACK[skill])
                     if MAGE_ATTACK[skill] == 2 and inputs["level"] >= LONG_MEDITATION[0]:
