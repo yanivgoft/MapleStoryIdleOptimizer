@@ -696,3 +696,18 @@ still estimates capped applications on individual one-second schedules.
 The Breakthrough fixture differs by 13.98 expected normal stack ticks
 between clocks. This is not a count of missed attacks. A future shared
 tick model needs expiry-order evidence and a runtime comparison.
+
+### Shared mark experiment
+
+Run `python tests/benchmark_mark_clock.py`. OperationInfo.UpdateTick checks
+enable conditions before ExecuteRuntimeTick and processes its own duration
+afterward (0xb2297d0, 0xb229868, 0xb229820–830). Mark and periodic damage
+are separate operations. This does not settle which state survives an
+equal-time expiry. Compare both boundaries, assuming the tick precedes a
+new application and the oldest mark is replaced at cap.
+
+Local fixed plans took 35–127 ms per build with shared ticks versus
+3.7–5.2 ms currently. Total DPS differences ranged from -1.70% to +0.74%
+across the three fixtures and two expiry assumptions. Keep the distribution
+enumeration offline. The timing cost and uncertain boundary do not justify
+using it in live search.
