@@ -13,7 +13,6 @@ from ..data.fp_mage import MIST_ERUPTION as MIST
 from .impact import landed_time, tick_landed_time, boss_followup, PER_METRE, TARGET_BOUND
 from ..data.timeline_rules import SPARK_EXPLOSION, HIT_EFFECTS
 from .movement import estimate
-
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
 
@@ -92,7 +91,7 @@ def project(model, inputs):
             if skill not in t.effect_specs:
                 continue
             value, length = t.effect_specs[skill]["Weakness"]
-            key = HIT_EFFECTS[skill][1]
+            key = HIT_EFFECTS[skill][1] or SOURCES[skill]
             t.effects["Weakness", skill] = [
                 (at, at + length, value) for c in t.casts if c.skill == skill and c.events
                 if (at := direct_hit(key, skill, c.events[0], split, end, t.motion)) is not None]

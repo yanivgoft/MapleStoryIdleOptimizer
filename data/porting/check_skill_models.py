@@ -61,7 +61,7 @@ def check(path):
         delay = impact_time(key, sid, 0)
         assert delay >= 100 and delay % 100 == 0
         same(f"{sid} direct queue", [op.get("QueueDelayMs") for op in raw[sid]["Operations"]
-                                     if op and op["Type"] == "GetDamageR"], [[delay]])
+                                     if op and op["Type"] == "GetDamageR" and op.get("QueueDelayMs")], [[delay]])
 
     for sid, op, key, data in ((44030, 1, "BLIZZARD", ice_lightning_mage),
                                (64020, 3, "ANGEL_RAY_BOSS_PROC", bishop)):

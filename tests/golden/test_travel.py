@@ -49,6 +49,10 @@ class TravelTests(unittest.TestCase):
             self.assertIsNone(landed_time(*args))
             self.assertEqual(tick_landed_time(*args), 39900)
             self.assertIsNone(tick_landed_time("NAUTILUS_STRIKE", sid, 38100, 0, 40000))
+        for key, sid, delay in (("PINPOINT_PIERCE_ARROW2", 143020, 500),
+                                ("DIVINE_MARK_DETONATION", 24020, 600)):
+            self.assertEqual(tick_landed_time(key, sid, 0, 0, 1000), delay)
+        self.assertEqual(tick_landed_time("PINPOINT_PIERCE_ARROW1", 143020, 0, 0, 1000), 0)
         self.assertEqual(tick_landed_time("NAUTILUS_FINAL_ATTACK", 114031, 100, 0, 1000), 600)
         self.assertIsNone(tick_landed_time("GUNGNIRS_DESCENT", 34020, 100, 200, 1000))
 
