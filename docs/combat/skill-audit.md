@@ -778,3 +778,37 @@ In fixed level-150 World Boss builds at 57.3% attack speed with no holds,
 the seven tested classes changed by under 1% total DPS each versus
 5dbec06. Timings stayed near 1.6–5.4 ms per build. These measurements
 exclude optimizer search and do not bound effects near mastery levels.
+
+### Weakness application order and live targets
+
+OperationController.BeginOperation calls OperationInfo.Begin at 0xb228f5c
+before BeginChildOperation at 0xb228f70. Begin dispatches the runtime at
+0xb229f3c. GetDamageR.OnBegin calls ProcessDamage at 0xb3491ac and
+ProcessDamage enters damage processing at 0xb349364. An applying hit
+therefore uses the existing stacks. For Swift Fire the first three hits
+see 0, 3 and 6 points, leaving 9 for the next hit. Do not shift other
+effects by a millisecond. Other simultaneous skills still depend on
+event ordering. Placement gives each parent its own weight group.
+True Sight uses third-job graph 21. Normal-target Weakness stops at
+the phase split, even when its nominal duration runs longer.
+
+In a scored Breakthrough normal wave, replace the forecast contribution
+with the sum for this monster at actual contact. Keep other contributions
+in the same additive bucket. Apply the new stack only after pricing the
+hit. Companion damage retains its separate model. This does not simulate
+random resistance or resolve unrelated same-frame ties.
+
+Run `python tests/benchmark_weakness.py` for alternating comparisons.
+The stage 39-2 fixture scales default normal damage to exercise partial
+clears. It is not a prediction for a player preset. The measured times
+are for the report, not optimizer latency.
+
+| Class | Global kills | Per-target kills | Global ms | Per-target ms |
+| --- | ---: | ---: | ---: | ---: |
+| Corsair | 39 | 39 | 21.22 | 21.37 |
+| Wind Archer | 39 | 36 | 18.37 | 19.52 |
+| Paladin | 36 | 31 | 1.85 | 2.00 |
+| Hero | 39 | 36 | 2.09 | 2.21 |
+
+The effect on kills justifies the extra work in the HP replay. General
+candidate scoring does not run a new per-enemy simulation.
