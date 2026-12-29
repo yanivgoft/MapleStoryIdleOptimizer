@@ -614,3 +614,26 @@ queue plus 500 ms reservation lands at +700 ms in that order or +800 ms
 if the enemy already updated. The default retains the latter assumption
 until encounter registration is established. This probe does not change
 the live +900 ms model.
+
+### Fixed rotation clock benchmark
+
+Run `python tests/benchmark_combat_clocks.py` for all 16 classes at level
+150 and 57.3% attack speed. Other values use class defaults. No hold
+search is included. Each build has one warmup and five timed repetitions
+in alternating order. The offline build includes replay subclass creation.
+
+| Content | Median absolute DPS change | Sum of live medians (ms) | Sum of tick medians (ms) |
+| --- | ---: | ---: | ---: |
+| World Boss | 1.08% | 62.49 | 62.85 |
+| Enhancement Dungeon | 1.65% | 27.83 | 29.59 |
+| Breakthrough | 2.35% | 51.72 | 56.38 |
+| Equipment Dungeon | 1.13% | 50.24 | 52.19 |
+
+These are local observations, not performance thresholds. The largest
+difference was Buccaneer in Equipment Dungeon (-14.652%). The last
+Nautilus Strike event moves from 37,665 to 38,300 ms. Decoded skill
+114030 adds a 2,000 ms GetDamageR queue, moving damage from 39,665 to
+40,300 ms across the 40,000 ms cutoff. Even a 100 ms queue credit cannot
+save the latter hit. Other damage rows change too. A cutoff difference
+alone does not establish which cast clock is more accurate. Keep tick
+replay outside the live optimizer pending validation of the cast sequence.
