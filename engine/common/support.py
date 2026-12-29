@@ -27,7 +27,8 @@ def support_plan(build, inputs, choice, level):
     else:
         if choice == STACKING_HASTE:
             speed = probe.content.timeline.snapshot(start)[0]
-            casts = ally_rotation(choice, level, round(speed, 6), stop - start)
+            casts = ally_rotation(choice, level, round(speed, 6), stop - start,
+                                  tick_clock=getattr(probe.content.timeline, "tick_clock", False))
             buff = night_walker_haste(casts, start, stop)
         else:
             buff = haste(choice, start, stop)

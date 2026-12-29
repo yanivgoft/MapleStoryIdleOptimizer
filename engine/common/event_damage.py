@@ -659,7 +659,8 @@ def project(model, inputs):
             info["music_box"].update(summon_ms=at, summon_selected=selected,
                                      snapshot_bonus=max(0, pre.music_box.mean + pre.music_box.delta(at)))
         speed, attack, final = t.snapshot(round(cr["s"] * 1000))
-        ally = ally_rotation(model.companion_choice, model.companion_level, speed, round(cr["W"] * 1000))
+        ally = ally_rotation(model.companion_choice, model.companion_level, round(speed, 6), round(cr["W"] * 1000),
+                            tick_clock=t.tick_clock)
         if model.art_effects.watch_per_stack:
             info["watch_stacks"] = [[round((cr["s"] + k * 3) * 1000), k] for k in range(1, 11)
                                     if k * 3 < cr["W"]]

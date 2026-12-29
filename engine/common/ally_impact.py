@@ -67,7 +67,7 @@ from ..data.companion_rules import EVENT_PROCS
 def world_procs(timeline, choice, level, summon, duration, rows, proc):
     """Eligible World Boss attack events and expected arrivals for one passive."""
     from .passive import activations
-    from .timeline import ally_rotation, ms
+    from .timeline import ally_rotation, ms, queued_time
 
     origin, end = ms(summon * 1000), ms(duration * 1000)
     motion = getattr(timeline, "motion", None)
@@ -75,8 +75,10 @@ def world_procs(timeline, choice, level, summon, duration, rows, proc):
         # 816460 triggers on basic skill activation. Its child is queued
         # for 200 ms of animation time before 816411 reserves damage.
         speed = timeline.snapshot(origin)[0]
-        casts = ally_rotation(choice, level, round(speed, 6), end)
-        queue = ms(200 / (1 + speed / 100))
+        tick_clock = getattr(timeline, "tick_clock", False)
+        casts = ally_rotation(choice, level, round(speed, 6), end, tick_clock=tick_clock)
+        queue = (queued_time(200, 0, lambda _: speed, tick_clock=True)
+                 if tick_clock else ms(200 / (1 + speed / 100)))
         attempts = [c.start + queue for c in casts if c.basic]
         delay = 80
     else:

@@ -11,6 +11,18 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_cosmic_queue_matches_the_automatic_rotation_clock(self):
+        from types import SimpleNamespace
+        from engine.common.ally_impact import world_procs
+        from engine.common.timeline import ally_rotation
+        for tick_clock, delay in ((True, 100), (False, 127)):
+            t = SimpleNamespace(tick_clock=tick_clock, snapshot=lambda at: (57.3, 0, 1))
+            casts = ally_rotation("Dawn Warrior", 4, 57.3, 12000, tick_clock=tick_clock)
+            expected = [(c.start + delay) / 1000 for c in casts if c.basic and c.start + delay < 12000]
+            hits = list(world_procs(t, "Dawn Warrior", 4, 6, 12, [], dict(chance=1, icd=0)))
+            self.assertTrue(expected)
+            self.assertEqual([t for t, p in hits if p], expected)
+
     def test_queued_attacks_roll_only_on_contact(self):
         from types import SimpleNamespace
         from engine.common.linked_passives import attacks
