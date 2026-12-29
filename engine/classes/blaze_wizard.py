@@ -174,8 +174,8 @@ class _Model(model_mod.ModelBase):
             c = CV[t["curve"]]
             hits = t["hits"]
             if hits is None:                         # Towering Inferno's boss flame strikes: N strikes of FOX_TOWERING_STRIKE_HITS hits
-                n0, lv, n1 = D.FOX_TOWERING_STRIKES
-                hits = (n1 if level >= lv else n0) * D.FOX_TOWERING_STRIKE_HITS
+                n0, lv, n1 = D.FOX_TOWERING_STRIKE_HITS
+                hits = (n1 if level >= lv else n0) * len(D.FOX_STRIKE_OFFSETS)
             s = dict(step=c.step, cooldown=t["cooldown"], hits=hits, base=c.base, fidx=c.fidx, mastery=gated(t["mastery"]),
                      mastery_normal=gated(t.get("mastery_normal", {})), costs_action=t["costs_action"], targets=t["targets"],
                      branch=t.get("branch", "both"), cast_row=t.get("cast_row", key), coef_pct=coeff_pct(c.base, c.fidx, True, c.step))
@@ -430,7 +430,7 @@ class _Model(model_mod.ModelBase):
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(window), icd) if icd else 1)
                 rate = hits / eff_cd
             if s["branch"] != "both":
-                spirit_rates[key] = rate / (2 if key.endswith("_STRIKES") else s["hits"])
+                spirit_rates[key] = rate / s["hits"] * (len(D.FOX_STRIKE_OFFSETS) if key.endswith("_STRIKES") else 1)
             boss_unit = 0.0 if s["branch"] == "normal" else rate * hd_b
             normal_unit = 0.0 if s["branch"] == "boss" else rate * hd_n
             skill_dps[key] = self.blend_row(key, boss_unit, normal_unit, 0, s["targets"], s["mastery_normal"])

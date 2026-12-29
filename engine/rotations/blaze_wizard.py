@@ -1,4 +1,5 @@
 """Fires of Creation, paired Lion/Fox cooldown groups."""
+from ..data.blaze_wizard import FOX_STRIKE_OFFSETS
 from ..data.timeline_rules import SOURCES
 
 
@@ -31,7 +32,7 @@ def samples(clock, rates, skills):
                 if "icd" in s:
                     offsets = range(round(1000*s["icd"]), round(1000*s["window"])+1, round(1000*s["icd"]))
                 elif key.endswith("_STRIKES"):
-                    offsets = range(200, 200 + 100 * int(s["hits"] / 2), 100)
+                    offsets = FOX_STRIKE_OFFSETS
                 else:
                     offsets = (0,)
                 hits[key].extend((at + delta, 1.) for delta in offsets

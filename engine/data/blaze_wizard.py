@@ -156,8 +156,8 @@ ELEMENTAL_HARMONY = dict(duration=15, cooldown=60, attack_speed=15)   # Attack S
 FOX_DEF_PEN = {94: 5}                               # "Fires of Creation - Fox: Defense Penetration +5 %" (raw, boss branch)
 FIRES_FD_MASTERY = {104: 3}                         # "Fires of Creation - Final Damage: additionally +3 %p" (stat screen, Sensitivity delta only is level-dependent: this is raw)
 LION_TOWERING_NORMAL_DAMAGE = {138: 150}            # "Towering Inferno - Incarnation: Fire Lion +150 % additional Normal Monster Damage" (that row only)
-FOX_TOWERING_STRIKES = (3, 138, 4)                  # Flame Fox: 3 flame strikes against bosses, +1 at the level 138 mastery
-FOX_TOWERING_STRIKE_HITS = 2                        # each strike deals 550 % 2 times
+FOX_STRIKE_OFFSETS = (200, 300, 400)  # 154071 queues three uses of 154074
+FOX_TOWERING_STRIKE_HITS = (2, 138, 3)  # mastery 150295 modifies GetDamageR Value[2]
 
 # ---- Cinder Maelstrom's weaken (mastery 98): targets take +9 % damage for 14 s ----
 CINDER_WEAKEN = dict(level=98, pct=9, duration=14)
@@ -249,8 +249,7 @@ ROW_NOTES = {
     "BLAZING_EXTINCTION_LION": "Curve confirmed by the 2026-11-27 reading (base 12000 = 1200 %, idx 12, step 4).  FLAGGED: the Fire Lion variant is the NORMAL-monster branch only: 1200 per strike on 9 targets every 0.5 s for 3 s "
                                "(0.4 s from Lv126), same cast / cooldown as the Fox row; strikes counted whole (floor(window / interval)).",
     "TOWERING_INFERNO_FOX": "Curve confirmed by the 2026-11-27 reading (base 24000 = 2400 %, idx 12, step 4).  Boss / PvP branch (Flame Fox): 2400 x2 on 4 targets, +50 % at 113.",
-    "TOWERING_INFERNO_FOX_STRIKES": "Curve confirmed by the 2026-11-27 reading (base 5500 = 550 %, idx 12, step 4).  Boss branch only: 3 flame strikes (4 from Lv138) of 550 x2 each ('against bosses').  FLAGGED: the Lv113 +50 % mastery "
-                                    "is assumed to apply to it; counted as part of the same Towering Inferno cast.",
+    "TOWERING_INFERNO_FOX_STRIKES": "Curve confirmed by the 2026-11-27 reading (base 5500 = 550 %, idx 12, step 4).  Boss branch only: 3 strikes of 2 lines (3 lines from Lv138). Mastery 150235 includes both Fox rows in the same Towering Inferno cast.",
     "TOWERING_INFERNO_LION": "Curve confirmed by the 2026-11-27 reading (base 13500 = 1350 %, idx 12, step 4).  Normal branch only (Fire Lion): 1350 x5 on 12 targets, +50 % at 113, and from Lv138 +150 % Normal Monster Damage for THIS row "
                              "(added to the row's own Normal Monster Damage term).",
 }

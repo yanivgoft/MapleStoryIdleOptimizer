@@ -246,11 +246,11 @@ def check_model_values():
     for key, window, icd in [("BLAZING_EXTINCTION_LION", 3, 0.5), ("BLAZING_EXTINCTION_FOX", 5, 0.7)]:
         eq(f"{key} window", m.skills[key]["window"], window)
         eq(f"{key} strike interval", m.skills[key]["icd"], icd)
-    # the Lv126 mastery: Lion -0.1 s, Fox -0.2 s; Towering Inferno +1 Fox flame strike at Lv138
+    # the Lv126 mastery: Lion -0.1 s, Fox -0.2 s; Towering Inferno +1 line per Fox flame strike at Lv138
     m126 = model(level=126)
     eq("Blazing Extinction Lion interval at Lv126", m126.skills["BLAZING_EXTINCTION_LION"]["icd"], 0.4)
     eq("Blazing Extinction Fox interval at Lv126", m126.skills["BLAZING_EXTINCTION_FOX"]["icd"], 0.5)
-    eq("Towering Inferno Fox strikes at Lv138", model(level=138).skills["TOWERING_INFERNO_FOX_STRIKES"]["hits"], 4 * 2)
+    eq("Towering Inferno Fox strikes at Lv138", model(level=138).skills["TOWERING_INFERNO_FOX_STRIKES"]["hits"], 3 * 3)
     # basic attack: 5 hits (6 from Lv136), 6 targets (+1 with the Fire Lion from Lv73, normal branch)
     inc = BW.defaults("Chapter Hunt")["basic_attack_target_increase"] or 0
     eq("Final Orbital Flame targets (normal branch, Lv120: 6 + input + 1 with the Fire Lion)", m.fof_targets_normal, 6 + inc + 1)
