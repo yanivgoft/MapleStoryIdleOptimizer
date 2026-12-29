@@ -1,4 +1,5 @@
 """Offline Night Walker comparison. Ties process ticks before new applications."""
+from bisect import bisect_left
 from collections import defaultdict
 from functools import partial
 from pathlib import Path
@@ -38,7 +39,63 @@ def shared(rolls, limit, end, *, final=True):
     return sorted(hits.items())
 
 
+def compact(rolls, limit, end, *, final=True):
+    """Factor each mark's inherited phase from its independent later replacements."""
+    hits = defaultdict(float)
+    recent = []
+    for i, (at, p) in enumerate(rolls):
+        if at >= end:
+            break
+        if not p:
+            continue
+        # Condition on success here. The last success in the preceding
+        # five seconds supplies the phase. No predecessor starts a new clock.
+        recent = [row for row in recent if row[0] + 5000 > at]
+        phases = defaultdict(float)
+        left = p
+        for _, q, previous in reversed(recent):
+            for phase, mass in previous.items():
+                phases[phase] += left * mass
+            left *= 1 - q
+            if not left:
+                break
+        if left:
+            phases[at % 1000] += left
+        recent.append((at, p, phases))
+        # Precompute the probability that fewer than limit later rolls
+        # succeeded. Equal-time applications happen after the tick.
+        dist = [1.] + [0.] * (limit - 1)
+        times, survival = [at], [1.]
+        stop = min(end, at + 5000 + int(final))
+        for j in range(i + 1, len(rolls)):
+            when, chance = rolls[j]
+            if when >= stop:
+                break
+            for k in range(limit - 1, 0, -1):
+                dist[k] += chance * (dist[k-1] - dist[k])
+            dist[0] *= 1 - chance
+            times.append(when)
+            survival.append(sum(dist))
+        for phase, mass in phases.items():
+            first = at + 1000 - (at - phase) % 1000
+            for due in range(first, stop, 1000):
+                value = mass * survival[bisect_left(times, due) - 1]
+                if value:
+                    hits[due] += value
+    return sorted(hits.items())
+
+
 def check():
+    from random import Random
+    from math import isclose
+    rng = Random(121)
+    for limit in range(1, 5):
+        for _ in range(50):
+            rolls = sorted((rng.randrange(24) * 500, rng.choice((0., .2, .4, 1.))) for _ in range(12))
+            for final in (True, False):
+                a, b = (dict(fn(rolls, limit, 15000, final=final)) for fn in (shared, compact))
+                assert a.keys() == b.keys() and all(isclose(a[t], b[t], abs_tol=1e-12) for t in a), (rolls, a, b)
+
     assert shared([(0, 1), (500, 1)], 4, 6000) == [(i, 2) for i in range(1000, 6000, 1000)]
     assert shared([(0, 1), (500, 1)], 1, 6000) == [(i, 1) for i in range(1000, 6000, 1000)]
     assert shared([(0, .5), (500, .5)], 4, 1600) == [(1000, .75), (1500, .25)]
@@ -49,7 +106,7 @@ def check():
 def measure(content):
     args = dict(job.defaults(content), level=150, attack_speed=57.3,
                 timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
-    for label, fn in (("current", None), ("inclusive", shared), ("exclusive", partial(shared, final=False))):
+    for label, fn in (("current", None), ("inclusive", shared), ("compact", compact), ("exclusive", partial(shared, final=False)), ("compact-exclusive", partial(compact, final=False))):
         times = []
         with patch.object(rotation, "samples", partial(rotation.samples, shared=fn)):
             for _ in range(6):
@@ -58,6 +115,10 @@ def measure(content):
                 times.append(1000 * (perf_counter() - start))
         if fn is None:
             baseline = model.total_dps
+        if label.startswith("compact"):
+            assert abs(model.total_dps / reference - 1) < 1e-12
+        else:
+            reference = model.total_dps
         print(content, label, round(100 * (model.total_dps / baseline - 1), 4),
               "pct", round(median(times[1:]), 2), "ms")
 
