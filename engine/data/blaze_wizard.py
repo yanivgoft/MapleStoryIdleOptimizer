@@ -156,6 +156,8 @@ ELEMENTAL_HARMONY = dict(duration=15, cooldown=60, attack_speed=15)   # Attack S
 FOX_DEF_PEN = {94: 5}                               # "Fires of Creation - Fox: Defense Penetration +5 %" (raw, boss branch)
 FIRES_FD_MASTERY = {104: 3}                         # "Fires of Creation - Final Damage: additionally +3 %p" (stat screen, Sensitivity delta only is level-dependent: this is raw)
 LION_TOWERING_NORMAL_DAMAGE = {138: 150}            # "Towering Inferno - Incarnation: Fire Lion +150 % additional Normal Monster Damage" (that row only)
+FOX_DAMAGE_DELAY_MS = 300
+FOX_TRAVEL_MS_PER_M = 100
 FOX_STRIKE_OFFSETS = (200, 300, 400)  # 154071 queues three uses of 154074
 FOX_TOWERING_STRIKE_HITS = (2, 138, 3)  # mastery 150295 modifies GetDamageR Value[2]
 

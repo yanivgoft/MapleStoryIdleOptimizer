@@ -1,12 +1,12 @@
 """Fires of Creation, paired Lion/Fox cooldown groups."""
-from ..data.blaze_wizard import FOX_STRIKE_OFFSETS
+from ..data.blaze_wizard import FOX_STRIKE_OFFSETS, FOX_DAMAGE_DELAY_MS, FOX_TRAVEL_MS_PER_M
 from ..data.timeline_rules import SOURCES
 
 
 def fox_contact(motion, release):
     # GetDamageR on both 154072 and 154074 reserves damage independently.
     distance = motion.distance(release) if motion else 0
-    return release + 300 + int(distance * 100 / 1000)
+    return release + FOX_DAMAGE_DELAY_MS + int(distance * FOX_TRAVEL_MS_PER_M / 1000)
 
 
 class Spirit:

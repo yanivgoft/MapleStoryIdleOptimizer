@@ -95,6 +95,17 @@ def check(path):
         same(key + " child delay", timeline_rules.PERSISTENT_DELAY_MS.get(key, 0), child.get("QueueDelayMs", [0])[0])
     from engine.data import (buccaneer, corsair, bowmaster, marksman, fp_mage,
                              hero, paladin, dark_knight, night_walker, wind_archer, blaze_wizard, dawn_warrior)
+    for skill in (154072, 154074):
+        op = raw[skill]["Operations"][1]
+        same(f"{skill} delay", blaze_wizard.FOX_DAMAGE_DELAY_MS, op["DelayMs"])
+        same(f"{skill} travel", blaze_wizard.FOX_TRAVEL_MS_PER_M, op["DistanceDelayMs"])
+    same("Fox queues", blaze_wizard.FOX_STRIKE_OFFSETS,
+         tuple(op["QueueDelayMs"][0] for op in raw[154071]["Operations"][1:]
+               if op["Values"] == ["154074"]))
+    base, _, upgraded = blaze_wizard.FOX_TOWERING_STRIKE_HITS
+    same("Fox lines", base, int(raw[154074]["Operations"][1]["Values"][2]))
+    same("Fox mastery", ["154074", "1", "Value", str(upgraded - base), "2"],
+         raw[150295]["Operations"][2]["Values"])
     # Map each non-basic passive separately, including hits folded into a parent.
     passive = {
         12070: hero.FINAL_ATTACK, 22070: paladin.FINAL_ATTACK,
