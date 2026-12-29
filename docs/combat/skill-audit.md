@@ -711,3 +711,33 @@ Local fixed plans took 35–127 ms per build with shared ticks versus
 across the three fixtures and two expiry assumptions. Keep the distribution
 enumeration offline. The timing cost and uncertain boundary do not justify
 using it in live search.
+
+### Faster Night Walker comparison and expiration order
+
+The same benchmark now includes a compact calculation. A successful
+application inherits its tick phase from the most recent unexpired
+success, or starts a new phase if there is none. Its survival to a tick
+depends only on how many subsequent successes would replace it at cap.
+Combining these independent probabilities avoids enumerating complete
+histories. The test compares 600 seeded cases by timestamp and mass,
+then compares full DPS for three encounters under three expiry rules.
+
+The registration-order scenario assumes the first mark expires before
+the periodic effect checks stacks, while subsequent marks expire after
+that check. BeginOperation registers the operation in the controller's
++0x48 dictionary at 0xb228f24 before beginning children at 0xb228f70.
+UpdateOperations reads its values at 0xb2277fc–81c and visits them in
+ascending index order at 0xb22784c–8e4. Expire calls EndInternal at
+0xb22a4e0 and ends the target state at 0xb22f8e4. This supports testing
+the scenario. It does not establish every tie with reapplication,
+stack eviction, or operations added during an update.
+
+| Fixed plan | Live median ms | Compact ordered ms | Full ordered ms | Ordered DPS change |
+| --- | ---: | ---: | ---: | ---: |
+| World Boss | 5.23 | 7.10 | 156.34 | -0.1511% |
+| Breakthrough | 3.67 | 4.02 | 40.64 | -1.6851% |
+| Equipment Dungeon | 3.36 | 3.96 | 67.64 | -0.2869% |
+
+The compact and full results agree within 1e-12 relative DPS. These
+measurements are for fixed plans. The World Boss overhead is still about
+36% against live scoring. Keep the compact method in the benchmark.
