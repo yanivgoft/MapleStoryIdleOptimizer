@@ -36,6 +36,20 @@ class Clocks(unittest.TestCase):
         self.assertEqual((fast[0].events, fast[0].release), ((300,), 400))
         self.assertEqual([c.start for c in rotate([spell], 2300, 0, tick_clock=True)], [0, 1100, 2200])
 
+    def test_tick_clock_all_companions_and_chained_finisher(self):
+        from engine.common.timeline import ALLIES, ally_rotation
+        for name in ALLIES:
+            casts = ally_rotation(name, 4, 57.3, 30000, tick_clock=True)
+            self.assertEqual(casts[0].start, 300)
+            self.assertTrue(all(c.start % 100 == 0 and c.release % 100 == 0 for c in casts))
+            self.assertTrue(all(t < 30000 for c in casts for t in c.events))
+        def first(ticked):
+            casts = ally_rotation("Shadower", 4, 57.3, 30000, tick_clock=ticked)
+            c = next(c for c in casts if c.skill == 810440)
+            return tuple(t - c.start for t in c.events), c.release - c.start
+        self.assertEqual(first(True), ((200, 700), 1000))
+        self.assertNotEqual(first(False), first(True))
+
     def test_tick_clock_all_player_kits(self):
         from engine.common.timeline import PLAYERS
         for job in PLAYERS:

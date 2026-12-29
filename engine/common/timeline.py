@@ -773,15 +773,16 @@ class Timeline:
 
 
 @lru_cache(maxsize=1024)
-def ally_rotation(choice, level, speed, duration):
+def ally_rotation(choice, level, speed, duration, *, tick_clock=False):
     kit = [s for s in ALLIES[choice] if s["unlock"] <= level]
     kit.sort(key=lambda s: not s["cd"])
-    kit = [dict(a, **ally.ALLY_EVENTS.get(a["id"], {})) for a in kit]
+    kit = [dict(a, chain_cast=ally.FINISHER_CHAIN) if tick_clock and a["id"] == ally.FINISHER
+           else dict(a, **ally.ALLY_EVENTS.get(a["id"], {})) for a in kit]
     unlock, bonus = ally.SELF_HASTE.get(choice, (0, 0))
     if bonus and level >= unlock:
         speed = 100 * (actions_per_second(speed, bonus) - 1)
     haste = ally.INITIAL_HASTE.get(choice)
-    casts = rotate(kit, duration, speed, start=300, initial_speed=haste)
+    casts = rotate(kit, duration, speed, start=300, initial_speed=haste, tick_clock=tick_clock)
     if choice == ally.DISPELLER:
         # 810410 GetDamageR.DelayMs starts after the speed-scaled tick.
         return tuple(replace(c, events=tuple(t + 200 for t in c.events if t + 200 < duration))
@@ -795,7 +796,8 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
     from .ally_impact import scheduled
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
-    casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000))
+    casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000),
+                          tick_clock=getattr(timeline, "tick_clock", False))
     ticks = {i: [] for i in range(4)}
     finishers = []
     arrows = []

@@ -59,6 +59,7 @@ SELF_HASTE = {"Dark Knight": (1, 25), "Bishop": (3, 20), "Corsair": (1, 10)}
 INITIAL_HASTE = {"Buccaneer": (0, 15000, 15)}
 DELAYED_BASIC = 810410
 FINISHER = 810440
+FINISHER_CHAIN = (1, 400, 700)  # every activation, child event, child duration
 DASH_ARROWS = (807420, 808420)
 SHIELD_WATCH = ("Paladin", "p3")
 FINISHER_ROW = ("Shadower", "a3")

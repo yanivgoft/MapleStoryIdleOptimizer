@@ -221,7 +221,7 @@ def check(path):
 
     from data.porting.probe_skill_ticks import Controller
     from engine.common.skill_clock import SkillClock
-    from engine.data.companion_rules import ALLY_EVENTS, FINISHER
+    from engine.data.companion_rules import ALLY_EVENTS, FINISHER, FINISHER_CHAIN
     from itertools import repeat
     for kits, parent, child in ((PLAYERS, 104020, 104021), (ALLIES, FINISHER, 810441)):
         actions = {a["id"]: a for kit in kits.values() for a in kit}
@@ -242,6 +242,8 @@ def check(path):
     same("companion finisher switch", raw[FINISHER]["Operations"][2]["Values"],
          [str(FINISHER), "0", "SkillNextSkillIndex", "810442"])
     for sid in (810441, 810442):
+        same(f"{sid} companion chain", FINISHER_CHAIN,
+             (1, int(raw[sid]["TickTimeMs"][0]), int(raw[sid]["DurationTimeMs"])))
         parent_ms = int(raw[FINISHER]["DurationTimeMs"])
         child_ms = int(raw[sid]["DurationTimeMs"])
         events = [int(x) for x in raw[FINISHER]["TickTimeMs"]]
