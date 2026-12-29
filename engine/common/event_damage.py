@@ -11,12 +11,27 @@ from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, eq
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
 from .impact import landed_time, tick_landed_time, boss_followup, PER_METRE, TARGET_BOUND
-from ..data.timeline_rules import SPARK_EXPLOSION, HIT_EFFECTS
+from ..data.timeline_rules import SPARK_EXPLOSION, HIT_EFFECTS, WEAKNESS_STACKS
 from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
 
 
 TRAVEL_EFFECTS = HIT_EFFECTS.keys() & PER_METRE.keys()
+
+
+def stacked_weakness(arrivals, split, length, amount, cap):
+    """Refresh on contact, without carrying normal stacks to the boss."""
+    spans = []
+    count = 0
+    for at in sorted(arrivals):
+        if spans and at < spans[-1][1] and not spans[-1][0] < split <= at:
+            start, _, value = spans[-1]
+            spans[-1] = (start, at, value)
+            count = min(cap, count + 1)
+        else:
+            count = 1
+        spans.append((at, min(at + length, split) if at < split else at + length, count * amount))
+    return spans
 
 
 def modifier(effects):
@@ -32,13 +47,16 @@ def modifier(effects):
     return (1 + attack / 100) * (1 + weakness / 100) * final
 
 
-def expected_effects(t, end):
+def expected_effects(t, end, stack_baseline=0.):
     # Class hit values already contain average buffs. Replace their estimated
     # contribution with the state at the impact rather than applying them twice.
     for a in t.actions:
         if not a["cd"]:
             continue
         for stat, (value, duration) in t.effect_specs.get(a["id"], {}).items():
+            if stat == "Weakness" and a["id"] in WEAKNESS_STACKS:
+                yield stat, stack_baseline
+                continue
             value = t.full_values[a["id"]]
             if stat != "Weakness":
                 duration *= 1 + t.bdi / 100
@@ -85,16 +103,17 @@ def project(model, inputs):
     t.motion = estimate(model.content, t.actions, split, stuns, pack_stuns)
     if t.motion:
         t.motion = t.motion.with_casts(t.casts)
-        # Motion becomes available after the summon and stun plan. Rebuild
-        # distance-dependent effects from releases, never from shifted spans.
-        for skill in TRAVEL_EFFECTS:
-            if skill not in t.effect_specs:
-                continue
-            value, length = t.effect_specs[skill]["Weakness"]
-            key = HIT_EFFECTS[skill][1] or SOURCES[skill]
-            t.effects["Weakness", skill] = [
-                (at, at + length, value) for c in t.casts if c.skill == skill and c.events
-                if (at := direct_hit(key, skill, c.events[0], split, end, t.motion)) is not None]
+    # Rebuild from releases after resolving travel and target retention.
+    for skill in TRAVEL_EFFECTS:
+        if skill not in t.effect_specs:
+            continue
+        value, length = t.effect_specs[skill]["Weakness"]
+        key = HIT_EFFECTS[skill][1] or SOURCES[skill]
+        arrivals = [at for c in t.casts if c.skill == skill for event in c.events
+                    if (at := direct_hit(key, skill, event, split, end, t.motion)) is not None]
+        cap = WEAKNESS_STACKS.get(skill)
+        t.effects["Weakness", skill] = (stacked_weakness(arrivals, split, length, value, cap)
+                                       if cap else [(at, at + length, value) for at in arrivals])
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
@@ -103,7 +122,7 @@ def project(model, inputs):
     if hasattr(model, "ed_pct") and getattr(model.DATA, "ELEMENTAL_RESET", False):
         reset = ElementalReset(model, opportunities(t, 0, end), split)
     golem = Golem(model, peach, end, silver, reset) if model.content_type == "World Boss" else None
-    baseline = list(expected_effects(t, base))
+    baseline = list(expected_effects(t, base, getattr(model, "stack_baseline", 0.)))
     if peach:
         baseline.append(("Weakness", peach.baseline))
     if silver:

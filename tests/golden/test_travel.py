@@ -42,6 +42,21 @@ class TravelTests(unittest.TestCase):
             expected = event + 600 + int(t.motion.distance(event) * 70 / 1000)
             self.assertEqual(t.effects["Weakness", 143020][0], (expected, expected+12000, 10))
 
+    def test_swift_fire_refreshes_each_contact_and_clears_on_split(self):
+        from engine.classes import corsair
+        from engine.common.event_damage import stacked_weakness
+        self.assertEqual(stacked_weakness([100, 900], 0, 8000, 3, 3),
+                         [(100, 900, 3), (900, 8900, 6)])
+        self.assertEqual(stacked_weakness([100, 500, 900], 800, 8000, 3, 3),
+                         [(100, 500, 3), (500, 800, 6), (900, 8900, 3)])
+        model = corsair._Model(dict(corsair.defaults("World Boss"), level=150,
+            timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+        t = model.content.timeline
+        cast = next(c for c in t.casts if c.skill == 122020)
+        hits = [e + int(t.motion.distance(e) * 80 / 1000) for e in cast.events]
+        self.assertEqual(t.effects["Weakness", 122020][:3],
+                         [(hits[0], hits[1], 3), (hits[1], hits[2], 6), (hits[2], hits[2]+8000, 9)])
+
     def test_direct_queue_credit_before_cutoff(self):
         from engine.common.impact import landed_time, tick_landed_time
         for sid in (114030, 124030):

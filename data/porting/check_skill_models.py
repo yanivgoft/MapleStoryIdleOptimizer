@@ -193,6 +193,7 @@ def check(path):
         same(f"{sid} self reservation", {op["DelayMs"] for op in raw[sid]["Operations"]
              if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})
 
+    states = {s["StateName"]: s for s in read("State")}
     for sid, (level, key) in timeline_rules.HIT_EFFECTS.items():
         operations = raw[sid]["Operations"]
         (index, op), = [(i, op) for i, op in enumerate(operations)
@@ -200,6 +201,7 @@ def check(path):
         pct, duration = EFFECTS[sid]["Weakness"]
         same(f"{sid} Weakness", (op["Flag"], op["TargetType"], int(op["Values"][1]), op["DurationMs"]),
              ("Disabled", "Parent", pct * 10, duration))
+        same(f"{sid} Weakness cap", states[op["State"]]["MaxStack"], timeline_rules.WEAKNESS_STACKS.get(sid, 1))
         parent = operations[op["ParentOperationNo"]]
         delay = parent.get("DelayMs") or parent.get("QueueDelayMs", [0])[0]
         same(f"{sid} parent", (parent["Type"], delay), ("GetDamageR", impact_time(key, sid, 0) if key else 0))

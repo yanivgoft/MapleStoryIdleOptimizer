@@ -15,6 +15,7 @@ HIT_EFFECTS = {
     153030: (98, None), 164040: (138, "IMPALING_RAYS_PIERCE"),
 }
 IMMUNE_ONLY = {164040}
+WEAKNESS_STACKS = {122020: 3}
 # Attack buff operation queue in ms, and whether skill speed scales its delay.
 ATTACK_QUEUES = {141030: (300, False), 151020: (300, True), 161020: (300, True), 162020: (300, True)}
 # Job step for graph 21, duration mastery level, duration increase per thousand.

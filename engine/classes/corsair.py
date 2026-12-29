@@ -256,6 +256,7 @@ class _Model(model_mod.ModelBase):
             sw["pct"] * min(1.0, sw["duration"] * (1 + buff_duration_increase_pct / 100) / eff_cooldown(sw["cooldown"], True))
             if (level >= sw["level"] and unlocked("SWIFT_FIRE")) else 0.0
         )
+        self.stack_baseline = swift_weaken_bonus
         self.monster_dmg_bonus = swift_weaken_bonus      # + the artifacts' enemy-damage-taken terms (Peach Tree / Silver Pendant) once known
 
         # ---- Global Final Damage bucket: Jolly Roger (42 s / 18 s duty cycle) + Ahoy Mateys - Final Damage proc (Mastery Lv122) ----
