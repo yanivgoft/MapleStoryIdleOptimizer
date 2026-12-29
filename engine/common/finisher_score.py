@@ -85,3 +85,17 @@ def score_companion(module, inputs, *, reuse=True):
     args["timeline_summon"] = model.companion_result["s"]
     rows = tuple(_ally_scores(module, args, model, 1., None, reuse))
     return fsum(row.probability * row.dps for row in rows), rows
+
+
+def rank_plans(module, inputs, plans, *, reuse=True):
+    """Rank a shortlist by expected DPS, keeping each plan fixed across rolls."""
+    from ..classes import shadower
+    results = []
+    for plan in plans:
+        args = dict(inputs, timeline_hold=tuple(plan))
+        if module is shadower:
+            dps, _ = score_player(args, reuse=reuse)
+        else:
+            dps, _ = score_companion(module, args, reuse=reuse)
+        results.append((dps, args["timeline_hold"]))
+    return sorted(results, key=lambda row: row[0], reverse=True)

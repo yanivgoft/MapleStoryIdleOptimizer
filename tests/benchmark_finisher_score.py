@@ -6,13 +6,27 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine.classes import fp_mage, shadower
-from engine.common.finisher_score import score_companion, _build
+from engine.common.finisher_score import score_companion, _build, rank_plans
+from engine.common.placement import choose_hold
 
 
 def measure(module, repeats=3):
     args = dict(module.defaults("World Boss"), level=150, attack_speed=57.3,
                 companion_choice="Shadower", companion_level=4, timeline_summon=6,
                 timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+    search = args.copy()
+    del search["timeline_hold"]
+    start = perf_counter()
+    selected = choose_hold(module._Model, search)
+    search_ms = 1000 * (perf_counter() - start)
+    plans = [(), selected] if selected else [()]
+    start = perf_counter()
+    ranked = rank_plans(module, search, plans)
+    shortlist_ms = 1000 * (perf_counter() - start)
+    if ranked != rank_plans(module, search, plans, reuse=False):
+        raise AssertionError("Plan ranking or DPS changed")
+    print(module.__name__, "search ms", round(search_ms, 2), "finalists", len(plans),
+          "rescore ms", round(shortlist_ms, 2), "selected wins", ranked[0][1] == selected)
     times = {name: [] for name in ("single", "all", "reuse")}
     runs = dict(single=lambda: _build(module, args).total_dps,
                 all=lambda: score_companion(module, args, reuse=False),
