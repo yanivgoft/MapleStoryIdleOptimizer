@@ -442,6 +442,24 @@ class Clocks(unittest.TestCase):
                 self.assertEqual(b - a, round(length * 1.2))
                 self.assertEqual(value, SkillLevels(lv, 0, 0, 0, 0, 10).coeff_pct(amount*10, 21, True, step))
 
+    def test_buff_queues_match_companion_snapshot(self):
+        from engine.common.timeline import Timeline
+        from engine.common.companion import linked_buff
+        for job, skill in (("wind_archer", 141030), ("blaze_wizard", 151020),
+                           ("dawn_warrior", 161020), ("dawn_warrior", 162020)):
+            for tick in (False, True):
+                t = Timeline(job, dict(level=150, attack_speed=150), 75, tick_clock=tick)
+                event = next(c.events[0] for c in t.casts if c.skill == skill)
+                start, end, value = t.effects["Attack", skill][0]
+                delay = (300 if not tick else 200) if skill == 141030 else (120 if not tick else 100)
+                self.assertEqual(start, event + delay)
+                host = dict(timeline=t)
+                linked_buff(host, skill, (end-start)/1000, .5, attack=value)
+                linked = host["linked_buffs"][skill]
+                self.assertFalse(linked.active(start - 1))
+                self.assertTrue(linked.active(start))
+                self.assertFalse(linked.active(end))
+
     def test_mark_cap(self):
         from engine.rotations.night_walker import ticks
         self.assertEqual(list(ticks([(0, .5), (100, .5), (5100, .5)], 1)),

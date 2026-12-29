@@ -184,6 +184,11 @@ def check(path):
         same(f"{sid} duration mastery", [(lv, int(v[3])) for lv, v in changes(sid)
              if v[2:3] == ["DurationMs"]], [(level, growth)])
 
+    for sid, (delay, scaled) in timeline_rules.ATTACK_QUEUES.items():
+        op = raw[sid]["Operations"][1]
+        same(f"{sid} Attack queue", (op["QueueDelayMs"], "SyncQueueDelayBySkillSpeed" in op.get("Flag", "")),
+             ([delay], scaled))
+
     for sid, delay in timeline_rules.START_DELAY.items():
         same(f"{sid} self reservation", {op["DelayMs"] for op in raw[sid]["Operations"]
              if op and op["Type"].startswith("ModStat") and op.get("DelayMs")}, {delay})

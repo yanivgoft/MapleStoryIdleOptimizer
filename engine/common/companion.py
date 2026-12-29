@@ -10,7 +10,7 @@ from ..data import artifacts_extra as AX  # noqa: E402
 from . import content as content_mod
 from .factors import legacy_clamp_enabled
 from ..data.companion_rules import DISPELLER, DISPEL_PROC, HEALER
-from ..data.timeline_rules import MAELSTROM  # noqa: E402
+from ..data.timeline_rules import MAELSTROM, ATTACK_QUEUES  # noqa: E402
 from .damage import defense_reduction, crit_probability  # noqa: E402
 
 COMPANIONS_ORDER = list(ck.COMPANIONS_ORDER)
@@ -41,7 +41,10 @@ def linked_buff(host, skill, duration, uptime, *, basic=0., skill_damage=0., att
     timeline = host.get("timeline")
     if not timeline or legacy_clamp_enabled():
         return
-    starts = tuple(c.events[0] + delay_ms for c in timeline.casts if c.skill == skill and c.events)
+    if skill in ATTACK_QUEUES:
+        starts = tuple(a + delay_ms for a, _, _ in timeline.effects.get(("Attack", skill), ()))
+    else:
+        starts = tuple(c.events[0] + delay_ms for c in timeline.casts if c.skill == skill and c.events)
     host.setdefault("linked_buffs", {})[skill] = LinkedBuff(
         starts, round(duration * 1000), uptime, basic, skill_damage, attack, final, crit_rate, crit_damage)
 

@@ -12,7 +12,7 @@ from .factors import SkillLevels, input_level
 from .damage import actions_per_second
 from .skill_clock import SkillClock, STEP, boundary, active_delay
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
-                                    STATE_SCORED, HIT_EFFECTS, IMMUNE_ONLY, MASTERED_BUFFS, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
+                                    STATE_SCORED, HIT_EFFECTS, IMMUNE_ONLY, MASTERED_BUFFS, ATTACK_QUEUES, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
@@ -765,6 +765,12 @@ class Timeline:
         self.speed_changes = sorted({time for (stat, _), spans in self.effects.items()
                                      if stat == "AttackSpeed" for start, end, _ in spans for time in (start, end)})
         for (stat, skill), spans in self.effects.items():
+            if stat == "Attack" and skill in ATTACK_QUEUES:
+                delay, scaled = ATTACK_QUEUES[skill]
+                for i, (start, end, value) in enumerate(spans):
+                    hit = (queued_time(delay, start, lambda at: self.snapshot(at)[0], self.speed_changes,
+                                       tick_clock=tick_clock) if scaled else start + active_delay(delay, tick_clock))
+                    spans[i] = (hit, hit + end - start, value)
             if stat == "Weakness" and skill in SYNC_QUEUE:
                 for i, (start, end, value) in enumerate(spans):
                     hit = self.queue_time(skill, start)
