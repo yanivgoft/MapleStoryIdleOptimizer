@@ -61,6 +61,20 @@ class Clocks(unittest.TestCase):
         self.assertAlmostEqual(hit, 1.)
         self.assertAlmostEqual(stun, .3)
 
+    def test_weighted_finisher_damage_and_stun_are_distinct(self):
+        from engine.rotations.shadower import companion_paths, player_paths, finisher_impacts
+        ally = finisher_impacts(companion_paths(4, 57.3, 15000), companion=True)
+        self.assertAlmostEqual(ally[14800][0], .58)
+        self.assertAlmostEqual(ally[14800][1], .58)
+        self.assertAlmostEqual(ally[14800][2], .09)
+        self.assertAlmostEqual(ally[14900][2], .21)
+        player = finisher_impacts(player_paths(player_actions("shadower", dict(level=150)), 60000, 57.3))
+        self.assertAlmostEqual(sum(hit for hit, _, _ in player.values()), 2.)
+        for hit, damage, stun in player.values():
+            self.assertLessEqual(hit, damage)
+            self.assertLessEqual(damage, 2 * hit)
+            self.assertEqual(stun, 0.)
+
     def test_tick_clock_carry_and_hit_cutoff(self):
         row = dict(id=1, events=[600], duration=1000, cd=0, move_offset=600)
         casts = rotate([row], 2600, 57.3, tick_clock=True)

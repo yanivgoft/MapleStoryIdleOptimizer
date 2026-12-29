@@ -322,6 +322,9 @@ def player_paths(actions, end, speed, **options):
     from ..common.timeline import rotate
     actions = tuple(actions)
 
+    if any(options.get(name) is not None for name in ("uses", "balances", "boosts")):
+        raise ValueError("Branch replay does not support shared output lists")
+
     def replay(choose):
         return rotate(actions, end, speed, tick_clock=True, resolve_child=choose, **options)
 
@@ -342,3 +345,27 @@ def companion_paths(level, speed, duration):
         return _ally_rotation(ally.DISPELLER, level, speed, duration, True, choose)
 
     return _paths(replay, ally.FINISHER_IDS, lambda *_: ally.FINISHER_STUN_CHANCE)
+
+
+def finisher_impacts(paths, *, companion=False):
+    """Per-tick hit mass, regular-line damage equivalents and stun attempts.
+
+    Apply time-dependent damage multipliers and enemy tolerance after this
+    projection. For nonlinear fight outcomes score the complete paths instead.
+    """
+    from ..data import companion_rules as ally
+    parent = ally.FINISHER if companion else 104020
+    alternate = ally.FINISHER_IDS[1] if companion else data.FINISHER_IDS[1]
+    totals = defaultdict(lambda: [0., 0., 0.])
+    for mass, ids, casts in paths:
+        children = iter(ids)
+        for cast in casts:
+            if cast.skill != parent or len(cast.events) < 2:
+                continue
+            special = next(children) == alternate
+            row = totals[cast.events[1]]
+            row[0] += mass
+            row[1] += mass * (2 if special and not companion else 1)
+            if special and companion:
+                row[2] += mass
+    return {at: tuple(totals[at]) for at in sorted(totals)}
