@@ -812,3 +812,26 @@ are for the report, not optimizer latency.
 
 The effect on kills justifies the extra work in the HP replay. General
 candidate scoring does not run a new per-enemy simulation.
+
+### Non-basic cast cutoffs and Flame Fox
+
+Run `python3 tests/audit_clock_deltas.py --cutoffs` for 16 classes across
+four contents at level 150, 57.3% speed and no holds. At this revision six
+rows differ only in starts, six in starts and animation events, and three
+only in events. Last-start margins are milliseconds before each clock's
+effective end. Events do not imply damage landed.
+
+The controller (0xb469c04) updates cooldowns before dispatching new casts
+(0xb469cd4, 0xb45f63c, 0xb45c474). This does not support advancing all new
+cooldowns by an extra tick. Buccaneer's fourth basic contact at 15300 ms
+ties Assault Mode expiry on the tick clock. The continuous contact is at
+14670 ms before expiry at 15241 ms. Same-tick expiry order remains open.
+
+Fox 154075 queues 154072. Both 154072 and 154074 declare 300 ms plus
+100 ms per metre. We use modeled release distance and assume 154071
+OnTryAttack fires at main contact. Exact callback phase and self-area
+distance are unverified. The three boss follow-ups queue at 200/300/400 ms.
+Mastery 150295 changes operation 1 Value[2] by one (GetDamageR.ProcessDamage
+0xb3492e4 reads index 2). This gives nine lines instead of six at 138.
+In Enhancement Dungeon the second continuous release at 24983 ms misses
+the cutoff even at zero distance. Both clocks score one main contact.
