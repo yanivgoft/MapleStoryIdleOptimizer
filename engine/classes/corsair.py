@@ -272,6 +272,15 @@ class _Model(model_mod.ModelBase):
             self.ahoy_mateys_proc_fd = ahoy_mateys_proc_fd = af["pct"] * ahoy_uptime
         else:
             self.ahoy_mateys_proc_fd = ahoy_mateys_proc_fd = 0.0
+        crew_buff = None
+        timeline = self.content.timeline
+        if timeline and timeline.tick_clock and level >= af["level"]:
+            from ..common.skill_clock import active_delay
+            delay = active_delay(af["delay"], True)
+            starts = tuple(c.start + delay for c in timeline.casts if c.skill == af["trigger"])
+            crew_buff = comp_mod.LinkedBuff(starts, round(scaled_duration * 1000), ahoy_uptime,
+                                            0., 0., 0., af["pct"])
+            self.timed_factor = lambda at: (100 + crew_buff.final * crew_buff.active(at)) / (100 + ahoy_mateys_proc_fd)
         self.final_damage_rest = final_damage_rest = ahoy_mateys_proc_fd             # the Final Damage the engine does not time
         jolly_roger_pct = jolly_roger_full * duty_cycle_uptime(jr["cooldown"], jr["duration"], True) if unlocked("JOLLY_ROGER_FD") else 0.0
         self.jolly_roger_pct = jolly_roger_pct
@@ -564,6 +573,8 @@ class _Model(model_mod.ModelBase):
                 boss_pct=boss_pct_c, norm_pct=norm_pct_c, cr_total=self.crit_rate + self.crit_rate_bonus + self.art_crit_rate,
                 cd_total=crit_damage + self.crit_damage_bonus, def_pen=def_pen,
                 taken_bucket=0.0 if monster_type == "pvp" else ((1 - normal_weight) * boss_pct_c + normal_weight * norm_pct_c), pst=pst)
+            if crew_buff:
+                comp_host.setdefault("linked_buffs", {})[af["trigger"]] = crew_buff
             self.comp_host = comp_host
             self.run_companion(comp_host, choice, c_level, summon_time_inc, pl_on)
         self.total_dps = player_dps + self.companion_dps

@@ -183,6 +183,13 @@ def check(path):
         same(f"{sid} active trigger timing",
              (raw[sid]["TriggerType"], op.get("QueueDelayMs", []), op.get("DelayMs", 0)),
              ("OnActiveSkill", queue, reserve))
+    crew = corsair.AHOY_FD_PROC
+    grant = raw[120255]["Operations"][1]
+    crew_level, = [r["RequireCreatureLevel"] for r in mastery if r.get("SkillIndex") == 120255]
+    same("Crew Commandership grant",
+         (crew_level, raw[120255]["TriggerCondition"], grant["Values"], grant["DurationMs"], grant["DelayMs"]),
+         (crew["level"], f"$Trigger.SkillIndex == {crew['trigger']}", ["FinalDamage", str(crew["pct"] * 10)],
+          crew["duration"] * 1000, crew["delay"]))
     # Meso rolls once per enemy contact, then the successful operation rolls Bloody Pocket.
     meso, blood = raw[103031], raw[104051]
     stacks = {row["StateName"]: row.get("MaxStack") for row in read("State")}

@@ -77,7 +77,7 @@ ROLL_OF_THE_DICE = dict(base=25, fidx=22, step=3, num=5, den=7)
 # ---- Jolly Roger (Final Damage buff, 42 s cooldown / 18 s) ----
 JOLLY_ROGER = dict(base=150, fidx=21, step=4, cooldown=42, duration=18)
 # ---- Ahoy Mateys - Final Damage proc (mastery Lv122): +20% FD for 20 s, tied to Scurvy Summons' cooldown ----
-AHOY_FD_PROC = dict(level=122, pct=20, duration=20, cooldown=35)
+AHOY_FD_PROC = dict(trigger=122030, delay=200, level=122, pct=20, duration=20, cooldown=35)
 # ---- Nimble Feet (Attack Speed %, non-scaling, 60 s / 15 s) ----
 NIMBLE_FEET = dict(base=150, fidx=0, step=1, duration=15, cooldown=60)
 # ---- Swift Fire - Weaken (Lv54): 3 strikes x 3% (max 3 stacks = 9%) for 8 s per cast ----

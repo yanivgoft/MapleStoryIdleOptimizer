@@ -94,6 +94,21 @@ class Clocks(unittest.TestCase):
                 self.assertAlmostEqual(weights[b] / weights[a], (60000 if child == 104022 else 30000) / 28000)
         self.assertFalse(shadower.model(inputs).content.timeline.tick_clock)
 
+    def test_crew_commandership_follows_activation_and_snapshot(self):
+        from engine.classes import corsair
+        from engine.common.finisher_score import _build
+        args = dict(corsair.defaults("World Boss"), level=122, timeline_hold=(), timeline_mode="Timeline",
+                    companion_choice="Shadower", companion_level=4, timeline_summon=6,
+                    buff_duration_increase_pct=25, _no_sweet_spot=True)
+        m = _build(corsair, args)
+        buff = m.comp_host["linked_buffs"][122030]
+        start = next(c.start for c in m.content.timeline.casts if c.skill == 122030) + 100
+        self.assertEqual(buff.starts[0], start)
+        self.assertEqual(buff.duration, 25000)
+        self.assertAlmostEqual(m.timed_factor(start) / m.timed_factor(start-1), 1.2)
+        self.assertEqual(m.timed_factor(start+25000), m.timed_factor(start-1))
+        self.assertFalse(hasattr(_build(corsair, dict(args, level=121)), "timed_factor"))
+
     def test_tick_clock_carry_and_hit_cutoff(self):
         row = dict(id=1, events=[600], duration=1000, cd=0, move_offset=600)
         casts = rotate([row], 2600, 57.3, tick_clock=True)
