@@ -131,6 +131,15 @@ def contributions(live, tick):
     return sorted(delta.items(), key=lambda item: -abs(item[1]))
 
 
+def phase_samples(model, key):
+    """Scoring timestamps, not damage lines or individual proc rolls."""
+    split = model.event_info["boss_ms"]
+    end = model.event_info["end_ms"]
+    samples = model.impact_samples.get(key, ((), None))[0]
+    return (sum(at < split for at, _ in samples),
+            sum(split <= at < end for at, _ in samples))
+
+
 def rage_order(content):
     """Compare both registration orders regardless of the encounter default."""
     from functools import partial
@@ -150,6 +159,16 @@ def rage_order(content):
 
 
 if __name__ == "__main__":
+    if "--phases" in sys.argv:
+        print("job", "source", "live_pack", "live_boss", "tick_pack", "tick_boss",
+              "delta_pp", sep="\t")
+        for job in CLASSES:
+            live, tick = models(job, "Breakthrough")
+            for key, delta in contributions(live, tick):
+                a, b = phase_samples(live, key), phase_samples(tick, key)
+                if a != b:
+                    print(job, key, *a, *b, round(delta, 4), sep="\t")
+        sys.exit()
     if "--rows" in sys.argv:
         for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
             for job in CLASSES:
