@@ -16,7 +16,7 @@ def ticks(rolls, limit):
         recent.append((at, p))
 
 
-def samples(model, clock, split, end, targets, duration):
+def samples(model, clock, split, end, targets, duration, *, shared=None):
     from . import both
     copies, rolls = [], [[], []]
     dark = servant = 0
@@ -45,6 +45,10 @@ def samples(model, clock, split, end, targets, duration):
                     rolls[1].append((at, chance * (mult if model.level >= lv else 1) * min(n, cap) / cap))
     hits = []
     for i, branch in enumerate(rolls):
+        if shared:
+            hits.append([(at, mass * (cap if i else 1))
+                         for at, mass in shared(sorted(branch), model.mark_max, (split if i else 0) or end)])
+            continue
         hits.append([(at+delay, p * (cap if i else 1)) for at,p in ticks(sorted(branch), model.mark_max)
                      for delay in range(1000, 5001, 1000)])
     return {"SHADOW_DOUBLE": both(model.qs_per_second * model.sd_up, copies),
