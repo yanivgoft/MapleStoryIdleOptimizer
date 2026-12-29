@@ -57,6 +57,20 @@ class TravelTests(unittest.TestCase):
         self.assertEqual(t.effects["Weakness", 122020][:3],
                          [(hits[0], hits[1], 3), (hits[1], hits[2], 6), (hits[2], hits[2]+8000, 9)])
 
+    def test_parent_damage_precedes_weakness(self):
+        from engine.classes import corsair
+        from engine.common.event_damage import before_weakness
+        m = corsair._Model(dict(corsair.defaults("World Boss"), level=150, timeline_mode="Timeline",
+                                timeline_hold=(), _probe=True, _no_sweet_spot=True))
+        t = m.content.timeline
+        self.assertNotEqual(m.probe["weight_groups"]["SWIFT_FIRE"], m.probe["weight_groups"]["RAPID_FIRE"])
+        for at, _, pct in t.effects["Weakness", 122020][:3]:
+            prior = sum(v for stat, v in before_weakness(t, at, 122020, 0) if stat == "Weakness")
+            self.assertEqual(prior, pct - 3)
+            weight = m.probe["weight"]
+            self.assertAlmostEqual(weight(at, "SWIFT_FIRE") / weight(at, "RAPID_FIRE"),
+                                   (100 + prior) / (100 + pct))
+
     def test_direct_queue_credit_before_cutoff(self):
         from engine.common.impact import landed_time, tick_landed_time
         for sid in (114030, 124030):
