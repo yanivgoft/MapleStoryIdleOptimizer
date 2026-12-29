@@ -241,10 +241,11 @@ def judgments(t, end):
     return starts, hits
 
 
-def rage_hits(clock, level, split, end, *, target_updates_later=False):
+def rage_hits(clock, level, split, end, *, target_updates_later=None):
     """One two-line Rage hit per funded activation, independent of boss follow-up lines."""
     from ..data import buccaneer as data
-    # Only the offline order probe can assert this enemy has yet to update.
+    if target_updates_later is None:
+        target_updates_later = getattr(clock, "target_updates_later", False)
     tick = getattr(clock, "tick_clock", False)
     reserve = active_delay(data.RAGE_RESERVE_MS, tick and target_updates_later)
     hits = []

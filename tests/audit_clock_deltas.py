@@ -132,7 +132,7 @@ def contributions(live, tick):
 
 
 def rage_order(content):
-    """Sensitivity scenario only. Give the target its creation-tick update."""
+    """Compare both registration orders regardless of the encounter default."""
     from functools import partial
     from unittest.mock import patch
     from engine.common import passive
@@ -140,11 +140,11 @@ def rage_order(content):
     job = "buccaneer"
     module, args = fixture(job, content)
     live, tick = models(job, content)
-    with patch.object(passive, "rage_hits", partial(passive.rage_hits, target_updates_later=True)):
-        early = _build(module, args)
-    assert tick.event_info["player_events"] == early.event_info["player_events"]
     row = "RAGING_SERPENT_ASSAULT"
-    for m in (tick, early):
+    for later in (False, True):
+        with patch.object(passive, "rage_hits", partial(passive.rage_hits, target_updates_later=later)):
+            m = _build(module, args)
+        assert tick.event_info["player_events"] == m.event_info["player_events"]
         yield (100 * (m.total_dps / live.total_dps - 1),
                dict(contributions(live, m))[row])
 
@@ -156,7 +156,7 @@ if __name__ == "__main__":
                 delta = contributions(*models(job, content))
                 print(content, job, round(sum(v for _, v in delta), 4),
                       *(f"{k}={v:.4f}" for k, v in delta[:3]), sep="\t")
-            print(content, "Buccaneer (total %, Raging Serpent pp), default / early",
+            print(content, "Buccaneer (total %, Raging Serpent pp), enemy first / hero first",
                   *(tuple(round(v, 4) for v in pair) for pair in rage_order(content)), sep="\t")
         sys.exit()
     if "--impact" in sys.argv:

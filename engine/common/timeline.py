@@ -668,6 +668,11 @@ class Timeline:
         self.ally_ids = ally_ids
         self.child_ids = child_ids
         self.tick_clock = tick_clock
+        # Fresh solo camp encounters register the hero before camp creatures.
+        # Only direct reservations made during the player's tick can use this.
+        self.target_updates_later = tick_clock and inputs.get("content_type") in (
+            "Enhancement Dungeon", "Equipment Dungeon", "EXP Dungeon",
+            "Weapon Dungeon", "Breakthrough")
         self.job = job
         self.duration = ms(duration * 1000)
         self.manual_summon = self.summon = inputs.get("timeline_summon") or 0

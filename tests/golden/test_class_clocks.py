@@ -286,6 +286,22 @@ class Clocks(unittest.TestCase):
             self.assertAlmostEqual(m.ef_up, (20000 + remaining) / 40000)
             self.assertAlmostEqual(m.ed_up, (24000 + remaining) / 40000)
 
+    def test_rage_camp_reservation_precedes_mode_expiry(self):
+        from engine.classes import buccaneer as job
+        from engine.common.finisher_score import _build
+        from engine.common.passive import rage_hits
+        from engine.rotations.buccaneer import replay
+        args = dict(job.defaults("Enhancement Dungeon"), level=150, attack_speed=57.3,
+                    timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+        m = _build(job, args)
+        clock = m.content.timeline
+        expiry = replay(clock, 150).windows[0][1]
+        self.assertEqual(rage_hits(clock, 150, 0, 25000)[1][1], expiry - 100)
+        self.assertEqual(rage_hits(clock, 150, 0, 25000, target_updates_later=False)[1][1], expiry)
+        self.assertEqual(len(m.impact_samples["RAGING_SERPENT_ASSAULT"][0]), 10)
+        self.assertFalse(job._Model(args).content.timeline.target_updates_later)
+        self.assertFalse(_build(job, dict(args, content_type="World Boss")).content.timeline.target_updates_later)
+
     def test_assault_expiry_releases_stone_generation(self):
         from engine.classes import buccaneer as job
         from engine.common.finisher_score import _build
