@@ -84,6 +84,24 @@ class Clocks(unittest.TestCase):
                 t = Timeline(job, inputs, 48, tick_clock=tick_clock)
                 self.assertEqual(rotation_under(t, ()), t.casts, job)
 
+    def test_same_tick_animation_thresholds_are_distinct_proc_attempts(self):
+        from collections import Counter
+        from types import SimpleNamespace
+        from engine.common.timeline import Timeline
+        from engine.common.linked_passives import attacks
+        from engine.common.passive import activations
+        for job, skill in (("ice_lightning_mage", 44030), ("fp_mage", 54030),
+                           ("bowmaster", 72020), ("marksman", 82020), ("corsair", 124040)):
+            t = Timeline(job, dict(level=150, attack_speed=57.3), 48, tick_clock=True)
+            cast = next(c for c in t.casts if c.skill == skill and len(set(c.events)) < len(c.events))
+            events = attacks(SimpleNamespace(actions=t.actions, duration=t.duration, casts=[cast]))
+            self.assertEqual(len(events), len(cast.events), job)
+            at, n = Counter(events).most_common(1)[0]
+            self.assertGreater(n, 1, job)
+            attempts = [(at, .5)] * n
+            self.assertEqual(sum(p for _, p in activations(attempts, 0)), n * .5)
+            self.assertEqual(sum(p for _, p in activations(attempts, 100)), 1 - .5**n)
+
     def test_tick_clock_all_player_kits(self):
         from engine.common.timeline import PLAYERS
         for job in PLAYERS:

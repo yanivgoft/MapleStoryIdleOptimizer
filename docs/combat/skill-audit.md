@@ -487,8 +487,8 @@ stun. The center estimate with all four pauses is 42.600 s.
 
 These are fixed-opener simulations, not optimized clears or gameplay
 measurements. The production default remains continuous. Before switching
-defaults, check duplicate same-tick events, independent regular and Bloody finisher balances (currently
-one child key), passive queues, and full optimizer parity. The API and
+defaults, check independent regular and Bloody finisher balances, remaining
+passive queues and full optimizer parity. The API and
 shared pool cannot select a different clock.
 
 For existing Breakthrough walk locks, the tick replay allows movement on
@@ -497,3 +497,24 @@ controller and End clears its transform blocker at 0xb592308. The next
 ordinary reservation is still one update away. This changes neither opener
 result above. The walk-lock list itself remains a model of movement
 restrictions, separate from an explicit LockTimeMs field.
+
+#### Same-tick damage and passive opportunities
+
+In 48 s level-150 timelines at 57.3% input attack speed, Blizzard, Meteor
+Shower, Covering Fire (Bowmaster and Marksman) and Rapid Fire all cross
+multiple animation thresholds on one update. Each threshold stays in the
+event list. For two 50% checks on one enemy, zero cooldown yields one
+expected activation. A cooldown that blocks the second success yields
+0.75. Damage lines within an operation do not create extra checks.
+
+Breakthrough replay records a victim count for every operation in source
+order. A miss keeps its zero slot. Split projectile arrivals add to their
+own launch. Triumph Feather, Storm Bringer and Shadow Bat read those
+counts independently. A test with three tied operations hitting two,
+one and zero surviving targets protects against reusing the maximum.
+This correction applies to both clocks.
+
+Offline placement and MP references now reuse the selected clock, as
+do Night Walker support, companion diagnostics, Dawn Warrior's companion
+queue, Equinox and Luna. Travel after release keeps its distance delay.
+The fixed FP Mage opener results above were unchanged on rerun.
