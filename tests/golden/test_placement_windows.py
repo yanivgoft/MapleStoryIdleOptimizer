@@ -181,13 +181,23 @@ def test_the_old_39_2_trade_of_stuns_is_a_weighting_effect():
 def test_enhancement_dungeon_delays_the_burst_and_the_buffs_but_not_the_dots():
     """Enhancement Dungeon (boss down 21-25 s, damage x2.x): the burst skill waits for the window, a self-buff waits so that it is still up during it (it is only cast later when its
     window then covers the knockdown), and - FP Mage - Poison Mist / Flame Haze stay early (their delayed explosions land in the window by themselves)."""
-    for module, burst in ((fp_mage, "Meteor Shower"), (ice_lightning_mage, "Frozen Orb"), (bishop, "Angel Ray")):
+    for module, burst in ((fp_mage, "Meteor Shower"), (ice_lightning_mage, "Blizzard"), (bishop, "Angel Ray")):
         inp = case(module, "Enhancement Dungeon")
         held = placement.choose_hold(module.model, inp)
         model = module.model(dict(inp, timeline_hold=held))
         plain = module.model(dict(inp, timeline_hold=()))
         notes = {n["name"]: n for n in model.event_info["placement"]}
         lo, hi = model.event_info["down_windows"][0]
+        if module is ice_lightning_mage:
+            # Compare against the old requirement to delay Orb into knockdown.
+            # Keep every other floor fixed and let the rotation resolve collisions.
+            orb = notes["Frozen Orb"]
+            floor = round(lo * 1000) - (orb["impact_ms"] - orb["start_ms"])
+            forced = tuple((e[0], 0, floor, *e[3:]) if e[:2] == (orb["skill"], 0) else e for e in held)
+            alternate = module.model(dict(inp, timeline_hold=forced))
+            first = next(c for c in alternate.content.timeline.casts if c.skill == orb["skill"])
+            assert lo * 1000 <= first.events[0] < hi * 1000
+            assert model.total_dps >= alternate.total_dps
         # Bahamut is periodic. Its summon no longer stands in for a burst.
         if module is bishop:
             assert "Bahamut" not in notes
