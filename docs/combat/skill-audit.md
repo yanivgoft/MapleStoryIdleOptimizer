@@ -487,7 +487,13 @@ stun. The center estimate with all four pauses is 42.600 s.
 
 These are fixed-opener simulations, not optimized clears or gameplay
 measurements. The production default remains continuous. Before switching
-defaults, check duplicate same-tick events, movement unlock versus next
-reservation, independent regular and Bloody finisher balances (currently
+defaults, check duplicate same-tick events, independent regular and Bloody finisher balances (currently
 one child key), passive queues, and full optimizer parity. The API and
 shared pool cannot select a different clock.
+
+For existing Breakthrough walk locks, the tick replay allows movement on
+the completion update. The skill controller runs before the transform
+controller and End clears its transform blocker at 0xb592308. The next
+ordinary reservation is still one update away. This changes neither opener
+result above. The walk-lock list itself remains a model of movement
+restrictions, separate from an explicit LockTimeMs field.

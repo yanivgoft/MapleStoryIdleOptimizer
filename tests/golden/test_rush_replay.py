@@ -47,6 +47,15 @@ class RushReplay(unittest.TestCase):
                           mist_spec=(122, [0], lambda at, boss: 0))
         self.assertEqual(result["deaths_ms"], [None, 5000])
 
+    def test_tick_walk_lock_ends_before_next_reservation(self):
+        from engine.common.rush_replay import movement_windows
+        cast = SimpleNamespace(skill=51040, start=500, release=800)
+        timeline = SimpleNamespace(job="fp_mage", effects={}, casts=(cast,), tick_clock=True)
+        model = SimpleNamespace(content=SimpleNamespace(timeline=timeline), level=1)
+        self.assertIn((500, 700, -1), movement_windows(model))
+        timeline.tick_clock = False
+        self.assertIn((500, 800, -1), movement_windows(model))
+
     def test_offline_boss_clock(self):
         from engine.common.rush_clock import RushClock
         stops = ((20117, 20822, 1), (23341, 25456, 1), (38276, 38981, 1), (39380, 41495, 1))

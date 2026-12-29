@@ -1,6 +1,7 @@
 """Breakthrough normal waves. Battle milliseconds and horizontal millimetres."""
 from collections import defaultdict, deque
 from .damage import q_roll
+from .skill_clock import STEP
 from dataclasses import dataclass, replace
 
 from ..data.rush_hp import STAGES, PATTERNS, AREAS, RUN_SPEED, BOSS_HP
@@ -61,6 +62,12 @@ def movement_windows(model):
         if cast.skill not in WALK_LOCKS:
             continue
         start, end = cast.start, cast.release
+        if getattr(t, "tick_clock", False):
+            # Skill completion precedes the transform update. The next
+            # reservation waits for the following tick, walking does not.
+            end -= STEP
+            if end <= start:
+                continue
         # Cancel the base speed and each overlapping bonus for this cast.
         cancel = [(max(a, start), min(b, end), -p) for a, b, p in windows
                   if p > 0 and a < end and start < b]
