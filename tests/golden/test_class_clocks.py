@@ -268,6 +268,21 @@ class Clocks(unittest.TestCase):
                           if a["id"] == 143030)
             self.assertEqual(flower["cd"], expected)
 
+    def test_flower_launch_windows(self):
+        from engine.classes import wind_archer as job
+        from engine.common.finisher_score import _build
+        args = dict(job.defaults("Equipment Dungeon"), level=150, attack_speed=57.3,
+                    buff_duration_increase_pct=20, timeline_mode="Timeline", timeline_hold=(),
+                    _no_sweet_spot=True)
+        for m in (job._Model(args), _build(job, args)):
+            clock = m.content.timeline
+            launches = [clock.queue_time(c.skill, c.events[0]) for c in clock.casts
+                        if c.skill == 143030]
+            self.assertEqual(len(launches), 2)
+            remaining = 40000 - launches[1]
+            self.assertAlmostEqual(m.ef_up, (20000 + remaining) / 40000)
+            self.assertAlmostEqual(m.ed_up, (24000 + remaining) / 40000)
+
     def test_mode_boundaries(self):
         from engine.rotations.buccaneer import Serpent
         from types import SimpleNamespace

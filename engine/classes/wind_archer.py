@@ -201,6 +201,23 @@ class _Model(model_mod.ModelBase):
         dust_on = unlocked("EMERALD_DUST") and unlocked("EMERALD_FLOWER")
         self.ed_up = ed_up = fight.buff_uptime(ef_cd, ed["fd_duration"], True) if dust_on else 0.0      # Dust's Final Damage: a standalone 20 s buff (Buff Duration applies)
 
+        clock = self.content.timeline
+        if clock and unlocked("EMERALD_FLOWER"):
+            # Flower and Dust share a speed-scaled launch. Refresh overlapping
+            # windows without counting their shared time twice.
+            end = round(fight_duration * 1000)
+            starts = [clock.queue_time(143030, at) for cast in clock.casts
+                      if cast.skill == 143030 for at in cast.events if at < end]
+
+            def coverage(seconds):
+                length = round(seconds * 1000)
+                return sum(max(0, min(length, stop - start))
+                           for start, stop in zip(starts, starts[1:] + [end])) / end
+
+            self.ef_up = ef_up = coverage(ef["duration"])
+            if dust_on:
+                self.ed_up = ed_up = coverage(fight.eff_duration(ed["fd_duration"]))
+
         sa, sd_ = CV["STORM_ELEMENTAL_ATTACK"], CV["STORM_ELEMENTAL_DAMAGE"]
         self.se_attack_full = se_attack_full = coeff_pct(sa.base, sa.fidx, True, sa.step) if unlocked("STORM_ELEMENTAL") else 0.0
         self.se_damage_full = se_damage_full = coeff_pct(sd_.base, sd_.fidx, True, sd_.step) if unlocked("STORM_ELEMENTAL") else 0.0
