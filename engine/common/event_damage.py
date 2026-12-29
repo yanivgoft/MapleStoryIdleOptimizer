@@ -180,18 +180,27 @@ def project(model, inputs):
 
     timed_taken = getattr(model, "timed_taken", None)
     timed_factor = getattr(model, "timed_factor", None)
+    # Hero and Dark Knight share a row name but have distinct source IDs.
+    parents = {WEAKNESS_PARENTS[s]: s for s in t.effect_specs if s in WEAKNESS_PARENTS}
+    lane_weights = None
 
     def impact_weight(at, *, drain=False, mist_boss=None):
-        parent = WEAKNESS_PARENTS.get(key)
+        parent = parents.get(key)
         effects = (before_weakness(t, at, parent, split) if parent is not None
                    else [(k, v) for k, _, v in t.active(at)])
         skill_weakness = any(k == "Weakness" and v for k, v in effects)
+        if lane_weights is not None and at < split:
+            skill_end = len(effects)
         if peach:
             effects.append(("Weakness", peach.regular(at) if golem else peach.value(at)))
         if silver:
             effects.append(("Weakness", silver(at)))
         if reset:
             effects.append(("Weakness", reset.value(at)))
+        if lane_weights is not None and at < split and (skill_weakness or len(effects) > skill_end):
+            other = sum(v for _, v in effects[skill_end:])
+            skill_bonus = sum(v for k, v in effects[:skill_end] if k == "Weakness")
+            lane_weights[key, at] = (100 + other, 100 + other + skill_bonus)
         weight = modifier(effects) / norm
         if timed_factor:
             weight *= timed_factor(at)
@@ -307,6 +316,11 @@ def project(model, inputs):
     replay = model.content_type == "Breakthrough" and (scored or model.art_effects.chalice_full)
     if replay:
         model.pack_poison = poison
+        rules = {row: (*t.effect_specs[skill]["Weakness"], WEAKNESS_STACKS.get(skill, 1))
+                 for row, skill in parents.items()}
+        if rules:
+            lane_weights = {}
+            model.pack_weakness = rules, lane_weights
         if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
             from ..data.timeline_rules import VENOM_TRIGGERS
             rules = model.DATA.VENOM
@@ -604,7 +618,7 @@ def project(model, inputs):
     if inputs.get("_probe"):
         from .timeline import PLAYERS
         # A Weakness parent can have a different weight than another row at the same instant.
-        groups = {row: row if candle or row in WEAKNESS_PARENTS else bool(critical and row == basic) for row in probe_rows}
+        groups = {row: row if candle or row in parents else bool(critical and row == basic) for row in probe_rows}
         model.probe = dict(weight=weight_of, weight_groups=groups, rows=probe_rows, split=split, end=end, base=base, windows=windows, stuns=stuns, pack_stuns=pack_stuns, status=status, effects=t.effects,
                            names={s["id"]: s["name"] for s in PLAYERS[model.DATA.__name__.split(".")[-1]]}, equipped=set(model.art_effects.equipped),
                            horn=(horn.start, horn.stop) if horn else None, timers=tuple(n for n, v in (("hexagon", pre.hex_v), ("charm", pre.charm_val)) if v))

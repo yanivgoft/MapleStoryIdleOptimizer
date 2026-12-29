@@ -93,7 +93,7 @@ def walk(x, goal, start, end, motion, haste):
     return advance(start, end)
 
 
-def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset(), venom=None, pocket=None):
+def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), triggers=(), boss_hp=0, observed=None, bound=(), mist_spec=None, chalice=None, poison=None, scale=(1., 1.), jumpers=frozenset(), venom=None, pocket=None, weakness=None):
     """``scale`` = (normal, boss): every damage amount that reaches a normal monster / the boss is multiplied by it at the sink (``deal`` and the three boss decrements); (1, 1) is the plain replay.  The goal progress
     of ``goals.py`` is the inverse of the scale at which the baseline just reaches a goal."""
     nscale, bscale = scale
@@ -181,8 +181,29 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
             if seed < min(END, LIFE, motion.split, cutoff):
                 schedule(seed)
 
+    if weakness:
+        rules, projected = weakness
+        debuffs = {}
+
     def deal(slot, amount, share=1.):
         amount *= nscale
+        if local_weakness:
+            # The attack was priced at its nominal arrival. Re-evaluate the
+            # victim at actual contact, then apply the child to this slot only.
+            states = debuffs.get(slot)
+            actual = 0.
+            if states:
+                for expiry, bonus in states.values():
+                    if at < expiry:
+                        actual += bonus
+            if actual or base_pct != expected:
+                amount *= (base_pct + actual) / expected
+            if rule:
+                bonus, duration, cap = rule
+                if states is None:
+                    states = debuffs[slot] = {}
+                old_end, old = states.get(hit.key, (0, 0.))
+                states[hit.key] = (at + duration, min(cap * bonus, bonus + (old if at < old_end else 0.)))
         if venom:
             amount *= venom.multiplier(hit.key, at, slot)
         if local and hit.key not in ("COMPANION", "ELEMENTAL_DRAIN"):
@@ -305,6 +326,11 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
 
         measurements = []
         for hit in impacts():
+            local_weakness = weakness and hit.key != "COMPANION" and at < SPAWN
+            if local_weakness:
+                nominal = hit.at if hit.original is None else hit.original
+                base_pct, expected = projected.get((hit.key, nominal), (100, 100))
+                rule = rules.get(hit.key)
             if pocket and hit.key == pocket.finisher_key and at in pocket.finishers:
                 factor = pocket.finisher_ratio(at)
                 hit = replace(hit, damage=hit.damage * factor, boss_damage=hit.boss_damage * factor)
@@ -798,7 +824,7 @@ def report(model, outcome_only=False, clock_only=False, scale=(1., 1.)):
                 chalice = Clock(model.fight.bdi), model.art_effects, summon
             result = simulate(hp, frames, motion.bounds[0], hits, basic, extra, motion,
                             windows, triggers, BOSS_HP[stage], observed, model.pack_bound, mist_spec, chalice,
-                            getattr(model, "pack_poison", None), scale, stun_keys, lane_venom, pocket)
+                            getattr(model, "pack_poison", None), scale, stun_keys, lane_venom, pocket, getattr(model, "pack_weakness", None))
             return chalice[0] if clock_only else result
         hits = attacks
         frames = tracks

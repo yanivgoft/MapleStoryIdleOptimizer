@@ -84,8 +84,8 @@ LAVA_SHIELD = dict(removable=(26000, 25000), fixed=(29300, 24000))
 ARTIFACT_MISS = ((0.8, 5000), (0.85, 30000))
 
 WEAKNESS_LEVELS = {163040: (21, 3)}
-WEAKNESS_PARENTS = {key or SOURCES[skill]: skill for skill, (_, key) in HIT_EFFECTS.items()}
-WEAKNESS_PARENTS["TRUE_SIGHT"] = 163040
+WEAKNESS_PARENTS = {skill: key or SOURCES[skill] for skill, (_, key) in HIT_EFFECTS.items()}
+WEAKNESS_PARENTS[163040] = "TRUE_SIGHT"
 
 # Skills where every damage row is an attack opportunity for Peach and Silver Pendant.
 MULTI_ROW_SOURCES = {24020, 143020}

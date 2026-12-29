@@ -13,6 +13,23 @@ from types import SimpleNamespace
 
 
 class RushReplay(unittest.TestCase):
+    def test_weakness_stays_with_contacted_slots(self):
+        tracks = {at: [(1, 0), (2, 1)] for at in (0, 100, 200, 300, END)}
+        hits = [Attack(0, "mark", 10, 1, None), Attack(100, "mark", 11, 1, None),
+                Attack(200, "burst", 12, 2, None), Attack(300, "late", 10, 2, None)]
+        pricing = ({"mark": (10, 200, 2)}, {("mark", 100): (100, 110), ("burst", 200): (100, 120)})
+        r = simulate([100, 100], tracks, -5, hits, "basic", weakness=pricing)
+        self.assertAlmostEqual(r["rows"]["mark"][3], 21)
+        self.assertAlmostEqual(r["rows"]["burst"][3], 22)
+        self.assertAlmostEqual(r["rows"]["late"][3], 20)
+
+    def test_both_magic_crash_sources_register_contact_rules(self):
+        for job in ("hero", "dark_knight"):
+            module = import_module("engine.classes." + job)
+            model = module._Model(dict(module.defaults("Breakthrough"), level=150,
+                timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            self.assertEqual(model.pack_weakness[0]["MAGIC_CRASH"], (10, 15000, 1))
+
     def test_rush_wall_clock(self):
         from engine.common.movement import Motion, pauses
         def lane(*events):
