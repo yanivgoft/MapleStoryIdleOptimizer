@@ -156,6 +156,15 @@ def check(path):
                 for effect in raw.get(node.get("SkillIndex"), {}).get("Operations", [])
                 if effect and effect.get("Values", [])[:1] == [str(sid)]]
 
+    mode = raw[113030]["Operations"][1]
+    base, level, bonus = buccaneer.ASSAULT_DURATION
+    same("Assault Mode duration", (mode["State"], mode["DurationMs"]), ("AssaultMode", base * 1000))
+    same("Persistence mastery", [(lv, values) for lv, values in changes(113030) if "DurationMs" in values],
+         [(level, ["113030", "1", "DurationMs", str(bonus * 1000)])])
+    state = next(row for row in read("State") if row["StateName"] == "AssaultMode")
+    same("Assault Mode state", (state["MaxStack"], state["StackRule"], bool(state.get("Buff"))),
+         (1, "Override", False))
+
     for sid, toxic, data, weaken in ((93060, 94080, night_lord, night_lord.VENOM_WEAKEN),
                                       (103060, 104080, shadower, shadower.MONSTER_DMG_BONUS)):
         dot, weakness = raw[sid]["Operations"][1:3]

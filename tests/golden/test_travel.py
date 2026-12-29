@@ -14,6 +14,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_mode_uses_one_class_factor_even_with_buff_duration(self):
+        from engine.classes import buccaneer
+        for level, duration in ((93, 10000), (94, 15000)):
+            model = buccaneer._Model(dict(buccaneer.defaults("World Boss"), level=level,
+                timeline_mode="Timeline", timeline_hold=(), buff_duration_increase_pct=60))
+            clock = model.content.timeline
+            first = next(c.events[0] for c in clock.casts if c.skill == 113030)
+            self.assertNotIn(("FinalDamage", 113030), clock.effects)
+            self.assertGreater(model.timed_factor(first + duration - 1), model.timed_factor(first + duration))
+
     def test_direct_queue_credit_before_cutoff(self):
         from engine.common.impact import landed_time, tick_landed_time
         for sid in (114030, 124030):

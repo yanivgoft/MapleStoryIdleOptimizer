@@ -18,6 +18,8 @@ INFINITY_FULL_VALUE = {"fp_mage": 216.67}
 INFINITY_RAMP_RATIO = 64 / 45
 # buffs whose Final Damage the summon snapshot must keep (it is part of the class's own summon formula): skill ids
 NO_FD_SNAPSHOT = {134030}
+# Keep the cast in buff priority. Its class model already times the state and stacks.
+STATE_SCORED = {113030}
 # companion kit row names -> the companion table's action slot (basic 0, actions 1 / 2 / 3)
 ALLY_SLOT_OF = {"basic": 0, "vortex": 1, "pinpoint": 2, "song": 3}
 # the Blaze Wizard's Maelstrom: the companion's cast chain that lengthens the Breakthrough boss phase with its stun impacts (engine/common/blaze_timing.py)

@@ -12,7 +12,7 @@ from .factors import SkillLevels, input_level
 from .damage import actions_per_second
 from .skill_clock import SkillClock, STEP, boundary
 from ..data.timeline_rules import (INFINITY, MAGE_ATTACK, START_DELAY, SYNC_QUEUE, SOURCES, COOLDOWN_OVERRIDES, LONG_MEDITATION, INFINITY_FULL_VALUE, INFINITY_RAMP_RATIO,
-                                    NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
+                                    STATE_SCORED, NO_FD_SNAPSHOT, ALLY_SLOT_OF, MAELSTROM)  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "web/src/lib"
@@ -714,6 +714,8 @@ class Timeline:
         self.infinity_step = levels.coeff_pct(10, 21, True, 4)
         for a in self.actions:
             skill = a["id"]
+            if skill in STATE_SCORED:
+                continue
             for stat, (value, length) in EFFECTS.get(skill, {}).items():
                 if skill in MAGE_ATTACK:
                     value = levels.coeff_pct(value * 10, 21, True, MAGE_ATTACK[skill])
