@@ -32,6 +32,16 @@ class TravelTests(unittest.TestCase):
             self.assertNotIn(("FinalDamage", 113030), clock.effects)
             self.assertGreater(model.timed_factor(first + duration - 1), model.timed_factor(first + duration))
 
+    def test_pinpoint_weakness_waits_for_arrow_two(self):
+        from engine.classes import wind_archer
+        for content in ("World Boss", "Equipment Dungeon"):
+            model = wind_archer._Model(dict(wind_archer.defaults(content), level=150,
+                timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            t = model.content.timeline
+            event = next(c.events[0] for c in t.casts if c.skill == 143020)
+            expected = event + 600 + int(t.motion.distance(event) * 70 / 1000)
+            self.assertEqual(t.effects["Weakness", 143020][0], (expected, expected+12000, 10))
+
     def test_direct_queue_credit_before_cutoff(self):
         from engine.common.impact import landed_time, tick_landed_time
         for sid in (114030, 124030):

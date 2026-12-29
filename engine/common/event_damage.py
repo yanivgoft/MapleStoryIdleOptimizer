@@ -11,9 +11,13 @@ from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, eq
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
 from .impact import landed_time, tick_landed_time, boss_followup, PER_METRE, TARGET_BOUND
-from ..data.timeline_rules import SPARK_EXPLOSION
+from ..data.timeline_rules import SPARK_EXPLOSION, HIT_EFFECTS
 from .movement import estimate
+
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
+
+
+TRAVEL_EFFECTS = HIT_EFFECTS.keys() & PER_METRE.keys()
 
 
 def modifier(effects):
@@ -82,6 +86,16 @@ def project(model, inputs):
     t.motion = estimate(model.content, t.actions, split, stuns, pack_stuns)
     if t.motion:
         t.motion = t.motion.with_casts(t.casts)
+        # Motion becomes available after the summon and stun plan. Rebuild
+        # distance-dependent effects from releases, never from shifted spans.
+        for skill in TRAVEL_EFFECTS:
+            if skill not in t.effect_specs:
+                continue
+            value, length = t.effect_specs[skill]["Weakness"]
+            key = HIT_EFFECTS[skill][1]
+            t.effects["Weakness", skill] = [
+                (at, at + length, value) for c in t.casts if c.skill == skill and c.events
+                if (at := direct_hit(key, skill, c.events[0], split, end, t.motion)) is not None]
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)
