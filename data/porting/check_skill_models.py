@@ -82,6 +82,30 @@ def check(path):
     pierce = raw[164040]["Operations"][4]
     same("Impaling Rays delay", impact_time("IMPALING_RAYS_PIERCE", 164040, 0), pierce["DelayMs"])
     mastery = read("HeroSkillMastery")
+    # Check the actual schedule at unlock, including buffs absent from DPS rows.
+    from engine.common.timeline import player_actions
+    jobs = {cast["id"]: job for job in PLAYERS for cast in player_actions(job, dict(level=150))}
+    checked = set()
+    for gate in mastery:
+        for op in raw.get(gate.get("SkillIndex"), {}).get("Operations") or ():
+            if not op or op.get("Type") != "ModSkillR":
+                continue
+            values = op.get("Values", [])
+            if values[1:3] != ["0", "SkillCoolTimeMs"]:
+                continue
+            skill = int(values[0])
+            if skill not in jobs:
+                continue
+            level = gate["RequireCreatureLevel"]
+            actions = player_actions(jobs[skill], dict(level=level))
+            cd = next((a["cd"] for a in actions if a["id"] == skill), None)
+            expected = int(raw[skill]["CoolTimeMs"]) * (1000 + int(values[3])) // 1000
+            same(f"{skill} cooldown at {level}", cd, expected)
+            checked.add(skill)
+    print(f"{len(checked)} scheduled skills checked for percentage cooldown mastery.")
+    for op in raw[143030]["Operations"][1:]:
+        same("Flower speed scaling", "SyncQueueDelayBySkillSpeed" in op["Flag"], True)
+        same("Flower queue", timeline_rules.SYNC_QUEUE[143030], op["QueueDelayMs"][0])
     for sid, key in ((43030, "THUNDER_SPHERE"), (44020, "FREEZING_BREATH"),
                      (44040, "FROZEN_ORB"), (44060, "ELQUINES")):
         field = projectiles[sid]
