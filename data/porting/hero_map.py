@@ -47,6 +47,26 @@ def medium(camps, origin, reach):
             max(abs(a-b) for a,b in zip(origin, p)) <= reach]
 
 
+def farming_points(tower, camps, reach, inset=200):
+    """Sample standing positions at 100 mm intervals. Sight uses camp centers only."""
+    bx = camps[1][2][0]
+    for sign in (-1, 1):
+        candidates = []
+        for platform in tower["Platforms"]:
+            left, y = point(platform, "StartPoint")
+            right, _ = point(platform, "EndPoint")
+            for x in range(left + inset, right - inset + 1, 100):
+                if sign * (x - bx) < 0:
+                    continue
+                small = [i for i, (cid, _, (sx, sy)) in camps.items()
+                         if cid == 100010 and max(abs(x-sx), abs(y-sy)) <= 10000]
+                if len(small) < 2:
+                    continue
+                nearby = medium(camps, (x, y), reach)
+                candidates.append((len(nearby), -abs(x-bx), (x, y), nearby, small))
+        yield max(candidates)
+
+
 def report(root, maps, stage):
     table = stages(root)[stage]
     tower, camps = layout(root, maps)
@@ -63,6 +83,8 @@ def report(root, maps, stage):
         print("medium camp IDs at Lioner", medium(camps, side, reach), "inner edge", medium(camps, edge, reach))
         print("small camp IDs and straight-line mm from Lioner",
               sorted((j, round(hypot(p[0]-side[0], p[1]-side[1]))) for j,(cid,_,p) in camps.items() if cid == 100010))
+    for name, (_, _, pos, packs, flying) in zip(("left", "right"), farming_points(tower, camps, reach)):
+        print(name, "two-small-camp sight candidate", pos, "medium", packs, "small", flying)
     hp = table[100060][0]
     print("focused DPS required for one side")
     for seconds in (15, 20, 25):

@@ -44,3 +44,38 @@ boss damage sacrifice given a measured rotation gain and a common additive
 Attack pool. Do not substitute 35% for the rotation gain. Final selection
 requires actual boss damage from seconds 30–50, preserving cooldowns,
 summon snapshot and speed cap. No automatic route selection is live.
+
+## Route comparison at 121
+
+Run `python data/porting/hero_map.py ROWS ALLMAPS 121` against the decoded
+tables and map archive. All 160 stages share camp assignments by creature
+and group size. Coordinates below are millimetres from the map origin.
+
+* Farm near the middle. At spawn two medium pack centers (four monsters)
+  fall inside Poison Breath's 3300 mm square. Near the boss spawn there
+  are five packs. The smallest monsters are flyers in groups of five,
+  two camps per side, with a 10000 mm sight box and 5000 ms camp cooldown.
+  That cooldown does not guarantee another wave on a fixed schedule.
+* A 100 mm platform scan with a 200 mm edge margin finds ten medium
+  camp centers in the square at both (-7200,-8300) and (3800,-8300).
+  Both positions lie inside the nominal sight boxes of two small camps.
+  Try the inner end of the raised platform on either side of the boss.
+  Camp centers are opportunities, not guaranteed contacts. Flying camps
+  have 3500 mm horizontal spread. Poison Breath has a base six-target cap.
+* For a Lioner attempt, travel straight outward and attack from the
+  inner end of its platform before returning. The right platform has
+  five medium pack centers in the same square at its inner edge versus
+  four on the left. At the Lioner itself the counts are two versus zero.
+  The small camp center is about 1.25 m away on the right and 1.67 m on
+  the left. Both sides have the same rewards and HP. Horizontal round trip
+  from start via Lioner to boss differs by just 18 mm. Jump timing, actual
+  monster positions, target selection and kills are not simulated here.
+
+Stage 121 requires about 101.93 AA/s of actual focused damage to kill
+one Lioner in 20 seconds, leaving 10 seconds for travel and setup.
+If farming yields 40 credited kills and the side yields 20 ordinary
+kills plus the Lioner, the latter has three fewer Attack points. For a
+farm Attack multiplier of 2.00, the side needs over 200/197 - 1 = 1.52%
+additional boss damage from speed and timing at equal build cost. Include
+any lost boss stats in the comparison. Compare actual 30–50 second damage,
+not the number of attack speed points.
