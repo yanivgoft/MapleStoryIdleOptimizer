@@ -559,8 +559,38 @@ hits = finisher_impacts(companion_paths(4, 57.3, 15000), companion=True)
 # equivalents and stun attempt mass.
 ```
 
-These helpers are for comparison. The number of sequences can double per
-finisher. Neither the ordinary timeline nor the published DPS scorer
-enumerates those paths yet. Applying the expected stun mass as a guaranteed
-stop would distort movement and later hit eligibility. Compare complete
-weighted outcomes before enabling this in the optimizer.
+### World Boss scoring and optimizer validation
+
+Use `engine.common.finisher_score.rank_plans(module, inputs, plans)` with
+a Shadower player or Shadower companion. Pass a list of hold tuples, including
+`()` for the plain rotation. Each result is (expected DPS, hold tuple).
+Use `score_player` or `score_companion` for the individual branches.
+Each plan fixes summon time before rolling. Player paths condition on prior
+charges and companion paths use automatic casts at snapshot speed. Other
+proc probabilities retain their existing model assumptions.
+
+Run `python tests/benchmark_finisher_score.py` to compare the optimizer's
+selection with plain casts and verify reuse against exhaustive scoring.
+On this stun-immune boss, companion children with identical cast schedules
+deal identical damage. Reuse is local to one player path. The two level-150
+cases took about 73 ms for 8 paths and 458 ms for 64 paths after reuse
+versus 165 and 943 ms exhaustively in the initial local benchmark.
+These results support offline shortlist checks. The live search still
+uses its ordinary clock. Branch counts can double per finisher and a
+moving enemy would require separate stun and exit histories.
+
+### Passive timing on the experimental clock
+
+The skill controller runs before the operation controller. The latter
+advances elapsed time before testing a reservation (UpdateReservedOperations
+0xb227514–524, BeginReservedOperation 0xb2275c0). QueuedOperationQueue
+checks its delay at 0xb467700. A self operation scheduled during skill
+activation can therefore receive its first 100 ms immediately. Apply this
+credit once to the activation delay, without scaling it by attack speed.
+
+This covers Divine Judgment, Trifling Wind, Rage, Bloody Pocket and
+Crew Commandership. Corsair's level-122 buff begins 100 ms after activation
+and lasts 20 seconds before duration bonuses. Its timing matters for both
+player damage and the companion snapshot. Hostile reservations and projectile
+callbacks still depend on creature and update order. Do not assume they
+receive the same credit.
