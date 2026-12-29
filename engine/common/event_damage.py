@@ -130,6 +130,13 @@ def project(model, inputs):
         cap = WEAKNESS_STACKS.get(skill)
         t.effects["Weakness", skill] = (stacked_weakness(arrivals, split, length, value, cap)
                                        if cap else [(at, at + length, value) for at in arrivals])
+    if split:
+        # A debuff on a normal target cannot transfer to the newly spawned boss.
+        for (stat, _), spans in t.effects.items():
+            if stat == "Weakness":
+                for index, (start, stop, amount) in enumerate(spans):
+                    if start < split < stop:
+                        spans[index] = (start, split, amount)
     peach = equipped_peach(model, split, end)
     # content without a boss buff record (early chapters) silently keeps the averaged Peach / Silver estimate (owner 2026-12-16: nobody optimises there)
     silver = equipped_silver(model, peach, split, end)

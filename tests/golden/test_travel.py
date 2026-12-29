@@ -71,6 +71,17 @@ class TravelTests(unittest.TestCase):
             self.assertAlmostEqual(weight(at, "SWIFT_FIRE") / weight(at, "RAPID_FIRE"),
                                    (100 + prior) / (100 + pct))
 
+    def test_boss_does_not_inherit_pack_weakness(self):
+        from engine.classes import dawn_warrior, hero, corsair
+        for module in (dawn_warrior, hero, corsair):
+            model = module._Model(dict(module.defaults("Breakthrough"), level=150,
+                timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            split = model.event_info["boss_ms"]
+            windows = [span for (stat, _), spans in model.content.timeline.effects.items()
+                       if stat == "Weakness" for span in spans]
+            self.assertTrue(any(a < split for a, _, _ in windows))
+            self.assertFalse(any(a < split < b for a, b, _ in windows))
+
     def test_direct_queue_credit_before_cutoff(self):
         from engine.common.impact import landed_time, tick_landed_time
         for sid in (114030, 124030):
