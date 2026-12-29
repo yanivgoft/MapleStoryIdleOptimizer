@@ -11,6 +11,24 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_world_boss_conditional_scoring_uses_one_summon_plan(self):
+        from engine.classes import fp_mage
+        from engine.common.finisher_score import score_companion, _build
+        args = dict(fp_mage.defaults("World Boss"), level=150, attack_speed=57.3,
+                    companion_choice="Shadower", companion_level=4, timeline_summon=6,
+                    timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+        expected, rows = score_companion(fp_mage, args)
+        self.assertGreater(len(rows), 1)
+        self.assertAlmostEqual(sum(r.probability for r in rows), 1.)
+        direct = 0.
+        for row in rows:
+            scored = _build(fp_mage, args, ally_ids=row.ally_children)
+            self.assertEqual(scored.companion_result["s"], 6)
+            self.assertEqual(scored.total_dps, row.dps)
+            direct += row.probability * scored.total_dps
+        self.assertAlmostEqual(expected, direct)
+        self.assertGreater(max(r.dps for r in rows), min(r.dps for r in rows))
+
     def test_cosmic_queue_matches_the_automatic_rotation_clock(self):
         from types import SimpleNamespace
         from engine.common.ally_impact import world_procs

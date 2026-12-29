@@ -664,7 +664,8 @@ class Timeline:
             out["icy"] = search(high)
         return out
 
-    def __init__(self, job, inputs, duration, boss_ms=0, *, tick_clock=False, child_ids=None):
+    def __init__(self, job, inputs, duration, boss_ms=0, *, tick_clock=False, child_ids=None, ally_ids=None):
+        self.ally_ids = ally_ids
         self.child_ids = child_ids
         self.tick_clock = tick_clock
         self.job = job
@@ -785,8 +786,13 @@ class Timeline:
 
 
 @lru_cache(maxsize=1024)
-def ally_rotation(choice, level, speed, duration, *, tick_clock=False):
-    return _ally_rotation(choice, level, speed, duration, tick_clock)
+def ally_rotation(choice, level, speed, duration, *, tick_clock=False, child_ids=None):
+    if child_ids is None:
+        return _ally_rotation(choice, level, speed, duration, tick_clock)
+    # The kit may be requested beyond the scored summon window.
+    children = iter(child_ids)
+    return _ally_rotation(choice, level, speed, duration, tick_clock,
+                          lambda *_: next(children, ally.FINISHER_IDS[0]))
 
 
 def _ally_rotation(choice, level, speed, duration, tick_clock, resolve_child=None):
@@ -813,8 +819,9 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
     """The companion table uses slots 10/20/30/40 for basic and actions 1/2/3."""
     from .ally_impact import scheduled
     speed, _, _ = timeline.snapshot(ms(summon * 1000))
+    ids = getattr(timeline, "ally_ids", None)
     casts = ally_rotation(choice, level, round(speed, 6), ms(duration * 1000),
-                          tick_clock=getattr(timeline, "tick_clock", False))
+                          tick_clock=getattr(timeline, "tick_clock", False), child_ids=ids)
     ticks = {i: [] for i in range(4)}
     finishers = []
     arrows = []
@@ -848,6 +855,11 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             row = dict(row, impacts=offsets[slot])
             if (choice, key) == ally.FINISHER_ROW:
                 if row["id"] == "a3_fin":
+                    if ids is not None:
+                        for i, at in enumerate(finishers):
+                            special = i < len(ids) and ids[i] == ally.FINISHER_IDS[1]
+                            result.append(dict(row, impacts=[at], stun=int(special), stun_p=1.))
+                        continue
                     row = dict(row, impacts=finishers, stun=1, stun_p=ally.FINISHER_STUN_CHANCE)
                 else:
                     row = dict(row, stun=0)
