@@ -36,15 +36,20 @@ def metrics(model):
     return dict(casts=casts, events=events, uptime_pp=effects, procs=rolls)
 
 
-def models(job, content):
+def fixture(job, content):
     module = import_module("engine.classes." + job)
     args = dict(module.defaults(content), level=150, attack_speed=57.3,
                 timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+    return module, args
+
+
+def models(job, content):
+    module, args = fixture(job, content)
     return module._Model(args), _build(module, args)
 
 
-def cutoffs(job, content):
-    live, tick = models(job, content)
+def cutoffs(job, content, pair=None):
+    live, tick = pair or models(job, content)
     clocks = (live, tick)
     counts = [metrics(m) for m in clocks]
     for action in live.content.timeline.actions:
@@ -74,7 +79,54 @@ def compare(job, content):
                 yield kind, key, a, b, b - a
 
 
+def impacts(job, content):
+    """Remove only the surplus start or activation. No replacement attacks."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from engine.common import timeline
+
+    module, args = fixture(job, content)
+    pair = models(job, content)
+    live, tick = pair
+    for skill, kind, ca, cb, ea, eb, *_ in cutoffs(job, content, pair):
+        use_tick = (cb > ca) if ca != cb else (eb > ea)
+        baseline = pair[use_tick]
+        clock = baseline.content.timeline
+        end = min(clock.duration, baseline.event_info["end_ms"])
+        assert max(abs(cb - ca), abs(eb - ea)) == 1
+        target = next(c for c in reversed(clock.casts) if c.skill == skill and c.start < end)
+        assert sum(at < end for at in target.events) == abs(eb - ea)
+        original = timeline.rotate_with_potion
+
+        def omit(*a, **kw):
+            casts, *rest = original(*a, **kw)
+            if a[0] == job and target in casts:
+                casts = list(casts)
+                index = casts.index(target)
+                if ca == cb:
+                    casts[index] = replace(target, events=())
+                else:
+                    casts.pop(index)
+            return casts, *rest
+
+        with patch.object(timeline, "rotate_with_potion", omit):
+            other = _build(module, args) if use_tick else module._Model(args)
+        assert target not in other.content.timeline.casts
+        assert other.event_info["end_ms"] == baseline.event_info["end_ms"]
+        yield (skill, kind, "tick" if use_tick else "continuous",
+               100 * (baseline.total_dps - other.total_dps) / baseline.total_dps,
+               100 * (tick.total_dps / live.total_dps - 1))
+
+
 if __name__ == "__main__":
+    if "--impact" in sys.argv:
+        print("content", "job", "skill", "difference", "surplus", "isolated_pct",
+              "whole_tick_vs_continuous_pct", sep="\t")
+        for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
+            for job in CLASSES:
+                for skill, kind, source, isolated, whole in impacts(job, content):
+                    print(content, job, skill, kind, source, round(isolated, 6), round(whole, 6), sep="\t")
+        sys.exit()
     if "--cutoffs" in sys.argv:
         print("content", "job", "skill", "difference", "live_casts", "tick_casts",
               "live_events", "tick_events", "live_last_ms_left", "tick_last_ms_left", sep="\t")
