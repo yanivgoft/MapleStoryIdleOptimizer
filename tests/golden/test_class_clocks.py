@@ -262,11 +262,14 @@ class Clocks(unittest.TestCase):
         clock = SimpleNamespace(actions=(), casts=())
         self.assertLess(replay(clock, 50, 20).cd, replay(clock, 50).cd)
 
-    def test_flower_reuse(self):
-        for level, expected in ((77, 38000), (78, 26600)):
-            flower = next(a for a in player_actions("wind_archer", dict(level=level))
-                          if a["id"] == 143030)
-            self.assertEqual(flower["cd"], expected)
+    def test_buff_reuse(self):
+        for job, skill, gate, base in (("hero", 12040, 44, 45000),
+                                       ("night_walker", 133030, 78, 36000),
+                                       ("wind_archer", 143030, 78, 38000)):
+            for level, expected in ((gate - 1, base), (gate, base * 7 // 10)):
+                row = next(a for a in player_actions(job, dict(level=level))
+                           if a["id"] == skill)
+                self.assertEqual(row["cd"], expected, (job, level))
 
     def test_flower_launch_windows(self):
         from engine.classes import wind_archer as job
