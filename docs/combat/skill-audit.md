@@ -741,3 +741,40 @@ stack eviction, or operations added during an update.
 The compact and full results agree within 1e-12 relative DPS. These
 measurements are for fixed plans. The World Boss overhead is still about
 36% against live scoring. Keep the compact method in the benchmark.
+
+### Mastery and contact audit
+
+The decoded checker follows disabled Weakness operations to their
+enabling mastery, parent damage operation, stack cap and duration.
+Additional gates are Close Combat 44, Divine Mark 138, Swift Fire 54,
+Pinpoint Pierce 94, Cinder Maelstrom 98 and Impaling Rays 138. The last
+requires the stun-immune target path and its five-second pierce. The
+second arrow and Divine Mark detonation wait 600 and 700 ms respectively
+before travel, with one update credited only in tick replay.
+
+Swift Fire hits at three animation thresholds. Each retained contact adds
+three percentage points up to nine and refreshes the eight-second window.
+The class ledger's estimated average is removed once. The timeline uses
+the decoded duration. Like other victim effects, this remains a branch
+approximation for a changing pack. It does not keep independent stacks
+for every enemy. On equal timestamps the model includes the new stack
+in the impact window. Exact parent damage versus child application order
+on the same millisecond remains a source of uncertainty.
+
+| Buff skill | Mastery | Before | After |
+| --- | ---: | ---: | ---: |
+| 34030 | 130 | 20 s | 28 s |
+| 134030 | 126 | 15 s | 22.5 s |
+| 141030, 151020, 161020 | 21 | 12 s | 18 s |
+| 162020 | 54 | 15 s | 19.5 s |
+
+Apply skill graph 21 and then duration bonuses to the mastered windows.
+Storm Elemental waits a fixed 300 ms. Flame Elemental, Soul Elemental
+and Equinox Cycle queue 300 ms scaled by skill speed. Linked companion
+effects use the same starts. Timing changes do not enable the experimental
+clock in live scoring.
+
+In fixed level-150 World Boss builds at 57.3% attack speed with no holds,
+the seven tested classes changed by under 1% total DPS each versus
+5dbec06. Timings stayed near 1.6–5.4 ms per build. These measurements
+exclude optimizer search and do not bound effects near mastery levels.
