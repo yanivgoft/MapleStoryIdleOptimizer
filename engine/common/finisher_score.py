@@ -23,7 +23,7 @@ def _build(module, inputs, ids=None, ally_ids=None):
     return Replay(inputs)
 
 
-def score_player(inputs):
+def score_player(inputs, *, reuse=True):
     """Score the same holds on each path. Never select a plan knowing its rolls."""
     from ..classes import shadower
     if inputs.get("content_type") != "World Boss":
@@ -44,13 +44,13 @@ def score_player(inputs):
         model = _build(shadower, args, ids)
         if casts != model.content.timeline.casts:
             raise ValueError("The scored plan differs from the branch replay")
-        results.extend(_ally_scores(shadower, args, model, p, ids))
+        results.extend(_ally_scores(shadower, args, model, p, ids, reuse))
     if not isclose(fsum(r.probability for r in results), 1., abs_tol=1e-12):
         raise ValueError("Incomplete finisher probability mass")
     return fsum(r.probability * r.dps for r in results), tuple(results)
 
 
-def _ally_scores(module, args, model, probability, ids):
+def _ally_scores(module, args, model, probability, ids, reuse):
     from ..data.companion_rules import DISPELLER
     if model.companion_choice != DISPELLER or model.companion_level < 4:
         yield Outcome(probability, ids, model.total_dps)
@@ -58,12 +58,18 @@ def _ally_scores(module, args, model, probability, ids):
     cr = model.companion_result
     start, length = round(1000 * cr["s"]), round(1000 * cr["W"])
     speed = round(model.content.timeline.snapshot(start)[0], 6)
-    for p, children, _ in companion_paths(model.companion_level, speed, length):
-        result = _build(module, args, ids, children)
-        yield Outcome(probability * p, ids, result.total_dps, children)
+    # Both child rows have identical damage. Only a stun-immune target
+    # allows reuse across different child IDs with identical cast schedules.
+    from .content import boss_stun_factor
+    equivalent = reuse and not boss_stun_factor(args["content_type"])
+    scored = {}
+    for p, children, casts in companion_paths(model.companion_level, speed, length):
+        if not equivalent or casts not in scored:
+            scored[casts] = _build(module, args, ids, children).total_dps
+        yield Outcome(probability * p, ids, scored[casts], children)
 
 
-def score_companion(module, inputs):
+def score_companion(module, inputs, *, reuse=True):
     """Evaluate a Shadower companion on any player's fixed World Boss plan."""
     from ..data.companion_rules import DISPELLER
     from ..classes import shadower
@@ -72,10 +78,10 @@ def score_companion(module, inputs):
     if inputs.get("companion_level", 0) < 1:
         raise ValueError("A companion must be unlocked")
     if module is shadower:
-        return score_player(inputs)
+        return score_player(inputs, reuse=reuse)
     args = dict(inputs, timeline_mode="Timeline", _no_sweet_spot=True)
     args.setdefault("timeline_hold", ())
     model = _build(module, args)
     args["timeline_summon"] = model.companion_result["s"]
-    rows = tuple(_ally_scores(module, args, model, 1., None))
+    rows = tuple(_ally_scores(module, args, model, 1., None, reuse))
     return fsum(row.probability * row.dps for row in rows), rows
