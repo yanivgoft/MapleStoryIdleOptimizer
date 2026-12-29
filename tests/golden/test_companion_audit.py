@@ -299,7 +299,8 @@ class CompanionAudit(unittest.TestCase):
         from importlib import import_module
         from engine.common.companion import run
         from engine.common.damage import crit_probability
-        for job, skill, delay in (("dawn_warrior", 161020, 0), ("blaze_wizard", 151020, 0),
+        # Nimble Feet gives 15% speed here. Both elementals queue for ceil(300/1.15) ms.
+        for job, skill, delay in (("dawn_warrior", 161020, 261), ("blaze_wizard", 151020, 261),
                                   ("bowmaster", 74030, 700), ("marksman", 84030, 700),
                                   ("wind_archer", 144030, 700), ("night_lord", 91030, 100),
                                   ("shadower", 101030, 100)):
