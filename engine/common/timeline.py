@@ -839,7 +839,7 @@ def schedule_rows(timeline, rows, choice, level, summon, duration, root):
             row = dict(row, impacts=offsets[slot])
             if (choice, key) == ally.FINISHER_ROW:
                 if row["id"] == "a3_fin":
-                    row = dict(row, impacts=finishers, stun=1, stun_p=.3)
+                    row = dict(row, impacts=finishers, stun=1, stun_p=ally.FINISHER_STUN_CHANCE)
                 else:
                     row = dict(row, stun=0)
             if (choice, row["id"]) == ally.FOLLOW_ROW:

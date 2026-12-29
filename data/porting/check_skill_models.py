@@ -239,6 +239,15 @@ def check(path):
                     same(f"{sid} animation", actual, (t.next_available, t.fires))
                     same(f"{sid} reachable thresholds", len(t.fires), len(action["events"]))
         print(len(animated), "distinct animated skills checked for repeated threshold crossings.")
+    from engine.data import companion_rules as ally
+    same("companion finisher IDs", ally.FINISHER_IDS, (raw[FINISHER]["NextSkillIndex"],
+         int(raw[FINISHER]["Operations"][2]["Values"][-1])))
+    same("companion finisher chance", ally.FINISHER_STUN_CHANCE,
+         int(raw[FINISHER]["Operations"][2]["FireChance"]) / 1000)
+    same("companion finisher damage", raw[810441]["Operations"][1]["Values"],
+         raw[810442]["Operations"][1]["Values"])
+    stun = raw[810442]["Operations"][2]
+    same("companion finisher stun", (stun["Type"], stun["DurationMs"]), ("Stun", 1000))
     same("companion finisher switch", raw[FINISHER]["Operations"][2]["Values"],
          [str(FINISHER), "0", "SkillNextSkillIndex", "810442"])
     for sid in (810441, 810442):
@@ -273,6 +282,11 @@ def check(path):
     chain = raw[104020]
     asn = shadower.ASSASSINATE
     count, offset, duration = timeline_rules.CHAIN_CAST[104020]
+    same("player finisher IDs", shadower.FINISHER_IDS, (chain["NextSkillIndex"],
+         int(chain["Operations"][3]["Values"][-1])))
+    same("player finisher charge", chain["Operations"][3]["EnableCondition"],
+         "$CreatureStateCount(FiredCreature;Bloody_Assassination) > 0")
+    same("player finisher consumption", raw[104022]["Operations"][4]["Values"], ["Bloody_Assassination"])
     same("Assassinate chain", chain["NextSkillIndex"], 104021)
     same("Bloody switch", chain["Operations"][3]["Values"], ["104020", "0", "SkillNextSkillIndex", "104022"])
     same("Bloody gate", [lvl for lvl, v in changes(104020) if v[1:] == ["3"]], [asn["bloody_level"]])
