@@ -141,7 +141,8 @@ class ModelBase:
         self.monster_defense = ct.monster_defense
         self.fight_duration = ct.fight_duration
         if timeline_on(inp("timeline_mode")) and 0 < ct.fight_duration <= MAX_TIMED_FIGHT:
-            ct.timeline = Timeline(self.DATA.__name__.split(".")[-1], inp.d,
+            make_timeline = getattr(self, "timeline_factory", Timeline)
+            ct.timeline = make_timeline(self.DATA.__name__.split(".")[-1], inp.d,
                                    ct.fight_duration + (30 if self.content_type == "Breakthrough" else 0), boss_ms=round(1000 * ct.boss_appear))
             from .shields import ShieldTrace
             trace = inp.d.get("_shield_trace")

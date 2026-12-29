@@ -442,7 +442,7 @@ def potion_trigger(job, inputs, actions=None):
     return potion_rule(job, inputs, actions)[0]
 
 
-def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None, *, tick_clock=False):
+def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, amp=None, eater=0.0, holds=None, agile=None, threshold=None, bishop=None, boosts=None, haste=(), pin_slack=None, *, tick_clock=False, resolve_child=None):
     """The rotation with the MP potion (owner, 2026-12-24): the pool is refilled to full at the first poll with the pool at / below ``threshold`` % - the first-potion trigger of ``trigger_for``, which every
     caller derives from the character and hands down - and again at every poll the 12 s cooldown allows while the pool is not full.  Unlimited MP (capacity 0): no potion, no threshold needed.
     Returns ``(casts, potion uses, MP balances, threshold %)``."""
@@ -451,7 +451,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         if boosts is not None:
             boosts.clear()
         casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=0, uses=uses,
-                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock)
+                       recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock, resolve_child=resolve_child)
         return casts, uses, balances, 0
     if threshold is None:
         raise ValueError("a first-potion trigger is required with a Total MP (timeline.trigger_for)")
@@ -459,7 +459,7 @@ def rotate_with_potion(job, actions, end, speed, capacity, recovery, bdi, icy, a
         boosts.clear()
     uses, balances = [], []
     casts = rotate(actions, end, speed, capacity=capacity, icy=icy, balances=balances, potion=capacity, threshold=threshold, uses=uses,
-                   recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock)
+                   recovery=recovery, interval=1000, bdi=bdi, amp=amp, eater=eater, holds=holds, agile=agile, bishop=bishop, boosts=boosts, haste=haste, pin_slack=pin_slack, tick_clock=tick_clock, resolve_child=resolve_child)
     return casts, uses, balances, threshold
 
 
@@ -664,7 +664,8 @@ class Timeline:
             out["icy"] = search(high)
         return out
 
-    def __init__(self, job, inputs, duration, boss_ms=0, *, tick_clock=False):
+    def __init__(self, job, inputs, duration, boss_ms=0, *, tick_clock=False, child_ids=None):
+        self.child_ids = child_ids
         self.tick_clock = tick_clock
         self.job = job
         self.duration = ms(duration * 1000)
@@ -699,9 +700,11 @@ class Timeline:
         self.mp_marks = mp_gain_marks(job, inputs)
         self.potion_threshold, self.potion_reason = trigger_for(self.mp_marks, self.actions, self.capacity, self.icy_equipped)       # THE CONSTANT MP POTION RULE: a function of the character (None = unlimited MP); every re-derivation of the rotation (placement, MP term) hands the same trigger down
         self.boosts = []
+        children = iter(child_ids) if child_ids is not None else None
         self.casts, self.potions, balances, _ = rotate_with_potion(
             job, self.actions, self.duration, self.speed, self.capacity, inputs.get("mp_regen") or 0, self.bdi, self.icy, self.amp, self.eater, self.holds, bishop=self.bishop, haste=self.haste, agile=self.agile,
-            threshold=self.potion_threshold, boosts=self.boosts, pin_slack=self.pin_slack, tick_clock=self.tick_clock)
+            threshold=self.potion_threshold, boosts=self.boosts, pin_slack=self.pin_slack, tick_clock=self.tick_clock,
+            resolve_child=(lambda *_: next(children)) if children is not None else None)
         self.balances = balances or []
         levels = SkillLevels(inputs["level"], *(inputs.get("skill_lvl_" + tier) or 0
                                                 for tier in ("1st", "2nd", "3rd", "4th", "all")))

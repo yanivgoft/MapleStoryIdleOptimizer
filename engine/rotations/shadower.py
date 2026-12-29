@@ -257,13 +257,17 @@ def assassinate_weights(clock, level, primary, finisher, average, finishers):
     from . import state_for
     state = state_for(clock.actions)
     weights = {}
-    bloody = blood_clock(clock, state) if state and level >= data.ASSASSINATE["bloody_level"] else None
+    ids = getattr(clock, "child_ids", None)
+    resolved = iter(ids) if ids is not None else None
+    bloody = blood_clock(clock, state) if resolved is None and state and level >= data.ASSASSINATE["bloody_level"] else None
     for cast in clock.casts:
         if cast.skill == 104020 and cast.events:
             weights[cast.events[0]] = primary / average
             if len(cast.events) > 1:
                 at = cast.events[1]
                 multiplier = 1 + bloody.charges[at] if bloody else 1.
+                if resolved is not None:
+                    multiplier = 2. if next(resolved) == data.FINISHER_IDS[1] else 1.
                 weights[at] = finisher * multiplier / average
                 if bloody:
                     finishers[at] = multiplier

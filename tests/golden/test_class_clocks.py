@@ -75,6 +75,25 @@ class Clocks(unittest.TestCase):
             self.assertLessEqual(damage, 2 * hit)
             self.assertEqual(stun, 0.)
 
+    def test_weighted_player_score_replays_funded_plan(self):
+        from engine.classes import shadower
+        from engine.common.finisher_score import score_player, _build
+        inputs = dict(shadower.defaults("World Boss"), level=150, attack_speed=57.3,
+                      companion_choice="None", timeline_hold=(), timeline_mode="Timeline",
+                      total_mp=1500, mp_regen=100, _no_sweet_spot=True)
+        expected, rows = score_player(inputs)
+        self.assertGreater(len(rows), 1)
+        self.assertAlmostEqual(sum(r.probability for r in rows), 1)
+        self.assertLess(min(r.dps for r in rows), expected)
+        self.assertLessEqual(expected, max(r.dps for r in rows))
+        for row in rows:
+            model = _build(shadower, inputs, row.children)
+            weights = model.release_weights["ASSASSINATE"]
+            pairs = [c.events for c in model.content.timeline.casts if c.skill == 104020 and len(c.events) == 2]
+            for (a, b), child in zip(pairs, row.children):
+                self.assertAlmostEqual(weights[b] / weights[a], (60000 if child == 104022 else 30000) / 28000)
+        self.assertFalse(shadower.model(inputs).content.timeline.tick_clock)
+
     def test_tick_clock_carry_and_hit_cutoff(self):
         row = dict(id=1, events=[600], duration=1000, cd=0, move_offset=600)
         casts = rotate([row], 2600, 57.3, tick_clock=True)
