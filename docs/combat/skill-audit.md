@@ -528,8 +528,39 @@ for one repeated ID are 300, 200, 300, 200 ms. With alternating IDs
 they are 300, 300, 200, 200 ms. The second hit shifts by 100 ms even
 though the combined duration over this example is unchanged.
 
-These sequences are test cases only. The rotation still prices the
-player's enhancement by probability and uses one child timing balance.
-A probability-weighted damage multiplier cannot select the next carried
-animation time. Exact scoring needs to retain the distinct outcomes and
-their effects on later cast eligibility.
+#### Probability-weighted Shadower replay
+
+The isolated sequences above are test cases. For short encounters,
+`engine.rotations.shadower.player_paths` and `companion_paths` replay the
+scheduler for each reachable sequence of child skills. Each result has
+a probability, child IDs in order and the full cast list. Branches keep
+separate animation credit for each resolved ID. Later reservations,
+cooldowns and resource checks run again on the resulting clock.
+
+The player switch 104020 operation 3 requires Bloody_Assassination.
+104022 operation 4 clears it. The replay conditions on prior choices,
+retaining stack counts and the Meso generation lock rather than multiplying
+independent marginal charge probabilities. Meso activation still uses
+expected stack eligibility. The replay assumes a valid target and successful
+completion. It does not simulate a missed or interrupted child.
+
+Companion 810440 operation 2 rolls 300 per thousand for 810442. Both
+children have the same damage. Only 810442 adds a one-second stun attempt.
+At 57.3% snapshot speed and companion level 4, the second child lands
+at 14.8 s with probability 0.58 (same version twice) or 14.9 s with
+probability 0.42 (different versions). Stun attempt mass at those times
+is 0.09 and 0.21 respectively. This example excludes target resistance.
+
+```python
+from engine.rotations.shadower import companion_paths, finisher_impacts
+
+hits = finisher_impacts(companion_paths(4, 57.3, 15000), companion=True)
+# Each timestamp maps to hit probability mass, regular finisher damage
+# equivalents and stun attempt mass.
+```
+
+These helpers are for comparison. The number of sequences can double per
+finisher. Neither the ordinary timeline nor the published DPS scorer
+enumerates those paths yet. Applying the expected stun mass as a guaranteed
+stop would distort movement and later hit eligibility. Compare complete
+weighted outcomes before enabling this in the optimizer.
