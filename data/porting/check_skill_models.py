@@ -512,6 +512,9 @@ def check(path):
     from engine.common.passive import ORBITAL_START_MS, ORBITAL_PERIOD_MS
     timer = raw[152080]
     grant = timer["Operations"][1]
+    energy = next(row for row in read("State") if row["StateName"] == grant["State"])
+    same("Fire Energy duration eligibility", (energy["Buff"], energy["MaxStack"], energy["StackRule"]),
+         (True, 1, "Override"))
     same("Orbital grant", (timer["TriggerType"], grant["Values"], grant["QueueDelayMs"][0] + grant["DelayMs"],
          grant["DurationMs"], int(timer["TriggerTimeMs"][0]), int(timer["TriggerTimeMs"][1])),
          ("OnTimer", ["152081"], ORBITAL_START_MS, blaze_wizard.ORBITAL_EXPLOSION["window"] * 1000,

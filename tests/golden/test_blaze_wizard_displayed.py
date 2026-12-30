@@ -290,10 +290,10 @@ def check_cooldowns_and_uptimes():
         n += 1
         if not close(got, want):
             bad.append(f"{name}: model {got!r} != {want!r}")
-    # Skill Cooldown Decrease applies to the displayed base cooldown (1.5 s here), Buff Duration Increase extends the buffs (not Orbital Explosion's fixed 15 s / 30 s)
+    # Skill Cooldown Decrease applies to the displayed base cooldown (1.5 s here), Buff Duration Increase extends Fire Energy but leaves its timer fixed
     m2 = model(skill_cooldown_decrease=1.5, buff_duration_increase_pct=50)
     for name, got, want in [("Flame Elemental uptime with Buff Duration +50 % and Cooldown -1.5 s", m2.fe_up, min(1.0, 12 * 1.5 * 1.5 / 26.5)),
-                            ("Orbital Explosion ignores both", m2.oe_uptime, 15 / 30)]:
+                            ("Fire Energy duration +50%, timer ignores cooldown reduction", m2.oe_uptime, 22.5 / 30)]:
         n += 1
         if not close(got, want):
             bad.append(f"{name}: model {got!r} != {want!r}")
