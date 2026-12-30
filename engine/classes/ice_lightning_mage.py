@@ -413,6 +413,10 @@ class _Model(model_mod.ModelBase):
         skill_dps = {}
         self.periodic_counts = {}
         self.blizzard_fa_trigger = {}
+        # Score 44031 after all periodic sources, including Frozen Orb and Elquines.
+        legacy = factors.legacy_clamp_enabled()
+        if not legacy:
+            SKILLS["BLIZZARD_FINAL_ATTACK"] = SKILLS.pop("BLIZZARD_FINAL_ATTACK")
         for key, s in SKILLS.items():
             if key == "CHAIN_LIGHTNING":
                 continue
@@ -435,9 +439,12 @@ class _Model(model_mod.ModelBase):
                     branch = "normal" if normal_branch else "boss"
                     x = chain_lightning_per_second * roll("CHAIN_LIGHTNING", branch)
                     for tk, tn in D.BLIZZARD_PROC_TRIGGERS.items():
-                        if not unlocked(tk):
+                        if not unlocked(tk) or (not legacy and tk in self.periodic_counts):
                             continue
                         x += tn * self.cast_rate_py(tk) * roll(tk, branch)
+                    if not legacy:
+                        for tk, count in self.periodic_counts.items():
+                            x += count / fight_duration * roll(tk, branch)
                     return x
                 xb, xn = trig_x(False), trig_x(True)
                 rate_b = xb / (1 + s["icd"] * xb)
@@ -461,7 +468,7 @@ class _Model(model_mod.ModelBase):
             else:
                 hits = s["hits"] * (fight_mod.ticks(fight.capped_window(s["window"]), s["icd"]) if s.get("icd") else 1)
                 rate = hits / eff_cd
-            if s.get("icd") and self.content.timeline is not None:
+            if s.get("icd") and (not legacy or self.content.timeline is not None):
                 # Normalize the ledger by priced ticks. persistent_hits supplies
                 # actual projectile times, including a delayed last impact.
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]

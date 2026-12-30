@@ -499,6 +499,8 @@ def check(path):
     same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],
                               corsair.DEPLOYMENT_QUEUE_MS_PER_M["ALL_ABOARD"]),
          (fixed + int(projectiles[123042]["TickTimeMs"][0]), per_m))
+    same("Blizzard Final Attack eligibility", (raw[44031]["TriggerType"], raw[44031]["TriggerCondition"]),
+         ("OnAttack", "$Trigger.SkillIndex != 44031"))
     for sid, skill in ((114031, buccaneer.NAUTILUS_FINAL_ATTACK),
                              (124031, corsair.NAUTILUS_FA)):
         row = raw[sid]

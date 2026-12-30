@@ -17,6 +17,15 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_blizzard_rolls_per_periodic_attack(self):
+        from engine.classes import ice_lightning_mage as job
+        model = job._Model(dict(job.defaults("Chapter Boss"), level=200, timeline_mode="Average"))
+        self.assertEqual(set(model.periodic_counts), {"THUNDER_SPHERE", "FREEZING_BREATH", "FROZEN_ORB", "ELQUINES"})
+        direct = model.cast_rate_py("THUNDER_BOLT") + model.cast_rate_py("GLACIER_WALL") + 3 * model.cast_rate_py("BLIZZARD")
+        attacks = model.chain_lightning_per_second + direct + sum(model.periodic_counts.values()) / model.fight_duration
+        self.assertAlmostEqual(model.blizzard_fa_trigger["boss_attempts_per_s"], .3 * attacks)
+
+
     def test_nautilus_includes_deployment_attacks(self):
         from engine.classes import corsair
         from unittest.mock import patch
