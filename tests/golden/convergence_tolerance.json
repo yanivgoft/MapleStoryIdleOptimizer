@@ -16,7 +16,7 @@
    "job": "fp_mage",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.038,
+   "ratio": 1.0325,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -24,7 +24,7 @@
    "job": "fp_mage",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.024,
+   "ratio": 1.0218,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -32,7 +32,7 @@
    "job": "fp_mage",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0457,
+   "ratio": 1.0448,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -40,7 +40,7 @@
    "job": "fp_mage",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0348,
+   "ratio": 1.0338,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -48,23 +48,23 @@
    "job": "fp_mage",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1265,
+   "ratio": 1.1188,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.6%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +12.9%, MIST_ERUPTION -9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
+   "reason": "timed ABOVE Average by 11.9%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +12.8%, MIST_ERUPTION -9.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
   },
   {
    "job": "fp_mage",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.1656,
+   "ratio": 1.1561,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 16.6%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +6.5%, POISON_BREATH +4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
+   "reason": "timed ABOVE Average by 15.6%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +6.4%, POISON_BREATH +3.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
   },
   {
    "job": "fp_mage",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.9552,
+   "ratio": 0.9533,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -72,7 +72,7 @@
    "job": "fp_mage",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0186,
+   "ratio": 1.0136,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -208,7 +208,7 @@
    "job": "blaze_wizard",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.1046,
+   "ratio": 1.1053,
    "tol": 0.01,
    "reason": "timed ABOVE Average by 10.5%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.9%, BLAZING_EXTINCTION_FOX +4.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
@@ -216,25 +216,25 @@
    "job": "blaze_wizard",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1363,
+   "ratio": 1.1375,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.6%; the rows that moved most (share of the Average Total DPS): BLAZING_EXTINCTION_LION +7.9%, FINAL_ORBITAL_FLAME +7.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 13.8%; the rows that moved most (share of the Average Total DPS): BLAZING_EXTINCTION_LION +7.9%, FINAL_ORBITAL_FLAME +7.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0997,
+   "ratio": 1.1007,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +5.7%, TOWERING_INFERNO_LION +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 10.1%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +5.7%, TOWERING_INFERNO_LION +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1008,
+   "ratio": 1.1018,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.1%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.0%, TOWERING_INFERNO_LION +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 10.2%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.0%, TOWERING_INFERNO_LION +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
@@ -264,7 +264,7 @@
    "job": "blaze_wizard",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0035,
+   "ratio": 1.004,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Orbital Explosion rolls after Fire Energy becomes active."
   },
@@ -1699,9 +1699,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.147,
+   "ratio": 1.0344,
    "timed": 18.253,
-   "averaged": 15.913,
+   "averaged": 17.647,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1711,9 +1711,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1576,
+   "ratio": 0.978,
    "timed": 4.156,
-   "averaged": 3.59,
+   "averaged": 4.25,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1723,9 +1723,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0795,
+   "ratio": 0.9703,
    "timed": 9.452,
-   "averaged": 8.755,
+   "averaged": 9.741,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1735,9 +1735,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1642,
+   "ratio": 0.9987,
    "timed": 10.906,
-   "averaged": 9.368,
+   "averaged": 10.92,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1747,9 +1747,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.1152,
+   "ratio": 1.0128,
    "timed": 22.143,
-   "averaged": 19.857,
+   "averaged": 21.864,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1759,9 +1759,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1344,
+   "ratio": 0.97,
    "timed": 10.279,
-   "averaged": 9.061,
+   "averaged": 10.596,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1771,9 +1771,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.1045,
+   "ratio": 1.0016,
    "timed": 21.105,
-   "averaged": 19.109,
+   "averaged": 21.072,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1783,9 +1783,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1494,
+   "ratio": 1.0049,
    "timed": 5.585,
-   "averaged": 4.859,
+   "averaged": 5.558,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1795,9 +1795,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1871,
+   "ratio": 0.9967,
    "timed": 6.636,
-   "averaged": 5.59,
+   "averaged": 6.658,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1807,9 +1807,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.2329,
+   "ratio": 1.0705,
    "timed": 5.58,
-   "averaged": 4.526,
+   "averaged": 5.213,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1819,9 +1819,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0925,
+   "ratio": 1.0002,
    "timed": 15.656,
-   "averaged": 14.331,
+   "averaged": 15.653,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1831,9 +1831,9 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.1602,
+   "ratio": 1.0563,
    "timed": 20.234,
-   "averaged": 17.441,
+   "averaged": 19.155,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1987,9 +1987,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.436,
+   "ratio": 1.4804,
    "timed": 16.179,
-   "averaged": 11.267,
+   "averaged": 10.929,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -1999,9 +1999,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 0.8861,
+   "ratio": 0.9405,
    "timed": 2.4,
-   "averaged": 2.708,
+   "averaged": 2.552,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2011,9 +2011,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.3896,
+   "ratio": 1.4749,
    "timed": 5.997,
-   "averaged": 4.316,
+   "averaged": 4.066,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2023,9 +2023,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.2791,
+   "ratio": 1.3386,
    "timed": 9.419,
-   "averaged": 7.364,
+   "averaged": 7.036,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2035,9 +2035,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.4441,
+   "ratio": 1.5112,
    "timed": 14.99,
-   "averaged": 10.38,
+   "averaged": 9.919,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2047,9 +2047,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.2325,
+   "ratio": 1.2946,
    "timed": 8.219,
-   "averaged": 6.668,
+   "averaged": 6.348,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2059,9 +2059,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.3774,
+   "ratio": 1.4468,
    "timed": 12.991,
-   "averaged": 9.432,
+   "averaged": 8.979,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
@@ -2119,9 +2119,9 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.3665,
+   "ratio": 1.4039,
    "timed": 17.694,
-   "averaged": 12.949,
+   "averaged": 12.603,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
   },
