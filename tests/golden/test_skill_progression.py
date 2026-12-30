@@ -22,21 +22,21 @@ class Progression(unittest.TestCase):
         # the pinned Total DPS of the production search; re-pinned 2026-12-22 for the placement pipeline (all 16 classes equal or higher, +0 .. +2.3 %: a better plan, not a model change); re-pinned 2026-12-23 for the anchoring sweep and the objective-ranked potion / two-seed search (4 classes moved: FP Mage +0.003 %, Night Lord +0.03 %, Shadower +0.59 %, Dawn Warrior +0.10 %; a different plan, not a model change; Total DPS pins the engine here, it decides nothing); re-pinned 2026-12-23 for the closing pinned sweep (1 class moved: Shadower +0.315 %, a different plan, not a model change)
         totals = {
             "fp_mage": 254375.42090486284,
-            "hero": 196104.4017945007,
+            "hero": 194707.18731000263,  # Rush and Flash Slash placement.
             "ice_lightning_mage": 219980.9578182764,  # Thunder Sphere contacts replace cast-time scoring.
-            "blaze_wizard": 227689.16753216978,
-            "paladin": 228579.31407794106,
+            "blaze_wizard": 223754.2534934694,  # Final Orbital Flame contacts.
+            "paladin": 227463.4649920456,  # Close Combat contacts.
             "bowmaster": 209798.4847140487,
             "bishop": 231961.8258832955,
             "dark_knight": 329034.0395277478,
             "marksman": 201533.0770385093,
-            "buccaneer": 162585.40440705416,
-            "corsair": 151604.33589646325,  # Crew deployment and first Siege Bomber reset.
+            "buccaneer": 150671.5773327418,  # Hook Bomber and Serpent Assault during Assault Mode.
+            "corsair": 151809.65450976038,  # Siege Bomber deployment.
             "night_lord": 212499.86716056563,  # Shadow Partner is a delayed proc.
             "shadower": 248689.2685856639,  # Shadow Partner and delayed Cruel Stab contacts.
-            "dawn_warrior": 185123.42621634103,  # Timed Cosmic Shower strikes and per-cast decay.
-            "night_walker": 189940.35870437443,
-            "wind_archer": 131782.71295692923,
+            "dawn_warrior": 184291.1878714186,  # Sol Rush variants and Cosmic Shower.
+            "night_walker": 188263.63318489317,  # Quintuple Star contacts.
+            "wind_archer": 130418.29757411686,  # Fairy Spiral and Trifling Wind timing.
         }
         self.assertEqual(set(totals), set(CLASSES))
         for name, expected in totals.items():
