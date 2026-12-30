@@ -390,15 +390,24 @@ class _Model(model_mod.ModelBase):
         cyg = CV[D.ORBITAL_EXPLOSION_CYGNUS]
         oe_cyg = coeff_pct(cyg.base, cyg.fidx, True, cyg.step) if unlocked("CALL_OF_CYGNUS") else 0.0
         oe_hit_b, oe_hit_n = self.hit_damage(oe_pct, False, oe_cyg, "boss"), self.hit_damage(oe_pct, False, oe_cyg, "normal")
-        self.oe_uptime = oe_up = self.timed_uptime(oe["period"], oe["window"])
+        from ..common import factors
+        from ..common.passive import ORBITAL_START_MS, targeted_passive, orbital_window
+        duration = round(fight.eff_duration(oe["window"]) * 1000)
+        if factors.legacy_clamp_enabled():
+            oe_up = self.timed_uptime(oe["period"], oe["window"])
+        elif fight.fixed_duration_active or fight.monster_type == "pvp":
+            length = fight.fight_duration if fight.fixed_duration_active else fight.pvp_len
+            active = max(0., length - ORBITAL_START_MS / 1000)
+            oe_up = fight_mod.exact_buff_uptime(oe["period"], duration / 1000, active) / length if length else 0.
+        else:
+            oe_up = min(1., duration / (oe["period"] * 1000))
+        self.oe_uptime = oe_up
         chance = oe["chance"] / 100
         n_basic_normal = fight.cap_targets(self.fof_targets_normal)
         self.oe_attempts = {"boss": fof_per_second * dmg.q_roll(chance, 1), "normal": fof_per_second * dmg.q_roll(chance, n_basic_normal)}
         self.oe_rate = {br: oe_up * x / (1 + oe["icd"] * x) for br, x in self.oe_attempts.items()}      # explosions per second averaged over the fight
         oe_on = unlocked("ORBITAL_EXPLOSION") and fof_on
         if oe_on:
-            from ..common.passive import targeted_passive, orbital_window
-            duration = round(fight.eff_duration(oe["window"]) * 1000)
             spec = targeted_passive("ORBITAL_EXPLOSION", 152081,
                                     {"FINAL_ORBITAL_FLAME": self.fof_targets_normal},
                                     fight.max_enemies_hit, chance, oe["icd"],

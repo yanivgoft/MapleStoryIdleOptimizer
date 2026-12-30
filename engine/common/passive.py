@@ -178,9 +178,13 @@ def storm_bringer(model, t, split, base, end, weight, samples, pack=None, contac
     return (*scales, counts)
 
 
+ORBITAL_START_MS = 1200
+ORBITAL_PERIOD_MS = 30000
+
+
 def orbital_window(at, duration):
     """152080 fires immediately, then every 30 s. Grant after queue + reserve."""
-    return at >= 1200 and (at - 1200) % 30000 < duration
+    return at >= ORBITAL_START_MS and (at - ORBITAL_START_MS) % ORBITAL_PERIOD_MS < duration
 
 
 def bat_contacts(model, t, split, end, contacts=None):

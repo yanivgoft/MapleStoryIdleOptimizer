@@ -17,6 +17,14 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_orbital_uptime_uses_delayed_buff_windows(self):
+        from engine.classes import blaze_wizard as job
+        for bonus, expected in ((0, 15 + 8.8), (40, 21 + 8.8), (120, 38.8)):
+            model = job._Model(dict(job.defaults("Equipment Dungeon"), level=200,
+                                    timeline_mode="Average", buff_duration_increase_pct=bonus))
+            self.assertAlmostEqual(model.oe_uptime * 40, expected)
+
+
     def test_meteor_counts_ifrit_attacks_after_unlock(self):
         from engine.classes import fp_mage as job
         for level in (114, 115, 138):

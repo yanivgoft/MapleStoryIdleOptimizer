@@ -499,6 +499,13 @@ def check(path):
     same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],
                               corsair.DEPLOYMENT_QUEUE_MS_PER_M["ALL_ABOARD"]),
          (fixed + int(projectiles[123042]["TickTimeMs"][0]), per_m))
+    from engine.common.passive import ORBITAL_START_MS, ORBITAL_PERIOD_MS
+    timer = raw[152080]
+    grant = timer["Operations"][1]
+    same("Orbital grant", (timer["TriggerType"], grant["Values"], grant["QueueDelayMs"][0] + grant["DelayMs"],
+         grant["DurationMs"], int(timer["TriggerTimeMs"][0]), int(timer["TriggerTimeMs"][1])),
+         ("OnTimer", ["152081"], ORBITAL_START_MS, blaze_wizard.ORBITAL_EXPLOSION["window"] * 1000,
+          ORBITAL_PERIOD_MS, blaze_wizard.ORBITAL_EXPLOSION["period"] * 1000))
     ifrit = raw[54061]["Operations"][1]
     same("Ifrit attack and arrival", (ifrit["Type"], ifrit["Values"][1:], ifrit["QueueDelayMs"]),
          ("GetDamageR", ["None", "1"], [fp_mage.IFRIT_TICK_DELAY_MS]))
