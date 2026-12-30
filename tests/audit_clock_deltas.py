@@ -162,7 +162,35 @@ def rage_order(content):
                dict(contributions(live, m))[row])
 
 
+def final_contacts(job, content, skill, key, speed=57.3):
+    """Extend only the schedule to expose an event clipped by the fight end."""
+    from engine.common.timeline import Timeline
+    from engine.common.impact import landed_time, tick_landed_time
+    module, args = fixture(job, content)
+    args["attack_speed"] = speed
+    for tick, model in enumerate((module._Model(args), _build(module, args))):
+        end = model.event_info["end_ms"]
+        clock = Timeline(job, args, end / 1000 + 3, tick_clock=bool(tick))
+        # These two fixed-duration cases have no split or target travel.
+        original = model.content.timeline.casts
+        assert [(c.skill, c.start) for c in clock.casts if c.start < end] == [
+            (c.skill, c.start) for c in original if c.start < end]
+        cast = next(c for c in reversed(clock.casts) if c.skill == skill and c.start < end)
+        event = cast.events[0]
+        hit = (tick_landed_time if tick else landed_time)(key, skill, event, 0, clock.duration)
+        assert (hit < end) == any(at == hit for at, _ in model.impact_samples[key][0])
+        yield cast.start, event, hit, end - hit
+
+
 if __name__ == "__main__":
+    if "--final-contacts" in sys.argv:
+        print("skill", "speed", "clock", "start", "event", "hit", "ms_left", sep="\t")
+        for case in (("fp_mage", "World Boss", 52030, "POISON_BREATH"),
+                     ("buccaneer", "Equipment Dungeon", 114030, "NAUTILUS_STRIKE")):
+            for speed in (55, 57, 57.3, 58, 60):
+                for name, result in zip(("continuous", "tick"), final_contacts(*case, speed)):
+                    print(case[-1], speed, name, *result, sep="\t")
+        sys.exit()
     if "--phases" in sys.argv:
         print("job", "source", "measure", "live_pack", "live_boss", "tick_pack", "tick_boss",
               "delta_pp", sep="\t")
