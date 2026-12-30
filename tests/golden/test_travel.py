@@ -257,6 +257,23 @@ class TravelTests(unittest.TestCase):
         self.assertEqual(tick_landed_time(*args), 300)
         self.assertIsNone(tick_landed_time("CHAIN_LIGHTNING", 43010, 100, 0, 300))
 
+    def test_cruel_stab_reservation_matches_meso_contact(self):
+        from engine.classes import shadower
+        from engine.common.finisher_score import _build
+        from engine.rotations import state_for
+        for content, delay in (("Enhancement Dungeon", 100), ("World Boss", 200)):
+            args = dict(shadower.defaults(content), level=150, attack_speed=57.3,
+                        timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True)
+            m = _build(shadower, args)
+            clock = m.content.timeline
+            casts = [c for c in clock.casts if c.skill == 104010 and c.events]
+            state = state_for(clock.actions)
+            state.observe(casts[0])
+            self.assertEqual(state.pending[0][0], casts[0].events[0] + delay)
+            self.assertEqual([at for at, _ in m.impact_samples["CRUEL_STAB"][0]],
+                             [c.events[0] + delay for c in casts
+                              if c.events[0] + delay < m.event_info["end_ms"]])
+
     def test_active_passives_keep_enemy_delay_separate(self):
         from engine.common.passive import judgments, rage_hits
         clock = SimpleNamespace(tick_clock=True, motion=None, snapshot=lambda t: (0,),

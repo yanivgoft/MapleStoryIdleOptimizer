@@ -115,10 +115,12 @@ class Pocket:
         return {103030}
 
     @staticmethod
-    def gate_args(inputs):
-        return (inputs.get("basic_attack_target_increase") or 0,)
+    def gate_args(inputs, target_updates_later=False):
+        return (inputs.get("basic_attack_target_increase") or 0, target_updates_later)
 
-    def __init__(self, level, cdr, split, targets, basic_extra=0):
+    def __init__(self, level, cdr, split, targets, basic_extra=0, target_updates_later=False):
+        from ..common.skill_clock import STEP
+        self.basic_credit = STEP if target_updates_later else 0
         self.bloody_enabled = level >= data.ASSASSINATE["bloody_level"]
         base, unlock, boosted = data.MESO_CHANCE
         self.p = boosted if level >= unlock else base
@@ -174,8 +176,11 @@ class Pocket:
         elif cast.basic or cast.skill in SOURCES:
             key = SOURCES.get(cast.skill, "").split()
             cap = self.basic_cap if cast.basic else data.DAMAGE_SKILLS[key[0]]["targets"]
+            delay = BASIC_IMPACT_DELAY.get(cast.skill, 0)
+            if delay:
+                delay -= self.basic_credit
             for event in cast.events:
-                heappush(self.pending, (event + BASIC_IMPACT_DELAY.get(cast.skill, 0), cap))
+                heappush(self.pending, (event + delay, cap))
 
 
 class LanePocket:
