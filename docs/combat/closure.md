@@ -105,3 +105,25 @@ Planner cases use a level 4 Shadower summoned at 6 s. Search times
 Buccaneer 1567 → 1551, Paladin 1467 → 1450 and Corsair 2087 → 2045.
 The aggregate passes the +5% ceiling. The 64 rounded DPS comparisons and
 basic/non-basic cast differences reproduced across all four runs.
+
+## 7. Validation
+
+The full run at fa72482 passed 135/135 engine jobs, 570 API tests
+(15 skipped), 1,403 web tests, TypeScript, workbook mapping and the
+production build. No engine, API, web, src, golden test or runner files
+changed in this closeout. We reused that result and reran 47 combat
+audit, 49 class clock and 51 travel tests. All 147 passed.
+
+The decoded-row checker passed for 16 player and 16 companion kits.
+Run `PYTHONHASHSEED=0 python3 tests/audit_clock_deltas.py --check-closure`
+to verify the 64 comparisons and leading contributors in the six cases.
+This is a historical regression check. A future change warrants inspection
+before updating the reference, even if the gap becomes smaller.
+
+## 8. Disposition
+
+All eight review tasks are closed. No production formula or scheduler
+changes were warranted during this closeout. Recordings that establish
+actual expiration order, Judgment flight or contact timing near an exit
+would provide new evidence. They are not required to finish this audit.
+Hero Dungeon route optimization is a separate project.

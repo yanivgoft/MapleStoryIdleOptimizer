@@ -1,5 +1,7 @@
 # Skill audit and regression guide
 
+[Final decisions and validation for the eight-item audit](closure.md)
+
 Run these from the repository root with the local decoded rows directory as ROWS.
 The comparisons read the supplied tables and leave the checkout unchanged.
 
