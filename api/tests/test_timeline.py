@@ -34,7 +34,7 @@ def test_timeline_and_saved_profile():
     # (re-derived 2026-12-24 for the goal weights: this weak preset (flat attack 50,000) reaches no goal in the replay, so its Breakthrough weights are Equal (progress 5 % / 5 %) instead of the old default
     # emphasis (60 % normal); and again for the survivors-first replay rules, whose clear rule picks this 11-note plan: the Breaths stun at 20.78 s / 39.23 s, the snapshot speed and the ally impacts below unchanged)
     assert [p["name"] for p in trace["placement"]] == ["Poison Breath", "Magic Guard", "Magic Guard", "Infinity", "Creeping Toxin", "Ifrit", "Meditation", "Poison Mist", "Meteor Shower",
-                                                       "Flame Haze", "Meteor Shower"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
+                                                       "Meteor Shower", "Flame Haze"] and all(p["natural_ms"] < p["start_ms"] for p in trace["placement"])
     assert not trace.get("cast_order")
     assert trace["snapshot_speed"] == 70.4634      # 57.3 typed + MP Eater's +7 % (MP is full) + Nimble Feet
     assert [t for skill, t in trace["ally_impacts"] if skill == 815430] == [7004, 23085, 39401]
@@ -94,7 +94,10 @@ def test_companion_artifact_clocks_share_the_extended_window():
     assert t["watch_stacks"] == [[6000 + n * 3000, n] for n in range(1, 11)]
     assert [t["lava"][k] for k in ("buff", "debuff", "shield")] == [8, 16, 120]
     assert t["lava"]["shield_kind"] is None
-    assert [at for _, at, _, _ in t["stun_events"]] == [20988, 23085, 38999, 39401]            # (the plan under the goal weights of 2026-12-24 - Equal for this weak preset - moves the two Breaths by 0.85 s / 0.42 s: 20135 / 38580 before; see test_timeline_and_saved_profile)
+    # The artifact preset changes both Breath holds. The companion still
+    # snapshots at 6 s and both of its boss stuns keep their original times.
+    assert [(source, at) for source, at, _, _ in t["stun_events"]] == [
+        ("Player", 20211), ("Companion", 23085), ("Player", 38955), ("Companion", 39401)]
 
 
 def test_the_hidden_placement_inputs_are_never_accepted_from_a_client():
