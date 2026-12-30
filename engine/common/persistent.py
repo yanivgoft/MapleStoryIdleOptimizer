@@ -182,8 +182,9 @@ def _wall_ticks(attempts, end, arrivals_by_time=None, motion=None):
     return ticks
 
 
-def fire_hits(actions, events, ticks, split, end, motion=None):
-    from .impact import landed_time
+def fire_hits(actions, events, ticks, split, end, motion=None, *, direct_hit=None):
+    if direct_hit is None:
+        from .impact import landed_time as direct_hit
 
     fire = [(at, "IFRIT") for at in ticks.get("IFRIT", ())]
     for key in ("BASIC_ATTACK", "METEOR_SHOWER_BURST", "FLAME_HAZE_BURST"):
@@ -193,15 +194,14 @@ def fire_hits(actions, events, ticks, split, end, motion=None):
         if skill not in D.FIRE_SOURCE_SKILLS:
             continue
         for event in events[skill]:
-            at = landed_time(key, skill, event, split, end, motion)
+            at = direct_hit(key, skill, event, split, end, motion)
             if at is not None:
                 fire.append((at, key))
     return sorted(fire)
 
 
-def ignite_clock(model, actions, events, ticks, split, end):
+def ignite_clock(model, fire, split, end):
     timeline = getattr(getattr(model, "content", None), "timeline", None)
-    fire = fire_hits(actions, events, ticks, split, end, getattr(timeline, "motion", None))
     attempts = [(at, model.q_roll(model.DATA.IGNITE_CHANCE, key,
                                  "normal" if at < split or model.monster_type == "normal" else "boss"))
                 for at, key in fire]

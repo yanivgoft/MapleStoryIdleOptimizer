@@ -275,14 +275,17 @@ def project(model, inputs):
     ticks = persistent_hits(model, actions, events, split, end)
     poison = None
     walls, random_fire = {}, defaultdict(list)
-    if hasattr(model, "ignite_ticks_per_s") and model.unlocked("IGNITE"):
-        walls, random_fire = ignite_clock(model, actions, events, ticks, split, end)
     if hasattr(model, "drain_rate"):
-        fire = [at for at, _ in fire_hits(actions, events, ticks, split, end, t.motion)]
+        # Ignite and Creeping Toxin see the same ordinary fire contacts.
+        # Only Toxin also listens for fire damage flagged as Dot.
+        contacts = fire_hits(actions, events, ticks, split, end, t.motion, direct_hit=direct_hit)
+        if model.unlocked("IGNITE"):
+            walls, random_fire = ignite_clock(model, contacts, split, end)
+        fire = [at for at, _ in contacts]
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
         if model.unlocked("METEOR_PROC"):
             arrivals = {}
-            meteor(model, actions, events, split, base, end, lambda at: 1., ticks=ticks, arrivals=arrivals)
+            meteor(model, actions, events, split, base, end, lambda at: 1., ticks=ticks, arrivals=arrivals, direct_hit=direct_hit)
             branches = ("normal", "boss") if split else (model.monster_type,)
             for branch in branches:
                 for at, chance in arrivals.get(branch, ()):

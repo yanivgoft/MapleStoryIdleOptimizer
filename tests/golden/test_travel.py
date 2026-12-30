@@ -14,6 +14,16 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_fire_listeners_share_meteor_tick_credit(self):
+        from engine.common.persistent import fire_hits
+        from engine.common.impact import tick_landed_time
+        args = ({"METEOR_SHOWER_BURST": {"id": 54030}}, {54030: [100, 200]},
+                {"IFRIT": [1050], "FLAME_HAZE_DOT": [900]}, 0, 1100)
+        self.assertEqual(fire_hits(*args), [(1050, "IFRIT")])
+        self.assertEqual(fire_hits(*args, direct_hit=tick_landed_time),
+                         [(1000, "METEOR_SHOWER_BURST"), (1050, "IFRIT")])
+
+
     def test_octopunch_boss_reservation_order(self):
         from engine.common.peach import opportunities
         from engine.common.passive import final_attack
