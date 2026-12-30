@@ -32,9 +32,11 @@ from snapshot_common import class_module, make_inputs  # noqa: E402
 # Dawn Warrior pays for Slash inside Cycle and counts Luna arrivals before the duel ends.
 # Buccaneer now counts paid Octopunch activations and the subsequent Serpent Mark windows.
 # Pirate ratios include the level 126 passive mastery in both scoring modes.
+# Periodic Blizzard/Nautilus rolls and single-line Blood Money change Average.
+# Assault Mode is applied once. Check actual cast and proc counts below.
 RATIO_15S = {
-    "fp_mage": 1.0605, "hero": 1.1248, "ice_lightning_mage": 0.8300, "blaze_wizard": 1.0196, "paladin": 1.0120, "bowmaster": 0.9448, "bishop": 0.8759,
-    "dark_knight": 1.2761, "marksman": 0.9272, "buccaneer": 2.4010, "corsair": 0.7964, "night_lord": 1.0605, "shadower": 0.8678, "dawn_warrior": 1.1612,
+    "fp_mage": 1.0605, "hero": 1.1248, "ice_lightning_mage": 0.7920, "blaze_wizard": 1.0196, "paladin": 1.0120, "bowmaster": 0.9448, "bishop": 0.8759,
+    "dark_knight": 1.2761, "marksman": 0.9272, "buccaneer": 2.0067, "corsair": 0.7779, "night_lord": 1.0605, "shadower": 1.0056, "dawn_warrior": 1.1612,
     "night_walker": 0.9884, "wind_archer": 1.0182,  # 15 s Storm Bringer window, conditional 500 ms arrow ICD
 }
 BAND = 0.06
