@@ -56,3 +56,15 @@ Easton and Nautilus Strike recover 0.811 and 0.729 points respectively.
 Scurvy Summons, All Aboard and Siege Bomber keep 15/3, 11/2 and
 15/23 contacts. Sustained Broadside changes from 5/15 to 5/16.
 No volley is missing. Retain the phase-specific travel and deployment model.
+
+## 4. Night Walker
+
+Keep the production mark approximation. The compact shared-phase model
+matched the exact enumerator in 600 seeded cases. At the registration-order
+assumption its DPS changes were −0.1403% World Boss, −1.7189% Breakthrough
+and −0.3197% Equipment Dungeon. Median fixed-plan times went from 5.79
+to 7.48, 3.89 to 4.32 and 3.51 to 4.57 ms respectively. Even the
+Breakthrough estimate changes sign (+0.3107%) if expiry is inclusive.
+The largest gain in fidelity is uncertain and the measured cost is
+11–30% for these individual builds. No shared-phase solver in the optimizer.
+Reproduce with `python3 tests/benchmark_mark_clock.py`.
