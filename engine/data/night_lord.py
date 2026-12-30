@@ -10,6 +10,7 @@ skill.  ``mastery`` chains are raw tier values summed over every reached level (
 """
 
 SKILL_NAMES = {
+    "SHADOW_PARTNER": "Shadow Partner",
     "SHOWDOWN": "Showdown",
     "GUST_CHARM": "Gust Charm",
     "MARK_OF_ASSASSIN": "Assassin's Mark",
@@ -24,10 +25,10 @@ SKILL_NAMES = {
 }
 
 # Result rows = the verify script's skill_dps order (also the order of its _BRANCH_PAIRS insertion, which the boss-only / normal-only sums follow):
-# Showdown first, DAMAGE_SKILLS in dict order, then Toxic Venom and Shadow Shifter.  (Shadow Partner, Night Lord's Mark, every buff / Alchemic
+# Showdown first, DAMAGE_SKILLS in dict order, then Toxic Venom and Shadow Shifter.  (Night Lord's Mark, every buff / Alchemic
 # Adrenaline / passive row contribute 0 DPS directly: they only feed multipliers.)
 DPS_ROW_ORDER = ["SHOWDOWN", "GUST_CHARM", "MARK_OF_ASSASSIN", "TRIPLE_THROW", "DARK_FLARE", "VENOM", "QUAD_STAR", "SUDDEN_RAID_BURST",
-                 "SUDDEN_RAID_DOT", "TOXIC_VENOM", "SHADOW_SHIFTER"]
+                 "SUDDEN_RAID_DOT", "TOXIC_VENOM", "SHADOW_SHIFTER", "SHADOW_PARTNER"]
 
 # Unlock level of every row that has a threshold (Nimble Feet - not listed - is unlocked from the start)
 UNLOCK_LEVEL = {
@@ -93,7 +94,9 @@ DAMAGE_SKILLS = {
 # ---- procs / counterattacks handled outside the loop ----
 TOXIC_VENOM = dict(base=8000, fidx=21, step=4, mastery={130: 100}, chance=0.2)        # no ICD: 20% per attack per enemy hit
 SHADOW_SHIFTER = dict(base=25000, fidx=21, step=4, chance=0.2)                        # counterattack: incoming_hit_rate x 20%
-SHADOW_PARTNER = dict(base=600, fidx=21, step=3, mastery={68: 100}, share=25)         # average multiplier only (the clone mirrors the player's attacks)
+# GetDamageR on the trigger victim. Keep workbook fields for legacy comparisons.
+PARTNER_SOURCES = ('SHOWDOWN', 'GUST_CHARM', 'TRIPLE_THROW', 'QUAD_STAR', 'SUDDEN_RAID_BURST', 'DARK_FLARE', 'MARK_OF_ASSASSIN')
+SHADOW_PARTNER = dict(hit_base=840, ready_ms=500, delay_ms=500, chance=0.25, base=600, fidx=21, step=3, mastery={68: 100}, share=25)
 # Maple Hero (NL) targets per row (tenths of %, factor index 23, 4th-job level); Showdown and the rows not listed use none
 MAPLE_FACTOR_IDX = 23
 MAPLE_TARGETS = {"DARK_FLARE": 150, "VENOM": 500, "SHADOW_PARTNER": 500, "GUST_CHARM": 1300}
@@ -162,7 +165,7 @@ STATUS_GROUPS = [
         ("SUDDEN_RAID_DOT", "dot", "SUDDEN_RAID_DOT", None, "SUDDEN_RAID_DOT")]),
 ]
 # rows spread uniformly over the fight (the order is the verify script's summation order of the uniform boss total)
-STATUS_UNIFORM_ROWS = ["SHOWDOWN", "MARK_OF_ASSASSIN", "VENOM", "TOXIC_VENOM", "SHADOW_SHIFTER"]
+STATUS_UNIFORM_ROWS = ["SHOWDOWN", "MARK_OF_ASSASSIN", "VENOM", "TOXIC_VENOM", "SHADOW_SHIFTER", "SHADOW_PARTNER"]
 STATUS_CAST_PREFIX = {key: f"buff.{bid}" for bid, key, _k in STATUS_BUFFS}
 STATUS_CAST_PREFIX["DARK_SIGHT_CRIT"] = "buff.DS"
 STATUS_CAST_PREFIX["FRAILTY_CURSE_DEBUFF"] = "buff.FC"

@@ -203,6 +203,14 @@ def simulate(hp, tracks, wall, attacks, basic, extra=0, motion=None, haste=(), t
                 cursors[source, effect.key] += 1
                 victims = contacts[source][idx] if idx < len(contacts[source]) else ()
                 count = len(victims)
+                if cooldown is None:
+                    # Independent rolls, no shared lock. Preserve the original
+                    # victims so a kill before impact cannot redirect the hit.
+                    if count and effect.at < END:
+                        proc = replace(effect, reserved=tuple((i, p) for i in victims))
+                        schedule(effect.at)
+                        by_time[effect.at].append(proc)
+                    continue
                 queue = locked[effect.key]
                 while queue and queue[0][0] <= at:
                     queue.popleft()

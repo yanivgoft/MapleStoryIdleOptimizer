@@ -267,6 +267,12 @@ def project(model, inputs):
         samples = []
         pack = [] if replay else None
         triggers = [] if replay else None
+        if key == "SHADOW_PARTNER" and hasattr(model, "partner_rates"):
+            from .shadow_partner import project_partner
+            marks = ((venom_boss["MARK_OF_ASSASSIN"], venom_normal["MARK_OF_ASSASSIN"])
+                     if hasattr(model, "assassin_rate") else None)
+            projected[key] = project_partner(model, impact_samples, projected, marks, split, end,
+                                             triggers, impact_weight)
         if key in projected:
             # Weights count activations or probability mass. The existing
             # ledger already prices the lines and target caps of each activation.

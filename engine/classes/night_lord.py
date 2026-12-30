@@ -21,19 +21,17 @@ stun uplift).  Dark Sight (Attack, 2 action slots per cast) and Frailty Curse (s
 Throw, Dark Flare (dot), Quad Star and Sudden Raid (burst + dot) are the engine's cooldown groups; Showdown, Assassin's Mark, Venom, Toxic Venom and Shadow
 Shifter are uniformly spread rows.  Alchemic Adrenaline (Final Damage / Attack Speed, an action-rate-driven proc), Nimble Feet, Dark Sight's Crit Rate,
 the Frailty Curse enemy debuff (+ its Critical-Damage-Taken mastery) and Venom's Weaken keep averaged formulas.  Toxic Venom: 20% per attack per enemy hit
-(no ICD), trigger rate = the target-blended attack rate of the eight triggering rows.  Shadow Shifter: ``incoming_hit_rate x 20%``.  Shadow Partner is an
-average multiplier on every row; it is divided out of the companion's ``unit`` (the clone mirrors only the player's attacks, user-confirmed).
+(no ICD), trigger rate = the target-blended attack rate of the eight triggering rows.  Shadow Shifter: ``incoming_hit_rate x 20%``.  Shadow Partner rolls per enemy
+on eligible attacks. Only the workbook compatibility mode uses the old global multiplier.
 
 Artifacts (wired like the workbook): the Attack% artifacts (Old Music Box, Secret Map, Reindeer's Spear, Alliance Badge, Bottle of Emotion, Charm's average) join the
 ONE additive Attack% bucket next to Dark Sight (engine off: ``(1 + (DarkSight + Art)/100)(1 + Frailty)(1 + Adrenalin)``; engine on: the timeline strip carries them as
 ``A0`` / Charm / Hexagon and the bucket is the strip's mean x Adrenalin's averaged Final Damage); Frailty Curse's and Alchemic Adrenaline's Final Damage stay their own
-factors.  The Final Damage artifacts (Candle, Flaming Lava, Horn Flute) multiply on top of the Final Damage input, Hexagon's Damage% is the (1 + Damage%) factor next to
-Shadow Partner, Peach Tree / Silver Pendant (enemy damage taken) add to BOTH the Boss and the Normal Monster Damage terms next to Venom's Weaken / the Frailty Curse
+factors.  The Final Damage artifacts (Candle, Flaming Lava, Horn Flute) multiply on top of the Final Damage input, Hexagon's Damage% is a separate (1 + Damage%) factor, Peach Tree / Silver Pendant (enemy damage taken) add to BOTH the Boss and the Normal Monster Damage terms next to Venom's Weaken / the Frailty Curse
 debuff, Ring of Cycles' / Rainbow Snail Shell's Crit Rate and Crit Damage add to the crit totals (next to Critical Throw / Dark Sight's Crit Rate and Frailty Curse's
 Critical-Damage-Taken mastery), Reindeer's Spear / Contract of Darkness / the boss-only and normal-only Final Damage artifacts are the boss / normal branch extras, Soul
 Contract's cooldown decrease reaches every cooldown through ``Fight.cd_extra_pct`` (Gust Charm, both buffs, the debuff windows, every skill), Horn Flute's uptime is read from the stub run's
-candidate-0 timing, which already carries Gust Charm's own stun, Arwen's Glass Shoes adds to the Summoning Time Increase.  Shadow Partner's average multiplier is
-divided out of the companion's ``unit`` with or without artifacts.
+candidate-0 timing, which already carries Gust Charm's own stun, Arwen's Glass Shoes adds to the Summoning Time Increase.  The companion does not inherit Shadow Partner.
 """
 from .. import _src  # noqa: F401
 from ..common import blend as blend_mod
@@ -392,6 +390,7 @@ class _Model(model_mod.ModelBase):
         else:
             self.avg_buff_mult = (1 + (dark_sight_atk_avg + art_attack_pct) / 100) * (1 + frailty_self_avg / 100) * (1 + adrenalin_fd_avg / 100)
 
+        legacy = factors.legacy_clamp_enabled()
         sp = D.SHADOW_PARTNER
         shadow_partner_mastery = gated(sp["mastery"])
         shadow_partner_pct = ((coeff_pct(sp["base"], sp["fidx"], True, sp["step"]) * (1 + shadow_partner_mastery / 100))
@@ -400,7 +399,7 @@ class _Model(model_mod.ModelBase):
         self.maple_factor = factors.get_factor(maple_lvl, D.MAPLE_FACTOR_IDX)
         shadow_partner_maple = self.maple_mult("SHADOW_PARTNER") if unlocked("SHADOW_PARTNER") else 1.0
         self.shadow_partner_mult = (1 + (shadow_partner_pct * shadow_partner_maple * sp["share"] / 100) / 100
-                                    if unlocked("SHADOW_PARTNER") else 1.0)
+                                    if legacy and unlocked("SHADOW_PARTNER") else 1.0)
 
         # ---- Showdown's hit ----
         showdown_hit = self.hit_damage(self.skill_coefficient_base, True, 1.0, showdown_mastery, 0.0)
@@ -511,6 +510,15 @@ class _Model(model_mod.ModelBase):
             self.ledger.put_zero("SHADOW_SHIFTER")
         self.skill_dps = skill_dps
         self.hit_rate = hit_rate
+        if not legacy and unlocked("SHADOW_PARTNER"):
+            from ..common.shadow_partner import add_partner
+            partner_hit = self.hit_damage(coeff_pct(sp["hit_base"], sp["fidx"], True, sp["step"]),
+                                          False, shadow_partner_maple if level >= 100 else 1.,
+                                          shadow_partner_mastery, 0.)
+            add_partner(self, skill_dps, hit_rate, partner_hit)
+        else:
+            self.ledger.put_zero("SHADOW_PARTNER")
+            skill_dps["SHADOW_PARTNER"] = 0.
         self.player_dps = sum(skill_dps.values())
 
         # ---- player's boss-only / normal-only totals, summed in the ledger's insertion order exactly like the verify script ----
