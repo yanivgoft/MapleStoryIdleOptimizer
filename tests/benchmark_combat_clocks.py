@@ -3,7 +3,7 @@ from importlib import import_module
 from pathlib import Path
 from statistics import median
 import sys
-from time import perf_counter
+from time import perf_counter, process_time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine import CLASSES
@@ -34,8 +34,25 @@ def measure(job, content):
             *[round(median(t), 3) for t in times])
 
 
+def searches():
+    """Run once per fresh process. Avoid returning placement-cache hits."""
+    from engine.common.placement import choose_hold
+    for job in ("fp_mage", "shadower", "buccaneer", "paladin", "corsair"):
+        module = import_module("engine.classes." + job)
+        args = dict(module.defaults("World Boss"), level=150, attack_speed=57.3,
+                    companion_choice="Shadower", companion_level=4, timeline_summon=6,
+                    timeline_mode="Timeline", _no_sweet_spot=True)
+        start = process_time()
+        plan = choose_hold(module._Model, args)
+        print("planner", job, len(plan), round(1000 * (process_time() - start), 3))
+
+
 if __name__ == "__main__":
+    if "--cpu" in sys.argv:
+        perf_counter = process_time
     for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
         print(content, "DPS_pct basic_delta other_delta live_ms tick_ms")
         for job in CLASSES:
             print(*measure(job, content))
+    if "--searches" in sys.argv:
+        searches()

@@ -85,3 +85,23 @@ explained above. Accept the rest under the agreed review threshold.
 Reopen a case only with new client evidence, a reproducible gameplay
 contradiction or a material regression. A different cast count alone
 does not reopen the review.
+
+## 6. Performance gate
+
+Run `PYTHONHASHSEED=0 python3 tests/benchmark_combat_clocks.py --cpu --searches`
+in fresh processes. Compare the starting engine (fa72482) and checkout
+in baseline/current/current/baseline order. The runtime files are identical.
+The following results measure run variation, not an optimization claim.
+Units are CPU ms, averaged across two runs per checkout.
+
+| Workload | Baseline | Current | Change |
+| --- | ---: | ---: | ---: |
+| 64 continuous builds, summed medians | 197.21 | 196.86 | −0.17% |
+| 64 tick builds, summed medians | 208.69 | 209.52 | +0.40% |
+| Five World Boss searches | 26928.22 | 26709.48 | −0.81% |
+
+Planner cases use a level 4 Shadower summoned at 6 s. Search times
+(baseline → current, ms) were FP Mage 19594 → 19463, Shadower 2213 → 2200,
+Buccaneer 1567 → 1551, Paladin 1467 → 1450 and Corsair 2087 → 2045.
+The aggregate passes the +5% ceiling. The 64 rounded DPS comparisons and
+basic/non-basic cast differences reproduced across all four runs.
