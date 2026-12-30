@@ -196,7 +196,35 @@ def summary(job):
     return counts, effects, passives
 
 
+def check_closure():
+    """Check the frozen boundary cases without importing this code in production."""
+    expected = {
+        ("buccaneer", "Equipment Dungeon"): ("NAUTILUS_STRIKE", -11.8752),
+        ("buccaneer", "Breakthrough"): ("SERPENT_ASSAULT", -5.3615),
+        ("buccaneer", "Enhancement Dungeon"): ("SERPENT_ASSAULT", -3.4656),
+        ("buccaneer", "World Boss"): ("RAGING_SERPENT_ASSAULT", -3.0524),
+        ("paladin", "Breakthrough"): ("BLAST", -4.5070),
+        ("corsair", "Breakthrough"): ("RAPID_FIRE", -3.4443),
+    }
+    found = {}
+    checked = 0
+    for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
+        for job in CLASSES:
+            delta = contributions(*models(job, content))
+            checked += 1
+            gap = sum(v for _, v in delta)
+            if abs(gap) >= 3:
+                found[job, content] = delta[0][0], round(gap, 4)
+    if checked != 64 or found != expected:
+        raise AssertionError((checked, found, expected))
+    print(f"{checked} fixed plans, {len(found)} documented differences at or above 3%")
+
+
 if __name__ == "__main__":
+    if "--check-closure" in sys.argv:
+        check_closure()
+        sys.exit()
+
     if "--summary" in sys.argv:
         print("job", "casts_or_events", "uptime_sources", "passives", sep="\t")
         for job in CLASSES:
