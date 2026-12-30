@@ -415,6 +415,7 @@ class _Model(model_mod.ModelBase):
         # ---- damage rows ----
         skill_dps = {}
         self.periodic_counts = {}
+        ifrit_ticks = 0.0
         branch_unit = {}
         ignite_unit_dps = 0.0
         for key, s in SKILLS.items():
@@ -456,6 +457,9 @@ class _Model(model_mod.ModelBase):
                     unit = hd * self.mp_steady_factor(key)
                     self.mist_units = (unit * boss_mult * self.ramp_b * rb,
                                        unit * normal_mult * self.ramp_n * rn / max(1, self.enemies_hit(key)))
+            if key == "IFRIT" and not factors.legacy_clamp_enabled():
+                # Ordinary attacks per second, also valid for continuous hunting.
+                ifrit_ticks = rate / s["hits"]
             if (self.content.timeline or key == "IFRIT") and s.get("icd"):
                 # Retain the ledger denominator, including fractional final casts.
                 self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
@@ -469,9 +473,6 @@ class _Model(model_mod.ModelBase):
 
         # 54061 is an ordinary attack. Count each tick once, including
         # partial final summons. The timed path uses actual delayed arrivals.
-        ifrit_ticks = (0.0 if factors.legacy_clamp_enabled() else
-                       self.periodic_counts.get("IFRIT", 0.) / self.fight_duration)
-
         def meteor_attempts(branch):
             x = self.basic_attacks_per_second * self.q_roll(meteor_chance, "BASIC_ATTACK", branch)
             for k in D.TRIGGERS_METEOR:

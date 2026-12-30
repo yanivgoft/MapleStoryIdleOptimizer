@@ -412,6 +412,7 @@ class _Model(model_mod.ModelBase):
         # ---- damage rows ----
         skill_dps = {}
         self.periodic_counts = {}
+        periodic_rates = {}
         self.blizzard_fa_trigger = {}
         # Score 44031 after all periodic sources, including Frozen Orb and Elquines.
         legacy = factors.legacy_clamp_enabled()
@@ -443,8 +444,8 @@ class _Model(model_mod.ModelBase):
                             continue
                         x += tn * self.cast_rate_py(tk) * roll(tk, branch)
                     if not legacy:
-                        for tk, count in self.periodic_counts.items():
-                            x += count / fight_duration * roll(tk, branch)
+                        for tk, attack_rate in periodic_rates.items():
+                            x += attack_rate * roll(tk, branch)
                     return x
                 xb, xn = trig_x(False), trig_x(True)
                 rate_b = xb / (1 + s["icd"] * xb)
@@ -471,6 +472,7 @@ class _Model(model_mod.ModelBase):
             if s.get("icd") and (not legacy or self.content.timeline is not None):
                 # Normalize the ledger by priced ticks. persistent_hits supplies
                 # actual projectile times, including a delayed last impact.
+                periodic_rates[key] = rate / s["hits"]
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
             skill_dps[key] = self.blend_branches(key, s, rate * proc * hd)
         self.skill_dps = skill_dps

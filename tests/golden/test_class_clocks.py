@@ -17,6 +17,17 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_periodic_rates_without_a_fixed_fight(self):
+        import math
+        from engine.classes import fp_mage, corsair, ice_lightning_mage
+        for job in (fp_mage, corsair, ice_lightning_mage):
+            for content in ("Chapter Hunt", "PvP"):
+                for level in (50, 200):
+                    with self.subTest(job=job.__name__, content=content, level=level):
+                        m = job._Model(dict(job.defaults(content), level=level, timeline_mode="Average"))
+                        self.assertTrue(math.isfinite(m.total_dps) and m.total_dps > 0)
+
+
     def test_orbital_uptime_uses_delayed_buff_windows(self):
         from engine.classes import blaze_wizard as job
         for bonus, expected in ((0, 15 + 8.8), (40, 21 + 8.8), (120, 38.8)):

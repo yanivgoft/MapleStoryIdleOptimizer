@@ -501,6 +501,7 @@ class _Model(model_mod.ModelBase):
                 mp_sources.append((source_rate(k), SKILLS[k]["targets"]))
 
         self.periodic_counts = {}
+        periodic_rates = {}
         skill_dps = {}
         for key, s in SKILLS.items():
             if not unlocked(key):
@@ -509,6 +510,7 @@ class _Model(model_mod.ModelBase):
             rate = skill_rate(key, s)
             # 124031 rolls per attack, even when a deployment deals multiple lines.
             if key in D.DEPLOYMENTS:
+                periodic_rates[key] = rate / s["hits"]
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
             elif key == "BROADSIDE_BURST":
                 broadside_rate = rate / s["hits"]
@@ -531,8 +533,8 @@ class _Model(model_mod.ModelBase):
                     # every animation event of a cast is its own attack (Swift Fire 3, Rapid Fire 7; the timed model counts them the same way)
                     sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)) * events_per_cast("corsair", k), SKILLS[k]["targets"]))
             if not factors.legacy_clamp_enabled():
-                sources.extend((count / fight_duration, SKILLS[k]["targets"])
-                               for k, count in self.periodic_counts.items())
+                sources.extend((attack_rate, SKILLS[k]["targets"])
+                               for k, attack_rate in periodic_rates.items())
                 if unlocked("BROADSIDE_BURST"):
                     sources.append((broadside_rate, SKILLS["BROADSIDE_BURST"]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
