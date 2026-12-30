@@ -17,6 +17,23 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_nautilus_includes_deployment_attacks(self):
+        from engine.classes import corsair
+        from unittest.mock import patch
+        original = corsair._Model.proc_branch_dps
+        seen = []
+        def capture(model, key, chance, icd, sources, *args):
+            if key == "NAUTILUS_FINAL_ATTACK":
+                seen.extend(sources)
+            return original(model, key, chance, icd, sources, *args)
+        with patch.object(corsair._Model, "proc_branch_dps", capture):
+            model = corsair._Model(dict(corsair.defaults("Chapter Boss"), level=200, timeline_mode="Average"))
+        self.assertEqual(len(seen), 1 + len(corsair.D.NAUTILUS_FA_TRIGGERS) + len(corsair.D.DEPLOYMENTS) + 1)
+        for count, (rate, _) in zip(model.periodic_counts.values(), seen[-5:-1]):
+            self.assertAlmostEqual(rate * model.fight_duration, count)
+            self.assertGreater(count, 0)
+
+
     def test_fox_damage_waits_for_parent_and_child_travel(self):
         from engine.classes import blaze_wizard as job
         from engine.common.finisher_score import _build

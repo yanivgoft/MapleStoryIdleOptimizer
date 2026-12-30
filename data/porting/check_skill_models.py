@@ -502,6 +502,8 @@ def check(path):
     for sid, skill in ((114031, buccaneer.NAUTILUS_FINAL_ATTACK),
                              (124031, corsair.NAUTILUS_FA)):
         row = raw[sid]
+        same(f"{sid} attack eligibility", (row["TriggerType"], row["TriggerCondition"]),
+             ("OnAttack", f"$Trigger.SkillIndex != {sid}"))
         same(f"{sid} trigger", (skill["chance"], skill["icd"]),
              (int(row["TriggerRatio"]) / 1000, int(row["CoolTimeMs"]) / 1000))
     # Compare resolved clocks on both sides of every projectile interval gate.

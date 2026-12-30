@@ -507,8 +507,11 @@ class _Model(model_mod.ModelBase):
                 skill_dps[key] = 0.0
                 continue
             rate = skill_rate(key, s)
-            if self.content.timeline and key in D.DEPLOYMENTS:
+            # 124031 rolls per attack, even when a deployment deals multiple lines.
+            if key in D.DEPLOYMENTS:
                 self.periodic_counts[key] = rate * fight_duration / s["hits"]
+            elif key == "BROADSIDE_BURST":
+                broadside_rate = rate / s["hits"]
             skill_dps[key] = self.blend_branches(key, rate * self.skill_hit(s), s["targets"], s.get("mastery_boss", 0),
                                                  s.get("mastery_normal", 0))
 
@@ -527,6 +530,11 @@ class _Model(model_mod.ModelBase):
                     cd = eff_cd_of(k, SKILLS[k]["cooldown"], SKILLS[k]["costs_action"])
                     # every animation event of a cast is its own attack (Swift Fire 3, Rapid Fire 7; the timed model counts them the same way)
                     sources.append((((cast_count(k) / fight_duration) if fixed_duration_active else (1 / cd)) * events_per_cast("corsair", k), SKILLS[k]["targets"]))
+            if not factors.legacy_clamp_enabled():
+                sources.extend((count / fight_duration, SKILLS[k]["targets"])
+                               for k, count in self.periodic_counts.items())
+                if unlocked("BROADSIDE_BURST"):
+                    sources.append((broadside_rate, SKILLS["BROADSIDE_BURST"]["targets"]))
             skill_dps["NAUTILUS_FINAL_ATTACK"] = self.proc_branch_dps(
                 "NAUTILUS_FINAL_ATTACK", naf["chance"], naf["icd"], sources,
                 self.hit_damage(final_pct, False), naf["targets"], 124031, timed_targets)
