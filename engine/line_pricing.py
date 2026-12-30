@@ -319,6 +319,11 @@ class _AnalyticOps:
         d = base._block_inputs(overrides, sens)
         d.pop("timeline_hold", None)
         d["timeline_mode"] = "Average"
+        # Estimate speed within the scored fight. Re-selecting a summon can
+        # move damage between waves and make the local speed slope discontinuous.
+        comp = base.model.companion_result
+        if comp and base.model.content.boss_appear > 0 and 0 < base.model.normal_weight < 1:
+            d["_sens"]["comp_pin"] = (comp["s"], comp["E"])
         self.runner.evaluations += 1
         res = base.module.model(d).result()
         return dict(rows=self._rows(res), aps=res["derived"]["actions_per_second"])

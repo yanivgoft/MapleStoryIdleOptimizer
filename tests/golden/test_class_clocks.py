@@ -17,6 +17,25 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_speed_probes_keep_the_scored_summon(self):
+        from engine.line_pricing import _AnalyticOps
+        from types import SimpleNamespace as NS
+        seen = []
+        def model(args):
+            seen.append(args["_sens"].get("comp_pin"))
+            return NS(result=lambda: dict(skills=[], derived={"actions_per_second": 1}))
+        scored = NS(companion_result={"s": 6., "E": 5.64}, content=NS(boss_appear=20), normal_weight=.4)
+        base = NS(model=scored, module=NS(model=model), _block_inputs=lambda *_: {"_sens": {}})
+        runner = NS(base=base, evaluations=0, _apply=lambda _: ({}, {}))
+        probe = _AnalyticOps(runner, "attack_speed")
+        probe.closed_form(57.3)
+        probe.closed_form(65.3)
+        scored.normal_weight = 0
+        probe.closed_form(57.3)
+        self.assertEqual(seen, [(6., 5.64), (6., 5.64), None])
+        self.assertEqual(runner.evaluations, 3)
+
+
     def test_periodic_rates_without_a_fixed_fight(self):
         import math
         from engine.classes import fp_mage, corsair, ice_lightning_mage
