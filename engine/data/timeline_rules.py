@@ -152,7 +152,9 @@ VARIANT_STUN_SECONDS = dict(zip(_dw.RUSH_ROWS, _dw.SOL_RUSH_STUN))
 
 
 # Ice Strike and Cruel Stab. Direct damage and on-hit listeners share these clocks.
-BASIC_IMPACT_DELAY = {43010: 300, 104010: 200}
+BASIC_QUEUE_MS = {43010: 300}
+BASIC_RESERVE_MS = {104010: 200}
+BASIC_IMPACT_DELAY = {**BASIC_QUEUE_MS, **BASIC_RESERVE_MS}
 
 # Level, delay before ModCoolTime, cooldown reduction in ms. The sticky
 # first-drop state prevents subsequent casts from receiving the reduction.

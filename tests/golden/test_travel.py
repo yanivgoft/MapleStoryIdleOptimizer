@@ -250,6 +250,13 @@ class TravelTests(unittest.TestCase):
                                  sum(hit >= split for hit in hits))
                 self.assertEqual(sum(m.event_rows["LUNA_DIVIDE"]) > 0, bool(hits))
 
+    def test_basic_queue_runs_after_animation_in_same_tick(self):
+        from engine.common.impact import landed_time, tick_landed_time
+        args = ("CHAIN_LIGHTNING", 43010, 100, 0, 400)
+        self.assertIsNone(landed_time(*args))
+        self.assertEqual(tick_landed_time(*args), 300)
+        self.assertIsNone(tick_landed_time("CHAIN_LIGHTNING", 43010, 100, 0, 300))
+
     def test_active_passives_keep_enemy_delay_separate(self):
         from engine.common.passive import judgments, rage_hits
         clock = SimpleNamespace(tick_clock=True, motion=None, snapshot=lambda t: (0,),

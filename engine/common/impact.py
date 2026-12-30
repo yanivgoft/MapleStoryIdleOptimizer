@@ -68,7 +68,7 @@ DIRECT_QUEUES = frozenset({
 
 def tick_landed_time(key, skill, event, split, end, motion=None):
     from .skill_clock import STEP
-    credit = STEP if (key, skill) in DIRECT_QUEUES else 0
+    credit = STEP if (key, skill) in DIRECT_QUEUES or skill in rules.BASIC_QUEUE_MS else 0
     return landed_time(key, skill, event, split, end, motion, credit)
 
 

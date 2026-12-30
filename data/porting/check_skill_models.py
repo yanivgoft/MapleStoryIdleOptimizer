@@ -78,7 +78,10 @@ def check(path):
         same(f"{sid} lock", data.SHADOW_SHIFTER["icd"] * 1000, int(source["CoolTimeMs"]))
     for sid, delay in timeline_rules.BASIC_IMPACT_DELAY.items():
         damage = raw[sid]["Operations"][1]
-        same(f"{sid} basic delay", delay, damage.get("DelayMs") or damage["QueueDelayMs"][0])
+        if sid in timeline_rules.BASIC_QUEUE_MS:
+            same(f"{sid} basic queue", [delay], damage["QueueDelayMs"])
+        else:
+            same(f"{sid} basic reservation", delay, damage["DelayMs"])
     pierce = raw[164040]["Operations"][4]
     same("Impaling Rays delay", impact_time("IMPALING_RAYS_PIERCE", 164040, 0), pierce["DelayMs"])
     mastery = read("HeroSkillMastery")
