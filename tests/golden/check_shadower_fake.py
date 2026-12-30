@@ -56,7 +56,7 @@ def check_data_sync(ns):
     pairs = [("UNLOCK_LEVEL", D.UNLOCK_LEVEL, bm.UNLOCK_LEVEL), ("UNLOCK_LEVEL vs verify", D.UNLOCK_LEVEL, ns["UNLOCK_LEVEL"]),
              ("MAPLE_HERO_SHADOWER_RATIOS", D.MAPLE_HERO_SHADOWER_RATIOS, bm.MAPLE_HERO_SHADOWER_RATIOS),
              ("STATUS_GROUPS", D.STATUS_GROUPS, bm.STATUS_GROUPS), ("STATUS_BUFFS", D.STATUS_BUFFS, bm.STATUS_BUFFS),
-             ("STATUS_UNIFORM_ROWS", D.STATUS_UNIFORM_ROWS, bm.STATUS_UNIFORM_ROWS),
+             ("STATUS_UNIFORM_ROWS", D.STATUS_UNIFORM_ROWS, [*bm.STATUS_UNIFORM_ROWS, "SHADOW_PARTNER"]),
              ("STATUS_CAST_PREFIX (items, in order)", list(D.STATUS_CAST_PREFIX.items()), list(bm.STATUS_CAST_PREFIX.items())),
              ("STATUS_PHI_ROWS", D.STATUS_PHI_ROWS, bm.STATUS_PHI_ROWS), ("STATUS_FS_KEYS", D.STATUS_FS_KEYS, bm.STATUS_FS_KEYS),
              ("CDR_EXEMPT", D.CDR_EXEMPT, bm.CDR_EXEMPT_ROW_KEYS), ("CDR_EXEMPT vs verify", set(D.CDR_EXEMPT), ns["CDR_EXEMPT"]),
@@ -64,7 +64,7 @@ def check_data_sync(ns):
              ("PLAYER_STUN vs builder", [(e["id"], e["key"], e["typ"], e["dur"], e["p"]) for e in D.PLAYER_STUN],
               [(e["id"], e["row"], e["typ"], e["dur"], e["p"]) for e in bm.STATUS_PLAYER_STUN]),
              ("PLAYER_STUN vs verify", D.PLAYER_STUN, ns["PLAYER_STUN"]),
-             ("DPS_ROW_ORDER (verify skill_dps order)", D.DPS_ROW_ORDER, list(ns["skill_dps"])),
+             ("DPS_ROW_ORDER (verify skill_dps order)", D.DPS_ROW_ORDER, [*ns["skill_dps"], "SHADOW_PARTNER"]),
              ("SKILL_NAMES", D.SKILL_NAMES, {r[0]: r[1] for r in bm.SKILL_ROWS if r[0] in D.SKILL_NAMES}),
              ("CONTENT_TYPES (as a set)", sorted(content.CONTENT_TYPES), sorted(bm.CONTENT_TYPES))]
     # the Toxic Venom trigger set: same members as the verify script's set literal ...

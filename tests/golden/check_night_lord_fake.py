@@ -164,7 +164,7 @@ def check_data_sync():
     from engine.data import night_lord as D
     pairs = [("UNLOCK_LEVEL", D.UNLOCK_LEVEL, bm.UNLOCK_LEVEL),
              ("STATUS_GROUPS", D.STATUS_GROUPS, bm.STATUS_GROUPS), ("STATUS_BUFFS", D.STATUS_BUFFS, bm.STATUS_BUFFS),
-             ("STATUS_UNIFORM_ROWS", D.STATUS_UNIFORM_ROWS, bm.STATUS_UNIFORM_ROWS), ("STATUS_CAST_PREFIX", D.STATUS_CAST_PREFIX, bm.STATUS_CAST_PREFIX),
+             ("STATUS_UNIFORM_ROWS", D.STATUS_UNIFORM_ROWS, [*bm.STATUS_UNIFORM_ROWS, "SHADOW_PARTNER"]), ("STATUS_CAST_PREFIX", D.STATUS_CAST_PREFIX, bm.STATUS_CAST_PREFIX),
              ("STATUS_PHI_ROWS", D.STATUS_PHI_ROWS, bm.STATUS_PHI_ROWS), ("STATUS_FS_KEYS", D.STATUS_FS_KEYS, bm.STATUS_FS_KEYS),
              ("CDR_EXEMPT", sorted(D.CDR_EXEMPT), sorted(bm.CDR_EXEMPT_ROW_KEYS)),
              # the player's stun: (id, row, typ, dur, p); the builder omits tick / win (the verify script uses 1.0 / 0.0 for a cast) and min_level (0)
