@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from engine.common.factors import get_factor
 from engine.common.timeline import EFFECTS, ALLIES, FACTORS, PLAYERS
 from engine.data import timeline_rules, ice_lightning_mage, bishop, night_lord, shadower
-from engine.common.impact import impact_time, DIRECT_QUEUES
+from engine.common.impact import impact_time, DIRECT_QUEUES, TARGET_BOUND
 
 
 def check(path):
@@ -56,6 +56,12 @@ def check(path):
         same(f"MP level {level}", FACTORS[level - 1], int(row["Factor"][20]))
         for graph, v in enumerate(row["Factor"]):
             same(f"factor {graph} level {level}", get_factor(level, graph), int(v))
+
+    for sid in TARGET_BOUND:
+        source = raw[sid]
+        same(f"{sid} retained target", (source["SkillTargetType"], source["TargetCount"],
+             bool(source.get("RetargetOnFire")), bool(source.get("RetargetOnDead"))),
+             ("TriggerTarget" if sid in (44031, 54031, 114031, 124031) else "Enemy", "1", False, False))
 
     for key, sid in DIRECT_QUEUES:
         delay = impact_time(key, sid, 0)

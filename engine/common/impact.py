@@ -21,6 +21,7 @@ DELAY_MS.update({
     ("IMPALING_RAYS_PIERCE", 164040): 5000,
     ("DIVINE_MARK_DETONATION", 24020): 700,
     ("GUNGNIRS_DESCENT", 34020): 600,
+    ("GUNGNIRS_DESCENT", 34021): 600,
     ("BLIZZARD", 44030): 1000,
     ("BLIZZARD_FINAL_ATTACK", 44031): 800,
     ("METEOR_SHOWER_BURST", 54030): 1000,
@@ -40,7 +41,7 @@ DELAY_MS[("BRAIN_SCRAMBLER", 124020)] = 500
 
 # Single-target queues retain the selected enemy. Ground and self-centered
 # areas may find a new target when they fire.
-TARGET_BOUND = {34020, 124020, 143020, 44031, 54031, 114031, 124031}
+TARGET_BOUND = {34020, 34021, 124020, 143020, 44031, 54031, 114031, 124031}
 
 
 # GetDamageR.DistanceDelayMs per metre. Night Walker 132010–134010
@@ -60,7 +61,7 @@ def retained(motion, release, hit):
 # Exclude projectile callbacks, target reservations and passive triggers.
 DIRECT_QUEUES = frozenset({
     *(("MAGIC_CRASH", sid) for sid in (14040, 24040, 34040)),
-    ("GUNGNIRS_DESCENT", 34020), ("BLIZZARD", 44030), ("METEOR_SHOWER_BURST", 54030),
+    ("GUNGNIRS_DESCENT", 34020), ("GUNGNIRS_DESCENT", 34021), ("BLIZZARD", 44030), ("METEOR_SHOWER_BURST", 54030),
     ("NAUTILUS_STRIKE", 114030), ("NAUTILUS_STRIKE", 124030),
     ("DIVINE_MARK_DETONATION", 24020), ("PINPOINT_PIERCE_ARROW2", 143020),
 })

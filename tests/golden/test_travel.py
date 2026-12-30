@@ -14,6 +14,20 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_gungnir_keeps_original_target_through_queue(self):
+        from engine.common.impact import landed_time, tick_landed_time
+        from engine.common.movement import Motion, Target
+        for sid in (34020, 34021):
+            for resolve, at in ((landed_time, 600), (tick_landed_time, 500)):
+                for removal in (at - 1, at, at + 1):
+                    # A closer enemy enters after release. Only the first victim matters.
+                    field = Motion(3800, 2000, 0, 0, slots=(
+                        Target(0, 0, 2000, removed=removal), Target(1, 200, 1000)))
+                    self.assertEqual(field.closest(at).slot, 1)
+                    self.assertEqual(resolve("GUNGNIRS_DESCENT", sid, 0, 2000, 3000, field),
+                                     at if removal > at else None)
+
+
     def test_starting_stones_follow_serpent_scale_level(self):
         from engine.classes import buccaneer
         for extra in (0, 20):
