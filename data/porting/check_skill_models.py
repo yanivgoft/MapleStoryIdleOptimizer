@@ -262,6 +262,14 @@ def check(path):
         same(f"{sid} parent", (parent["Type"], delay), ("GetDamageR", impact_time(key, sid, 0) if key else 0))
         same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == [str(index)]], [level])
 
+    rapid, presence = raw[124040], raw[124090]
+    same("Rapid Fire shots", list(map(int, rapid["TickTimeMs"])), list(range(400, 1301, 150)))
+    same("Rapid Fire travel", timeline_rules.PER_METRE[124040], rapid["Operations"][1]["DistanceDelayMs"])
+    same("Majestic Presence eligibility", (presence["TriggerType"], presence["TriggerCondition"]),
+         ("OnAttack", "$Trigger.DamageFlag & DamageFlag.BaseAttack || $Trigger.SkillIndex == 124020 || $Trigger.SkillIndex == 124040"))
+    same("Majestic Presence roll", (int(presence["TriggerRatio"]), int(presence["CoolTimeMs"])),
+         (corsair.MAJESTIC_PRESENCE["chance"] * 1000, corsair.MAJESTIC_PRESENCE["icd"] * 1000))
+
     judgment = raw[24070]
     projectile = judgment["Operations"][2]
     same("Judgment activation", (judgment["TriggerType"], judgment["TriggerCondition"],

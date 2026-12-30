@@ -42,3 +42,17 @@ The original monster has gone. Do not award its hit to the boss.
 The fourth continuous grant at 36.719 also cannot land before 36.779.
 Keep target retention and separate grants from impacts. Flight time
 still uses the estimated speed curve, so the 53 ms margin is sensitive.
+
+## 3. Corsair
+
+Breakthrough is −3.4443%. This fixture changes phase at 19 s.
+Rapid Fire 124040 emits seven shots per activation with 60 ms/m travel.
+All 21 land. The middle volley moves from 18.372–18.930 s to
+19.364–19.941 s. Phase counts change from 14/7 to 7/14, costing
+5.780 points. Majestic Presence 124090 rolls on eligible hits at 25%
+with a shared 500 ms cooldown. Its contribution falls 0.798 points.
+Easton and Nautilus Strike recover 0.811 and 0.729 points respectively.
+
+Scurvy Summons, All Aboard and Siege Bomber keep 15/3, 11/2 and
+15/23 contacts. Sustained Broadside changes from 5/15 to 5/16.
+No volley is missing. Retain the phase-specific travel and deployment model.
