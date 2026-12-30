@@ -88,6 +88,10 @@ def check(path):
             same(f"{sid} basic queue", [delay], damage["QueueDelayMs"])
         else:
             same(f"{sid} basic reservation", delay, damage["DelayMs"])
+    follow = raw[114020]["Operations"][2]
+    same("Octopunch reserved boss hit", (follow["TargetType"], follow["ParentOperationNo"], follow["EnableCondition"],
+         follow["DelayMs"], follow["Values"][2]),
+         ("Parent", 1, "$CreatureIsBoss(TargetCreature) == 1", timeline_rules.BOSS_FOLLOWUP_MS[114020], "2"))
     pierce = raw[164040]["Operations"][4]
     same("Impaling Rays delay", impact_time("IMPALING_RAYS_PIERCE", 164040, 0), pierce["DelayMs"])
     mastery = read("HeroSkillMastery")

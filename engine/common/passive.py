@@ -53,7 +53,7 @@ def meteor(model, actions, events, split, base, end, weight, *, ticks, direct_hi
 
 
 def final_attack(actions, events, split, base, end, weight, sources, probability,
-                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None, contacts_by_source=None, direct_hit=landed_time):
+                 rates, cooldown, row, skill, octopunch_boss=False, boss_samples=None, arrivals=None, motion=None, eligible=None, pack=None, triggers=None, contacts_by_source=None, direct_hit=landed_time, target_updates_later=False):
     """Replace the class rate while retaining its per-hit damage and target cap."""
     def contacts(key):
         if contacts_by_source is not None and key in contacts_by_source:
@@ -75,7 +75,7 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
         if octopunch_boss and branch == "boss":
             # The second operation gets its own first-hit check, with the same ICD.
             extra = [(follow, key) for at, key in hits
-                     if (follow := boss_followup(actions[key]["id"], at, split, end)) is not None]
+                     if (follow := boss_followup(actions[key]["id"], at, split, end, target_updates_later)) is not None]
             candidates = sorted(hits + extra)
         attempts = ((at, probability(key, "normal" if at < split else branch))
                     for at, key in candidates if at < end and (branch == "boss" or not split or at < split))

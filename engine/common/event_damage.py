@@ -496,6 +496,8 @@ def project(model, inputs):
             normal = sum(normals) * 1000 / (model.trifling_rate * max(1, split or base))
         elif key in passives:
             spec = dict(passives[key])
+            if spec.get("octopunch_boss"):
+                spec["target_updates_later"] = getattr(t, "target_updates_later", False)
             periodic_keys = spec.pop("periodic_sources", ())
             if periodic_keys:
                 spec["contacts_by_source"] = {source: ticks.get(source, ()) for source in periodic_keys}
@@ -573,7 +575,7 @@ def project(model, inputs):
             extra_lines = boss_followup_share(model.DATA, key)           # skills with extra boss-only lines on a second operation (Octopunch: 5 boss lines against 3)
             if extra_lines and model.monster_type in ("boss", "breakthrough"):
                 for at, _ in tuple(samples):
-                    follow = boss_followup(a["id"], at, split, end)
+                    follow = boss_followup(a["id"], at, split, end, getattr(t, "target_updates_later", False))
                     if follow is not None:
                         samples.append((follow, extra_lines * impact_weight(follow)))
                         boss += samples[-1][1] / denominator

@@ -14,6 +14,28 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_octopunch_boss_reservation_order(self):
+        from engine.common.peach import opportunities
+        from engine.common.passive import final_attack
+        from engine.common.finisher_score import _build
+        from engine.classes import buccaneer
+        for content, delay in (("Enhancement Dungeon", 100), ("World Boss", 200)):
+            m = _build(buccaneer, dict(buccaneer.defaults(content), level=200, timeline_mode="Timeline",
+                                      timeline_hold=(), _no_sweet_spot=True))
+            pairs = [(at, hit) for key, at, hit in m.event_info["delayed_hits"] if key == "OCTOPUNCH"]
+            self.assertTrue(pairs)
+            self.assertEqual({hit - at for at, hit in pairs}, {delay})
+            later = m.content.timeline.target_updates_later
+            t = SimpleNamespace(tick_clock=True, target_updates_later=later,
+                                casts=[SimpleNamespace(skill=114020, basic=False, events=[0])])
+            self.assertEqual(list(opportunities(t, 0, 200)), [0, 100] if later else [0])
+            # The passive takes 500 ms to land. Only the earlier second hit fits.
+            _, _, counts = final_attack({"OCTOPUNCH": {"id": 114020}}, {114020: [0]},
+                                        0, 700, 700, lambda _: 1, target_updates_later=later,
+                                        **m.timed_passives["NAUTILUS_FINAL_ATTACK"])
+            self.assertAlmostEqual(counts["boss"], .51 if later else .3)
+
+
     def test_item_opportunities_follow_direct_hit_clock(self):
         from engine.common.peach import opportunities
         clock = SimpleNamespace(casts=[SimpleNamespace(skill=114030, basic=False, events=[100]),

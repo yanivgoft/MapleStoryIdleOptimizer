@@ -105,9 +105,12 @@ def landed_time(key, skill, event, split, end, motion=None, credit=0):
     return at
 
 
-def boss_followup(skill, event, split, end):
+def boss_followup(skill, event, split, end, target_updates_later=False):
     """Time of the second operation of a skill in ``BOSS_FOLLOWUP_MS`` (Octopunch): it requires a boss already hit by operation 1; None otherwise."""
     delay = BOSS_FOLLOWUP_MS.get(skill)
+    if delay and target_updates_later:
+        from .skill_clock import active_delay
+        delay = active_delay(delay, True)
     return event + delay if delay and split <= event and event + delay < end else None
 
 

@@ -68,7 +68,7 @@ def opportunities(timeline, split, end):
                     at = timeline.queue_time(skill, event)
                 if split <= at < end:
                     yield at
-                    extra = boss_followup(skill, at, split, end)
+                    extra = boss_followup(skill, at, split, end, getattr(timeline, "target_updates_later", False))
                     if extra is not None:
                         yield extra
 
