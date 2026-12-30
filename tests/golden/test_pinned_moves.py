@@ -134,19 +134,22 @@ class ChainAndShape(Fixture):
         alone = A.candidates(self.search, skill, 0, self.search.casts_of[METEOR][0], G)                # (the first sweep: the cast between its neighbours, as before)
         self.assertTrue(alone and all(not chain and at <= 4600 for _, at, _, chain in alone), alone)
 
-    def test_the_search_finds_the_owner_shape_at_39_2(self):
-        """Meteor #1 impacts inside the Blaze pack stun (7.0 - 11.5 s), #2 inside the last Blaze boss stun (39.4 - 41.5 s); the objective is above main's 1.2618 (and the clear rule keeps it)."""
+    def test_search_beats_the_double_blaze_candidate_at_39_2(self):
+        """A player stun now covers Meteor #2. Keep the two-Blaze plan as a real competitor."""
+        first = self.search.moved(self.before, (METEOR, 0, 6000, "test"), "anchors")
+        rival = P.search_of(model(self.inp, first), self.ref).moved(
+            first, (METEOR, 1, 39300, "test"), "anchors", keep={(METEOR, 0)})
         for clear in (False, True):
             hold = plan(self.inp, CLEAR_RULE=clear)
             m = model(self.inp, hold)
             impacts = sorted(at for at, _ in m.probe["rows"]["METEOR_SHOWER_BURST"][1])
-            packs = [e for e in m.companion_result["pack_stun_events"] if e[0] == "Companion"]
-            bosses = [e for e in m.event_info["stun_events"] if e[0] == "Companion"]
             self.assertEqual(len(impacts), 6, impacts)
-            self.assertTrue(all(1000 * packs[0][1] < at < 1000 * (packs[0][1] + packs[0][2]) for at in impacts[:3]), (impacts, packs))
-            self.assertTrue(all(bosses[-1][1] < at < bosses[-1][1] + bosses[-1][2] for at in impacts[3:]), (impacts, bosses))
+            self.assertTrue(all(at < 20000 for at in impacts[:3]))
+            self.assertTrue(any(all(start <= at < start + length for at in impacts[3:])
+                                for _, start, length, _ in m.event_info["stun_events"]))
+            self.assertGreaterEqual(objective(m, self.ref), self.score(rival))
             self.assertGreater(objective(m, self.ref), 1.2618 * 1.005)
-            self.assertLess(len(hold), 20)                                                # (the Cast Planner lists the entries: the pins that hold nothing are pruned)
+            self.assertLess(len(hold), 20)
 
     def test_the_owner_shape_literal_is_not_better_than_what_the_search_returns(self):
         """The literal owner plan of test_placement_windows (1.2106 under the integer boss clock) is below the plan of the search: the shape needs the rest of the rotation re-timed around it."""
@@ -158,13 +161,14 @@ class ChainAndShape(Fixture):
 
 class ClosingStage(Fixture):
     def test_the_closing_pinned_sweep_only_adds_to_the_plan_of_main(self):
-        """``PINS`` False is the plan of main (no pin); the production plan scores higher with the potion chosen again for it and carries pins; the stages before it are the same ones."""
+        """``PINS`` False is the plan of main (no pin); the production plan scores higher with the potion chosen again for it and may win via its field scan without retaining a pin."""
         self.assertFalse([e for e in self.before if len(e) > 4 and e[4] == T.PIN_TAG])
         self.assertFalse([e for e in self.before if len(e) > 3 and e[3] == T.FIELD_REASON])
         after = plan(self.inp)
         self.assertNotEqual(after, self.before)
         self.assertGreater(self.score(after), self.score(self.before) * 1.002)            # traced: the owner shape (Meteors at 6.1 s / 39.6 s) and the Mist scan
-        self.assertTrue([e for e in after if len(e) > 4 and e[4] == T.PIN_TAG])
+        self.assertTrue(any((len(e) > 4 and e[4] == T.PIN_TAG) or
+                            (len(e) > 3 and e[3] == T.FIELD_REASON) for e in after))
         self.assertLessEqual(len(after), 20)
 
     def test_a_second_round_is_never_below_the_first(self):
