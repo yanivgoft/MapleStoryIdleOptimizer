@@ -1,0 +1,32 @@
+# Combat audit closeout
+
+These fixed rotations use level 150 and 57.3% attack speed. Differences are
+100 × (tick DPS / continuous DPS − 1). Row contributions are percentage
+points of continuous total DPS. They measure sensitivity to clock choice.
+Neither clock is a recording. Use the current figures here in place of
+earlier experiments in clock-impact.md.
+
+## 1. Buccaneer
+
+112030 checks basic attacks. Its seven-second cooldown falls to five and
+three seconds at 78 and 118. At 68, 110135 grants five stones on wave
+start. 113030 consumes them. 113032 cannot grant stones during Assault
+Mode. At 104, 110215 enables the second award from 112031. Five is the cap.
+The mastered state lasts 15 seconds and lacks the Buff flag.
+
+Continuous mode ends the first window at 15.241 s. The 14.670 s attack
+earns an Assault hit at 15.170 s. The tick replay instead checks at
+15.300 s, exactly at expiry, earns two stones, reaches five at 21.500 s
+and starts the second window at 22.100 s versus 25.215 s continuous.
+Keep the exclusive boundary. The elapsed-time comparison supports it,
+but creation-tick processing is inferred (skill-audit.md, Assault Mode expiry).
+
+| Encounter | Gap | Explanation |
+| --- | ---: | --- |
+| Equipment Dungeon | −11.8752% | Nautilus 114030 releases at 37.665 vs 38.300 s. Its 2 s queue lands at 39.665 vs 40.200 after dispatch credit. Missing the 40 s cutoff costs 6.182 points. Eight vs seven Assault hits cost 4.885 more. |
+| Breakthrough | −5.3615% | Seven Assault hits in both runs. The pack/boss split changes from 4/3 to 3/4 (−6.112 points). Hook Bomber shifts from 26/23 to 24/25. Burst recovers 1.514 points. |
+| Enhancement Dungeon | −3.4656% | Four vs three Assault hits cost 4.006 points. The first hit of window two lands at 25.500 s, beyond the 25 s limit. Burst gains one hit. |
+| World Boss | −3.0524% | Five Rage arrivals qualify in both runs. The tick replay loses the 15.300 and 38.200 s activations and gains 49.600 and 72.500 s. The last projectile only fits one tick before 75 s. This leaves 21 vs 25 ticks (−1.590 points), plus one fewer Hook Bomber. |
+
+Retain the existing model. Moving the timeout or extending the state
+to force another hit would contradict the same rules elsewhere.

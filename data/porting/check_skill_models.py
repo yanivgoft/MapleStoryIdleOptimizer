@@ -262,6 +262,22 @@ def check(path):
         same(f"{sid} parent", (parent["Type"], delay), ("GetDamageR", impact_time(key, sid, 0) if key else 0))
         same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == [str(index)]], [level])
 
+    # Sea Serpent checks basic hits, not every damage line of Hook Bomber.
+    trigger = raw[112030]
+    same("Burst source", (trigger["TriggerType"], trigger["TriggerCondition"]),
+         ("OnAttack", "$Trigger.DamageFlag & DamageFlag.BaseAttack"))
+    cooldown, cuts = buccaneer.SSB_COOLDOWN
+    same("Burst cooldown", int(trigger["CoolTimeMs"]), cooldown * 1000)
+    same("Burst reuse", sorted((lv, -int(v[3]) / 1000) for lv, v in changes(112030)
+                               if v[2:3] == ["SkillCoolTimeMs"]), list(cuts))
+    same("Starting stones", (raw[110135]["TriggerType"], states["SerpentStone"]["MaxStack"],
+         [op["Values"] for op in raw[110135]["Operations"][1:]]), ("OnWaveStart", 5, [["113032"]] * 5))
+    same("Stone mastery levels", sorted(node["RequireCreatureLevel"] for node in mastery
+         if node.get("SkillIndex") in (110135, 110215)), [68, 104])
+    same("Second stone", raw[110215]["Operations"][1]["Values"], ["112031", "5"])
+    same("Stone awards", [op["Values"] for op in raw[112031]["Operations"][4:6]], [["113032"]] * 2)
+    same("Spend stones", raw[113030]["Operations"][2]["Values"], ["SerpentStone"])
+    same("Assault queue", raw[113051]["Operations"][1]["QueueDelayMs"], [500])
     mode = raw[113030]["Operations"][1]
     stone = raw[113032]["Operations"][1]
     scale = buccaneer.SERPENT_SCALE
