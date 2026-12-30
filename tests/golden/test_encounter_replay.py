@@ -36,7 +36,11 @@ class ReplayTest(unittest.TestCase):
         case = dict(job="fp_mage", inputs=dict(content_type="Weapon Dungeon", level=200, timeline_mode="Timeline",
                                                artifacts=[dict(key="old_music_box", star=0)]))
         measured = replay(dict(case, applications=[[6000, 1], [15000, 1]]))
-        self.assertGreater(measured["difference"], 0)
+        # The optimizer may beat this particular trace. Compare a measured
+        # application with measured absence, then verify the default is intact.
+        absent = replay(dict(case, applications=[]))
+        self.assertGreater(measured["replay_dps"], absent["replay_dps"])
+        self.assertEqual(measured["baseline_dps"], absent["baseline_dps"])
         self.assertEqual(replay(case)["difference"], 0)
 
     def test_finale_depletion(self):
