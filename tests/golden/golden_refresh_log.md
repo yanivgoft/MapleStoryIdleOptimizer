@@ -640,3 +640,4 @@ table is the only provenance.  `HEAD` is the git commit the engine was built on;
 | 2026-12-29 | blaze_wizard | snapshot | 72bf680 | 160 | 3568 | 1.000e+00 | engine-native snapshot: pins the engine, no independent source; Fox mastery increases lines per strike, delayed Fox contacts and boss-only follow-ups |
 | 2026-12-29 | wind_archer | snapshot | 9aac511 | 2 | 2 | 3.227e-02 | engine-native snapshot: pins the engine, no independent source; Emerald Flower 26.6s rotation changes steady MP thresholds |
 | 2026-12-29 | night_walker | snapshot | 49b3cbe | 15 | 15 | 8.772e-02 | engine-native snapshot: pins the engine, no independent source; Darkness Ascending mastery increases steady MP demand |
+| 2026-12-30 | blaze_wizard | snapshot | 93c7da1 | 294 | 6532 | 1.304e-01 | engine-native snapshot: pins the engine, no independent source; Orbital Explosion: delayed Fire Energy grant and buff duration scaling in rate estimates |
