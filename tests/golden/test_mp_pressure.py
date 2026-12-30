@@ -37,8 +37,9 @@ from snapshot_common import make_inputs  # noqa: E402
 
 CHAPTER_BOSS = HERE / "fp_mage_owner_chapter_boss_2_inputs.json"
 BREAKTHROUGH = HERE / "fp_mage_owner_breakthrough_40_2_inputs.json"
-# sha256[:16] of the Stat values rows WITHOUT the two Max MP rows, from the tree before this change (79a2c3b): unlimited MP and Average mode read the old bits
-DIGESTS = {"cb_unlimited": "b20807cd1506c1f5", "bt_unlimited": "d062c775076424d7", "cb_average": "b43f105eb49b4753", "bt_average": "72b0aa20adc31e3b"}
+# Non-MP stat rows after the skill audit and mixed-content summon pin.
+# Unlimited MP and Average retain the free-level checks in digest().
+DIGESTS = {"cb_unlimited": "58c65396c63d26de", "bt_unlimited": "a2a7da23a7de54b7", "cb_average": "26841f221498afba", "bt_average": "b53a82f3593e435e"}
 KEYS = ("skill_lvl_4th", "skill_lvl_all", "attack_speed", "mp_flat", "mp_pct_equips")
 LEVEL_ROWS = ("skill_lvl_1st", "skill_lvl_2nd", "skill_lvl_3rd", "skill_lvl_4th", "skill_lvl_all", "attack_speed")        # the rows of the monotone envelope (owner, 2026-12-25)
 
