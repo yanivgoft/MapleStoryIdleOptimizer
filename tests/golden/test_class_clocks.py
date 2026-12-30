@@ -17,6 +17,18 @@ def run(job, level, duration=75000, **kwargs):
 
 
 class Clocks(unittest.TestCase):
+    def test_meteor_counts_ifrit_attacks_after_unlock(self):
+        from engine.classes import fp_mage as job
+        for level in (114, 115, 138):
+            model = job._Model(dict(job.defaults("Chapter Boss"), timeline_mode="Average", level=level))
+            direct = sum(job.D.METEOR_PROC_TRIGGERS_PER_CAST.get(k, 1) * model.cast_rate_py(k)
+                         for k in job.D.TRIGGERS_METEOR if level >= job.D.UNLOCK_LEVEL.get(k, 0))
+            ticks = model.periodic_counts.get("IFRIT", 0)
+            self.assertEqual(ticks > 0, level >= 115)
+            self.assertAlmostEqual(model.meteor_x["boss"], .3 * (
+                model.basic_attacks_per_second + direct + ticks / model.fight_duration))
+
+
     def test_blizzard_rolls_per_periodic_attack(self):
         from engine.classes import ice_lightning_mage as job
         model = job._Model(dict(job.defaults("Chapter Boss"), level=200, timeline_mode="Average"))

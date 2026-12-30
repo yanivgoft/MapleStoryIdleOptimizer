@@ -456,7 +456,7 @@ class _Model(model_mod.ModelBase):
                     unit = hd * self.mp_steady_factor(key)
                     self.mist_units = (unit * boss_mult * self.ramp_b * rb,
                                        unit * normal_mult * self.ramp_n * rn / max(1, self.enemies_hit(key)))
-            if self.content.timeline and s.get("icd"):
+            if (self.content.timeline or key == "IFRIT") and s.get("icd"):
                 # Retain the ledger denominator, including fractional final casts.
                 self.periodic_counts[key] = rate * self.fight_duration / s["hits"]
             skill_dps[key] = rate * proc * hd * self.boss_normal_multiplier(key, s)
@@ -467,11 +467,18 @@ class _Model(model_mod.ModelBase):
         # ---- Meteor Proc: per-attack-per-enemy-hit rolls, shared 1 s ICD ----
         meteor_chance = D.METEOR_PROC_CHANCE / 100
 
+        # 54061 is an ordinary attack. Count each tick once, including
+        # partial final summons. The timed path uses actual delayed arrivals.
+        ifrit_ticks = (0.0 if factors.legacy_clamp_enabled() else
+                       self.periodic_counts.get("IFRIT", 0.) / self.fight_duration)
+
         def meteor_attempts(branch):
             x = self.basic_attacks_per_second * self.q_roll(meteor_chance, "BASIC_ATTACK", branch)
             for k in D.TRIGGERS_METEOR:
                 if unlocked(k):
                     x += D.METEOR_PROC_TRIGGERS_PER_CAST.get(k, 1) * self.cast_rate_py(k) * self.q_roll(meteor_chance, k, branch)
+            if ifrit_ticks:
+                x += ifrit_ticks * self.q_roll(meteor_chance, "IFRIT", branch)
             return x
 
         self.meteor_x = {br: meteor_attempts(br) for br in ("boss", "normal")}

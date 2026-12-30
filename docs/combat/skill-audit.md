@@ -139,7 +139,7 @@ individual proc rates or target eligibility.
   54061 deals ordinary damage after a 1000 ms queue. Meteor 54031 rolls
   on those arrivals with the same cooldown as direct attacks. Its own
   damage carries Dot. The poison and scored clocks use the same source
-  list. Average mode keeps the historical source rates. Trigger dispatch
+  list. Average includes Ifrit ticks, with historical rates retained for workbook checks. Trigger dispatch
   from owned summons is inferred from the client flags, not a live trace.
 - Broadside 124050 starts at its animation event. A 3000 ms queue and
   800 ms ship tick precede turret placement. Child projectile 124051 adds

@@ -499,6 +499,12 @@ def check(path):
     same("All Aboard queue", (corsair.DEPLOYMENTS["ALL_ABOARD"][1],
                               corsair.DEPLOYMENT_QUEUE_MS_PER_M["ALL_ABOARD"]),
          (fixed + int(projectiles[123042]["TickTimeMs"][0]), per_m))
+    ifrit = raw[54061]["Operations"][1]
+    same("Ifrit attack and arrival", (ifrit["Type"], ifrit["Values"][1:], ifrit["QueueDelayMs"]),
+         ("GetDamageR", ["None", "1"], [fp_mage.IFRIT_TICK_DELAY_MS]))
+    meteor = raw[54031]
+    same("Meteor eligibility", (meteor["TriggerType"], meteor["TriggerCondition"], int(meteor["TriggerRatio"]), int(meteor["CoolTimeMs"])),
+         ("OnAttack", "$Trigger.SkillIndex != 54031", fp_mage.METEOR_PROC_CHANCE * 10, fp_mage.METEOR_PROC_ICD * 1000))
     same("Blizzard Final Attack eligibility", (raw[44031]["TriggerType"], raw[44031]["TriggerCondition"]),
          ("OnAttack", "$Trigger.SkillIndex != 44031"))
     for sid, skill in ((114031, buccaneer.NAUTILUS_FINAL_ATTACK),
