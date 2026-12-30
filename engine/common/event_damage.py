@@ -10,7 +10,7 @@ from .lava import Lava
 from .peach import encounter, encounter_key, boss_mitigation, equipped_peach, equipped_silver, opportunities
 from .passive import final_attack, meteor
 from ..data.fp_mage import MIST_ERUPTION as MIST
-from .impact import landed_time, tick_landed_time, boss_followup, PER_METRE, TARGET_BOUND
+from .impact import landed_time, contact_clock, boss_followup, PER_METRE, TARGET_BOUND
 from ..data.timeline_rules import SPARK_EXPLOSION, HIT_EFFECTS, WEAKNESS_STACKS, WEAKNESS_PARENTS
 from .movement import estimate
 from .timeline import SYNC_QUEUE, SOURCES, rotate, ally_rotation, order_of
@@ -90,10 +90,7 @@ def boss_followup_share(data, key):
 
 def project(model, inputs):
     t = model.content.timeline
-    direct_hit = tick_landed_time if getattr(t, "tick_clock", False) else landed_time
-    if getattr(t, "target_updates_later", False):
-        from functools import partial
-        direct_hit = partial(tick_landed_time, target_updates_later=True)
+    direct_hit = contact_clock(t)
     cr = model.companion_result or {}
     base = round(1000 * model.fight_duration)
     end = base + round(1000 * cr.get("E", 0))

@@ -14,6 +14,17 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_item_opportunities_follow_direct_hit_clock(self):
+        from engine.common.peach import opportunities
+        clock = SimpleNamespace(casts=[SimpleNamespace(skill=114030, basic=False, events=[100]),
+                                       SimpleNamespace(skill=104010, basic=True, events=[2000])])
+        self.assertEqual(list(opportunities(clock, 0, 2300)), [2100, 2200])
+        clock.tick_clock = True
+        self.assertEqual(list(opportunities(clock, 0, 2300)), [2000, 2200])
+        clock.target_updates_later = True
+        self.assertEqual(list(opportunities(clock, 0, 2200)), [2000, 2100])
+
+
     def test_gungnir_keeps_original_target_through_queue(self):
         from engine.common.impact import landed_time, tick_landed_time
         from engine.common.movement import Motion, Target

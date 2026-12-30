@@ -67,6 +67,16 @@ DIRECT_QUEUES = frozenset({
 })
 
 
+def contact_clock(timeline):
+    """Resolve once per replay so item and skill triggers use the damage clock."""
+    if not getattr(timeline, "tick_clock", False):
+        return landed_time
+    if getattr(timeline, "target_updates_later", False):
+        from functools import partial
+        return partial(tick_landed_time, target_updates_later=True)
+    return tick_landed_time
+
+
 def tick_landed_time(key, skill, event, split, end, motion=None, *, target_updates_later=False):
     from .skill_clock import STEP
     credit = STEP if (key, skill) in DIRECT_QUEUES or skill in rules.BASIC_QUEUE_MS else 0

@@ -6,7 +6,7 @@ from math import prod
 import json
 from functools import lru_cache
 
-from .impact import landed_time, boss_followup
+from .impact import contact_clock, boss_followup
 from .timeline import DATA, SOURCES, SYNC_QUEUE
 from ..data.timeline_rules import MULTI_ROW_SOURCES
 
@@ -53,6 +53,7 @@ DIRECT = {
 
 
 def opportunities(timeline, split, end):
+    direct_hit = contact_clock(timeline)
     for cast in timeline.casts:
         skill = cast.skill
         if not cast.basic and skill not in DIRECT:
@@ -60,7 +61,7 @@ def opportunities(timeline, split, end):
         keys = SOURCES.get(skill, "basic").split()
         for event in cast.events:
             for key in keys if skill in MULTI_ROW_SOURCES else keys[:1]:
-                at = landed_time(key, skill, event, split, end, getattr(timeline, "motion", None))
+                at = direct_hit(key, skill, event, split, end, getattr(timeline, "motion", None))
                 if at is None:
                     continue
                 if skill in SYNC_QUEUE:
