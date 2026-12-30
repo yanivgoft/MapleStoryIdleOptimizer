@@ -720,23 +720,23 @@
    "job": "night_lord",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9498,
+   "ratio": 0.9519,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 5.0%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.3%, SHOWDOWN +4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0764,
+   "ratio": 1.0981,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.6%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +12.0%, DARK_FLARE +4.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "timed ABOVE Average by 9.8%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +13.3%, DARK_FLARE +4.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.9561,
+   "ratio": 0.955,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -744,7 +744,7 @@
    "job": "night_lord",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9664,
+   "ratio": 0.9665,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -752,7 +752,7 @@
    "job": "night_lord",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.9677,
+   "ratio": 0.9708,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -760,89 +760,89 @@
    "job": "night_lord",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.8706,
+   "ratio": 0.8734,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 12.9%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.1%, SHOWDOWN -3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "timed BELOW Average by 12.7%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.0%, SHOWDOWN -3.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0515,
+   "ratio": 1.0499,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 5.1%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.6%, TOXIC_VENOM -5.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.8654,
+   "ratio": 0.8683,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 13.5%; the rows that moved most (share of the Average Total DPS): SHOWDOWN -4.2%, TOXIC_VENOM -3.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "timed BELOW Average by 13.2%; the rows that moved most (share of the Average Total DPS): SHOWDOWN -4.0%, TOXIC_VENOM -3.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "shadower",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.7984,
+   "ratio": 0.8053,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 20.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -22.7%, CRUEL_STAB +6.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 19.5%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -22.1%, CRUEL_STAB +6.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 0.6329,
+   "ratio": 0.7984,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 36.7%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -32.7%, CRUEL_STAB +6.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 20.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -32.8%, CRUEL_STAB +8.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.6984,
+   "ratio": 0.7076,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 30.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -34.6%, CRUEL_STAB +6.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 29.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -33.7%, CRUEL_STAB +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.7047,
+   "ratio": 0.7143,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 29.5%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -35.8%, CRUEL_STAB +7.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 28.6%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -34.9%, CRUEL_STAB +7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.8765,
+   "ratio": 0.8847,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 12.3%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -18.3%, CRUEL_STAB +8.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 11.5%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -17.9%, CRUEL_STAB +7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.6889,
+   "ratio": 0.6974,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 31.1%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -26.8%, CRUEL_STAB +6.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 30.3%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -26.2%, CRUEL_STAB +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.712,
+   "ratio": 0.7214,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 28.8%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -36.5%, CRUEL_STAB +8.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 27.9%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -35.6%, CRUEL_STAB +8.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "shadower",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.7643,
+   "ratio": 0.7718,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 23.6%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -22.0%, CRUEL_STAB +3.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 22.8%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -21.4%, CRUEL_STAB +3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
   },
   {
    "job": "dawn_warrior",
