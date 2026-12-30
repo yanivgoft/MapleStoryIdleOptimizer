@@ -68,3 +68,20 @@ Breakthrough estimate changes sign (+0.3107%) if expiry is inclusive.
 The largest gain in fidelity is uncertain and the measured cost is
 11–30% for these individual builds. No shared-phase solver in the optimizer.
 Reproduce with `python3 tests/benchmark_mark_clock.py`.
+
+## 5. Clock decision
+
+Keep continuous scoring in production and the 100 ms replay as an offline
+diagnostic. Do not apply a class-specific correction factor. The state,
+target and cooldown checks above support the existing mechanics. The
+disagreements come from where casts fall relative to hard boundaries.
+The recorded client does not establish the phase of each update against
+the local simulation, so substituting one clock for the other would not
+give a verified improvement. Real runs near a cutoff can differ materially.
+
+Across 64 fixed plans, 13 differ by under 1%, 31 by 1–2%, 14 by 2–3%,
+four by 3–5% and two by at least 5%. All six at or above 3% are
+explained above. Accept the rest under the agreed review threshold.
+Reopen a case only with new client evidence, a reproducible gameplay
+contradiction or a material regression. A different cast count alone
+does not reopen the review.
