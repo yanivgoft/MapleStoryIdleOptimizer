@@ -867,3 +867,51 @@ Hook Bomber 114010 triggering 112030. Creation-tick inclusion for this
 specific operation remains inferred. Keep the existing rule. The tick run
 gains two stones at expiry and activates again at 22100 ms. Continuous
 gains those stones at 18283 ms and cannot complete another activation.
+
+### Counting remaining differences
+
+Run `python3 tests/audit_clock_deltas.py --summary` for one row per class.
+It compares fixed level 150 plans at 57.3% speed for World Boss,
+Enhancement Dungeon, Breakthrough and Equipment Dungeon. Columns list
+skill IDs with different cast or release counts, effect sources with
+different active time, and passive names with different expected counts.
+The same source is counted once per class across encounters and phases.
+Keep the columns separate. A missing attack can also change several
+passives and a buff window. These are clock differences, not a list of
+unverified skills or independent bugs.
+
+At b74b9d0 the detailed report has 71 cast, 67 release, 110 uptime and
+130 proc differences. Deduplication gives 30 cast/release IDs, 47
+class/effect pairs and 30 class/passive pairs. Assault Mode remains
+sensitive to expiry order, and Night Walker mark totals depend on the
+number of attacks and shared tick phase. Use `--cutoffs` and `--impact`
+to isolate a particular release before changing production scheduling.
+
+### Passive, buff and target checks
+
+* Meteor 54031 rolls on each ordinary Ifrit 54061 attack. The rate model
+  uses ticks per second, including in Chapter Hunt with no fight end.
+  The timed model uses delayed arrivals. Ignite and Creeping Toxin share
+  ordinary fire contacts, including Meteor Shower queue credit on the
+  experimental clock. Only Creeping Toxin also listens for fire DoT.
+  Ignite works independently before Elemental Drain unlocks.
+* Fire Energy 152080 grants 152081 after 200 ms in the queue and a
+  1000 ms delay. The 15 s window uses the same duration bonus in both
+  models. In a 40 s fight the second window contributes 8.8 s at base
+  duration. The rate estimate still smooths attack spacing.
+* Gungnir 34020 and 34021 queue for 600 ms and have no retarget flags.
+  On the experimental clock direct queues receive the dispatch tick.
+  A recorded removal at impact loses the selected target. This is a
+  simulation tie convention. It does not prove all live death orderings.
+* Octopunch 114020 operation 2 targets the parent victim, requires a boss
+  and reserves two lines for 200 ms. UpdateReservedOperations adds the
+  delta before comparing elapsed time at 0xb227514–524. If the victim
+  still updates this tick, the experimental clock therefore uses 100 ms.
+  The normal clock and World Boss keep 200 ms. Nautilus and item rolls
+  follow the same second hit. Solo ordering is inferred as described above.
+
+A local CPU-time comparison of 48a8848 and b74b9d0 used the 64 cases
+from `tests/benchmark_combat_clocks.py` in baseline/current/current/baseline
+order. Summed medians averaged 284.3 vs 282.4 ms for continuous scoring,
+301.7 vs 300.1 ms for tick scoring. Differences were within run variation.
+These measurements exclude the plan search and network time.

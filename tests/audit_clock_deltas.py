@@ -182,7 +182,27 @@ def final_contacts(job, content, skill, key, speed=57.3):
         yield cast.start, event, hit, end - hit
 
 
+def summary(job):
+    """Deduplicate by skill across encounters and by passive across phases."""
+    counts, effects, passives = set(), set(), set()
+    for content in ("World Boss", "Enhancement Dungeon", "Breakthrough", "Equipment Dungeon"):
+        for kind, key, *_ in compare(job, content):
+            if kind in ("casts", "events"):
+                counts.add(key)
+            elif kind == "procs":
+                passives.add(key.rsplit(".", 1)[0])
+            elif kind == "uptime_pp":
+                effects.add(key.split(".", 1)[0])
+    return counts, effects, passives
+
+
 if __name__ == "__main__":
+    if "--summary" in sys.argv:
+        print("job", "casts_or_events", "uptime_sources", "passives", sep="\t")
+        for job in CLASSES:
+            print(job, *(",".join(sorted(map(str, group))) or "-" for group in summary(job)), sep="\t")
+        sys.exit()
+
     if "--final-contacts" in sys.argv:
         print("skill", "speed", "clock", "start", "event", "hit", "ms_left", sep="\t")
         for case in (("fp_mage", "World Boss", 52030, "POISON_BREATH"),
