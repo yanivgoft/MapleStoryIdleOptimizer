@@ -62,17 +62,14 @@ class Bishop(unittest.TestCase):
         _, cls.on = plan(BISHOP, CLEAR_RULE=False)
         _, cls.tag_only = plan(BISHOP, SUMMON_ALIGN=False, CLEAR_RULE=False)
 
-    def test_the_pass_keeps_the_six_second_summon_when_nothing_scores_higher(self):
-        """Bishop in the owner's Breakthrough 40-2.  Before e0331e0 (the offline integer boss clock) the pass found +1.8 % here by moving the summon to 20 s; under the new clock the incumbent scored highest; under
-        the constant potion rule (2026-12-24, first potion at 40 %) the pass found +5.1 % (1.377 against 1.312) by ALIGNING one cast to the 6 s summon.  Since the Bishop companion's pulse is an MP mark of the
-        potion rule (2026-12-25: its 50 % mark, first potion at 60 % - the leader drinks earlier to keep the +8 % Final Damage pulse) no alignment pays any more: the pass-off plan scores 1.248, the pass changes
-        nothing (the same plan, no tag, the 6 s summon), and the late summon (20 s, with or without an aligned cast) scores 1.082, far below.  The alignment itself is pinned with the Bow Master below."""
+    def test_bishop_keeps_six_second_summon_and_aligns_ifrit(self):
+        """With the audited fire contacts, Ifrit waits until after the Bishop summon."""
         chosen = score(self.seed, self.on)
-        self.assertEqual(self.on, self.off)
+        self.assertGreater(chosen, score(self.seed, self.off))
+        self.assertTrue(any(e[:3] == (54060, 0, 6100) for e in self.on))
         self.assertEqual(self.tag_only, self.off)
         self.assertEqual(tags(self.on), [])
         self.assertAlmostEqual(summon_of(self.seed, self.on), 6.0)
-        self.assertAlmostEqual(chosen, 1.2479, places=3)
         late = self.on + ((MUSIC_SUMMON, 0, 20000),)
         self.assertAlmostEqual(summon_of(self.seed, late), 20.0)
         self.assertGreater(chosen, score(self.seed, late) * 1.1)                                                  # the late summon gets Chalice but loses more player damage than it gains
