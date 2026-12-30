@@ -26,6 +26,11 @@ def compare(gold, res, rtol=0.0):
         return diffs
     rows = {r["key"]: r for r in res["skills"]}
     chk("cruel_stab_dps", out["cruel_stab_dps"], rows["CRUEL_STAB"]["dps"])
+    # The legacy workbook folds Shadow Partner into each hit. Its new
+    # independent row must therefore contribute exactly zero in this mode.
+    partner = rows.pop("SHADOW_PARTNER")
+    for field in ("dps", "boss_dps", "normal_dps"):
+        chk(f"legacy Shadow Partner {field}", 0.0, partner[field])
     assert set(out["skill_dps"]) == set(rows), "result rows differ from the verify script's skill_dps keys"
     for k, v in out["skill_dps"].items():
         chk(f"skill_dps[{k}]", v, rows[k]["dps"])

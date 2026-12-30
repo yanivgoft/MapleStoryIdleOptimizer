@@ -22,21 +22,21 @@ phase, so from Lv63 a "companion" result exists even with no companion chosen (c
 Sight (Attack) is an Attack% buff in the additive bucket with Steal / Meso Mastery; Into Darkness and Smokescreen are two separate multiplicative
 Final Damage buffs, Smokescreen's strip effect scaled by ``1 + Into Darkness's steady-state average`` (``fd_cross_scale``).  Dark Sight (Crit
 Rate) and Smokescreen's Lv113 Crit Damage +30 are passengers of those casts.  Steal (3 stacks), Meso Mastery (25 x (1 - exp(-0.75 x APS x 5))),
-Nimble Feet (Attack Speed), Shadow Partner (average multiplier), Venom's Weaken (+15% damage taken from Lv82) and Murderous Intent are averaged.
+Nimble Feet (Attack Speed), Venom's Weaken (+15% damage taken from Lv82) and Murderous Intent are averaged.
 Meso Explosion + Blood Money share one group (Blood Money triggers on every Meso Explosion cast); Dark Flare and Sudden Raid's DoT are DoT rows (hits from
 the engine's effective cast count); Cruel Stab / Venom / Toxic Venom (20% proc, one roll per attack per enemy hit via the target-count blend over the
 8 triggering rows) / Shadow Shifter (``incoming_hit_rate`` x 20%) are uniformly spread rows.  The companion's ``unit`` is Cruel Stab's per-percent
-hit divided by Shadow Partner's average multiplier (user-confirmed).  No Defense Penetration source; ``monster_dmg_bonus`` (Venom's Weaken) joins both
+hit without Shadow Partner.  No Defense Penetration source; ``monster_dmg_bonus`` (Venom's Weaken) joins both
 the boss and the normal branch term.
 
 Artifacts: the Attack% artifacts (Old Music Box, Secret Map, Reindeer's Spear, Alliance Badge, Bottle of Emotion, Charm's average) join Dark Sight's additive Attack%
 bucket next to Steal / Meso Mastery (also the strip's constant term ``A0``); the Final Damage artifacts (Candle, Flaming Lava, Horn Flute) multiply on top of the
-Final Damage input (Into Darkness / Smokescreen stay their own factors), Hexagon's Damage% is the (1 + Damage%) factor next to Shadow Partner, Peach Tree / Silver
+Final Damage input (Into Darkness / Smokescreen stay their own factors), Hexagon's Damage% is a separate (1 + Damage%) factor, Peach Tree / Silver
 Pendant add to both branches' Monster Damage terms, Ring of Cycles' / Rainbow Snail Shell's Crit Rate (threshold: Inputs + Dark Sight's Crit Rate) and Crit Damage
 add to the crit totals (next to Dark Sight's Crit Rate / Smokescreen's Crit Damage), Reindeer's Spear / Contract of Darkness / the boss-only and normal-only Final
 Damage artifacts are the boss / normal branch extras, Soul Contract's cooldown decrease reaches every cooldown through ``Fight.cd_extra_pct`` (buffs, Phase Dash's
 stun, every skill row), Horn Flute's uptime comes from the stub run's candidate-0 timing (which carries Phase Dash's stun), Arwen's Glass Shoes adds to the
-Summoning Time Increase.  Shadow Partner's average multiplier is divided out of the companion's ``unit`` with or without artifacts.
+Summoning Time Increase.  Shadow Partner has its own damage row and is not inherited by companions.
 """
 import math
 
@@ -240,13 +240,14 @@ class _Model(model_mod.ModelBase):
         mh = D.MAPLE_HERO
         self.maple_hero_pct = maple_hero_pct = (coeff_pct(mh["base"], mh["fidx"], True, mh["step"])
                                                 if unlocked("MAPLE_HERO_SHADOWER") else 0.0)
+        legacy = factors.legacy_clamp_enabled()
         sp = D.SHADOW_PARTNER
         sp_pct = (coeff_pct(sp["base"], sp["fidx"], True, sp["step"]) * (1 + gated(sp["gated"]) / 100)
                   if unlocked("SHADOW_PARTNER") else 0.0)
         sp_maple_ratio = D.MAPLE_HERO_SHADOWER_RATIOS["SHADOW_PARTNER"]
         sp_pct_with_maple = sp_pct * (1 + sp_maple_ratio * maple_hero_pct / 100)
         self.shadow_partner_mult = shadow_partner_mult = (
-            1 + (sp_pct_with_maple * 1.0 * sp["proc"] / 100) / 100 if unlocked("SHADOW_PARTNER") else 1.0)
+            1 + (sp_pct_with_maple * 1.0 * sp["proc"] / 100) / 100 if legacy and unlocked("SHADOW_PARTNER") else 1.0)
 
         # ---- Meso / Blood Money stacks, Assassinate (Murderous Intent) ----
         meso_chance = _lv(D.MESO_CHANCE, level)
@@ -518,6 +519,14 @@ class _Model(model_mod.ModelBase):
             self.ledger.put_zero("SHADOW_SHIFTER")
         self.cruel_stab_dps = skill_dps["CRUEL_STAB"]
         self.cruel_stab_hit = cruel_stab_hit
+        if not legacy and unlocked("SHADOW_PARTNER"):
+            from ..common.shadow_partner import add_partner
+            coefficient = coeff_pct(sp["hit_base"], sp["fidx"], True, sp["step"])
+            partner_hit = self.hit_damage(coefficient * (1 + gated(sp["gated"]) / 100), False, sp_maple_ratio)
+            add_partner(self, skill_dps, hit_rate, partner_hit)
+        else:
+            self.ledger.put_zero("SHADOW_PARTNER")
+            skill_dps["SHADOW_PARTNER"] = 0.
         self.player_dps = sum(skill_dps.values())
 
         # ---- player's boss-only / normal-only totals, summed in the ledger's insertion order exactly like the verify script ----

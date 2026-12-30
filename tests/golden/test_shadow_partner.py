@@ -8,7 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import factor_mode
 FACTOR_MODE = factor_mode.pin("extended")
-from engine.classes import night_lord
+from engine.classes import night_lord, shadower
 from engine.common.shadow_partner import project_partner, KEY
 
 
@@ -34,7 +34,7 @@ class PartnerTests(unittest.TestCase):
         self.assertEqual(len(triggers), 2)
 
     def test_unlock_and_no_global_damage_multiplier(self):
-        for job in (night_lord,):
+        for job in (night_lord, shadower):
             self.assertEqual(build(job, 59).event_rows[KEY], (0., 0.))
             for level in (60, 67, 68, 99, 100, 122):
                 m = build(job, level)
@@ -62,6 +62,14 @@ class PartnerTests(unittest.TestCase):
         rolls = [(500, "source", .25, None, Attack(1000, KEY, 40, 1, None))]
         result = simulate([1, 11, 11, 1], tracks, -1, hits, "source", triggers=rolls)
         self.assertEqual(result["deaths_ms"], [500, 1000, 1000, None])
+
+    def test_shadower_maple_and_pocket(self):
+        for content in ("Breakthrough", "Equipment Dungeon", "Enhancement Dungeon"):
+            m = build(shadower, 122, content)
+            self.assertGreater(m.event_info["expected_procs"][KEY]["boss"], 0.)
+            unit = m.hit_damage(2 * m.coeff_pct(840, 21, True, 3), False, 50 / 15)
+            self.assertAlmostEqual(m.ledger.pair(KEY)[0] / (unit * m.partner_rates[0]),
+                                   m.boss_mult(0) * m.timing_factors(KEY)[0])
 
     def test_partner_coeff_and_mastery(self):
         for level in (67, 68, 99, 100, 122):

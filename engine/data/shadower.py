@@ -9,6 +9,7 @@ scales the skill.  ``gated`` / ``mastery`` chains are raw tier values summed ove
 """
 
 SKILL_NAMES = {
+    "SHADOW_PARTNER": "Shadow Partner",
     "CRUEL_STAB": "Cruel Stab",
     "PHASE_DASH": "Phase Dash",
     "MESO_EXPLOSION": "Meso Explosion",
@@ -24,7 +25,7 @@ SKILL_NAMES = {
 
 # Result rows = the verify script's skill_dps order (also the order of its _BRANCH_PAIRS insertion, which the boss-only / normal-only sums follow)
 DPS_ROW_ORDER = ["CRUEL_STAB", "PHASE_DASH", "MESO_EXPLOSION", "BLOOD_MONEY", "DARK_FLARE", "VENOM", "ASSASSINATE", "SUDDEN_RAID_BURST",
-                 "SUDDEN_RAID_DOT", "TOXIC_VENOM", "SHADOW_SHIFTER"]
+                 "SUDDEN_RAID_DOT", "TOXIC_VENOM", "SHADOW_SHIFTER", "SHADOW_PARTNER"]
 
 # Unlock level of every row that has a threshold (rows not listed - Nimble Feet - are unlocked from the start)
 UNLOCK_LEVEL = {
@@ -90,7 +91,9 @@ SMOKESCREEN_CRIT_DAMAGE = (113, 40)       # Lv113 mastery: allies' Critical Dama
 STEAL = dict(base=50, fidx=22, step=2, stacks=3)                                # Attack% x 3 stacks, always on
 MESO_MASTERY = dict(attack=25.0, rate=0.75, window=5)                           # Attack +25% for 5 s per Meso generation: 25 x (1 - exp(-0.75 x APS x 5))
 MESO_CHANCE = (0.5, 75, 0.75)                                                   # Meso generation chance (base, level, value from that level)
-SHADOW_PARTNER = dict(base=600, fidx=21, step=3, gated={68: 100}, proc=25)      # 25% proc: mult = 1 + (pct x 1.0 x 25 / 100) / 100
+# GetDamageR on the trigger victim. Keep workbook fields for legacy comparisons.
+PARTNER_SOURCES = ('CRUEL_STAB', 'PHASE_DASH', 'DARK_FLARE', 'ASSASSINATE', 'SUDDEN_RAID_BURST', 'MESO_EXPLOSION', 'BLOOD_MONEY')
+SHADOW_PARTNER = dict(hit_base=840, ready_ms=500, delay_ms=500, chance=0.25, base=600, fidx=21, step=3, gated={68: 100}, proc=25)      # 25% proc: mult = 1 + (pct x 1.0 x 25 / 100) / 100
 
 # ---- Meso Explosion / Blood Money stack models and Assassinate's Murderous Intent ----
 MESO_STACK_MAX = 10
@@ -149,7 +152,7 @@ STATUS_GROUPS = [
         ("SUDDEN_RAID_DOT", "dot", "SUDDEN_RAID_DOT", None, "SUDDEN_RAID_DOT")]),
 ]
 # rows spread uniformly over the fight (the order is the verify script's summation order of the uniform boss total)
-STATUS_UNIFORM_ROWS = ["CRUEL_STAB", "VENOM", "TOXIC_VENOM", "SHADOW_SHIFTER"]
+STATUS_UNIFORM_ROWS = ["CRUEL_STAB", "VENOM", "TOXIC_VENOM", "SHADOW_SHIFTER", "SHADOW_PARTNER"]
 STATUS_CAST_PREFIX = {key: f"buff.{bid}" for bid, key, _k in STATUS_BUFFS}
 STATUS_CAST_PREFIX["DARK_SIGHT_CRIT"] = "buff.DS"          # passenger row: same cast as Dark Sight (Attack)
 for _gid, _cast, _ents in STATUS_GROUPS:
