@@ -25,7 +25,7 @@ and repeats for multiple differences in one rotation. Do not sum these rows.
 | Enhancement Dungeon | blaze_wizard | 154075 | both | continuous | 0.0 | -0.255588 |
 | Enhancement Dungeon | buccaneer | -3.4681 | SERPENT_ASSAULT=-4.0056 | HOOK_BOMBER=-1.8553 | SEA_SERPENT_BURST=1.3909 |
 | Enhancement Dungeon | corsair | 123020 | casts-only | continuous | 0.0 | 1.13068 |
-| Enhancement Dungeon | shadower | 103030 | casts-only | continuous | 0.0 | -4.810157 |
+| Enhancement Dungeon | shadower | 103030 | casts-only | continuous | 0.0 | -1.997115 |
 | Breakthrough | marksman | 83020 | casts-only | continuous | 0.0 | -2.18492 |
 | Breakthrough | buccaneer | -5.3591 | SERPENT_ASSAULT=-6.1117 | HOOK_BOMBER=-1.6578 | SEA_SERPENT_BURST=1.5144 |
 | Equipment Dungeon | marksman | 84020 | casts-only | tick | 0.0 | -0.989116 |
@@ -104,7 +104,7 @@ rounding. A source includes changes in timing, damage and hit count.
 | Breakthrough | buccaneer | -10.3928 | SERPENT_ASSAULT=-6.1117 | RAGING_SERPENT_ASSAULT=-3.4877 | HOOK_BOMBER=-1.8244 |
 | Breakthrough | corsair | -3.4443 | RAPID_FIRE=-5.7798 | EIGHT_LEGS_EASTON=0.8114 | MAJESTIC_PRESENCE=-0.7977 |
 | Breakthrough | night_lord | -1.9837 | SHOWDOWN=-1.7276 | TOXIC_VENOM=-0.1815 | VENOM=-0.0746 |
-| Breakthrough | shadower | -2.8124 | CRUEL_STAB=-3.1685 | BLOOD_MONEY=0.7304 | TOXIC_VENOM=-0.3375 |
+| Breakthrough | shadower | -1.3763 | CRUEL_STAB=-1.8935 | BLOOD_MONEY=0.7304 | TOXIC_VENOM=-0.1988 |
 | Breakthrough | dawn_warrior | -1.3719 | CELESTIAL_VISION=-1.2240 | LUNA_DIVIDE=-0.7210 | EQUINOX_SLASH=0.5779 |
 | Breakthrough | night_walker | -2.2521 | QUINTUPLE_STAR=-1.0428 | MARK_OF_DARKNESS=-0.7522 | SHADOW_DOUBLE=-0.2236 |
 | Breakthrough | wind_archer | -2.4409 | FAIRY_SPIRAL=-1.2335 | STORM_BRINGER=-1.1656 | SONG_OF_HEAVEN=-0.0199 |
@@ -120,7 +120,7 @@ rounding. A source includes changes in timing, damage and hit count.
 | Equipment Dungeon | buccaneer | -11.8752 | NAUTILUS_STRIKE=-6.1818 | SERPENT_ASSAULT=-4.8851 | SEA_SERPENT_BURST=1.1652 |
 | Equipment Dungeon | corsair | -1.0518 | BROADSIDE_SUSTAINED=-1.6969 | NAUTILUS_STRIKE=0.6408 | EIGHT_LEGS_EASTON=-0.4039 |
 | Equipment Dungeon | night_lord | -1.142 | SHOWDOWN=-1.0133 | TOXIC_VENOM=-0.1065 | VENOM=-0.0222 |
-| Equipment Dungeon | shadower | -0.8104 | CRUEL_STAB=-1.1098 | BLOOD_MONEY=0.4277 | TOXIC_VENOM=-0.1165 |
+| Equipment Dungeon | shadower | -0.7975 | CRUEL_STAB=-1.1098 | BLOOD_MONEY=0.4283 | TOXIC_VENOM=-0.1165 |
 | Equipment Dungeon | dawn_warrior | -1.0292 | CELESTIAL_VISION=-0.9177 | LUNA_DIVIDE=-0.4721 | EQUINOX_SLASH=0.3784 |
 | Equipment Dungeon | night_walker | -1.2819 | QUINTUPLE_STAR=-0.8028 | MARK_OF_DARKNESS=-0.4380 | BAT_EXPLOSION=-0.0285 |
 | Equipment Dungeon | wind_archer | -2.6256 | STORM_BRINGER=-1.3211 | FAIRY_SPIRAL=-1.3146 | TRIFLING_WIND=0.0381 |
@@ -137,9 +137,41 @@ The changes below include other timing and buff effects on the same row.
 | Serpent Assault | 4 / 3 | 3 / 4 | -6.1117 |
 | Hook Bomber | 26 / 23 | 24 / 25 | -1.6578 |
 | Blast | 22 / 18 | 21 / 18 | -2.7296 |
-| Cruel Stab | 22 / 22 | 20 / 23 | -3.1685 |
+| Cruel Stab | 22 / 22 | 21 / 22 | -1.8935 |
 
 Rapid Fire's second volley lands from 18372 to 18930 ms on continuous
 and 19364 to 19941 ms on ticks. Boss spawn is at 19000 ms. Moving damage
 to the boss can reduce blended DPS when the normal phase offers many
 targets. The DPS difference alone does not establish a worse clear.
+
+## Basic attacks and the last activation
+
+The 25 s Shadower fixture starts 29 continuous Cruel Stabs and 28 tick
+casts. The final tick release at 24800 ms reserves damage on the enemy
+(104010, DelayMs 200). A later-updating enemy lands it at 24900 ms.
+The same contact drives Meso and Venom. Skill 43010 uses QueueDelayMs 300
+instead, so its dispatch tick counts even when the victim has already acted.
+Neither rule changes continuous scoring.
+
+Run `tests/audit_clock_deltas.py --final-contacts` to extend each rotation
+three seconds and check that the original cast starts and scored contacts
+are reproduced. At 57.3% speed the following times are in ms.
+
+| Skill | Clock | Start | Event | Contact | Time left |
+|---|---|---:|---:|---:|---:|
+| Poison Breath | Continuous | 73997 | 74349 | 74349 | 651 |
+| Poison Breath | Tick | 74800 | 75000 | 75000 | 0 |
+| Nautilus Strike | Continuous | 37252 | 37665 | 39665 | 335 |
+| Nautilus Strike | Tick | 38000 | 38300 | 40200 | -200 |
+
+52030 has a 600 ms animation threshold with immediate GetDamageR and a
+linked stun. No extra travel applies. In the active battle branch, creature
+and projectile updates (0xb8379f8, 0xb837a08) precede UpdateClearCondition
+(0xb837a84). ClearConditionManager reads main time and checks remaining
+time for a positive value (0xb103388–3ac, subtraction at 0xb103adc).
+MainTimeManager.Update advances the clock later (0xb837b7c, 0xbbc41dc).
+If the first actionable tick is at main time zero and the local check owns
+the cutoff, the boundary hit could count. The server's World Boss score
+cutoff and initial alignment remain unverified. Keep the exclusive cutoff.
+Nautilus misses under either convention. At 57% and 58% both final contacts
+land before timeout on the tick clock. Do not apply a universal offset.
