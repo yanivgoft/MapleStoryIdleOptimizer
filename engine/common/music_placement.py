@@ -224,6 +224,13 @@ def refine_summon(run, ref, entries, trace, *, closing=False):
         # After order and polish, even a partial summon may win by
         # putting the first support pulse just before a late knockdown.
         moments = [at - lead for at in starts for lead in (2000, 1000, 3000)]
+        # A fractional Music Box grant may have displaced the ordinary
+        # whole-second summon. Recheck the next second after player polish,
+        # within the same budget, keeping the first knockdown probes.
+        if current % 1000:
+            adjacent = current + 1000 - current % 1000
+            if adjacent < clock.duration:
+                moments.insert(3, adjacent)
         budget = P.CLOSING_SUMMON_BUILDS
     else:
         latest = clock.duration - round(base.companion_result["W"] * 1000)
