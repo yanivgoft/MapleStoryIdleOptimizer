@@ -145,12 +145,20 @@ def test_the_owner_case_meteors_follow_the_first_and_the_last_maelstrom():
 
 def test_equal_emphasis_weighs_a_boss_cast_and_a_pack_cast_the_same():
     """The plan must not depend on how many dollars a phase happens to be worth (owner: 'casting Meteor against boss or normal monsters should generally have the SAME weight' with Equal):
-    scaling the normal branch (Normal Damage, enemies hit) or the boss branch (Boss Damage) by a large factor leaves the plan unchanged - or, where the per-skill scheduler (its proposals are ranked by
+    scaling the normal branch (Normal Damage) or the boss branch (Boss Damage) by a large factor leaves the plan unchanged - or, where the per-skill scheduler (its proposals are ranked by
     estimates and a rounding tie can take another path) ends in another plan, one of the same value: each plan scores within 0.1 % of the other in the scaled character."""
     inp = owner_case()
     plan = placement.choose_hold(fp_mage.model, inp)
     assert plan
-    for over in (dict(normal_damage=400), dict(boss_damage=400), dict(max_enemies_hit=3)):
+    # A cap changes per-skill reach and proc chances. It is not uniform
+    # damage scaling. Check the objective itself at that cap instead.
+    capped = dict(inp, max_enemies_hit=3)
+    ref = branch_totals(fp_mage.model(dict(capped, timeline_hold=())))
+    for h in (plan, placement.choose_hold(fp_mage.model, capped)):
+        candidate = fp_mage.model(dict(capped, timeline_hold=h))
+        boss, normal = branch_totals(candidate)
+        assert abs(objective(candidate, ref) - .5 * (boss / ref[0] + normal / ref[1])) < 1e-12
+    for over in (dict(normal_damage=400), dict(boss_damage=400)):
         scaled = dict(inp, **over)
         got = placement.choose_hold(fp_mage.model, scaled)
         if got == plan:
