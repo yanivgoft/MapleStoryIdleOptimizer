@@ -262,6 +262,13 @@ def check(path):
         same(f"{sid} parent", (parent["Type"], delay), ("GetDamageR", impact_time(key, sid, 0) if key else 0))
         same(f"{sid} mastery gate", [lv for lv, v in changes(sid) if v[1:] == [str(index)]], [level])
 
+    judgment = raw[24070]
+    projectile = judgment["Operations"][2]
+    same("Judgment activation", (judgment["TriggerType"], judgment["TriggerCondition"],
+         states["DivineJudgement"]["MaxStack"], projectile["EnableCondition"]),
+         ("OnActiveSkill", "$Trigger.IsBaseAttack == 1", 10,
+          "$CreatureStateCount(FiredCreature;DivineJudgement) == 10"))
+    same("Judgment delays", (projectile["DelayMs"], raw[24071]["Operations"][1]["DelayMs"]), (500, 200))
     # Sea Serpent checks basic hits, not every damage line of Hook Bomber.
     trigger = raw[112030]
     same("Burst source", (trigger["TriggerType"], trigger["TriggerCondition"]),

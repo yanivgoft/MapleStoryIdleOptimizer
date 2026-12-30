@@ -30,3 +30,15 @@ but creation-tick processing is inferred (skill-audit.md, Assault Mode expiry).
 
 Retain the existing model. Moving the timeout or extending the state
 to force another hit would contradict the same rules elsewhere.
+
+## 2. Paladin
+
+Breakthrough is −4.5070%. Blast hits change from 22/18 to 21/18
+(pack/boss), costing 2.730 points. Judgment costs the other 1.777.
+24070 counts every tenth basic activation. Continuous grants at 18.341 s,
+fires at 19.188 and hits at 19.388. Tick grants at 19.100 and fires at
+19.947. The 200 ms reservation on 24071 crosses the 20 s split.
+The original monster has gone. Do not award its hit to the boss.
+The fourth continuous grant at 36.719 also cannot land before 36.779.
+Keep target retention and separate grants from impacts. Flight time
+still uses the estimated speed curve, so the 53 ms margin is sensitive.
