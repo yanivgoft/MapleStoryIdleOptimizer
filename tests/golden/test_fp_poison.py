@@ -8,6 +8,14 @@ from engine.classes import fp_mage
 
 
 class PoisonTests(unittest.TestCase):
+    def test_ignite_does_not_require_elemental_drain(self):
+        from engine.classes import fp_mage as job
+        for level in (40, 49, 50):
+            m = job._Model(dict(job.defaults("Chapter Boss"), level=level,
+                                timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            self.assertEqual(hasattr(m, "drain_rate"), level >= 50)
+            self.assertGreater(m.event_info["expected_procs"]["IGNITE"]["boss"], 0)
+
     def test_refresh_seed_and_expiry(self):
         stacks, damage = distribution(((0, False), (500, True), (700, False), (20700, None)), 21000)
         self.assertEqual(stacks[0][:2], (.5, .5))

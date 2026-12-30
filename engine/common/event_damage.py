@@ -275,12 +275,14 @@ def project(model, inputs):
     ticks = persistent_hits(model, actions, events, split, end)
     poison = None
     walls, random_fire = {}, defaultdict(list)
-    if hasattr(model, "drain_rate"):
+    has_ignite = hasattr(model, "ignite_ticks_per_s") and model.unlocked("IGNITE")
+    if has_ignite or hasattr(model, "drain_rate"):
         # Ignite and Creeping Toxin see the same ordinary fire contacts.
         # Only Toxin also listens for fire damage flagged as Dot.
         contacts = fire_hits(actions, events, ticks, split, end, t.motion, direct_hit=direct_hit)
-        if model.unlocked("IGNITE"):
+        if has_ignite:
             walls, random_fire = ignite_clock(model, contacts, split, end)
+    if hasattr(model, "drain_rate"):
         fire = [at for at, _ in contacts]
         fire.extend(ticks.get("FLAME_HAZE_DOT", ()))
         if model.unlocked("METEOR_PROC"):
