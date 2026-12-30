@@ -270,6 +270,15 @@ class TravelTests(unittest.TestCase):
             state = state_for(clock.actions)
             state.observe(casts[0])
             self.assertEqual(state.pending[0][0], casts[0].events[0] + delay)
+            from engine.common.impact import tick_landed_time
+            from engine.common.venom import venom_hits
+            from functools import partial
+            direct = partial(tick_landed_time, target_updates_later=clock.target_updates_later)
+            source = SimpleNamespace(casts=casts[:1], motion=clock.motion)
+            stop = casts[0].events[0] + delay + 1000  # first poison tick
+            for end, expected in ((stop, False), (stop + 1, True)):
+                boss, _ = venom_hits(m, source, {"DARK_FLARE": ()}, 0, end, direct)
+                self.assertEqual(bool(boss["VENOM"]), expected)
             self.assertEqual([at for at, _ in m.impact_samples["CRUEL_STAB"][0]],
                              [c.events[0] + delay for c in casts
                               if c.events[0] + delay < m.event_info["end_ms"]])

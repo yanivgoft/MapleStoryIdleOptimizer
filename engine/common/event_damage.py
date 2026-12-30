@@ -307,7 +307,7 @@ def project(model, inputs):
         grants, detonations = judgments(t, end)
     if hasattr(model, "venom_rate") or hasattr(model, "assassin_rate"):
         from .venom import venom_hits
-        venom_boss, venom_normal = venom_hits(model, t, ticks, split, end)
+        venom_boss, venom_normal = venom_hits(model, t, ticks, split, end, direct_hit)
     if getattr(model, "bow_rates", None):
         from .archer import bow_hits
         bow = bow_hits(model, t, ticks, split, end)

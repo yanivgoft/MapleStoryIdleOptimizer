@@ -43,7 +43,7 @@ def marked_contacts(attacks, period, cap, split):
             marked = reached
 
 
-def venom_hits(model, t, ticks, split, end):
+def venom_hits(model, t, ticks, split, end, direct_hit=landed_time):
     rules = model.DATA.VENOM
     chance = next(p for level, p in rules["chance"] if model.level >= level)
     attacks = [(at, model.skills["DARK_FLARE"]["targets"]) for at in ticks["DARK_FLARE"]]
@@ -53,7 +53,7 @@ def venom_hits(model, t, ticks, split, end):
         key = SOURCES.get(c.skill, "basic").split()[0]
         n = model.venom_basic_targets if c.basic else model.skills[key]["targets"]
         for event in c.events:
-            at = landed_time(key, c.skill, event, split, end, t.motion)
+            at = direct_hit(key, c.skill, event, split, end, t.motion)
             if at is not None:
                 attacks.append((at, n))
     attacks.sort()
