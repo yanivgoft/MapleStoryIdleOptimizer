@@ -16,7 +16,7 @@
    "job": "fp_mage",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0311,
+   "ratio": 1.038,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -24,7 +24,7 @@
    "job": "fp_mage",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0241,
+   "ratio": 1.024,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -32,7 +32,7 @@
    "job": "fp_mage",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0449,
+   "ratio": 1.0457,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -40,7 +40,7 @@
    "job": "fp_mage",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0343,
+   "ratio": 1.0348,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
   },
@@ -48,289 +48,289 @@
    "job": "fp_mage",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1731,
+   "ratio": 1.1265,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 17.3%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +13.5%, MIST_ERUPTION -5.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
+   "reason": "timed ABOVE Average by 12.6%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +12.9%, MIST_ERUPTION -9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
   },
   {
    "job": "fp_mage",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.1569,
+   "ratio": 1.1656,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.7%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +6.5%, POISON_BREATH +4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
+   "reason": "timed ABOVE Average by 16.6%; the rows that moved most (share of the Average Total DPS): BASIC_ATTACK +6.5%, POISON_BREATH +4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Poison stacks and Elemental Decrease build from timed attacks."
   },
   {
    "job": "fp_mage",
-   "content": "Hero Dungeon",
-   "level": 200,
-   "ratio": 0.9537,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
-  },
-  {
-   "job": "fp_mage",
-   "content": "World Boss",
-   "level": 200,
-   "ratio": 1.0128,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
-  },
-  {
-   "job": "hero",
-   "content": "Chapter Boss",
-   "level": 200,
-   "ratio": 1.0488,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
-   "content": "Breakthrough",
-   "level": 200,
-   "ratio": 1.0011,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
-   "content": "EXP Dungeon",
-   "level": 200,
-   "ratio": 1.0204,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
-   "content": "Equipment Dungeon",
-   "level": 200,
-   "ratio": 1.0051,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
-   "content": "Weapon Dungeon",
-   "level": 200,
-   "ratio": 1.0439,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
-   "content": "Enhancement Dungeon",
-   "level": 200,
-   "ratio": 0.8713,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 12.9%; the rows that moved most (share of the Average Total DPS): RAGING_BLOW -7.4%, ENHANCED_RAGING_BLOW -5.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Puncture uptime follows cast placement relative to burst windows."
-  },
-  {
-   "job": "hero",
    "content": "Hero Dungeon",
    "level": 200,
    "ratio": 0.9552,
    "tol": 0.01,
+   "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
+  },
+  {
+   "job": "fp_mage",
+   "content": "World Boss",
+   "level": 200,
+   "ratio": 1.0186,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Poison stacks and Elemental Decrease build from timed attacks."
+  },
+  {
+   "job": "hero",
+   "content": "Chapter Boss",
+   "level": 200,
+   "ratio": 1.0336,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "Breakthrough",
+   "level": 200,
+   "ratio": 0.9831,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "EXP Dungeon",
+   "level": 200,
+   "ratio": 0.9874,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "Equipment Dungeon",
+   "level": 200,
+   "ratio": 0.9714,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "Weapon Dungeon",
+   "level": 200,
+   "ratio": 1.0387,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "Enhancement Dungeon",
+   "level": 200,
+   "ratio": 0.9922,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
+  },
+  {
+   "job": "hero",
+   "content": "Hero Dungeon",
+   "level": 200,
+   "ratio": 0.9714,
+   "tol": 0.01,
    "reason": "within 5 %: the two models agree Puncture uptime follows cast placement relative to burst windows."
   },
   {
    "job": "hero",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.8519,
+   "ratio": 0.9324,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 14.8%; the rows that moved most (share of the Average Total DPS): RAGING_BLOW -13.3%, RUSH -1.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Puncture uptime follows cast placement relative to burst windows."
+   "reason": "timed BELOW Average by 6.8%; the rows that moved most (share of the Average Total DPS): RAGING_BLOW -14.5%, BEAM_BLADE +6.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Puncture uptime follows cast placement relative to burst windows."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.1245,
+   "ratio": 1.076,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 12.5%; the rows that moved most (share of the Average Total DPS): ELQUINES +4.7%, FROZEN_ORB +3.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "timed ABOVE Average by 7.6%; the rows that moved most (share of the Average Total DPS): FROZEN_ORB +3.0%, CHAIN_LIGHTNING +2.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.416,
+   "ratio": 1.1343,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 41.6%; the rows that moved most (share of the Average Total DPS): ELQUINES +19.2%, FREEZING_BREATH +8.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "timed ABOVE Average by 13.4%; the rows that moved most (share of the Average Total DPS): ELQUINES -8.0%, FREEZING_BREATH +6.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1933,
+   "ratio": 1.1168,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 19.3%; the rows that moved most (share of the Average Total DPS): FROZEN_ORB +8.3%, ELQUINES +4.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "timed ABOVE Average by 11.7%; the rows that moved most (share of the Average Total DPS): FROZEN_ORB +5.8%, THUNDER_SPHERE +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1568,
+   "ratio": 1.088,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.7%; the rows that moved most (share of the Average Total DPS): FROZEN_ORB +6.7%, ELQUINES +4.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "timed ABOVE Average by 8.8%; the rows that moved most (share of the Average Total DPS): FROZEN_ORB +5.5%, CHAIN_LIGHTNING +1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.159,
+   "ratio": 1.1694,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.9%; the rows that moved most (share of the Average Total DPS): CHAIN_LIGHTNING +8.6%, ELQUINES +5.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "timed ABOVE Average by 16.9%; the rows that moved most (share of the Average Total DPS): CHAIN_LIGHTNING +7.9%, ELQUINES +6.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.2908,
+   "ratio": 1.0041,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 29.1%; the rows that moved most (share of the Average Total DPS): ELQUINES +27.1%, CHAIN_LIGHTNING -4.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "within 5 %: the two models agree Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.138,
+   "ratio": 0.973,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.8%; the rows that moved most (share of the Average Total DPS): ELQUINES +12.8%, CHAIN_LIGHTNING +3.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Cast startup and queued hits can cross the encounter boundary."
+   "reason": "within 5 %: the two models agree Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "ice_lightning_mage",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0342,
+   "ratio": 1.0184,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Cast startup and queued hits can cross the encounter boundary."
+   "reason": "within 5 %: the two models agree Blizzard Final Attack rolls on periodic attacks. Their spacing affects its shared cooldown."
   },
   {
    "job": "blaze_wizard",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0854,
+   "ratio": 1.1046,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.5%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.6%, BLAZING_EXTINCTION_FOX +2.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 10.5%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.9%, BLAZING_EXTINCTION_FOX +4.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1436,
+   "ratio": 1.1363,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 14.4%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +9.7%, BLAZING_EXTINCTION_LION +8.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 13.6%; the rows that moved most (share of the Average Total DPS): BLAZING_EXTINCTION_LION +7.9%, FINAL_ORBITAL_FLAME +7.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1119,
+   "ratio": 1.0997,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.2%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +5.5%, TOWERING_INFERNO_LION +3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +5.7%, TOWERING_INFERNO_LION +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1082,
+   "ratio": 1.1008,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 10.8%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +5.6%, TOWERING_INFERNO_LION +2.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 10.1%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +6.0%, TOWERING_INFERNO_LION +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1364,
+   "ratio": 1.1198,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.6%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +8.6%, BLAZING_EXTINCTION_FOX +2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+   "reason": "timed ABOVE Average by 12.0%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +9.1%, BLAZING_EXTINCTION_FOX +1.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
    "job": "blaze_wizard",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9656,
+   "ratio": 0.9481,
+   "tol": 0.01,
+   "reason": "timed BELOW Average by 5.2%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +9.1%, TOWERING_INFERNO_FOX_STRIKES -4.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+  },
+  {
+   "job": "blaze_wizard",
+   "content": "Hero Dungeon",
+   "level": 200,
+   "ratio": 1.0607,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 6.1%; the rows that moved most (share of the Average Total DPS): FINAL_ORBITAL_FLAME +4.2%, TOWERING_INFERNO_LION +3.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
+  },
+  {
+   "job": "blaze_wizard",
+   "content": "World Boss",
+   "level": 200,
+   "ratio": 1.0035,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Orbital Explosion rolls after Fire Energy becomes active."
   },
   {
-   "job": "blaze_wizard",
-   "content": "Hero Dungeon",
-   "level": 200,
-   "ratio": 1.0813,
-   "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.1%; the rows that moved most (share of the Average Total DPS): TOWERING_INFERNO_LION +5.3%, FINAL_ORBITAL_FLAME +3.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Orbital Explosion rolls after Fire Energy becomes active."
-  },
-  {
-   "job": "blaze_wizard",
-   "content": "World Boss",
-   "level": 200,
-   "ratio": 1.0312,
-   "tol": 0.01,
-   "reason": "within 5 %: the two models agree Orbital Explosion rolls after Fire Energy becomes active."
-  },
-  {
    "job": "paladin",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0762,
+   "ratio": 1.0712,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.6%; the rows that moved most (share of the Average Total DPS): BLAST +9.9%, MAGIC_CRASH -1.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 7.1%; the rows that moved most (share of the Average Total DPS): BLAST +10.5%, DIVINE_MARK_MAIN -1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0431,
+   "ratio": 1.1041,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 10.4%; the rows that moved most (share of the Average Total DPS): BLAST +13.6%, DIVINE_JUDGMENT +1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.0858,
+   "ratio": 1.0736,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.6%; the rows that moved most (share of the Average Total DPS): BLAST +9.5%, HEAVENS_HAMMER -3.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 7.4%; the rows that moved most (share of the Average Total DPS): BLAST +9.6%, HEAVENS_HAMMER -3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.112,
+   "ratio": 1.1101,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.2%; the rows that moved most (share of the Average Total DPS): BLAST +8.3%, CLOSE_COMBAT +2.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 11.0%; the rows that moved most (share of the Average Total DPS): BLAST +12.0%, RUSH -2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.0776,
+   "ratio": 1.0783,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.8%; the rows that moved most (share of the Average Total DPS): BLAST +9.8%, RUSH -2.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 7.8%; the rows that moved most (share of the Average Total DPS): BLAST +16.5%, DIVINE_MARK_MAIN -4.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.8558,
+   "ratio": 0.8749,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 14.4%; the rows that moved most (share of the Average Total DPS): MAGIC_CRASH -8.2%, HEAVENS_HAMMER -3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed BELOW Average by 12.5%; the rows that moved most (share of the Average Total DPS): BLAST -6.3%, DIVINE_MARK_MAIN -3.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0838,
+   "ratio": 1.0654,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.4%; the rows that moved most (share of the Average Total DPS): BLAST +7.0%, HEAVENS_HAMMER -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed ABOVE Average by 6.5%; the rows that moved most (share of the Average Total DPS): BLAST +7.3%, HEAVENS_HAMMER -2.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "paladin",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.8665,
+   "ratio": 0.9009,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 13.3%; the rows that moved most (share of the Average Total DPS): DIVINE_MARK_MAIN -2.7%, HEAVENS_HAMMER -2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
+   "reason": "timed BELOW Average by 9.9%; the rows that moved most (share of the Average Total DPS): DIVINE_MARK_MAIN -3.8%, CLOSE_COMBAT +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further The projectile passive counts actual basic activations."
   },
   {
    "job": "bowmaster",
@@ -400,7 +400,7 @@
    "job": "bishop",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9901,
+   "ratio": 0.9934,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
@@ -408,9 +408,9 @@
    "job": "bishop",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 0.8053,
+   "ratio": 1.0967,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 19.5%; the rows that moved most (share of the Average Total DPS): BIG_BANG -9.7%, BAHAMUT -6.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
+   "reason": "timed ABOVE Average by 9.7%; the rows that moved most (share of the Average Total DPS): BIG_BANG +5.4%, TRIUMPH_FEATHER +5.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
   {
    "job": "bishop",
@@ -432,23 +432,23 @@
    "job": "bishop",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1659,
+   "ratio": 1.1515,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 16.6%; the rows that moved most (share of the Average Total DPS): BIG_BANG +9.4%, BAHAMUT +4.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
+   "reason": "timed ABOVE Average by 15.1%; the rows that moved most (share of the Average Total DPS): BIG_BANG +10.9%, GENESIS -4.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
   {
    "job": "bishop",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0753,
+   "ratio": 1.0886,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.5%; the rows that moved most (share of the Average Total DPS): ANGEL_RAY +6.5%, BIG_BANG +4.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
+   "reason": "timed ABOVE Average by 8.9%; the rows that moved most (share of the Average Total DPS): ANGEL_RAY +6.4%, BIG_BANG +4.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
   {
    "job": "bishop",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.969,
+   "ratio": 0.9703,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
@@ -456,15 +456,15 @@
    "job": "bishop",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.935,
+   "ratio": 0.9384,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 6.5%; the rows that moved most (share of the Average Total DPS): BIG_BANG -5.4%, BAHAMUT -1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
+   "reason": "timed BELOW Average by 6.2%; the rows that moved most (share of the Average Total DPS): BIG_BANG -5.3%, BAHAMUT -1.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Big Bang has one damaging tick and Feather arrivals use per-target cooldowns."
   },
   {
    "job": "dark_knight",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0374,
+   "ratio": 1.0268,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Whole casts and buff startup affect the time left for basic attacks."
   },
@@ -472,63 +472,63 @@
    "job": "dark_knight",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2101,
+   "ratio": 1.201,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 21.0%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +17.9%, RUSH +2.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed ABOVE Average by 20.1%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +21.0%, RUSH +2.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1392,
+   "ratio": 1.1218,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.9%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +15.6%, EVIL_EYE_SHOCK -2.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed ABOVE Average by 12.2%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +15.6%, EVIL_EYE_SHOCK -2.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1191,
+   "ratio": 1.1004,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.9%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +10.2%, GUNGNIRS_DESCENT -1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed ABOVE Average by 10.0%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +8.7%, EVIL_EYE_SHOCK +2.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.1343,
+   "ratio": 1.1124,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.4%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +11.6%, EVIL_EYE_OF_DOMINANT +0.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed ABOVE Average by 11.2%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +10.5%, EVIL_EYE_OF_DOMINANT +0.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9375,
+   "ratio": 0.9258,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 6.2%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +8.3%, MAGIC_CRASH -5.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed BELOW Average by 7.4%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +8.5%, MAGIC_CRASH -5.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.1352,
+   "ratio": 1.1397,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.5%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +15.2%, GUNGNIRS_DESCENT -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed ABOVE Average by 14.0%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +16.2%, GUNGNIRS_DESCENT -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "dark_knight",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9439,
+   "ratio": 0.9317,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 5.6%; the rows that moved most (share of the Average Total DPS): REVENGE_OF_THE_EVIL_EYE -3.8%, DARK_IMPALE +2.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
+   "reason": "timed BELOW Average by 6.8%; the rows that moved most (share of the Average Total DPS): DARK_IMPALE +4.1%, MAGIC_CRASH -3.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Whole casts and buff startup affect the time left for basic attacks."
   },
   {
    "job": "marksman",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9728,
+   "ratio": 0.9621,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
@@ -536,31 +536,31 @@
    "job": "marksman",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2212,
+   "ratio": 1.2237,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 22.1%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +14.8%, FROSTPREY +9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
+   "reason": "timed ABOVE Average by 22.4%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +14.9%, FROSTPREY +9.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
   {
    "job": "marksman",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.8976,
+   "ratio": 0.8957,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 10.2%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -9.0%, SNIPE -0.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
+   "reason": "timed BELOW Average by 10.4%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -9.0%, SNIPE -0.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
   {
    "job": "marksman",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9174,
+   "ratio": 0.9155,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 8.3%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -8.2%, EMPOWERED_PIERCING_ARROW +1.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
+   "reason": "timed BELOW Average by 8.4%; the rows that moved most (share of the Average Total DPS): BOLT_SURPLUS -8.3%, EMPOWERED_PIERCING_ARROW +1.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
   {
    "job": "marksman",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.983,
+   "ratio": 0.9827,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
@@ -568,15 +568,15 @@
    "job": "marksman",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.1165,
+   "ratio": 1.1473,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 11.6%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +13.3%, FROSTPREY +6.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
+   "reason": "timed ABOVE Average by 14.7%; the rows that moved most (share of the Average Total DPS): ARROW_ILLUSION +13.7%, FROSTPREY +7.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
   {
    "job": "marksman",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 0.9815,
+   "ratio": 0.9846,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
@@ -584,7 +584,7 @@
    "job": "marksman",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9701,
+   "ratio": 0.9712,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Bolt Surplus arrows share a cooldown and arrive after a queue."
   },
@@ -592,135 +592,135 @@
    "job": "buccaneer",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.237,
+   "ratio": 1.1033,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 23.7%; the rows that moved most (share of the Average Total DPS): RAGING_SERPENT_ASSAULT +13.0%, SERPENT_ASSAULT +7.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 10.3%; the rows that moved most (share of the Average Total DPS): RAGING_SERPENT_ASSAULT +9.9%, SERPENT_ASSAULT +4.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.5705,
+   "ratio": 1.3531,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 57.1%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +19.8%, SERPENT_ASSAULT +16.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 35.3%; the rows that moved most (share of the Average Total DPS): NAUTILUS_STRIKE +13.7%, SERPENT_ASSAULT +11.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.3449,
+   "ratio": 1.1972,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 34.5%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +13.7%, RAGING_SERPENT_ASSAULT +11.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 19.7%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +11.1%, RAGING_SERPENT_ASSAULT +8.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.2621,
+   "ratio": 1.2011,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 26.2%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +16.0%, RAGING_SERPENT_ASSAULT +11.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 20.1%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +12.8%, RAGING_SERPENT_ASSAULT +8.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.2769,
+   "ratio": 1.1267,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 27.7%; the rows that moved most (share of the Average Total DPS): RAGING_SERPENT_ASSAULT +12.4%, SERPENT_ASSAULT +7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+   "reason": "timed ABOVE Average by 12.7%; the rows that moved most (share of the Average Total DPS): RAGING_SERPENT_ASSAULT +9.4%, SERPENT_ASSAULT +4.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
    "job": "buccaneer",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.9698,
+   "ratio": 0.8791,
+   "tol": 0.01,
+   "reason": "timed BELOW Average by 12.1%; the rows that moved most (share of the Average Total DPS): HOOK_BOMBER -4.0%, OCTOPUNCH -3.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+  },
+  {
+   "job": "buccaneer",
+   "content": "Hero Dungeon",
+   "level": 200,
+   "ratio": 1.073,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 7.3%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +7.2%, RAGING_SERPENT_ASSAULT +5.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
+  },
+  {
+   "job": "buccaneer",
+   "content": "World Boss",
+   "level": 200,
+   "ratio": 1.0091,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
   },
   {
-   "job": "buccaneer",
-   "content": "Hero Dungeon",
-   "level": 200,
-   "ratio": 1.3253,
-   "tol": 0.01,
-   "reason": "timed ABOVE Average by 32.5%; the rows that moved most (share of the Average Total DPS): SERPENT_ASSAULT +15.6%, RAGING_SERPENT_ASSAULT +12.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
-  },
-  {
-   "job": "buccaneer",
-   "content": "World Boss",
-   "level": 200,
-   "ratio": 1.1335,
-   "tol": 0.01,
-   "reason": "timed ABOVE Average by 13.4%; the rows that moved most (share of the Average Total DPS): RAGING_SERPENT_ASSAULT +8.2%, SERPENT_ASSAULT +6.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Sea Serpent\u2019s Rage arrives 900 ms after Octopunch activation and applies a target debuff."
-  },
-  {
    "job": "corsair",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9901,
+   "ratio": 1.0018,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Timed casts and delayed hits can miss the end of the fight."
+   "reason": "within 5 %: the two models agree Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.094,
+   "ratio": 1.0139,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.4%; the rows that moved most (share of the Average Total DPS): EIGHT_LEGS_EASTON +3.7%, ALL_ABOARD +2.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Timed casts and delayed hits can miss the end of the fight."
+   "reason": "within 5 %: the two models agree Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.9072,
+   "ratio": 0.9808,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 9.3%; the rows that moved most (share of the Average Total DPS): BROADSIDE_SUSTAINED -10.6%, EIGHT_LEGS_EASTON +3.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Timed casts and delayed hits can miss the end of the fight."
+   "reason": "within 5 %: the two models agree Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9636,
+   "ratio": 0.9979,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Timed casts and delayed hits can miss the end of the fight."
+   "reason": "within 5 %: the two models agree Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.8328,
+   "ratio": 0.8462,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 16.7%; the rows that moved most (share of the Average Total DPS): BROADSIDE_SUSTAINED -13.7%, EIGHT_LEGS_EASTON +5.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Timed casts and delayed hits can miss the end of the fight."
+   "reason": "timed BELOW Average by 15.4%; the rows that moved most (share of the Average Total DPS): BROADSIDE_SUSTAINED -12.6%, SCURVY_SUMMONS -1.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0158,
+   "ratio": 0.9265,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Timed casts and delayed hits can miss the end of the fight."
+   "reason": "timed BELOW Average by 7.3%; the rows that moved most (share of the Average Total DPS): BROADSIDE_SUSTAINED -4.0%, BROADSIDE_BURST -2.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0953,
+   "ratio": 1.1196,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.5%; the rows that moved most (share of the Average Total DPS): EIGHT_LEGS_EASTON +5.1%, BROADSIDE_SUSTAINED +3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Timed casts and delayed hits can miss the end of the fight."
+   "reason": "timed ABOVE Average by 12.0%; the rows that moved most (share of the Average Total DPS): RAPID_FIRE +7.2%, EIGHT_LEGS_EASTON +3.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "corsair",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9933,
+   "ratio": 0.9415,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Timed casts and delayed hits can miss the end of the fight."
+   "reason": "timed BELOW Average by 5.9%; the rows that moved most (share of the Average Total DPS): BROADSIDE_SUSTAINED -2.2%, NAUTILUS_STRIKE -1.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Crew and Broadside roll Nautilus on deployment attacks. Simultaneous hits share its cooldown."
   },
   {
    "job": "night_lord",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 0.9519,
+   "ratio": 0.9697,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -728,15 +728,15 @@
    "job": "night_lord",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.0981,
+   "ratio": 1.0994,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 9.8%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +13.3%, DARK_FLARE +4.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "timed ABOVE Average by 9.9%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +13.5%, DARK_FLARE +4.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 0.955,
+   "ratio": 0.9546,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -744,7 +744,7 @@
    "job": "night_lord",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 0.9665,
+   "ratio": 0.9662,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -752,7 +752,7 @@
    "job": "night_lord",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 0.9708,
+   "ratio": 0.9909,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
   },
@@ -760,199 +760,199 @@
    "job": "night_lord",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 0.8734,
+   "ratio": 0.9077,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 12.7%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -4.0%, SHOWDOWN -3.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+   "reason": "timed BELOW Average by 9.2%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -3.9%, SHOWDOWN -3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
   },
   {
    "job": "night_lord",
+   "content": "Hero Dungeon",
+   "level": 200,
+   "ratio": 1.0505,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 5.1%; the rows that moved most (share of the Average Total DPS): SHOWDOWN +11.2%, TOXIC_VENOM -5.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+  },
+  {
+   "job": "night_lord",
+   "content": "World Boss",
+   "level": 200,
+   "ratio": 0.8757,
+   "tol": 0.01,
+   "reason": "timed BELOW Average by 12.4%; the rows that moved most (share of the Average Total DPS): SHOWDOWN -4.4%, TOXIC_VENOM -3.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
+  },
+  {
+   "job": "shadower",
+   "content": "Chapter Boss",
+   "level": 200,
+   "ratio": 0.9959,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
+   "content": "Breakthrough",
+   "level": 200,
+   "ratio": 1.1694,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 16.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +11.9%, DARK_FLARE +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
+   "content": "EXP Dungeon",
+   "level": 200,
+   "ratio": 1.0693,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 6.9%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +9.8%, TOXIC_VENOM -2.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
+   "content": "Equipment Dungeon",
+   "level": 200,
+   "ratio": 1.047,
+   "tol": 0.01,
+   "reason": "within 5 %: the two models agree Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
+   "content": "Weapon Dungeon",
+   "level": 200,
+   "ratio": 1.0909,
+   "tol": 0.01,
+   "reason": "timed ABOVE Average by 9.1%; the rows that moved most (share of the Average Total DPS): CRUEL_STAB +6.6%, TOXIC_VENOM -1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
+   "content": "Enhancement Dungeon",
+   "level": 200,
+   "ratio": 0.9299,
+   "tol": 0.01,
+   "reason": "timed BELOW Average by 7.0%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -3.6%, TOXIC_VENOM -2.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
+  },
+  {
+   "job": "shadower",
    "content": "Hero Dungeon",
    "level": 200,
    "ratio": 1.0499,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Mark consumption and Venom depend on eligible attacks per target."
-  },
-  {
-   "job": "night_lord",
-   "content": "World Boss",
-   "level": 200,
-   "ratio": 0.8683,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 13.2%; the rows that moved most (share of the Average Total DPS): SHOWDOWN -4.0%, TOXIC_VENOM -3.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Mark consumption and Venom depend on eligible attacks per target."
-  },
-  {
-   "job": "shadower",
-   "content": "Chapter Boss",
-   "level": 200,
-   "ratio": 0.8053,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 19.5%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -22.1%, CRUEL_STAB +6.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "Breakthrough",
-   "level": 200,
-   "ratio": 0.7984,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 20.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -32.8%, CRUEL_STAB +8.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "EXP Dungeon",
-   "level": 200,
-   "ratio": 0.7076,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 29.2%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -33.7%, CRUEL_STAB +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "Equipment Dungeon",
-   "level": 200,
-   "ratio": 0.7143,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 28.6%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -34.9%, CRUEL_STAB +7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "Weapon Dungeon",
-   "level": 200,
-   "ratio": 0.8847,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 11.5%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -17.9%, CRUEL_STAB +7.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "Enhancement Dungeon",
-   "level": 200,
-   "ratio": 0.6974,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 30.3%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -26.2%, CRUEL_STAB +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
-  },
-  {
-   "job": "shadower",
-   "content": "Hero Dungeon",
-   "level": 200,
-   "ratio": 0.7214,
-   "tol": 0.01,
-   "reason": "timed BELOW Average by 27.9%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -35.6%, CRUEL_STAB +8.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "within 5 %: the two models agree Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
   },
   {
    "job": "shadower",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.7718,
+   "ratio": 0.9458,
    "tol": 0.01,
-   "reason": "timed BELOW Average by 22.8%; the rows that moved most (share of the Average Total DPS): BLOOD_MONEY -21.4%, CRUEL_STAB +3.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Venom depends on eligible hits and Shadow Shifter follows incoming attacks."
+   "reason": "timed BELOW Average by 5.4%; the rows that moved most (share of the Average Total DPS): TOXIC_VENOM -2.2%, BLOOD_MONEY -1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Blood Money hits once per victim. Timed damage depends on pocket availability at each spend and Venom follows eligible contacts."
   },
   {
    "job": "dawn_warrior",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.1728,
+   "ratio": 1.1776,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 17.3%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +12.5%, LUNA_DIVIDE +3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 17.8%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +13.7%, LUNA_DIVIDE +4.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.2783,
+   "ratio": 1.294,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 27.8%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +14.9%, LUNA_DIVIDE +11.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 29.4%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +15.5%, LUNA_DIVIDE +12.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1603,
+   "ratio": 1.1345,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 16.0%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.3%, LUNA_DIVIDE +5.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 13.5%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.4%, LUNA_DIVIDE +6.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.2268,
+   "ratio": 1.21,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 22.7%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +10.7%, LUNA_DIVIDE +6.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 21.0%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +11.3%, LUNA_DIVIDE +7.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.2191,
+   "ratio": 1.1947,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 21.9%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +19.3%, LUNA_DIVIDE +6.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 19.5%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +22.1%, LUNA_DIVIDE +7.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.1919,
+   "ratio": 1.1028,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 19.2%; the rows that moved most (share of the Average Total DPS): COSMIC_SHOWER +14.3%, CELESTIAL_VISION +11.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 10.3%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +16.0%, IMPALING_RAYS -11.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.2283,
+   "ratio": 1.0506,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 22.8%; the rows that moved most (share of the Average Total DPS): IMPALING_RAYS +9.3%, CELESTIAL_VISION +8.9%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 5.1%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +7.4%, LUNA_DIVIDE +4.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "dawn_warrior",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.1442,
+   "ratio": 1.0949,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 14.4%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +12.2%, COSMIC_SHOWER +3.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
+   "reason": "timed ABOVE Average by 9.5%; the rows that moved most (share of the Average Total DPS): CELESTIAL_VISION +11.0%, LUNA_DIVIDE +3.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Projectile contact depends on target movement."
   },
   {
    "job": "night_walker",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0573,
+   "ratio": 1.0662,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 5.7%; the rows that moved most (share of the Average Total DPS): SHADOW_BAT +3.3%, BAT_EXPLOSION +2.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
+   "reason": "timed ABOVE Average by 6.6%; the rows that moved most (share of the Average Total DPS): SHADOW_BAT +3.4%, BAT_EXPLOSION +2.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.1538,
+   "ratio": 1.1973,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 15.4%; the rows that moved most (share of the Average Total DPS): MARK_OF_DARKNESS +4.4%, BAT_EXPLOSION +4.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
+   "reason": "timed ABOVE Average by 19.7%; the rows that moved most (share of the Average Total DPS): MARK_OF_DARKNESS +5.5%, QUINTUPLE_STAR +4.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.054,
+   "ratio": 1.0818,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 5.4%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +3.8%, SHADOW_BAT +1.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
+   "reason": "timed ABOVE Average by 8.2%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +3.3%, SHADOW_BAT +1.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.0719,
+   "ratio": 1.0869,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 7.2%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +2.9%, QUINTUPLE_STAR +1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
+   "reason": "timed ABOVE Average by 8.7%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +3.4%, QUINTUPLE_STAR +1.5%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.063,
+   "ratio": 1.0391,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 6.3%; the rows that moved most (share of the Average Total DPS): QUINTUPLE_STAR +1.9%, SHADOW_BAT +1.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
+   "reason": "within 5 %: the two models agree Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "Enhancement Dungeon",
    "level": 200,
-   "ratio": 1.0175,
+   "ratio": 1.0374,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Shadow Bat bounces use first contact for their timing."
   },
@@ -960,23 +960,23 @@
    "job": "night_walker",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0416,
+   "ratio": 1.087,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Shadow Bat bounces use first contact for their timing."
+   "reason": "timed ABOVE Average by 8.7%; the rows that moved most (share of the Average Total DPS): BAT_EXPLOSION +2.7%, QUINTUPLE_STAR +2.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "night_walker",
    "content": "World Boss",
    "level": 200,
-   "ratio": 0.9685,
+   "ratio": 0.95,
    "tol": 0.01,
-   "reason": "within 5 %: the two models agree Shadow Bat bounces use first contact for their timing."
+   "reason": "timed BELOW Average by 5.0%; the rows that moved most (share of the Average Total DPS): QUINTUPLE_STAR -3.3%, SHADOW_SPARK_EXPLOSION +1.7%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Shadow Bat bounces use first contact for their timing."
   },
   {
    "job": "wind_archer",
    "content": "Chapter Boss",
    "level": 200,
-   "ratio": 1.0161,
+   "ratio": 0.9884,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Trifling Wind and Storm Bringer follow actual arrow releases."
   },
@@ -984,55 +984,55 @@
    "job": "wind_archer",
    "content": "Breakthrough",
    "level": 200,
-   "ratio": 1.3003,
+   "ratio": 1.3269,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 30.0%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +25.4%, SONG_OF_HEAVEN +9.2%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
+   "reason": "timed ABOVE Average by 32.7%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +28.0%, SONG_OF_HEAVEN +8.8%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
   },
   {
    "job": "wind_archer",
    "content": "EXP Dungeon",
    "level": 200,
-   "ratio": 1.1676,
+   "ratio": 1.1452,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 16.8%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +22.2%, FAIRY_SPIRAL -3.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
+   "reason": "timed ABOVE Average by 14.5%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +22.4%, FAIRY_SPIRAL -5.3%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
   },
   {
    "job": "wind_archer",
    "content": "Equipment Dungeon",
    "level": 200,
-   "ratio": 1.1965,
+   "ratio": 1.1473,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 19.6%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +21.7%, FAIRY_SPIRAL -3.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
+   "reason": "timed ABOVE Average by 14.7%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +19.6%, FAIRY_SPIRAL -5.4%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
   },
   {
    "job": "wind_archer",
    "content": "Weapon Dungeon",
    "level": 200,
-   "ratio": 1.0645,
-   "tol": 0.01,
-   "reason": "timed ABOVE Average by 6.4%; the rows that moved most (share of the Average Total DPS): FAIRY_SPIRAL -10.8%, STORM_BRINGER +9.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
-  },
-  {
-   "job": "wind_archer",
-   "content": "Enhancement Dungeon",
-   "level": 200,
-   "ratio": 0.9586,
+   "ratio": 1.0205,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Trifling Wind and Storm Bringer follow actual arrow releases."
   },
   {
    "job": "wind_archer",
+   "content": "Enhancement Dungeon",
+   "level": 200,
+   "ratio": 0.9438,
+   "tol": 0.01,
+   "reason": "timed BELOW Average by 5.6%; the rows that moved most (share of the Average Total DPS): FAIRY_SPIRAL -7.3%, SONG_SPIRIT_ARROWS +4.1%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
+  },
+  {
+   "job": "wind_archer",
    "content": "Hero Dungeon",
    "level": 200,
-   "ratio": 1.0811,
+   "ratio": 1.0747,
    "tol": 0.01,
-   "reason": "timed ABOVE Average by 8.1%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +16.3%, FAIRY_SPIRAL -8.0%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
+   "reason": "timed ABOVE Average by 7.5%; the rows that moved most (share of the Average Total DPS): STORM_BRINGER +16.2%, FAIRY_SPIRAL -7.6%. Cause = the discrete rotation (whole casts, placement in the boss phase, MP, stun / KO windows) against the closed-form estimate; not attributed further Trifling Wind and Storm Bringer follow actual arrow releases."
   },
   {
    "job": "wind_archer",
    "content": "World Boss",
    "level": 200,
-   "ratio": 1.0052,
+   "ratio": 0.9886,
    "tol": 0.01,
    "reason": "within 5 %: the two models agree Trifling Wind and Storm Bringer follow actual arrow releases."
   }
@@ -1699,8 +1699,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.0426,
-   "timed": 16.591,
+   "ratio": 1.147,
+   "timed": 18.253,
    "averaged": 15.913,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1711,8 +1711,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 0.9334,
-   "timed": 3.351,
+   "ratio": 1.1576,
+   "timed": 4.156,
    "averaged": 3.59,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1723,8 +1723,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0018,
-   "timed": 8.771,
+   "ratio": 1.0795,
+   "timed": 9.452,
    "averaged": 8.755,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1735,8 +1735,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.0032,
-   "timed": 9.397,
+   "ratio": 1.1642,
+   "timed": 10.906,
    "averaged": 9.368,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1747,8 +1747,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0312,
-   "timed": 20.476,
+   "ratio": 1.1152,
+   "timed": 22.143,
    "averaged": 19.857,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1759,8 +1759,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 0.9762,
-   "timed": 8.845,
+   "ratio": 1.1344,
+   "timed": 10.279,
    "averaged": 9.061,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1771,8 +1771,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0468,
-   "timed": 20.004,
+   "ratio": 1.1045,
+   "timed": 21.105,
    "averaged": 19.109,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1783,8 +1783,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.0212,
-   "timed": 4.963,
+   "ratio": 1.1494,
+   "timed": 5.585,
    "averaged": 4.859,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1795,8 +1795,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.0217,
-   "timed": 5.712,
+   "ratio": 1.1871,
+   "timed": 6.636,
    "averaged": 5.59,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1807,8 +1807,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.016,
-   "timed": 4.599,
+   "ratio": 1.2329,
+   "timed": 5.58,
    "averaged": 4.526,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1819,8 +1819,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "normal",
-   "ratio": 1.0873,
-   "timed": 15.582,
+   "ratio": 1.0925,
+   "timed": 15.656,
    "averaged": 14.331,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1831,8 +1831,8 @@
    "level": 200,
    "passive": "METEOR_PROC",
    "branch": "boss",
-   "ratio": 1.0451,
-   "timed": 18.227,
+   "ratio": 1.1602,
+   "timed": 20.234,
    "averaged": 17.441,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -1843,9 +1843,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0456,
-   "timed": 16.451,
-   "averaged": 15.733,
+   "ratio": 0.895,
+   "timed": 27.08,
+   "averaged": 30.258,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1855,9 +1855,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1187,
-   "timed": 4.016,
-   "averaged": 3.59,
+   "ratio": 0.9912,
+   "timed": 7.797,
+   "averaged": 7.867,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1867,9 +1867,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.2946,
-   "timed": 11.246,
-   "averaged": 8.687,
+   "ratio": 0.9795,
+   "timed": 13.694,
+   "averaged": 13.98,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1879,9 +1879,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0455,
-   "timed": 9.794,
-   "averaged": 9.368,
+   "ratio": 0.8993,
+   "timed": 16.885,
+   "averaged": 18.776,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1891,9 +1891,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1187,
-   "timed": 22.067,
-   "averaged": 19.725,
+   "ratio": 0.8826,
+   "timed": 26.596,
+   "averaged": 30.133,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1903,9 +1903,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0532,
-   "timed": 9.544,
-   "averaged": 9.061,
+   "ratio": 0.8792,
+   "timed": 16.058,
+   "averaged": 18.265,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1915,9 +1915,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1017,
-   "timed": 20.919,
-   "averaged": 18.987,
+   "ratio": 0.8959,
+   "timed": 25.992,
+   "averaged": 29.011,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1927,9 +1927,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1079,
-   "timed": 5.384,
-   "averaged": 4.859,
+   "ratio": 0.8778,
+   "timed": 8.907,
+   "averaged": 10.148,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1939,9 +1939,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1733,
-   "timed": 6.126,
-   "averaged": 5.222,
+   "ratio": 0.8051,
+   "timed": 9.117,
+   "averaged": 11.324,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1951,9 +1951,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0057,
-   "timed": 4.479,
-   "averaged": 4.454,
+   "ratio": 1.005,
+   "timed": 8.911,
+   "averaged": 8.867,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1963,9 +1963,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1456,
-   "timed": 16.138,
-   "averaged": 14.087,
+   "ratio": 0.8679,
+   "timed": 18.611,
+   "averaged": 21.443,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1975,9 +1975,9 @@
    "level": 200,
    "passive": "BLIZZARD_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.1407,
-   "timed": 18.452,
-   "averaged": 16.176,
+   "ratio": 0.8998,
+   "timed": 28.499,
+   "averaged": 31.672,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -1987,8 +1987,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.3412,
-   "timed": 15.111,
+   "ratio": 1.436,
+   "timed": 16.179,
    "averaged": 11.267,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -1999,8 +1999,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.1077,
-   "timed": 3.0,
+   "ratio": 0.8861,
+   "timed": 2.4,
    "averaged": 2.708,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2011,8 +2011,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.6214,
-   "timed": 6.998,
+   "ratio": 1.3896,
+   "timed": 5.997,
    "averaged": 4.316,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2047,8 +2047,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.2619,
-   "timed": 8.414,
+   "ratio": 1.2325,
+   "timed": 8.219,
    "averaged": 6.668,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2059,8 +2059,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 1.3775,
-   "timed": 12.993,
+   "ratio": 1.3774,
+   "timed": 12.991,
    "averaged": 9.432,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2071,8 +2071,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.3054,
-   "timed": 5.48,
+   "ratio": 1.2431,
+   "timed": 5.219,
    "averaged": 4.198,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2083,8 +2083,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.5215,
-   "timed": 5.816,
+   "ratio": 1.5441,
+   "timed": 5.902,
    "averaged": 3.823,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2095,8 +2095,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 2.0167,
-   "timed": 6.6,
+   "ratio": 1.8333,
+   "timed": 6.0,
    "averaged": 3.273,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2107,8 +2107,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "normal",
-   "ratio": 0.8666,
-   "timed": 5.997,
+   "ratio": 1.0109,
+   "timed": 6.995,
    "averaged": 6.92,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2119,8 +2119,8 @@
    "level": 200,
    "passive": "ORBITAL_EXPLOSION",
    "branch": "boss",
-   "ratio": 1.4185,
-   "timed": 18.367,
+   "ratio": 1.3665,
+   "timed": 17.694,
    "averaged": 12.949,
    "tol": 0.01,
    "reason": "Timed basic hits roll during fire energy after a 1.2 s delay, with a 1 s cooldown. Average uses duty cycle and a steady attack rate, so burst placement changes the ratio."
@@ -2131,8 +2131,8 @@
    "level": 200,
    "passive": "BOLT_SURPLUS",
    "branch": "boss",
-   "ratio": 0.9515,
-   "timed": 8.1,
+   "ratio": 0.9339,
+   "timed": 7.95,
    "averaged": 8.513,
    "tol": 0.01,
    "reason": "Timed arrows use branch-specific targets and a shared 100 ms cooldown and queue. Average uses one blended enemy-hit rate for both branches, even for absent normal targets."
@@ -2323,8 +2323,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.083,
-   "timed": 18.801,
+   "ratio": 1.0674,
+   "timed": 18.531,
    "averaged": 17.36,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2359,8 +2359,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 0.9956,
-   "timed": 10.665,
+   "ratio": 1.0168,
+   "timed": 10.892,
    "averaged": 10.712,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2371,8 +2371,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.2222,
-   "timed": 26.118,
+   "ratio": 1.2698,
+   "timed": 27.136,
    "averaged": 21.37,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2383,8 +2383,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0052,
-   "timed": 10.155,
+   "ratio": 1.0601,
+   "timed": 10.709,
    "averaged": 10.102,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2395,8 +2395,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.2501,
-   "timed": 25.263,
+   "ratio": 1.3232,
+   "timed": 26.74,
    "averaged": 20.209,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2419,8 +2419,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0267,
-   "timed": 6.769,
+   "ratio": 1.0275,
+   "timed": 6.775,
    "averaged": 6.593,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2431,8 +2431,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0678,
-   "timed": 5.615,
+   "ratio": 1.0332,
+   "timed": 5.433,
    "averaged": 5.258,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2443,8 +2443,8 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1595,
-   "timed": 18.049,
+   "ratio": 1.1846,
+   "timed": 18.44,
    "averaged": 15.566,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2467,8 +2467,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.9279,
-   "timed": 16.9,
+   "ratio": 0.9478,
+   "timed": 17.263,
    "averaged": 18.214,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2479,9 +2479,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 0.996,
-   "timed": 20.88,
-   "averaged": 20.963,
+   "ratio": 1.0387,
+   "timed": 39.644,
+   "averaged": 38.166,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2503,8 +2503,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "normal",
-   "ratio": 0.9685,
-   "timed": 12.637,
+   "ratio": 1.0358,
+   "timed": 13.514,
    "averaged": 13.047,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2515,9 +2515,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 0.9218,
-   "timed": 4.754,
-   "averaged": 5.157,
+   "ratio": 1.2507,
+   "timed": 11.167,
+   "averaged": 8.929,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2527,9 +2527,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 0.9852,
-   "timed": 10.733,
-   "averaged": 10.894,
+   "ratio": 0.8119,
+   "timed": 11.869,
+   "averaged": 14.618,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2539,8 +2539,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.9608,
-   "timed": 10.135,
+   "ratio": 0.9371,
+   "timed": 9.885,
    "averaged": 10.548,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2551,8 +2551,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "normal",
-   "ratio": 1.0741,
-   "timed": 28.775,
+   "ratio": 0.9957,
+   "timed": 26.675,
    "averaged": 26.791,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2563,9 +2563,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0356,
-   "timed": 12.78,
-   "averaged": 12.34,
+   "ratio": 1.0458,
+   "timed": 23.646,
+   "averaged": 22.61,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2575,9 +2575,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1938,
-   "timed": 27.96,
-   "averaged": 23.421,
+   "ratio": 1.0829,
+   "timed": 35.184,
+   "averaged": 32.49,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2587,8 +2587,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.9669,
-   "timed": 10.135,
+   "ratio": 0.9192,
+   "timed": 9.635,
    "averaged": 10.482,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2599,8 +2599,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "normal",
-   "ratio": 1.0678,
-   "timed": 28.158,
+   "ratio": 0.9787,
+   "timed": 25.809,
    "averaged": 26.37,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2611,9 +2611,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0263,
-   "timed": 12.482,
-   "averaged": 12.162,
+   "ratio": 1.0466,
+   "timed": 22.249,
+   "averaged": 21.259,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2623,9 +2623,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.0805,
-   "timed": 24.618,
-   "averaged": 22.783,
+   "ratio": 1.0584,
+   "timed": 32.538,
+   "averaged": 30.743,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2635,8 +2635,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.987,
-   "timed": 6.006,
+   "ratio": 0.9048,
+   "timed": 5.506,
    "averaged": 6.086,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2647,9 +2647,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 0.9606,
-   "timed": 6.728,
-   "averaged": 7.004,
+   "ratio": 0.8835,
+   "timed": 11.081,
+   "averaged": 12.542,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2659,9 +2659,9 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.9371,
-   "timed": 6.506,
-   "averaged": 6.943,
+   "ratio": 0.9352,
+   "timed": 6.143,
+   "averaged": 6.569,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2671,9 +2671,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0744,
-   "timed": 7.66,
-   "averaged": 7.13,
+   "ratio": 0.9415,
+   "timed": 13.034,
+   "averaged": 13.844,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2683,8 +2683,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.8243,
-   "timed": 4.378,
+   "ratio": 0.8838,
+   "timed": 4.695,
    "averaged": 5.312,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2695,8 +2695,8 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "normal",
-   "ratio": 1.113,
-   "timed": 22.194,
+   "ratio": 1.1197,
+   "timed": 22.327,
    "averaged": 19.94,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
@@ -2707,9 +2707,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 0.9057,
-   "timed": 5.425,
-   "averaged": 5.989,
+   "ratio": 1.0481,
+   "timed": 11.543,
+   "averaged": 11.013,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2719,9 +2719,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "normal",
-   "ratio": 1.1139,
-   "timed": 18.837,
-   "averaged": 16.91,
+   "ratio": 1.0296,
+   "timed": 24.133,
+   "averaged": 23.44,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2731,9 +2731,9 @@
    "level": 200,
    "passive": "MAJESTIC_PRESENCE",
    "branch": "boss",
-   "ratio": 0.893,
-   "timed": 18.225,
-   "averaged": 20.41,
+   "ratio": 0.9329,
+   "timed": 18.165,
+   "averaged": 19.471,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   },
@@ -2743,9 +2743,9 @@
    "level": 200,
    "passive": "NAUTILUS_FINAL_ATTACK",
    "branch": "boss",
-   "ratio": 1.0142,
-   "timed": 21.184,
-   "averaged": 20.887,
+   "ratio": 1.0216,
+   "timed": 41.083,
+   "averaged": 40.213,
    "tol": 0.01,
    "reason": "timed procs are the expected successes on the real attack timeline (an attack that lands exactly when the ICD ends can roll again; every animation event is one attack); the averaged value is X / (1 + ICD x X) with X = chance x attacks per second"
   }
@@ -2781,8 +2781,8 @@
     "content": "World Boss",
     "level": 200,
     "ratios": {
-     "ELEMENTAL_DRAIN": 0.9694,
-     "CREEPING_TOXIN": 1.2525
+     "ELEMENTAL_DRAIN": 0.9701,
+     "CREEPING_TOXIN": 1.2011
     }
    },
    {
@@ -2813,8 +2813,8 @@
     "content": "Chapter Boss",
     "level": 200,
     "ratios": {
-     "ELEMENTAL_DRAIN": 1.0586,
-     "CREEPING_TOXIN": 1.2233
+     "ELEMENTAL_DRAIN": 1.0585,
+     "CREEPING_TOXIN": 1.2235
     }
    },
    {
@@ -2846,7 +2846,7 @@
     "level": 200,
     "ratios": {
      "ELEMENTAL_DRAIN": 0.8678,
-     "CREEPING_TOXIN": 1.6604
+     "CREEPING_TOXIN": 1.6317
     }
    }
   ]

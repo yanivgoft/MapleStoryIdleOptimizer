@@ -39,15 +39,11 @@ class Totals(unittest.TestCase):
 
     def test_envelope_of_the_recorded_gaps(self):
         """The recorded gaps are all inside one wide band; a number outside it is a different kind of change (the band is today's min / max, rounded outwards)."""
-        # The opener now spends five wave-start stones. Serpent Assault
-        # and Nautilus contribute most of this specific phase-weighted gap.
-        rows = {(e["job"], e["content"]): e["ratio"] for e in DATA["totals"]}
-        self.assertEqual(rows.pop(("buccaneer", "Breakthrough")), 1.5705)          # (1.5220 before the placement pipeline of 2026-12-22, 1.5500 until the replay-chosen Breakthrough plans and the integer boss clock of the Codex branch: -2.66 pp -> 1.5234; 1.5709 with the Breakthrough boss / normal weights at 0.5 on both sides instead of the old default 0.6 normal, 2026-12-24; 1.5705 on the near-goal sample stage 20-2 of the integration, convergence_measure.BREAKTHROUGH_STAGE)
-        ratios = list(rows.values())
-        self.assertGreater(min(ratios), 0.60)            # (0.65 until 2026-12-24: Shadower Breakthrough read 0.8293 with both models at 0.6 normal and reads 0.6307 with both at the derived / Equal 0.5 - the band is today's min rounded outwards.
-        # NOT restored to 0.65 by the near-goal sample of the integration (stage 20-2, Flat ATTACK 7e7: Shadower reads 0.6329): the cause is not the replay's no-clear tie-break but the WEIGHT - with 0.5 / 0.5 the timed model's plan trades
-        # normal-branch damage (timed / Average 0.60) for boss damage (0.83); with 0.6 normal it keeps the pack (0.83) and gives up the boss (0.67); the dollar total, which counts the pack ~6x, reads the plan the weighted objective chose)
-        self.assertLess(max(ratios), 1.50)             # (1.45 before the value-window placement of 2026-12-17 lifted the timed side: Ice / Lightning Breakthrough 1.41 -> 1.47)
+        # With Assault Mode counted once, Buccaneer Breakthrough is back
+        # inside the same envelope as every other class and content.
+        ratios = [e["ratio"] for e in DATA["totals"]]
+        self.assertGreater(min(ratios), 0.60)
+        self.assertLess(max(ratios), 1.50)
 
     def test_the_breakthrough_sample_is_near_the_goals_not_hopeless(self):
         """The Breakthrough sample character of every class makes REAL progress on both goals of its stage (>= 10 % of what a clear needs): where it removes ~1e-4 of the boss, the replay's no-clear tie-break chooses the
@@ -110,6 +106,12 @@ class ProcRate(unittest.TestCase):
                         self.assertGreater(averaged, 0)
                         self.assertEqual(round(timed, 3), e["timed"])
                         self.assertEqual(round(averaged, 3), e["averaged"])
+                elif (job, content, key) == ("buccaneer", "Equipment Dungeon", ("NAUTILUS_FINAL_ATTACK", "normal")):
+                    # 41 contacts. The runs at 16840..22840 and 27340..35340 ms
+                    # land exactly one ICD apart. Seven targets give 1 - .7**7
+                    # per ready contact. Pin both counts independently of the table.
+                    self.assertAlmostEqual(timed, 26.74003602488166, places=6)
+                    self.assertAlmostEqual(averaged, 20.209282388452426, places=6)
                 elif not 0.75 <= ratio <= 1.30:
                     problems.append(f"{job} / {content} / {key}: {ratio:.3f} is outside the 0.75 .. 1.30 envelope")
         self.assertEqual(problems, [], "\n".join(problems))
