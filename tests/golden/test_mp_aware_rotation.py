@@ -31,7 +31,7 @@ from snapshot_common import make_inputs  # noqa: E402
 
 CHAPTER_BOSS = HERE / "fp_mage_owner_chapter_boss_2_inputs.json"
 ROTATION_DIGEST = "db7ea20fccc7b2f1"            # sha256[:16] of the owner's Chapter Boss production rotation (skill, start, release, amped of every cast) under the constant MP potion rule (2026-12-24; the release of that morning: bedb2b823e36a657, potion 100 %)
-ROTATION_BOSS_DPS = 2.7401862614128384e17
+ROTATION_BOSS_DPS = 2.7451007038990528e17  # Same casts and potion rule, audited fire and poison contacts.
 AMP = (35, 10, 27.33)
 BASIC = dict(id=1, cd=0, duration=600, events=[0], attack=True, basic=True, cost=40)
 SKILL = dict(id=2, cd=20000, duration=800, events=[100], attack=True, basic=False, cost=100)
