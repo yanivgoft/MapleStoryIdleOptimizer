@@ -325,6 +325,8 @@ def check(path):
          "$Trigger.SkillIndex == 103030 && $CreatureStateCount(FiredCreature;BloodyPocket) > 0")
     same("Blood Money queue and reset", (blood["Operations"][1]["QueueDelayMs"], blood["Operations"][2]["DelayMs"]),
          ([shadower.BLOOD_MONEY_HIT_MS], shadower.BLOOD_MONEY_CLEAR_MS))
+    same("Blood Money lines per victim", shadower.DAMAGE_SKILLS["BLOOD_MONEY"]["hits"],
+         int(blood["Operations"][1]["Values"][2]))
     same("Blood Money victim count", blood["Operations"][1]["MaxHitCount"],
          "$CreatureStateCount(FiredCreature;BloodyPocket)")
     clear = blood["Operations"][2]

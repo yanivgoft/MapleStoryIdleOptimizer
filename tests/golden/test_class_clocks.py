@@ -348,6 +348,12 @@ class Clocks(unittest.TestCase):
             self.assertGreater(len(eye.revenge), 2)
             self.assertTrue(all(b-a >= 5000 for a,b in zip(eye.revenge, eye.revenge[1:])))
 
+    def test_blood_money_average_masteries_expand_targets_only(self):
+        from engine.classes import shadower
+        for level in (120, 122, 138, 200):
+            model = shadower.model(dict(shadower.defaults("Chapter Boss"), level=level, timeline_mode="Average"))
+            self.assertEqual(model.skills["BLOOD_MONEY"]["hits"], 1)
+
     def test_blood_money(self):
         from engine.classes import shadower
         model = shadower.model(dict(shadower.defaults("Chapter Boss"), level=120, timeline_mode="Timeline"))

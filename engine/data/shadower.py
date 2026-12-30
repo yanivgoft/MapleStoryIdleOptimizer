@@ -114,7 +114,7 @@ ASSASSINATE = dict(base=14000, fidx=12, step=4, fold=(134, 50), finisher_base=30
 DAMAGE_SKILLS = {
     "PHASE_DASH": dict(step=3, cooldown=23, hits=2, base=4500, fidx=12, mastery={73: 80}, costs_action=True, targets=9),
     "MESO_EXPLOSION": dict(step=3, cooldown=11, hits=3, base=2700, fidx=12, mastery={90: 100}, costs_action=True, targets="meso_stack_avg"),
-    "BLOOD_MONEY": dict(step=4, cooldown=11, hits=3, base=36000, fidx=12, mastery={122: 50, 138: 50}, costs_action=False, targets="blood_money"),
+    "BLOOD_MONEY": dict(step=4, cooldown=11, hits=1, base=36000, fidx=12, mastery={122: 50, 138: 50}, costs_action=False, targets="blood_money"),
     "DARK_FLARE": dict(step=3, cooldown=(45, 94, 45 * 0.7), hits=(2, 78, 3), icd=(2, 104, 2 * 0.75), window=20, base=3300, fidx=12, mastery={},
                        costs_action=True, targets=8),
     "VENOM": dict(step=3, cooldown=1, hits=1, base=450, fidx=21, mastery={}, costs_action=False, targets=1),
