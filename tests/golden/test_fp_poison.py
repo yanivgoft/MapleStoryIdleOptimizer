@@ -94,16 +94,29 @@ class PoisonTests(unittest.TestCase):
                 self.assertEqual(shared, run(tuple(other), tol))
 
     def test_drain_prefix_preserves_ticks_and_cutoff(self):
-        from engine.common.poison import _previous, _CHECKPOINT
-        events = tuple((i * 50, i % 9 == 0) for i in range(_CHECKPOINT + 20))
+        from engine.common.poison import _previous, _DRAIN_STEP
+        events = tuple((i * 50, i % 9 == 0) for i in range(_DRAIN_STEP + 20))
         run = distribution.__wrapped__
         for end, tol in ((15000, 1e-13), (14000, 1e-13), (15000, .001)):
-            for index in (_CHECKPOINT - 1, _CHECKPOINT, len(events)):
+            for index in (_DRAIN_STEP - 1, _DRAIN_STEP, len(events)):
                 run(events, 15000)
                 changed = events[:index] + ((12000, False),)
                 resumed = run(changed, end, tol)
                 _previous.drain = None
                 self.assertEqual(resumed, run(changed, end, tol))
+
+    def test_drain_alternating_openings_match_fresh_replay(self):
+        from engine.common.poison import _previous, _DRAIN_STEP
+        run = distribution.__wrapped__
+        prefix = tuple((i * 50, i % 7 == 0) for i in range(2 * _DRAIN_STEP))
+        changed = prefix + ((10000, False), (10000, True))
+        _previous.drain = None
+        expected = run(changed, 15000)
+        _previous.drain = None
+        run(prefix, 15000)
+        run(tuple((at + 1, seed) for at, seed in prefix), 15000)
+        self.assertEqual(run(changed, 15000), expected)
+        self.assertLessEqual(len(_previous.drain), 4)
 
     def test_toxin_alternating_phases_keep_longest_prefix(self):
         from engine.common.poison import _toxin_cached, _previous, _CHECKPOINT

@@ -24,19 +24,19 @@ def distribution(events, end, tol=1e-13):
     # only an identical event prefix, including same-frame order. Tick
     # damage is cumulative, while each step replaces the state dictionary.
     checkpoints = []
-    prior = getattr(_previous, "drain", None)
-    if prior and prior[:2] == (end, tol):
-        _, _, old, snapshots, previous_stacks = prior
-        for i, snapshot in enumerate(snapshots):
-            start = i * _CHECKPOINT
-            stop = start + _CHECKPOINT
-            if old[start:stop] != events[start:stop]:
-                break
-            checkpoints.append(snapshot)
-        if checkpoints:
-            states, accumulated = checkpoints[-1]
-            damage = accumulated.copy()
-            stacks.extend(previous_stacks[:len(checkpoints) * _CHECKPOINT])
+    # The planner alternates candidate schedules. Keep a bounded history
+    # rather than losing a shared opening whenever another plan intervenes.
+    recent = getattr(_previous, "drain", None) or ()
+    for cutoff, threshold, old, snapshots, previous_stacks in recent:
+        if cutoff != end or threshold != tol or len(snapshots) <= len(checkpoints):
+            continue
+        count = _shared_blocks(old, events, len(snapshots), _DRAIN_STEP)
+        if count > len(checkpoints):
+            checkpoints = snapshots[:count]
+            stacks = previous_stacks[:count * _DRAIN_STEP]
+    if checkpoints:
+        states, accumulated = checkpoints[-1]
+        damage = accumulated.copy()
     dget = damage.get
     last = end - 1
     for at, seed in (*events[len(stacks):], (end, None)):
@@ -87,10 +87,10 @@ def distribution(events, end, tol=1e-13):
         for (n, _, _, _), p in states.items():
             probabilities[n] += p
         stacks.append(tuple(probabilities))
-        if len(stacks) % _CHECKPOINT == 0 and len(stacks) <= len(events) and len(checkpoints) < _MAX_CHECKPOINTS:
+        if len(stacks) % _DRAIN_STEP == 0 and len(stacks) <= len(events) and len(checkpoints) < _MAX_CHECKPOINTS:
             checkpoints.append((states, damage.copy()))
     if checkpoints:
-        _previous.drain = (end, tol, events, checkpoints, stacks)
+        _previous.drain = ((end, tol, events, checkpoints, stacks), *recent[:3])
     return stacks[:-1], tuple(damage.items())
 
 
@@ -172,8 +172,18 @@ def toxin_attempts(phase, fires, windows, rolls=None, tol=1e-13, *, start=0, sto
 # Adjacent planner candidates often share the opening. Keep three recent schedules
 # per worker so alternating boss and pack phases can reuse their own prefixes. States are replaced (never mutated) at each event.
 _previous = local()
-_CHECKPOINT = 192
-_MAX_CHECKPOINTS = 10
+_CHECKPOINT = 128
+_DRAIN_STEP = 96
+_MAX_CHECKPOINTS = 12
+
+
+def _shared_blocks(old, new, limit, step):
+    """Only resume after complete, identical blocks in original tie order."""
+    for i in range(limit):
+        start = i * step
+        if old[start:start + step] != new[start:start + step]:
+            return i
+    return limit
 
 
 @lru_cache(maxsize=256)
@@ -186,13 +196,7 @@ def _toxin_cached(schedule, tol):
     for threshold, events, snapshots, previous_hits in recent:
         if threshold != tol or len(snapshots) <= len(checkpoints):
             continue
-        for i in range(len(snapshots)):
-            start = i * _CHECKPOINT
-            stop = start + _CHECKPOINT
-            if events[start:stop] != schedule[start:stop]:
-                break
-        else:
-            i = len(snapshots)
+        i = _shared_blocks(events, schedule, len(snapshots), _CHECKPOINT)
         if i > len(checkpoints):
             checkpoints = snapshots[:i]
             states, count = checkpoints[-1]
