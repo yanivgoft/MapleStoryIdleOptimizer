@@ -1,3 +1,4 @@
+import { PresetImport } from "./PresetImport";
 import { useMemo, type ReactNode } from "react";
 import type { ClassInfo, ClassSchema, FormState, Scalar } from "../types";
 import { FormField } from "./FormField";
@@ -61,6 +62,7 @@ export function InputsForm({ schema, state, onState, errors, derived, loadDefaul
   return (
     <form className="inputs" onSubmit={(e) => e.preventDefault()} aria-label={`${schema.name} inputs`}>
       <p className="form-hint">{FORM_HINT}</p>
+      <PresetImport key={state.classId + state.contentType} schema={schema} state={state} onState={onState} />
       {shown.flatMap((g, gi) => [
         ...(gi === equippedAt ? [equippedSection] : []),
         <Section key={g.name} name={g.name} id={g.name === COMPANION_GROUP ? COMPANION_SECTION_ID : undefined} hasError={g.fields.some((f) => !!errors[f.key])}>
