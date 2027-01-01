@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fixtureFor } from "../test/fixtures";
-import { overview, details } from "./presetReadings";
+import { overview, details, recoverDecimal } from "./presetReadings";
 import { applyReviewed, review } from "./presetReview";
 import { initialState, buildInputs } from "./schemaForm";
 
@@ -91,4 +91,12 @@ test("hidden zero suggestions require section evidence and explicit confirmation
   expect(buildInputs(fp.schema, confirmed)).toMatchObject({status_effect_damage: 0, skill_lvl_1st: 0});
   const actual = review(fp.schema, content, [skills, [{ key: "skill_lvl_1st", value: 12 }]]);
   expect(actual.find(r => r.field.key === "skill_lvl_1st")).toMatchObject({ text: "12", selected: true });
+});
+
+test("a missing Defense Penetration decimal needs matching isolated reads", () => {
+  expect(recoverDecimal(431, ["43.1%", "43.1 %"])).toBe(43.1);
+  for (const retries of [[], ["43.1%"], ["43.1%", "431%"], ["43.7%", "43.7%"], ["43.1", "43.1"]]) {
+    expect(recoverDecimal(431, retries)).toBe(431);
+  }
+  expect(recoverDecimal(43, ["4.3%", "4.3%"])).toBe(43);
 });

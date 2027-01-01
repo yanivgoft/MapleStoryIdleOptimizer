@@ -1,4 +1,4 @@
-import { overview, details } from "./presetReadings";
+import { overview, details, recoverDecimal } from "./presetReadings";
 import { createWorker, PSM, type Worker } from "tesseract.js";
 import workerPath from "tesseract.js/dist/worker.min.js?url";
 import corePath from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
@@ -76,9 +76,34 @@ export async function readScreen(worker: Worker, file: File) {
         ) ?? []
       );
     }
-    const readings = p.detail
-      ? details(await crop(5, 4, 375, 254), await crop(30, 172, 156, 84))
-      : overview(await crop(10, 4, 168, 335), await crop(179, 4, 86, 335));
+    if (p.detail) return details(await crop(5, 4, 375, 254), await crop(30, 172, 156, 84));
+    const labels = await crop(10, 4, 168, 335);
+    const values = await crop(179, 4, 86, 335);
+    const readings = [];
+    for (const line of values) {
+      const [reading] = overview(labels, [line]);
+      if (!reading) continue;
+      // Some phone decoders lose a decimal in the full column. Only
+      // revisit impossible integer percentages, using the original pixels.
+      if (reading.key === "def_pen" && reading.value >= 100 && /^\d{3}\s*%$/.test(line.text)) {
+        const retries: string[] = [];
+        for (const zoom of [5, 7]) {
+          const y = Math.round(line.y);
+          c.width = 76 * zoom;
+          c.height = 22 * zoom;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, p.x + 192 * scale, p.y + (y - 11) * scale, 76 * scale, 22 * scale,
+            0, 0, c.width, c.height);
+          try {
+            retries.push((await worker.recognize(c)).data.text.trim());
+          } catch {
+            break; // Keep the original unchecked value and the rest of the photo.
+          }
+        }
+        reading.value = recoverDecimal(reading.value, retries);
+      }
+      readings.push(reading);
+    }
     return readings;
   } finally {
     img.close();

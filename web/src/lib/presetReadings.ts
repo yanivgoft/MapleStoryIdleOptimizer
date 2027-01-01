@@ -85,3 +85,12 @@ export function details(lines: Line[], numbers: Line[]): Reading[] {
     { key: title + "_pct", value: pct, warning },
   ];
 }
+
+// Require two explicit decimal points and the original digit sequence.
+// An invalid first read stays invalid if either crop is ambiguous.
+export function recoverDecimal(original: number, retries: string[]): number {
+  if (retries.length !== 2 || !Number.isInteger(original) || original < 100) return original;
+  const [a, b] = retries.map(s => s.replace(/\s+%$/, "%"));
+  if (a !== b || !/^\d{2}\.\d%$/.test(a) || a.replace(/[.%]/g, "") !== String(original)) return original;
+  return Number(a.slice(0, -1));
+}
