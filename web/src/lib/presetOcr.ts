@@ -1,4 +1,4 @@
-import { overview, details, recoverDecimal } from "./presetReadings";
+import { overview, details, needsDecimalCheck, recoverDecimal } from "./presetReadings";
 import { createWorker, PSM, type Worker } from "tesseract.js";
 import workerPath from "tesseract.js/dist/worker.min.js?url";
 import corePath from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
@@ -76,33 +76,56 @@ export async function readScreen(worker: Worker, file: File) {
         ) ?? []
       );
     }
-    if (p.detail) return details(await crop(5, 4, 375, 254), await crop(30, 172, 156, 84));
+    async function check(line: { text: string; y: number }, detail = false) {
+      const retries: string[] = [];
+      const [x, width, height] = detail ? [35, 140, 16] : [179, 86, 22];
+      for (const zoom of [5, 7]) {
+        c.width = width * zoom;
+        c.height = height * zoom;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(
+          img,
+          p.x + x * scale,
+          p.y + (Math.round(line.y) - height / 2) * scale,
+          width * scale,
+          height * scale,
+          0,
+          0,
+          c.width,
+          c.height,
+        );
+        try {
+          retries.push((await worker.recognize(c)).data.text);
+        } catch {
+          break;
+        }
+      }
+      return recoverDecimal(line.text, retries);
+    }
+
+    if (p.detail) {
+      const lines = await crop(5, 4, 375, 254);
+      const numbers = await crop(30, 172, 156, 84);
+      const percent = numbers.find((l) => needsDecimalCheck(l.text) && l.text.endsWith("%"));
+      const retry = percent && (await check(percent, true));
+      if (percent && retry) percent.text = retry.text;
+      // Revalidate both components against the original displayed total.
+      const result = details(lines, numbers);
+      if (retry?.warning) for (const row of result) row.warning = retry.warning;
+      return result;
+    }
     const labels = await crop(10, 4, 168, 335);
     const values = await crop(179, 4, 86, 335);
     const readings = [];
     for (const line of values) {
-      const [reading] = overview(labels, [line]);
-      if (!reading) continue;
-      // Some phone decoders lose a decimal in the full column. Only
-      // revisit impossible integer percentages, using the original pixels.
-      if (reading.key === "def_pen" && reading.value >= 100 && /^\d{3}\s*%$/.test(line.text)) {
-        const retries: string[] = [];
-        for (const zoom of [5, 7]) {
-          const y = Math.round(line.y);
-          c.width = 76 * zoom;
-          c.height = 22 * zoom;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(img, p.x + 192 * scale, p.y + (y - 11) * scale, 76 * scale, 22 * scale,
-            0, 0, c.width, c.height);
-          try {
-            retries.push((await worker.recognize(c)).data.text.trim());
-          } catch {
-            break; // Keep the original unchecked value and the rest of the photo.
-          }
-        }
-        reading.value = recoverDecimal(reading.value, retries);
+      const [first] = overview(labels, [line]);
+      if (!needsDecimalCheck(line.text, first?.key === "mp_regen")) {
+        if (first) readings.push(first);
+        continue;
       }
-      readings.push(reading);
+      const retry = await check(line);
+      const [reading] = overview(labels, [{ ...line, text: retry.text }]);
+      if (reading) readings.push(retry.warning ? { ...reading, warning: retry.warning } : reading);
     }
     return readings;
   } finally {

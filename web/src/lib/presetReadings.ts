@@ -86,11 +86,35 @@ export function details(lines: Line[], numbers: Line[]): Reading[] {
   ];
 }
 
-// Require two explicit decimal points and the original digit sequence.
-// An invalid first read stays invalid if either crop is ambiguous.
-export function recoverDecimal(original: number, retries: string[]): number {
-  if (retries.length !== 2 || !Number.isInteger(original) || original < 100) return original;
-  const [a, b] = retries.map(s => s.replace(/\s+%$/, "%"));
-  if (a !== b || !/^\d{2}\.\d%$/.test(a) || a.replace(/[.%]/g, "") !== String(original)) return original;
-  return Number(a.slice(0, -1));
+// Preserve leading zeroes and grouping commas until the decimal check is done.
+// A legitimate whole number and a missing decimal can both be in range.
+function compact(text: string) {
+  return text
+    .trim()
+    .replace(/^:\s*/, "")
+    .replace(/\s+(?=%|sec$)/, "");
+}
+
+export function needsDecimalCheck(text: string, unitless = false) {
+  const token = compact(text);
+  return /^\d[\d,]*\d(?:%|sec)$/.test(token) || (unitless && /^\d{2,}$/.test(token));
+}
+
+export function recoverDecimal(original: string, retries: string[]) {
+  const first = compact(original);
+  const unit = first.match(/(%|sec)$/)?.[0] ?? "";
+  const candidates = retries.map(compact);
+  const decimal = candidates.find((s) => s.includes("."));
+  if (!decimal) return { text: original };
+  const number = decimal.slice(0, decimal.length - unit.length);
+  if (
+    candidates.length === 2 &&
+    candidates.every((s) => s === decimal) &&
+    decimal.endsWith(unit) &&
+    Number.isFinite(digits(number)) &&
+    decimal.replace(".", "").replaceAll(",", "") === first.replaceAll(",", "")
+  ) {
+    return { text: decimal };
+  }
+  return { text: original, warning: "Decimal unclear. Check the photo before applying." };
 }

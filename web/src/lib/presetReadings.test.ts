@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fixtureFor } from "../test/fixtures";
-import { overview, details, recoverDecimal } from "./presetReadings";
+import { overview, details, needsDecimalCheck, recoverDecimal } from "./presetReadings";
 import { applyReviewed, review } from "./presetReview";
 import { initialState, buildInputs } from "./schemaForm";
 
@@ -78,25 +78,48 @@ test("only classes that use a defense split receive its flat component", () => {
 });
 
 test("hidden zero suggestions require section evidence and explicit confirmation", () => {
-  const damage = [{ key: "def_pen", value: 40 }, { key: "min_damage", value: 200 }];
-  const skills = ["2nd", "3rd", "4th", "all"].map(t => ({ key: "skill_lvl_" + t, value: 5 }));
+  const damage = [
+    { key: "def_pen", value: 40 },
+    { key: "min_damage", value: 200 },
+  ];
+  const skills = ["2nd", "3rd", "4th", "all"].map((t) => ({ key: "skill_lvl_" + t, value: 5 }));
   const rows = review(fp.schema, content, [damage, skills]);
-  const hidden = rows.filter(r => r.warning);
-  expect(hidden.map(r => r.field.key)).toEqual(["status_effect_damage", "skill_lvl_1st"]);
-  expect(hidden.every(r => !r.selected && r.text === "0")).toBe(true);
+  const hidden = rows.filter((r) => r.warning);
+  expect(hidden.map((r) => r.field.key)).toEqual(["status_effect_damage", "skill_lvl_1st"]);
+  expect(hidden.every((r) => !r.selected && r.text === "0")).toBe(true);
   const initial = initialState(fp.schema, fp.defaults[content], content);
-  const previous = applyReviewed(initial, hidden.map(r => ({ ...r, selected: true, text: "9" })));
+  const previous = applyReviewed(
+    initial,
+    hidden.map((r) => ({ ...r, selected: true, text: "9" })),
+  );
   expect(applyReviewed(previous, hidden)).toBe(previous);
-  const confirmed = applyReviewed(previous, hidden.map(r => ({ ...r, selected: true })));
-  expect(buildInputs(fp.schema, confirmed)).toMatchObject({status_effect_damage: 0, skill_lvl_1st: 0});
+  const confirmed = applyReviewed(
+    previous,
+    hidden.map((r) => ({ ...r, selected: true })),
+  );
+  expect(buildInputs(fp.schema, confirmed)).toMatchObject({ status_effect_damage: 0, skill_lvl_1st: 0 });
   const actual = review(fp.schema, content, [skills, [{ key: "skill_lvl_1st", value: 12 }]]);
-  expect(actual.find(r => r.field.key === "skill_lvl_1st")).toMatchObject({ text: "12", selected: true });
+  expect(actual.find((r) => r.field.key === "skill_lvl_1st")).toMatchObject({ text: "12", selected: true });
 });
 
-test("a missing Defense Penetration decimal needs matching isolated reads", () => {
-  expect(recoverDecimal(431, ["43.1%", "43.1 %"])).toBe(43.1);
-  for (const retries of [[], ["43.1%"], ["43.1%", "431%"], ["43.7%", "43.7%"], ["43.1", "43.1"]]) {
-    expect(recoverDecimal(431, retries)).toBe(431);
+test("checks whole percentages, seconds and MP recovery even when in range", () => {
+  for (const s of ["431%", "35%", "43%", "05%", "36,1602%", "15sec"]) expect(needsDecimalCheck(s)).toBe(true);
+  for (const s of ["43.1%", "5", "76", "35.8sec", "1,468,764", "0%"]) expect(needsDecimalCheck(s)).toBe(false);
+  expect(needsDecimalCheck("15", true)).toBe(true);
+});
+test("requires two matching decimal reads with identical digits and unit", () => {
+  for (const [s, d] of [
+    ["431%", "43.1%"],
+    ["43%", "4.3%"],
+    ["05%", "0.5%"],
+    ["36,1602%", "36,160.2%"],
+    ["15sec", "1.5sec"],
+    ["25", "2.5"],
+  ]) {
+    expect(recoverDecimal(s, [d, d])).toEqual({ text: d });
   }
-  expect(recoverDecimal(43, ["4.3%", "4.3%"])).toBe(43);
+  expect(recoverDecimal("35%", ["35%", "35 %"])).toEqual({ text: "35%" });
+  for (const retries of [["43.1%"], ["43.1%", "431%"], ["43.7%", "43.7%"], ["43.1", "43.1"]]) {
+    expect(recoverDecimal("431%", retries)).toMatchObject({ text: "431%", warning: expect.any(String) });
+  }
 });
