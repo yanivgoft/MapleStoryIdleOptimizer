@@ -144,6 +144,10 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
     from ..rotations import state_for
     gate = state_for(actions)
     holds, made = holds or {}, {}              # holds: {cooldown group: (earliest start of its 1st cast, 2nd cast, ...)} (value-window placement, engine/common/placement.py)
+    # Priority and hold groups are fixed throughout a replay. Only their
+    # ready times and number of completed casts vary at each decision.
+    priority = tuple((row, group, holds.get(group), row.get("requires_state"))
+                     for row in actions for group in (row.get("group", row["id"]),))
     for index, span in enumerate(haste):
         windows[("support", index)] = span
     if initial_speed:
@@ -160,8 +164,7 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             time = boundary(time, start)
         # Resource clocks continue independently through animation locks. Recovery
         # precedes potion polling, which precedes casting on an exact tie.
-        while min(tick, ice_tick, pulse, check) <= min(time, end - 1):
-            clock = min(tick, ice_tick, pulse, check)
+        while (clock := min(tick, ice_tick, pulse, check)) <= time and clock < end:
             if clock == tick:
                 mp = min(capacity, mp + recovery)
                 tick += interval
@@ -191,17 +194,15 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             break
         wake = min(end, check, ice_tick, pulse)
         deferred = None
-        for row in actions:
-            group = row.get("group", row["id"])
+        for row, group, floors, required in priority:
             at = ready.get(group, 0)
             waits = False
-            if "requires_state" in row:
-                begin, expiry = states.get(row["requires_state"], (0, 0))
+            if required is not None:
+                begin, expiry = states.get(required, (0, 0))
                 if time >= expiry:
                     continue
                 at = max(at, begin)
-            if group in holds:
-                floors = holds[group]
+            if floors:
                 done = made.get(group, 0)
                 if done < len(floors) and floors[done] > at:
                     at = floors[done]
@@ -209,7 +210,8 @@ def rotate(actions, end, speed, start=0, capacity=0, recovery=0, interval=1000, 
             if animation:
                 at = boundary(at, start)
             if time < at:
-                wake = min(wake, at)
+                if at < wake:
+                    wake = at
                 if waits:
                     if isinstance(floors[done], Pin):
                         deferred = at if deferred is None else min(deferred, at)       # a pinned cast (``Pin``): only a BASIC attack that would run PAST it waits (one that ends exactly at it fits), a lower-priority skill that is ready now still casts
