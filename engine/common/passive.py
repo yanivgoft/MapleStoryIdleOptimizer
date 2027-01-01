@@ -68,6 +68,13 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
     hits = sorted((at, key) for key in sources if key in actions for at in contacts(key)
                   if eligible is None or eligible(at))
     scales, counts = [], {}
+    # Without a wave transition the same launches are evaluated against
+    # two target counts. Only probabilities and rates differ by branch.
+    shared = not split and not octopunch_boss
+    if shared:
+        launches = [(at, key, landed_time(row, skill, at, split, end, motion))
+                    for at, key in hits if at < end]
+        factors = None
     for branch in ("boss", "normal"):
         # Carry the same cooldown across the wave transition. Without a
         # transition the ledger evaluates two independent target scenarios.
@@ -77,17 +84,28 @@ def final_attack(actions, events, split, base, end, weight, sources, probability
             extra = [(follow, key) for at, key in hits
                      if (follow := boss_followup(actions[key]["id"], at, split, end, target_updates_later)) is not None]
             candidates = sorted(hits + extra)
-        attempts = ((at, probability(key, "normal" if at < split else branch))
-                    for at, key in candidates if at < end and (branch == "boss" or not split or at < split))
-        rolls = activations(attempts, cooldown)
-        samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
-                   if (hit := landed_time(row, skill, at, split, end, motion)) is not None]
+        if shared:
+            chances = {key: probability(key, branch) for key in dict.fromkeys(k for _, k, _ in launches)}
+            rolls = activations(((at, chances[key]) for at, key, _ in launches), cooldown)
+            # A missed projectile still consumed its roll and cooldown.
+            samples = [(hit, p) for (_, _, hit), (_, p) in zip(launches, rolls) if hit is not None]
+        else:
+            attempts = ((at, probability(key, "normal" if at < split else branch))
+                        for at, key in candidates if at < end and (branch == "boss" or not split or at < split))
+            rolls = activations(attempts, cooldown)
+            samples = [(hit, p) for at, p in rolls if branch == "normal" or at >= split
+                       if (hit := landed_time(row, skill, at, split, end, motion)) is not None]
         if arrivals is not None:
             arrivals[branch] = samples
         counts[branch] = sum(p for _, p in samples)
         duration = base - split if branch == "boss" else (split or base)
         expected = rates[branch] * duration / 1000
-        weighted = [(at, p * weight(at)) for at, p in samples] if expected else []
+        if shared and expected:
+            if factors is None:
+                factors = [weight(at) for at, _ in samples]
+            weighted = [(at, p * factor) for (at, p), factor in zip(samples, factors)]
+        else:
+            weighted = [(at, p * weight(at)) for at, p in samples] if expected else []
         if pack is not None and branch == "normal":
             pack.extend(weighted)
             if triggers is not None and expected:

@@ -14,6 +14,22 @@ from engine.common.timeline import PLAYERS
 
 
 class TravelTests(unittest.TestCase):
+    def test_shared_landings_keep_separate_rolls_and_miss_cooldown(self):
+        from engine.common.passive import final_attack
+        # The target of the first projectile dies. Its roll still blocks
+        # the launch 100 ms later, with different odds on the two branches.
+        motion = SimpleNamespace(tracks_pack=lambda _: True, closest=lambda t: t,
+                                 live=lambda target, hit: target != 0)
+        arrivals, weighted = {}, []
+        final_attack({"source": {"id": 1}}, {1: [0, 100, 1100]}, 0, 2000, 2000,
+                     lambda t: weighted.append(t) or 1, ["source"],
+                     lambda _, branch: .5 if branch == "boss" else 1.,
+                     {"boss": 1, "normal": 1}, 1000, "NAUTILUS_FINAL_ATTACK", 124031,
+                     arrivals=arrivals, motion=motion)
+        self.assertEqual(arrivals["boss"], [(600, .25), (1600, .5)])
+        self.assertEqual(arrivals["normal"], [(600, 0.), (1600, 1.)])
+        self.assertEqual(weighted, [600, 1600])
+
     def test_fire_listeners_share_meteor_tick_credit(self):
         from engine.common.persistent import fire_hits
         from engine.common.impact import tick_landed_time
