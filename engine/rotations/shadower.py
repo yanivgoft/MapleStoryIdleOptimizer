@@ -1,5 +1,7 @@
 """Meso generation and conditional Bloody Pocket on 103031."""
 from collections import defaultdict, deque
+from functools import lru_cache
+from typing import NamedTuple
 from heapq import heappop, heappush
 
 from ..common.damage import q_roll
@@ -95,18 +97,35 @@ class BloodClock:
         self.states = after
 
 
-def blood_clock(clock, state):
-    starts = [c.start for c in clock.casts if c.skill == 103030 and c.events]
-    finishers = [c.events[1] for c in clock.casts if c.skill == 104020 and len(c.events) > 1]
-    result = BloodClock(starts, finishers, getattr(clock, "tick_clock", False))
-    for cast in clock.casts:
+class _Projection(NamedTuple):
+    chance: float
+    spends: tuple
+    split: int
+    hit_delay: int
+    hits: dict
+    charges: dict
+
+
+def _projection(clock):
+    gate = next((a["gate"] for a in clock.actions if "gate" in a), None)
+    return _replay(tuple(clock.casts), gate, getattr(clock, "tick_clock", False)) if gate else None
+
+
+@lru_cache(maxsize=64)
+def _replay(casts, gate, tick_clock):
+    """Share completed rolls across finishers and spends, never the mutable combat state."""
+    state = gate[0](*gate[1:])
+    starts = [c.start for c in casts if c.skill == 103030 and c.events]
+    finishers = [c.events[1] for c in casts if c.skill == 104020 and len(c.events) > 1]
+    result = BloodClock(starts, finishers, tick_clock)
+    for cast in casts:
         state.observe(cast)
     end = max([0, *finishers, *(at + result.hit_delay for at in starts)])
     state.advance(end)
     for at, chance in state.contacts:
         result.contact(at, chance)
     result.advance(end)
-    return result
+    return _Projection(state.p, tuple(state.spends), state.split, result.hit_delay, result.hits, result.charges)
 
 
 class Pocket:
@@ -232,11 +251,10 @@ class LanePocket:
 
 
 def samples(clock, rates, cap, mult, model=None):
-    from . import state_for
-    state = state_for(clock.actions)
-    if not state:
+    projection = _projection(clock)
+    if not projection:
         return {}
-    bloody = blood_clock(clock, state)
+    chance, spends, split, hit_delay, hits, _ = projection
     rows = {}
     windows, masses = {}, {}
     for key, (rate, targets) in rates.items():
@@ -244,31 +262,29 @@ def samples(clock, rates, cap, mult, model=None):
         limit = data.BLOOD_MONEY_STACK_MAX if blood else data.MESO_STACK_MAX
         boss, normal = [], []
         previous = -1
-        for start, event, attempts, locks in state.spends:
-            at = start + bloody.hit_delay if blood else event
+        for start, event, attempts, locks in spends:
+            at = start + hit_delay if blood else event
             windows[key, at] = previous, start
             previous = event
-            probs = bloody.hits[at] if blood else stack_distribution(attempts, locks)
+            probs = hits[at] if blood else stack_distribution(attempts, locks)
             boss.append((at, min(1., sum(probs[1:]))))
             count = sum(p * min(cap, min(limit, n) * (mult if blood else 1))
                         for n,p in enumerate(probs))
             normal.append((at, count / min(cap, targets) if cap and targets else 0.))
-            masses[key, at] = normal[-1][1] if at < state.split else boss[-1][1]
+            masses[key, at] = normal[-1][1] if at < split else boss[-1][1]
         rows[key] = (rate, rate), (boss, normal)
     if model is not None and hasattr(model, "pack_samples"):
-        model.pack_spends = (state.p, mult, windows, getattr(model, "finisher_spends", {}),
+        model.pack_spends = (chance, mult, windows, getattr(model, "finisher_spends", {}),
                              getattr(clock, "tick_clock", False)), masses
     return rows
 
 
 def assassinate_weights(clock, level, primary, finisher, average, finishers):
     """Normalize primary and finisher damage against the ledger's per-cast amount."""
-    from . import state_for
-    state = state_for(clock.actions)
     weights = {}
     ids = getattr(clock, "child_ids", None)
     resolved = iter(ids) if ids is not None else None
-    bloody = blood_clock(clock, state) if resolved is None and state and level >= data.ASSASSINATE["bloody_level"] else None
+    bloody = _projection(clock) if resolved is None and level >= data.ASSASSINATE["bloody_level"] else None
     for cast in clock.casts:
         if cast.skill == 104020 and cast.events:
             weights[cast.events[0]] = primary / average
