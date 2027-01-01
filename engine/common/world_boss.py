@@ -135,6 +135,19 @@ class Golem:
         if not total:
             return dps
         result = 0
+        if not self.peach:
+            # Both buffs stay up for the fixed cast window. All three
+            # scenarios coincide, so there is no dispel gain to accumulate.
+            buff = 1 + self.lava.buff if self.lava else 1.
+            during = 1 + (self.factor * buff - 1) / self.count
+            for at, w in samples:
+                base = dps * w / total
+                active = at >= FIRST_CAST and (at - FIRST_CAST) % COOLDOWN < DURATION
+                landed = base * during if active else base
+                result += landed
+                self.before_golem[at] += base * self.end / 1000
+                self.landed[at] += landed
+            return result
         for at, w in samples:
             base = dps * w / total
             key = (at, drain)
