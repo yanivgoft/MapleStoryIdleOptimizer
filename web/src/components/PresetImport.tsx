@@ -158,7 +158,7 @@ export function PresetImport({ state, schema, onState }: Props) {
               </p>
               {missing.length > 0 && (
                 <details>
-                  <summary>Not read · {missing.length} fields</summary>
+                  <summary>Check manually · {missing.length} {missing.length === 1 ? "field" : "fields"}</summary>
                   <p>{missing.map((f) => f.label).join(", ")}. Check these manually if needed.</p>
                 </details>
               )}

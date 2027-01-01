@@ -76,3 +76,19 @@ test("only classes that use a defense split receive its flat component", () => {
   expect(review(fp.schema, "PvP", [photo])).toEqual([]);
   expect(review(fixtureFor("bishop").schema, content, [photo]).map((r) => r.text)).toEqual(["45548", "121"]);
 });
+
+test("hidden zero suggestions require section evidence and explicit confirmation", () => {
+  const damage = [{ key: "def_pen", value: 40 }, { key: "min_damage", value: 200 }];
+  const skills = ["2nd", "3rd", "4th", "all"].map(t => ({ key: "skill_lvl_" + t, value: 5 }));
+  const rows = review(fp.schema, content, [damage, skills]);
+  const hidden = rows.filter(r => r.warning);
+  expect(hidden.map(r => r.field.key)).toEqual(["status_effect_damage", "skill_lvl_1st"]);
+  expect(hidden.every(r => !r.selected && r.text === "0")).toBe(true);
+  const initial = initialState(fp.schema, fp.defaults[content], content);
+  const previous = applyReviewed(initial, hidden.map(r => ({ ...r, selected: true, text: "9" })));
+  expect(applyReviewed(previous, hidden)).toBe(previous);
+  const confirmed = applyReviewed(previous, hidden.map(r => ({ ...r, selected: true })));
+  expect(buildInputs(fp.schema, confirmed)).toMatchObject({status_effect_damage: 0, skill_lvl_1st: 0});
+  const actual = review(fp.schema, content, [skills, [{ key: "skill_lvl_1st", value: 12 }]]);
+  expect(actual.find(r => r.field.key === "skill_lvl_1st")).toMatchObject({ text: "12", selected: true });
+});
