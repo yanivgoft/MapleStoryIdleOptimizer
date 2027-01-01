@@ -38,6 +38,22 @@ class WorldPeachTests(unittest.TestCase):
                                  (start + DURATION - 1, .75), (start + DURATION, 1.)):
                 self.assertEqual(Golem.factors(model, at), (expected,) * 4)
 
+    def test_without_peach_score_matches_per_hit_defense_with_lava(self):
+        from collections import defaultdict
+        from types import SimpleNamespace
+        from engine.common.world_boss import Golem, FIRST_CAST, COOLDOWN, DURATION
+        for lava in (None, SimpleNamespace(buff=.2)):
+            model = SimpleNamespace(peach=None, weights={}, factor=.75, lava=lava,
+                                    count=1, end=75000, before_golem=defaultdict(float),
+                                    landed=defaultdict(float))
+            times = [start + offset for start in (FIRST_CAST, FIRST_CAST + COOLDOWN)
+                     for offset in (-1, 0, DURATION - 1, DURATION)]
+            samples = [(at, 1.) for at in times]
+            expected = {at: Golem.factors(model, at)[2] for at in times}
+            self.assertEqual(Golem.score(model, len(samples), samples), sum(expected.values()))
+            self.assertEqual(model.landed, expected)
+            self.assertEqual(model.before_golem, dict.fromkeys(times, 75.))
+
     def test_cases_match_exhaustive_clock(self):
         for hits in ([8100, 23900, 43100, 46100], [23000, 23000, 23200, 60000], [0, 8500, 8800, 12400]):
             expected = {}
