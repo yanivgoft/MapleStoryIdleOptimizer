@@ -1,5 +1,6 @@
 """Project the class damage ledger onto funded casts. Passive rows retain expected values."""
 from collections import defaultdict
+from bisect import bisect_right
 
 from . import content, companion
 from .world_boss import Golem, half_hp_clock
@@ -99,6 +100,8 @@ def project(model, inputs):
     if inputs.get("first_down") and model.content_type in ("World Boss", "Enhancement Dungeon") and not windows:
         model.notes.append(f"First boss knockdown at {inputs['first_down']:g} s is not before the fight ends ({model.fight_duration:g} s): no knockdown is scored.")
     status = model.status_effect_damage / 100
+    down_ms = tuple((a * 1000, b * 1000) for a, b in windows)
+    down_bonus = content.down_multiplier(model.content_type) * (1 + status) if windows else 1.
     stuns = [(actor, round(at * 1000), round(length * 1000), chance)
              for actor, at, length, chance in cr.get("stun_events", ())]
     residual = max(0, cr.get("E", 0) * 1000 - sum(length * chance for _, _, length, chance in stuns))
@@ -174,7 +177,6 @@ def project(model, inputs):
     amp_times = [b[0] for b in t.balances]
 
     def amp_factor(at):
-        from bisect import bisect_right
         mp = t.balances[bisect_right(amp_times, at) - 1][1] if amp_times and amp_times[0] <= at else t.capacity
         return 1.0 if 100 * mp >= amp_rule[0] * t.capacity else 1 / (1 + amp_rule[2] / 100)
 
@@ -188,7 +190,8 @@ def project(model, inputs):
         parent = parents.get(key)
         effects = (before_weakness(t, at, parent, split) if parent is not None
                    else [(k, v) for k, _, v in t.active(at)])
-        skill_weakness = any(k == "Weakness" and v for k, v in effects)
+        skill_weakness = (lava is not None or lane_weights is not None) and any(
+            k == "Weakness" and v for k, v in effects)
         if lane_weights is not None and at < split:
             skill_end = len(effects)
         if peach:
@@ -235,9 +238,11 @@ def project(model, inputs):
             weight *= lava.factor(at, sum(v for k, v in effects if k == "Weakness"), skill_weakness, drain)
         elif boss and mitigation:
             weight *= mitigation(at, sum(v for k, v in effects if k == "Weakness"))
-        if mist_boss is not False and any(a * 1000 <= at < b * 1000 for a, b in windows):
-            weight *= content.down_multiplier(model.content_type) * (1 + status)
-        elif boss and model.content_type == "Breakthrough":
+        if mist_boss is not False:
+            for start, stop in down_ms:
+                if start <= at < stop:
+                    return weight * down_bonus
+        if boss and model.content_type == "Breakthrough":
             unaffected = 1 - periodic
             for _, start, length, chance in stuns:
                 if start < at < start + length:
