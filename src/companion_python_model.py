@@ -20,6 +20,20 @@ _KITS = {}
 for _row in ck.rows_with_keys():
     _KITS.setdefault(_row["comp"], []).append(_row)
 
+# Keep an independent source snapshot. Tests and data overrides can edit
+# rows in place, which can also change derived timing and lookup keys.
+_KIT_SOURCE = {}
+for _row in ck.ROWS:
+    _KIT_SOURCE.setdefault(_row["comp"], []).append(_row.copy())
+
+
+def _kit_rows(choice):
+    current = [r for r in ck.ROWS if r["comp"] == choice]
+    if current == _KIT_SOURCE.get(choice, []):
+        return _KITS.get(choice, ())
+    return [r for r in ck.rows_with_keys() if r["comp"] == choice]
+
+
 NEVER = ck.NEVER
 LEVEL_MULT = [60, 64, 68, 72, 75, 78, 81, 84, 87, 90]
 SUMMON_COOLDOWN = 90.0
@@ -53,8 +67,9 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     """host: numeric dict (see HOST_KEYS in companion_model.py; functions avgbuff_snap(charm, extra) and hex_snap(stacks) are
     Python callables).  Returns {'comp_boss_dps', 'comp_norm_dps', 'comp_blend_dps', 'best', ...}."""
     h = host
-    rows = [r.copy() for r in _KITS.get(choice, ()) if r["unlock"] <= lvl < r["maxlvl"]]
-    sel = choice != "None" and lvl >= 1 and choice in _KITS
+    kit = _kit_rows(choice)
+    rows = [r.copy() for r in kit if r["unlock"] <= lvl < r["maxlvl"]]
+    sel = choice != "None" and lvl >= 1 and bool(kit)
     pst = [e for e in (h.get("pst") or []) if e.get("on", 1)]
     if not sel:
         rows = []
