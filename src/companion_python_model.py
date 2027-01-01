@@ -14,6 +14,12 @@ import math
 
 import companion_kits as ck
 
+# Lookup keys and base schedules depend only on the game data. Each run
+# still owns its rows because active skills change per and t0 below.
+_KITS = {}
+for _row in ck.rows_with_keys():
+    _KITS.setdefault(_row["comp"], []).append(_row)
+
 NEVER = ck.NEVER
 LEVEL_MULT = [60, 64, 68, 72, 75, 78, 81, 84, 87, 90]
 SUMMON_COOLDOWN = 90.0
@@ -47,8 +53,8 @@ def run(host, choice, lvl, inc, grid_inc=None, *, pin=None):
     """host: numeric dict (see HOST_KEYS in companion_model.py; functions avgbuff_snap(charm, extra) and hex_snap(stacks) are
     Python callables).  Returns {'comp_boss_dps', 'comp_norm_dps', 'comp_blend_dps', 'best', ...}."""
     h = host
-    rows = [r for r in ck.rows_with_keys() if r["comp"] == choice and r["unlock"] <= lvl and r["maxlvl"] > lvl]
-    sel = choice != "None" and lvl >= 1 and any(r["comp"] == choice for r in ck.ROWS)
+    rows = [r.copy() for r in _KITS.get(choice, ()) if r["unlock"] <= lvl < r["maxlvl"]]
+    sel = choice != "None" and lvl >= 1 and choice in _KITS
     pst = [e for e in (h.get("pst") or []) if e.get("on", 1)]
     if not sel:
         rows = []

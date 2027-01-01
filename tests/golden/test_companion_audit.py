@@ -11,6 +11,24 @@ from engine.common.companion import linked_attack
 
 
 class CompanionAudit(unittest.TestCase):
+    def test_static_kits_survive_active_schedule_changes(self):
+        from engine.classes import corsair
+        from engine.common.companion import cpm
+
+        def score(name, level):
+            model = corsair._Model(dict(corsair.defaults("World Boss"), level=150,
+                companion_choice=name, companion_level=level, timeline_summon=12,
+                timeline_mode="Timeline", timeline_hold=(), _no_sweet_spot=True))
+            return model.companion_dps
+
+        before = score("Shadower", 4)
+        self.assertGreater(before, 0)
+        score("Shadower", 1)
+        score("Bishop", 4)
+        self.assertEqual(score("Shadower", 4), before)
+        for name, rows in cpm._KITS.items():
+            self.assertEqual(rows, [r for r in cpm.ck.rows_with_keys() if r["comp"] == name])
+
     def test_buccaneer_snapshot_replaces_average_once(self):
         from engine.classes import buccaneer
         from engine.common.timeline import snapshot_multiplier
