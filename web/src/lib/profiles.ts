@@ -143,18 +143,22 @@ export function parseImport(text: string): Profile[] {
   return ok;
 }
 
-export function importProfiles(profiles: Profile[]): number {
+/** Return the first imported profile as stored, including its resolved local id. */
+export function importProfiles(profiles: Profile[]): Profile {
+  if (!profiles.length) throw new Error("No profiles found in file");
+  let firstIndex = -1;
   const list = read();
   for (const p of profiles) {
     const existing = list.find((x) => x.name === p.name && x.state.classId === p.state.classId);
     const id = existing?.id ?? p.id;
     const next = { ...p, id, savedAt: p.savedAt || new Date().toISOString() };
     const i = list.findIndex((x) => x.id === id);
+    if (firstIndex < 0) firstIndex = i >= 0 ? i : list.length;
     if (i >= 0) list[i] = next;
     else list.push(next);
   }
   write(list);
-  return profiles.length;
+  return list[firstIndex];
 }
 
 // ---- id-exact helpers for the accounts feature (cloud sync) -----------------------------------------------------------------------------------------

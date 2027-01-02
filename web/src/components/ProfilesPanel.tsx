@@ -144,7 +144,7 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
           Export all
         </button>
         <label className="filebtn" htmlFor="import-file">
-          Import saved profiles (.json)
+          Import saved profiles (.json) and open the first
         </label>
         <input
           ref={fileRef}
@@ -156,9 +156,8 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
             const f = e.target.files?.[0];
             if (!f) return;
             try {
-              const n = importProfiles(parseImport(await f.text()));
-              setMsg({ kind: "ok", text: `Imported ${n} profile${n === 1 ? "" : "s"}` });
-              refresh();
+              const first = importProfiles(parseImport(await f.text()));
+              onLoad(first);
             } catch (err) {
               setMsg({ kind: "err", text: (err as Error).message });
             }
@@ -181,7 +180,7 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
         <ul>
           <li>Clearing site data removes local copies of profiles. To keep them safe or move them to another device, use Export all and later Import saved profiles (.json).</li>
           <li>A profile holds your stats for every content type, the equipped artifacts, companion levels, artifact star levels and potential lines, and the cube and equipment lines.</li>
-          <li>Loading a profile switches the Calculator to its class and content type.</li>
+          <li>A JSON import saves all profiles in the file locally and opens the first in the Calculator with its class and content type.</li>
         </ul>
       </AboutTab>
     </section>
