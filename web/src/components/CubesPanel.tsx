@@ -6,7 +6,6 @@ import {
   CUBE_SORTS,
   CUBE_TRACKS,
   DEFAULT_CUBE_TRACK,
-  LOSS_IF_REMOVED_TEXT,
   NONE_STAT,
   NOT_RECALCULATED_TEXT,
   WORTH_NOW_TEXT,
@@ -15,14 +14,12 @@ import {
   evPctAt,
   formatCubes,
   formatEvPct,
-  formatLossPct,
   formatUntilPositive,
   gearKey,
   gearPayload,
   getRow,
   initialCubeCount,
   isConfigured,
-  lineLossText,
   lineWithStat,
   parseCubeCount,
   pityCap,
@@ -290,9 +287,6 @@ export function CubeResults({
             <th scope="col" className="num" title={WORTH_NOW_TEXT}>
               Worth now (gain over the same gear without these lines)
             </th>
-            <th scope="col" className="num" title={`${LOSS_IF_REMOVED_TEXT} ${WEIGHTED_NOTE}`}>
-              Loss if removed (% DPS, time-weighted)
-            </th>
             <th scope="col" className="num" title="Cubes to positive EV: the smallest number of cubes after which the average gain (keeping the best result so far) is positive">
               Cubes until rolling pays off
             </th>
@@ -313,7 +307,7 @@ export function CubeResults({
         {groups.map((g) => (
           <tbody key={g.type} data-potential-type={g.type}>
             <tr className="group-row">
-              <th colSpan={9} scope="colgroup">
+              <th colSpan={8} scope="colgroup">
                 {g.type}{" "}
                 <span className="sub">
                   {g.rows.length} {g.rows.length === 1 ? "slot" : "slots"}
@@ -335,9 +329,6 @@ export function CubeResults({
                     {stale && <span className="sub not-recalculated-note">not recalculated</span>}
                   </td>
                   <td className="num">{formatEvPct(r.current_value_pct)}</td>
-                  <td className="num" title={lineLossText(r) || undefined}>
-                    {formatLossPct(r.row_loss_pct)}
-                  </td>
                   <td className="num">{formatUntilPositive(r.smallest_n)}</td>
                   <td className="num">{formatCubes(r.n_for_50pct, meta?.max_cubes)}</td>
                   <td className="num">{formatCubes(r.n_for_75pct, meta?.max_cubes)}</td>
@@ -582,8 +573,7 @@ export function CubesAbout({ meta }: { meta: CubesMeta }) {
       </p>
       <p>
         <strong>How to read the table.</strong> &quot;Worth now&quot; is what the lines you entered add on top of the same gear without them (a 5% Final Damage line reads 5%, two of
-        them 10.25%). &quot;Loss if removed&quot; is what you would lose of your DPS today if those lines were taken out (a 5% Final Damage line = 4.76% of today&apos;s
-        DPS; hover it to see each line on its own). &quot;Average gain&quot; is the
+        them 10.25%). &quot;Average gain&quot; is the
         average DPS gained by spending your cubes, as a % of your DPS today: you keep the best result so far and stop at the best moment, and a cube always re-rolls all
         3 lines. &quot;Cubes until rolling pays off&quot; is the first cube count with a positive average gain. &quot;Cubes for 50% / 75% chance of an upgrade&quot;
         is how many cubes it takes for at least one reroll to have beaten your current lines with that probability.
