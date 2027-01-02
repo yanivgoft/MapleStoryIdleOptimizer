@@ -1,3 +1,4 @@
+import { comparisonCard } from "../lib/equipmentCards";
 import { useRef, useState, useEffect, type PointerEvent, type ReactNode } from "react";
 import type { Box } from "../lib/equipmentOcr";
 import { equipmentDraft } from "../lib/equipmentReadings";
@@ -7,6 +8,7 @@ import "./presetImport.css";
 import "./equipmentImport.css";
 
 type Props = {
+  replacement: boolean;
   title: string;
   stats: string[];
   side: EquipSide;
@@ -18,7 +20,7 @@ function point(e: PointerEvent<HTMLDivElement>) {
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   return { x: clamp((e.clientX - rect.left) / rect.width), y: clamp((e.clientY - rect.top) / rect.height) };
 }
-export function EquipmentImport({ title, stats, side, onChange, editor }: Props) {
+export function EquipmentImport({ replacement, title, stats, side, onChange, editor }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const sequence = useRef(0);
@@ -140,7 +142,7 @@ export function EquipmentImport({ title, stats, side, onChange, editor }: Props)
           />
           {url && (
             <>
-              <p>Drag around one item’s stat rows if other items are visible. Include labels and values.</p>
+              <p>Check the highlighted area. Drag to select one item’s stat rows if needed. Include labels and values.</p>
               <div
                 className="equipment-photo"
                 onPointerDown={(e) => {
@@ -166,7 +168,12 @@ export function EquipmentImport({ title, stats, side, onChange, editor }: Props)
                   setArea(undefined);
                 }}
               >
-                <img src={url} alt="Equipment screenshot" draggable={false} />
+                <img
+                  onLoad={(e) => setArea(comparisonCard(e.currentTarget, replacement))}
+                  src={url}
+                  alt="Equipment screenshot"
+                  draggable={false}
+                />
                 {area && (
                   <span
                     style={{

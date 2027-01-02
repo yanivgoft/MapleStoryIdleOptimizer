@@ -21,7 +21,7 @@ export const EQUIP_UNSUPPORTED_TEXT = NOT_AVAILABLE_TEXT;
 /** Unsigned percentage text; a tiny value reads "<0.01%" (never exponent notation). */
 const pct = (v: number) => pctLabel(Math.abs(v));
 
-function SideEditor({ title, side, meta, onChange }: { title: string; side: EquipSide; meta: CubesMeta; onChange: (s: EquipSide) => void }) {
+function SideEditor({ replacement = false, title, side, meta, onChange }: { replacement?: boolean; title: string; side: EquipSide; meta: CubesMeta; onChange: (s: EquipSide) => void }) {
   const stats = meta.equipment.stats;
   const fields = (title: string, side: EquipSide, onChange: (s: EquipSide) => void) => (
     <>
@@ -40,7 +40,7 @@ function SideEditor({ title, side, meta, onChange }: { title: string; side: Equi
   return (
     <div className="card" aria-label={title}>
       <h2>{title}</h2>
-      <EquipmentImport title={title} stats={stats} side={side} onChange={onChange}
+      <EquipmentImport replacement={replacement} title={title} stats={stats} side={side} onChange={onChange}
         editor={(draft, edit) => fields("Review " + title, draft, edit)} />
       {fields(title, side, onChange)}
     </div>
@@ -135,7 +135,7 @@ export function EquipmentView(p: {
         <>
           <div className="equip-grid">
             <SideEditor title="Current equip" side={p.state.current} meta={meta} onChange={(s) => p.onState({ ...p.state, current: s })} />
-            <SideEditor title="New equip" side={p.state.new} meta={meta} onChange={(s) => p.onState({ ...p.state, new: s })} />
+            <SideEditor replacement title="New equip" side={p.state.new} meta={meta} onChange={(s) => p.onState({ ...p.state, new: s })} />
           </div>
           <div className={p.stale || p.pending ? "sens-stale" : undefined} aria-busy={status.loading}>
             {p.prepare && <SensProgress progress={p.prepare} what="stat values of your character" />}
