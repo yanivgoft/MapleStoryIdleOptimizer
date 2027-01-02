@@ -24,7 +24,7 @@ export function PrivacyDialog({ onContinue, onCancel, onOpenHelp }: { onContinue
           are added.
         </li>
         <li>
-          <strong>Your control:</strong> nothing is uploaded until you press <em>Save to account</em>. <em>Download all my data</em> and <em>Delete my account and data</em> are in the account menu.
+          <strong>Your control:</strong> saving or overwriting a profile and pressing <em>Save to account</em> each sync pending changes. <em>Download all my data</em> and <em>Delete my account and data</em> are in the account menu.
         </li>
       </ul>
       <p className="note">

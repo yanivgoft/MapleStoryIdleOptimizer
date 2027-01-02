@@ -20,6 +20,18 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
   const refresh = () => setProfiles(listProfiles());
   // optional accounts feature (null = off): the list also changes when the account merges / downloads profiles
   const cloud = useCloudBridge();
+  const saving = cloud?.signedIn && cloud.busy;
+  const afterSave = (profile: Profile) => {
+    refresh();
+    if (!cloud?.signedIn || cloud.statuses[profile.id] === "local-only") {
+      setMsg({ kind: "ok", text: `Saved "${profile.name}" in this browser only.` });
+      return;
+    }
+    // AccountRoot reports the result, including failures. Save reads the
+    // newly written local list directly, even before dirtyCount updates.
+    setMsg(null);
+    cloud.save();
+  };
   useEffect(() => subscribeProfiles(() => setProfiles(listProfiles())), []);
   const className = (id: string) => classes.find((c) => c.id === id)?.name ?? id;
 
@@ -38,7 +50,7 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
       <p className="note">
         {cloud
           ? cloud.signedIn
-            ? "Stored in this browser; press Save to account to copy the changed ones to your account."
+            ? "Save and Overwrite also sync pending changes to your account. Profiles marked local only stay on this device."
             : "Stored in this browser only; sign in (header) to keep them in your account."
           : "Stored in this browser only."}
       </p>
@@ -57,10 +69,9 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
         onSubmit={(e) => {
           e.preventDefault();
           try {
-            saveProfile(name, state);
-            setMsg({ kind: "ok", text: `Saved "${name.trim() || "Unnamed"}"` });
+            if (saving) return;
+            afterSave(saveProfile(name, state));
             setName("");
-            refresh();
           } catch (err) {
             setMsg({ kind: "err", text: (err as Error).message });
           }
@@ -68,7 +79,7 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
       >
         <label htmlFor="profile-name">Profile name</label>
         <input id="profile-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="e.g. Main, 140 Breakthrough" />
-        <button type="submit">Save current inputs</button>
+        <button type="submit" disabled={saving}>Save current inputs{cloud?.signedIn ? " to account" : ""}</button>
       </form>
       {msg && (
         <p className={msg.kind === "ok" ? "note" : "error"} role="status">
@@ -93,15 +104,16 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
               <div className="actions">
                 <button onClick={() => onLoad(p)}>Load</button>
                 <button
+                  disabled={saving}
                   title="Replace this profile with the inputs currently in the Calculator"
                   onClick={() => {
                     const other = p.state.classId !== state.classId;
                     const ask = `Overwrite profile "${p.name}" with your current inputs?${other ? ` It is a ${className(p.state.classId)} profile and the current inputs are ${className(state.classId)}.` : ""}`;
                     if (!window.confirm(ask)) return;
                     try {
-                      overwriteProfile(p.id, state);
-                      setMsg({ kind: "ok", text: `Overwrote "${p.name}" with the current inputs` });
-                      refresh();
+                      const saved = overwriteProfile(p.id, state);
+                      if (!saved) throw new Error("Profile no longer exists.");
+                      afterSave(saved);
                     } catch (err) {
                       setMsg({ kind: "err", text: (err as Error).message });
                     }
@@ -167,7 +179,7 @@ export function ProfilesPanel({ state, classes, onLoad }: Props) {
       </details>
       <AboutTab>
         <ul>
-          <li>Profiles are stored in this browser only (clearing the site's data removes them). To keep them safe or move them to another device, use Export all and later Import saved profiles (.json).</li>
+          <li>Clearing site data removes local copies of profiles. To keep them safe or move them to another device, use Export all and later Import saved profiles (.json).</li>
           <li>A profile holds your stats for every content type, the equipped artifacts, companion levels, artifact star levels and potential lines, and the cube and equipment lines.</li>
           <li>Loading a profile switches the Calculator to its class and content type.</li>
         </ul>

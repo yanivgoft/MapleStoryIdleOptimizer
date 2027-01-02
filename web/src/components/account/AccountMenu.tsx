@@ -11,7 +11,7 @@ export function syncStatusText(s: Pick<AccountState, "phase" | "error" | "dirtyC
   if (s.dirtyCount > 0) return `${s.dirtyCount} unsaved profile${s.dirtyCount === 1 ? "" : "s"}`;
   if (s.settingsDirty) return "Settings changed (saved with your next Save)";
   if (s.lastSyncAt) return `All changes saved (${new Date(s.lastSyncAt).toLocaleTimeString()})`;
-  return "Signed in - profiles are saved only when you press Save to account";
+  return "Signed in - saving or overwriting a profile also syncs pending changes";
 }
 
 export function SignInButtonView({ busy, onClick, onPrefetch }: { busy?: boolean; onClick: () => void; onPrefetch?: () => void }) {

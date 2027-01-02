@@ -111,7 +111,7 @@ describe("account menu (signed in)", () => {
   });
   it("status text for each situation", () => {
     expect(syncStatusText({ ...base, migration: { first: true, candidates: [] } })).toMatch(/Choose which local profiles/);
-    expect(syncStatusText({ ...base, lastSyncAt: null })).toBe("Signed in - profiles are saved only when you press Save to account");
+    expect(syncStatusText({ ...base, lastSyncAt: null })).toBe("Signed in - saving or overwriting a profile also syncs pending changes");
     expect(syncStatusText({ ...base, dirtyCount: 1 })).toBe("1 unsaved profile");
   });
 });
@@ -218,6 +218,7 @@ describe("Profiles tab with accounts", () => {
   it("signed in: Save / Refresh buttons with the unsaved count", () => {
     publishCloud({ signedIn: true, busy: false, dirtyCount: 2, statuses: {}, errors: {}, save: noop, refresh: noop });
     const h = html();
+    expect(h).toContain("Save current inputs to account");
     expect(h).toContain("Save to account (2 unsaved)");
     expect(h).toContain("Refresh from account");
     expect(h).not.toMatch(/<button[^>]*disabled=""[^>]*>Save to account/);

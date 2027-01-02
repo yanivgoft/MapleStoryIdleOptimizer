@@ -339,7 +339,7 @@ export const ACCOUNTS: HelpSection = {
           last class; and your Google account id and e-mail address (kept by Google sign-in).  Nothing else, and no analytics or advertising cookies.
         </li>
         <li>
-          <strong>Save to account</strong> (account menu, or the Profiles tab) is the only thing that writes to the cloud: it copies just the profiles that changed since the last save, in one go.  Editing
+          When signed in, saving or overwriting a profile syncs all pending changes, including deletions and settings. You can also use <strong>Save to account</strong> after imports or deletions.  Editing
           alone never uploads anything; changed profiles are marked with an <em>unsaved</em> cloud icon (and a dot on your avatar) and the browser warns before you close the tab with unsaved changes.
         </li>
         <li>
@@ -399,7 +399,7 @@ export const PRIVACY: HelpSection = {
       <h4>Without an account</h4>
       <ul>
         <li>
-          The stats and settings you type are kept <strong>in your browser</strong> (local storage: profiles, theme, last class).  They never leave your device unless you sign in and press Save to account.
+          The stats and settings you type are kept <strong>in your browser</strong> (local storage: profiles, theme, last class).  When signed in, saving or overwriting a profile also syncs pending changes to your account.
         </li>
         <li>
           To calculate a result, the numbers you enter are sent to this site's calculation server (Google Cloud Run).  It computes the answer from them in memory and does not save them; it keeps recent
@@ -421,7 +421,7 @@ export const PRIVACY: HelpSection = {
           as the administrator of the Firebase project, technically see stored data; it is not used for anything except providing the saved profiles, and it is never sold or shared.
         </li>
         <li>
-          <strong>When</strong>: nothing is uploaded until you press <em>Save to account</em>.  Google processes your sign-in under{" "}
+          <strong>When</strong>: saving or overwriting a profile and pressing <em>Save to account</em> each sync pending changes.  Google processes your sign-in under{" "}
           <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
             Google's privacy policy
           </a>
