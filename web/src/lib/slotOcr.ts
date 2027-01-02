@@ -23,7 +23,8 @@ export async function scanSlot(file: File, artifact: boolean, stats: string[]) {
         for (let i = 0; i < d.length; i += 4)
           d[i] = d[i + 1] = d[i + 2] = 255 - (Math.max(d[i], d[i + 1], d[i + 2]) - threshold + 35) * 3.6;
         ctx.putImageData(pixels, 0, 0);
-        return (await worker.recognize(c)).data.text.trim().replace(/\s+/g, " ");
+        // Encode these small crops immediately. The browser can defer canvas.toBlob during rapid imports.
+        return (await worker.recognize(c.toDataURL())).data.text.trim().replace(/\s+/g, " ");
       }
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
 
@@ -31,7 +32,7 @@ export async function scanSlot(file: File, artifact: boolean, stats: string[]) {
       if (!artifact) {
         for (const y of [0, 135]) {
           const rarity = await read(752, 144 + y, 90, 20, 95);
-          const pity = await read(987, 140 + y, 72, 19);
+          const pity = rarity.toLowerCase() === "mystic" ? "" : await read(987, 140 + y, 72, 19);
           const lines = [];
           for (const t of [176, 202, 228]) {
             let text = await read(734, t + y, 325, 25);
