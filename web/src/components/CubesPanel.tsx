@@ -1,3 +1,4 @@
+import { SlotImport } from "./SlotImport";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./sensitivity.css";
 import "./cubes.css";
@@ -200,7 +201,7 @@ export function GearEditor({ meta, state, onState }: EditorProps) {
                 const id = `${s.label} ${t}`;
                 return (
                   <tr key={gearKey(s.key, t)} data-row={gearKey(s.key, t)} className={isConfigured(row) ? "cfg" : undefined}>
-                    <td className="slot">{ti === 0 ? s.label : ""}</td>
+                    <td className="slot">{ti === 0 && <>{s.label}<br /><SlotImport kind="gear" slot={s.key} label={s.label} meta={meta} state={state} onState={onState} /></>}</td>
                     <td>{t}</td>
                     <td>
                       <select aria-label={`${id} rarity`} value={row.rarity} onChange={(e) => update(s.key, t, withRarity(row, e.target.value))}>

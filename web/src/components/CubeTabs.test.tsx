@@ -40,7 +40,7 @@ describe("Cubes tab", () => {
   it("gear editor: every slot x 2 tracks, rarity / pity / 3 lines, pity caps per track, saved values shown", () => {
     const html = strip(renderToString(<GearEditor meta={meta} state={state} onState={noop} />));
     expect((html.match(/data-row="/g) ?? []).length).toBe(meta.slots.length * meta.potential_types.length);
-    for (const s of meta.slots) expect(html).toContain(`>${s.label}</td>`);
+    for (const s of meta.slots) expect(html).toContain(`aria-label="Import screenshot for ${s.label}"`);
     expect(html).toContain('aria-label="Head Potential rarity"');
     expect(html).toContain('aria-label="Head Potential pity count"');
     for (const i of [1, 2, 3]) expect(html).toContain(`aria-label="Boots Bonus Potential line ${i} stat"`);

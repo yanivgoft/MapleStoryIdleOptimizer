@@ -1,3 +1,4 @@
+import { SlotImport } from "./SlotImport";
 import { useMemo, useState } from "react";
 import "./sensitivity.css";
 import "./cubes.css";
@@ -168,6 +169,7 @@ export function ArtifactTableView(p: ViewProps) {
                         <div className="art-name">
                           <strong>{info.name}</strong> <span className="pill">{info.rank}</span>
                         </div>
+                        <SlotImport kind="artifact" label={info.name} info={info} art={art} tables={tables} state={state} onState={p.onState} />
                         <div className="badges">
                           {badgesFor(info).map((b) => (
                             <BadgeChip key={b.kind} badge={b} onOpenCompanion={p.onOpenCompanion} compact />
