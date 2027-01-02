@@ -24,7 +24,7 @@ function prepare(img: ImageBitmap, box: Box) {
     const r = p[i],
       g = p[i + 1],
       b = p[i + 2];
-    const white = Math.max(r, g, b) - Math.min(r, g, b) < 65;
+    const white = Math.max(r, g, b) - Math.min(r, g, b) < 65 && g - b < 24 && r - b < 32;
     const cyan = g > r + 35 && b > r + 35 && b + 24 >= g;
     const ink = white || cyan ? Math.max(0, Math.min(255, (Math.max(r, g, b) - 125) * 2.6)) : 0;
     p[i] = p[i + 1] = p[i + 2] = 255 - ink;
