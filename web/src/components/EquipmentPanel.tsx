@@ -1,3 +1,4 @@
+import { EquipmentImport } from "./EquipmentImport";
 import { useMemo } from "react";
 import "./sensitivity.css";
 import "./cubes.css";
@@ -22,9 +23,8 @@ const pct = (v: number) => pctLabel(Math.abs(v));
 
 function SideEditor({ title, side, meta, onChange }: { title: string; side: EquipSide; meta: CubesMeta; onChange: (s: EquipSide) => void }) {
   const stats = meta.equipment.stats;
-  return (
-    <div className="card" aria-label={title}>
-      <h2>{title}</h2>
+  const fields = (title: string, side: EquipSide, onChange: (s: EquipSide) => void) => (
+    <>
       <div className="equip-line">
         <span className="label-fixed">{ATTACK_STAT}</span>
         <NumInput value={side.attack} label={`${title} attack`} onChange={(v) => onChange({ ...side, attack: v })} />
@@ -35,6 +35,14 @@ function SideEditor({ title, side, meta, onChange }: { title: string; side: Equi
           <NumInput value={l.value} label={`${title} line ${i + 1} value`} disabled={l.stat === NONE_STAT} onChange={(v) => onChange({ ...side, lines: side.lines.map((x, j) => (j === i ? { ...x, value: v } : x)) })} />
         </div>
       ))}
+    </>
+  );
+  return (
+    <div className="card" aria-label={title}>
+      <h2>{title}</h2>
+      <EquipmentImport title={title} stats={stats} side={side} onChange={onChange}
+        editor={(draft, edit) => fields("Review " + title, draft, edit)} />
+      {fields(title, side, onChange)}
     </div>
   );
 }
