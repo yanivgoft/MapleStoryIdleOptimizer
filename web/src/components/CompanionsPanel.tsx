@@ -1,3 +1,4 @@
+import { CompanionImport } from "./CompanionImport";
 import { useMemo, useState, useEffect, useRef } from "react";
 import "./sensitivity.css";
 import { api, ApiError, MOCK } from "../api";
@@ -49,6 +50,7 @@ export function CompanionsView({ schema, state, onState, result, status, support
     <div className={`companions-tab${stale || pending ? " sens-stale" : ""}`} aria-busy={status.loading}>
       <section className="card" aria-label="Your legendary companions">
         <h2>Your legendary companions</h2>
+        <CompanionImport levels={cs.levels} names={schema.companions} apply={(levels) => onState({ ...state, companions: { ...cs, levels } })} />
         {status.error && !unsupported && (
           <div className="banner error" role="alert">
             {status.error}

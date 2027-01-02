@@ -9,3 +9,9 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 .companions-tab .sens-table tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .companions-tab .explain { color: var(--ink2); font-size: 0.85rem; margin: 6px 0 10px; }
 .companions-tab .explain li { margin: 2px 0; }
+
+.preset-body .companion-scan-row {
+  grid-template-columns: 66px minmax(0, 1fr) minmax(92px, 34%);
+  overflow-wrap: anywhere;
+}
+.companion-scan-row select { width: 100%; }
